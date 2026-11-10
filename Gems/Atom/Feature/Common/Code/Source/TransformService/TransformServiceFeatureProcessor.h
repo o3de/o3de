@@ -12,6 +12,7 @@
 #include <Atom/RPI.Public/FeatureProcessor.h>
 #include <Atom/RPI.Public/Scene.h>
 #include <Atom/RPI.Public/Shader/ShaderResourceGroup.h>
+#include <AzCore/std/string/string_view.h>
 
 namespace AZ
 {
@@ -48,6 +49,11 @@ namespace AZ
                 const AZ::Vector3& nonUniformScale = AZ::Vector3::CreateOne()) override;
             AZ::Transform GetTransformForId(ObjectId id) const override;
             AZ::Vector3 GetNonUniformScaleForId(ObjectId id) const override;
+
+            //! Same as SetTransformForId above, but takes a name for the object (e.g. its asset hint).
+            //! The name is used only in diagnostic messages, e.g. when the transform cannot be inverted.
+            void SetTransformForId(ObjectId id, const AZ::Transform& transform,
+                const AZ::Vector3& nonUniformScale, AZStd::string_view debugName);
 
         private:
 
