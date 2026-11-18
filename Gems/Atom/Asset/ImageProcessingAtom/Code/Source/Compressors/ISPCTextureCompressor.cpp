@@ -15,7 +15,7 @@
 
 #include <Compressors/ISPCTextureCompressor.h>
 
-#include <ISPC/ispc_texcomp.h>
+#include <ispc_texcomp.h>
 
 namespace ImageProcessingAtom
 {

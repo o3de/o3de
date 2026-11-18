@@ -8,7 +8,7 @@
 
 ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 396929d1fa237c49973244f8406a87d84430f653cb1a95b929a8b884f4967a75)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev1-linux-x64                          TARGETS Imath                    PACKAGE_HASH 8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-linux                      TARGETS ISPCTexComp              PACKAGE_HASH 065fd12abe4247dde247330313763cf816c3375c221da030bdec35024947f259)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-81961fc-rev1-linux                      TARGETS ISPCTexComp              PACKAGE_HASH 3a2d66233256a06e88f8d2e9a31a9e3eb4aadfa984e567aac50fa557ab12fd70)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev1-linux-x64                      TARGETS oneTBB TBB               PACKAGE_HASH be2be5cf5e0d7df6153bf17ef417a11c4ac9f7b19e7d1bf562d5e94b30c634e6)
 ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-linux-x64                    TARGETS OpenColorIO              PACKAGE_HASH c1033253764bffb0ca90f9f4cb62493d61450da16d3ecce7796ee5e771aca15b)
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-linux-x64                        TARGETS OpenEXR                  PACKAGE_HASH 475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6)

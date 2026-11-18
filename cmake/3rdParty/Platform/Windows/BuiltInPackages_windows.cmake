@@ -10,7 +10,7 @@ ly_associate_package(PACKAGE_NAME Crashpad-0.8.0-rev1-windows                   
 ly_associate_package(PACKAGE_NAME d3dx12-headers-rev1-windows                           TARGETS d3dx12                   PACKAGE_HASH 088c637159fba4a3e4c0cf08fb4921906fd4cca498939bd239db7c54b5b2f804)
 ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-windows TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 224a34691a17234c2294202368d9756635f11d66ac9bc528f929d84cf4acac8e)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev1-windows-x64                          TARGETS Imath                    PACKAGE_HASH 80954509ae54f11f593f9d7ca103a0056cde4b858e04fa8f8629313433dbdb88)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-windows                      TARGETS ISPCTexComp              PACKAGE_HASH b6fa6ea28a2808a9a5524c72c37789c525925e435770f2d94eb2d387360fa2d0)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-81961fc-rev1-windows                      TARGETS ISPCTexComp              PACKAGE_HASH 33189f2d4001dfa1caf445be5c535b3030e49a48527eaf9c3d0bc18c9ddf3ff4)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev1-windows-x64                      TARGETS oneTBB TBB               PACKAGE_HASH 3d446f7fae16b35b227810cda7089f27c35b7801c73cf29eaee99c263dcb4bcb)
 ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-windows-x64                    TARGETS OpenColorIO              PACKAGE_HASH 81e626ff94e98e9f22107feb51782a92cc7c1f0fab95f7b637ab808bac7e9a5e)
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-windows-x64                        TARGETS OpenEXR                  PACKAGE_HASH ed83787af18f26d670616fa66413c1efcf376ab7926bb8399cd3cc92889c01d0)
