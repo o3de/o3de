@@ -7,7 +7,7 @@
 #
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS AND PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    if(TARGET Gem::OpenXRVk.Builders)
+    if(TARGET Gem::OpenXR.Builders)
         ly_add_pytest(
             NAME AutomatedTesting::Atom_OpenXR_Smoke
             TEST_SUITE smoke
