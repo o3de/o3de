@@ -53,6 +53,7 @@ def test_get_python_handles_parentheses_in_install_path(
         env=environment,
         capture_output=True,
         text=True,
+        errors="replace",
         timeout=30,
     )
     output = result.stdout + result.stderr
