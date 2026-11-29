@@ -11,7 +11,7 @@
 #include <OpenXR/Vulkan/Platform.h>
 #include <OpenXR/Vulkan/Space.h>
 #include <OpenXR/Vulkan/Input.h>
-#include <XR/XRSession.h>
+#include <XR/Session.h>
 
 namespace OpenXR
 {

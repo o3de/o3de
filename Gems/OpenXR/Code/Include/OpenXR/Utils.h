@@ -11,7 +11,7 @@
 #include <AzCore/Math/Transform.h>
 #include <openxr/openxr.h>
 #include <openxr/openxr_reflection.h>
-#include <XR/XRBase.h>
+#include <XR/Base.h>
 #include <OpenXR/ActionsInterface.h>
 
 

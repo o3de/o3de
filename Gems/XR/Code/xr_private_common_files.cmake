@@ -7,30 +7,30 @@
 #
 
 set(FILES
-    Include/XR/XRBase.h
-    Include/XR/XRDevice.h
-    Include/XR/XRFactory.h
-    Include/XR/XRInput.h
-    Include/XR/XRInstance.h
-    Include/XR/XRSession.h
-    Include/XR/XRSpace.h
-    Include/XR/XRSwapChain.h
-    Include/XR/XRSystem.h
-    Include/XR/XRSystemComponent.h
-    Include/XR/XRUtils.h
-    Include/XR/XRObject.h
-    Include/XR/XRPassRegisterSystemComponent.h
-    Source/XRDevice.cpp
-    Source/XRFactory.cpp
-    Source/XRInput.cpp
-    Source/XRInstance.cpp
-    Source/XRSession.cpp
-    Source/XRSpace.cpp
-    Source/XRSwapChain.cpp
-    Source/XRSystem.cpp
-    Source/XRSystemComponent.cpp
-    Source/XRUtils.cpp
-    Source/XRPassRegisterSystemComponent.cpp
-    Source/Passes/FoveatedImagePass.h
-    Source/Passes/FoveatedImagePass.cpp
+    Include/XR/Base.h
+    Include/XR/Device.h
+    Include/XR/Factory.h
+    Include/XR/Input.h
+    Include/XR/Instance.h
+    Include/XR/Session.h
+    Include/XR/Space.h
+    Include/XR/SwapChain.h
+    Include/XR/System.h
+    Include/XR/SystemComponent.h
+    Include/XR/Utils.h
+    Include/XR/Object.h
+    Include/XR/PassRegisterSystemComponent.h
+    Source/XR/Device.cpp
+    Source/XR/Factory.cpp
+    Source/XR/Input.cpp
+    Source/XR/Instance.cpp
+    Source/XR/Session.cpp
+    Source/XR/Space.cpp
+    Source/XR/SwapChain.cpp
+    Source/XR/System.cpp
+    Source/XR/SystemComponent.cpp
+    Source/XR/Utils.cpp
+    Source/XR/PassRegisterSystemComponent.cpp
+    Source/XR/FoveatedImagePass.h
+    Source/XR/FoveatedImagePass.cpp
 )

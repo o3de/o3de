@@ -9,8 +9,8 @@
 #pragma once
 
 
-#include <XR/XRSpace.h>
-#include <XR/XRBase.h>
+#include <XR/Space.h>
+#include <XR/Base.h>
 #include <OpenXR/Vulkan/Platform.h>
 #include <AzCore/Preprocessor/Enum.h>
 

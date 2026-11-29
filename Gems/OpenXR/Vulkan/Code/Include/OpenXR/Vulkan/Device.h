@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include <XR/XRDevice.h>
-#include <XR/XRSwapChain.h>
+#include <XR/Device.h>
+#include <XR/SwapChain.h>
 #include <OpenXR/Vulkan/Platform.h>
 #include <Atom/RHI.Reflect/Vulkan/XRVkDescriptors.h>
 

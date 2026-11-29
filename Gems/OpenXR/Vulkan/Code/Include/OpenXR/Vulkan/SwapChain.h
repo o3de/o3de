@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include <XR/XRSwapChain.h>
+#include <XR/SwapChain.h>
 #include <OpenXR/Vulkan/Platform.h>
 
 namespace OpenXR::Vulkan

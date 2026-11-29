@@ -14,7 +14,7 @@
 #include <OpenXR/Vulkan/PhysicalDevice.h>
 #include <Atom/RHI/ValidationLayer.h>
 #include <Atom/RHI.Reflect/Vulkan/VulkanBus.h>
-#include <XR/XRInstance.h>
+#include <XR/Instance.h>
 
 namespace OpenXR::Vulkan
 {

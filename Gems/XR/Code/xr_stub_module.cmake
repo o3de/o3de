@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Source/Platform/Common/Unimplemented/ModuleStub_Unimplemented.cpp
+    Source/XR/StubModule.cpp
 )

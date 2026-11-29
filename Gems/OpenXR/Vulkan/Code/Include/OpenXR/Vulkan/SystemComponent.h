@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include <XR/XRFactory.h>
+#include <XR/Factory.h>
 #include <OpenXR/Vulkan/Instance.h>
 #include <AzCore/Component/Component.h>
 

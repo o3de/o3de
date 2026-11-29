@@ -9,7 +9,7 @@
 #include <AzCore/Debug/Trace.h>
 #include <AzCore/Casting/numeric_cast.h>
 
-#include <XR/XRBase.h>
+#include <XR/Base.h>
 
 #include <OpenXR/Vulkan/Device.h>
 #include <OpenXR/Vulkan/Input.h>

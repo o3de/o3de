@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Source/XRModule.cpp
+    Source/XR/Module.cpp
 )

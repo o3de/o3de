@@ -18,7 +18,7 @@
 #include <OpenXR/Vulkan/Session.h>
 #include <OpenXR/Vulkan/SwapChain.h>
 #include <OpenXR/Utils.h>
-#include <XR/XRFactory.h>
+#include <XR/Factory.h>
 
 namespace OpenXR::Vulkan
 {

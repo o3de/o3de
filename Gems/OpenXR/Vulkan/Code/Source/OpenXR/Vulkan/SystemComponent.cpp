@@ -19,7 +19,7 @@
 #include <OpenXR/Vulkan/SwapChain.h>
 #include <OpenXR/Vulkan/SystemComponent.h>
 
-#include <XR/XRUtils.h>
+#include <XR/Utils.h>
 
 namespace OpenXR::Vulkan
 {

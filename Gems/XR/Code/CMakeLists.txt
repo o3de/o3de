@@ -6,10 +6,9 @@
 #
 #
 
-o3de_pal_dir(pal_include_dir ${CMAKE_CURRENT_LIST_DIR}/Include/XR/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
-o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
+o3de_pal_dir(pal_platform_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 
-include(${pal_source_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
+include(${pal_platform_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
 if(PAL_TRAIT_XR_TARGETS_ALREADY_DEFINED)
     return() # XR targets already defined in PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
@@ -40,17 +39,16 @@ ly_add_target(
     NAMESPACE Gem
     FILES_CMAKE
         xr_private_common_files.cmake
-        ${pal_source_dir}/platform_private_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
-        ${pal_include_dir}/platform_private_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
+        ${pal_platform_dir}/platform_private_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
     PLATFORM_INCLUDE_FILES
-        ${pal_source_dir}/platform_private_static_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
+        ${pal_platform_dir}/platform_private_static_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
     INCLUDE_DIRECTORIES
         PRIVATE
             Source
-            ${pal_source_dir}
+            ${pal_platform_dir}/Source
         PUBLIC
             Include
-            ${pal_include_dir}
+            ${pal_platform_dir}/Include
     BUILD_DEPENDENCIES
         PUBLIC
             AZ::AzCore
@@ -66,10 +64,10 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PRIVATE
             Source
-            ${pal_source_dir}
+            ${pal_platform_dir}/Source
         PUBLIC
             Include
-            ${pal_include_dir}
+            ${pal_platform_dir}/Include
     BUILD_DEPENDENCIES
         PRIVATE
             Gem::XR.Static

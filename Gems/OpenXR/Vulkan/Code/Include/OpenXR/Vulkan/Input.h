@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include <XR/XRInput.h>
+#include <XR/Input.h>
 #include <OpenXR/InputDeviceXRController.h>
 #include <OpenXR/Vulkan/Space.h>
 #include <OpenXR/Vulkan/Platform.h>

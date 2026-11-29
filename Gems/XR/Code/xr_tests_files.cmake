@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Tests/XRTest.cpp
+    Tests/XR/ProjectionTests.cpp
 )
