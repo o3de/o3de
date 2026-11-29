@@ -25,7 +25,7 @@ You will need to:
 - Use Blender to split out individual animations for each button and joystick on the controller.
 
 Animations can be as short as one frame (e.g., to represent a "pressed" state).  
-For thumbsticks, you’ll need 4 separate animations: forward, backward, left, and right.
+For thumbsticks, you'll need 4 separate animations: forward, backward, left, and right.
 
 Here is an example animation list for Oculus Quest Pro/3:
 
@@ -53,7 +53,7 @@ right_b_trigger_grip.fbx
 After loading the controller prefabs into the O3DE Editor, you may see missing or invalid property references.  
 You will need to assign the appropriate `Actor Asset`, `Material`, and `AnimGraph`.
 
-If you add new actions to `OpenXR\Assets\OpenXRVk\default.xractions` or create your own `.xractions` file, you must update the `XRControllerAnimation` component to match the correct action paths to the corresponding animations.
+If you add new actions to `OpenXR\Assets\OpenXRVk\default.xractions` or create your own `.xractions` file, you must update the XR Controller Animation component to match the correct action paths to the corresponding animations.
 
 ---
 

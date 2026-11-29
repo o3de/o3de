@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Source/OpenXRModule.cpp
+    Source/OpenXR/Module.cpp
 )

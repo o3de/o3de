@@ -36,6 +36,14 @@ def openxr_assets_and_components():
     prefab_folder = Path(azlmbr.paths.engroot) / "Gems/OpenXR/Assets/Devices/Generic/Prefabs"
     for hand in ("Left", "Right"):
         controller = Prefab.get_prefab(str(prefab_folder / f"{hand}Controller.prefab")).instantiate()
+        controller_entity = next(
+            child for child in controller.container_entity.get_children() if child.get_name() == f"{hand}Controller"
+        )
+        for component_name in ("XR Controller", "XR Controller Animation"):
+            Report.result(
+                (f"{hand} {component_name} component loaded", f"{hand} {component_name} component is missing"),
+                controller_entity.has_component(component_name),
+            )
         ray = EditorEntity.find_editor_entity("Cone", must_be_unique=True)
         interactor, = ray.get_components_of_type(["XR Ray Interactor"])
         Report.result(

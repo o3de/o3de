@@ -7,7 +7,6 @@
 #
 
 set(FILES
-    OpenXRCommon_Android.cpp
-    "${pal_include_dir}/OpenXR_Platform.h"
-    "${pal_include_dir}/OpenXR_Android.h"
+    OpenXR/Vulkan/PlatformHooks.cpp
+    "${pal_include_dir}/OpenXR/Vulkan/Platform.h"
 )

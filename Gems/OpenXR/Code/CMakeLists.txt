@@ -18,15 +18,15 @@ if(PAL_PLATFORM_NAME MATCHES "^(Windows|Linux|Android)$")
                 Include
         BUILD_DEPENDENCIES
             PUBLIC
+                3rdParty::openxr-sdk
                 AZ::AzCore
                 AZ::AzFramework
-                3rdParty::openxr-sdk
-                Gem::XR.Static
-                Gem::PhysX5.Static
                 Gem::Atom_Feature_Common.Public
                 Gem::CommonFeaturesAtom.Static
-                Gem::EMotionFXStaticLib
                 Gem::EMotionFX
+                Gem::EMotionFXStaticLib
+                Gem::PhysX5.Static
+                Gem::XR.Static
     )
     set(openxr_module_files openxr_module_files.cmake)
     set(openxr_module_dependency Gem::${gem_name}.Static)
@@ -53,7 +53,7 @@ if(NOT TARGET Gem::${gem_name}.Static)
 endif()
 
 ly_add_source_properties(
-    SOURCES Source/OpenXRModule.cpp
+    SOURCES Source/OpenXR/Module.cpp
     PROPERTY COMPILE_DEFINITIONS
     VALUES O3DE_GEM_NAME=${gem_name} O3DE_GEM_VERSION=${gem_version}
 )

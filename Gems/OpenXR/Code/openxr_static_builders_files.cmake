@@ -7,8 +7,8 @@
 #
 
 set(FILES
-    Source/Builders/OpenXRAssetsBuilder.cpp
-    Source/Builders/OpenXRAssetsBuilder.h
-    Source/Builders/OpenXRAssetsBuilderSystemComponent.cpp
-    Source/Builders/OpenXRAssetsBuilderSystemComponent.h
+    Source/OpenXR/Builders/AssetsBuilder.cpp
+    Source/OpenXR/Builders/AssetsBuilder.h
+    Source/OpenXR/Builders/AssetsBuilderSystemComponent.cpp
+    Source/OpenXR/Builders/AssetsBuilderSystemComponent.h
 )

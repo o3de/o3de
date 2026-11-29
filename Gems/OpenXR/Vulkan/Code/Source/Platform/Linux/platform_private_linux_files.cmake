@@ -7,7 +7,6 @@
 #
 
 set(FILES
-    "${pal_include_dir}/OpenXR_Platform.h"
-    "${pal_include_dir}/OpenXR_Linux.h"
-    ../Common/Unimplemented/OpenXRCommon_Unimplemented.cpp
+    "${pal_include_dir}/OpenXR/Vulkan/Platform.h"
+    ../Common/OpenXR/Vulkan/PlatformHooks.cpp
 )

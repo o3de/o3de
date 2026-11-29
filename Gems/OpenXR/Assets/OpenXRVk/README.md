@@ -3,7 +3,7 @@
 Both of these assets are editable via the `Asset Editor` UI. The `Asset Editor` is a tool provided by the O3DE Editor.
 
 `system.xrprofiles` defines a list of standard OpenXR interaction profiles that have been tested with O3DE.
-For more information read the header file: `.../Gems/OpenXR/Code/Include/OpenXR/OpenXRInteractionProfilesAsset.h`.
+For more information read the header file: `.../Gems/OpenXR/Code/Include/OpenXR/InteractionProfilesAsset.h`.
 
 `default.xraction` depends on `system.xrprofiles` and it defines a set of actions that your application can use
 to read user input or drive haptic feedback signals. This is the default asset that the OpenXR gem will load, but can be overriden with help of the following Registry Key:

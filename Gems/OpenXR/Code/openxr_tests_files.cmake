@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Tests/OpenXRTests.cpp
+    Tests/OpenXR/AssetsAndLoaderTests.cpp
 )

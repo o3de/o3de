@@ -7,21 +7,21 @@
 #
 
 set(FILES
-    Include/OpenXR/Vulkan/OpenXRDevice.h
-    Include/OpenXR/Vulkan/OpenXRInput.h
-    Include/OpenXR/Vulkan/OpenXRInstance.h
-    Include/OpenXR/Vulkan/OpenXRPhysicalDevice.h
-    Include/OpenXR/Vulkan/OpenXRSession.h
-    Include/OpenXR/Vulkan/OpenXRSpace.h
-    Include/OpenXR/Vulkan/OpenXRSwapChain.h
-    Include/OpenXR/Vulkan/OpenXRSystemComponent.h
-    Source/OpenXRCommon.h
-    Source/OpenXRDevice.cpp
-    Source/OpenXRInput.cpp
-    Source/OpenXRInstance.cpp
-    Source/OpenXRPhysicalDevice.cpp
-    Source/OpenXRSession.cpp
-    Source/OpenXRSpace.cpp
-    Source/OpenXRSwapChain.cpp
-    Source/OpenXRSystemComponent.cpp
+    Include/OpenXR/Vulkan/Device.h
+    Include/OpenXR/Vulkan/Input.h
+    Include/OpenXR/Vulkan/Instance.h
+    Include/OpenXR/Vulkan/PhysicalDevice.h
+    Include/OpenXR/Vulkan/Session.h
+    Include/OpenXR/Vulkan/Space.h
+    Include/OpenXR/Vulkan/SwapChain.h
+    Include/OpenXR/Vulkan/SystemComponent.h
+    Source/OpenXR/Vulkan/PlatformHooks.h
+    Source/OpenXR/Vulkan/Device.cpp
+    Source/OpenXR/Vulkan/Input.cpp
+    Source/OpenXR/Vulkan/Instance.cpp
+    Source/OpenXR/Vulkan/PhysicalDevice.cpp
+    Source/OpenXR/Vulkan/Session.cpp
+    Source/OpenXR/Vulkan/Space.cpp
+    Source/OpenXR/Vulkan/SwapChain.cpp
+    Source/OpenXR/Vulkan/SystemComponent.cpp
 )

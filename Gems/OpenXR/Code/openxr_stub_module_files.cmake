@@ -7,5 +7,5 @@
 #
 
 set(FILES
-    Source/OpenXRStubModule.cpp
+    Source/OpenXR/StubModule.cpp
 )
