@@ -1123,8 +1123,8 @@ namespace UnitTest
             asset1CopyContainer = {};
             asset1 = {};
 
-            // Make sure events are dispatched after releasing the asset handles, so they get destroyed.
-            // This addresses a rare race condition, a test failure roughly once every 2,000 runs on Linux.
+            // Asset jobs can still hold references after the containers report ready.
+            BlockUntilAssetJobsAreComplete();
             m_testAssetManager->DispatchEvents();
 
             // We've released the references for one asset and its dependency
