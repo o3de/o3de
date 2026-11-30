@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/smart_ptr/shared_ptr.h>
 #include <AzCore/std/smart_ptr/weak_ptr.h>

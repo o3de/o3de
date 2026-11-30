@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/allocator.h>
 #include <AzCore/std/allocator_static.h>

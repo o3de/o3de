@@ -78,7 +78,7 @@ else()
 endif()
 
 # The VSCompat file is force-included to handle compatibility workarounds.  If this file is ever emptied out, we can remove this.
-set(VSCOMPAT_FILE ${LY_ROOT_FOLDER}/Code/Framework/AzCore/Platform/Common/VisualStudio/AzCore/Compat/VSCompat.h)
+set(VSCOMPAT_FILE ${LY_ROOT_FOLDER}/Code/Framework/AzCore/Platform/Common/Include/VisualStudio/AzCore/Compat/VSCompat.h)
 cmake_path(NATIVE_PATH VSCOMPAT_FILE NORMALIZE VSCOMPAT_FILE)
 
 ly_append_configurations_options(

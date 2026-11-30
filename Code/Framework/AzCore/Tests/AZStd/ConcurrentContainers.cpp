@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/parallel/containers/concurrent_fixed_unordered_set.h>
 #include <AzCore/std/parallel/containers/concurrent_fixed_unordered_map.h>

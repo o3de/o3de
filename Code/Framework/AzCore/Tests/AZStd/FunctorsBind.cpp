@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/functional.h>
 #include <AzCore/std/delegate/delegate.h>

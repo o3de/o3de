@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0 OR MIT
  *
  */
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 #include <AzCore/std/containers/fixed_list.h>
 #include <AzCore/std/containers/fixed_forward_list.h>
 #include <AzCore/std/functional.h>

@@ -8,7 +8,7 @@
 
 #include <AzCore/std/parallel/lock.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 namespace UnitTest
 {

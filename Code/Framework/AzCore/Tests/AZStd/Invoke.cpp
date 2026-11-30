@@ -15,7 +15,7 @@
 #include <AzCore/std/smart_ptr/unique_ptr.h>
 #include <AzCore/std/string/string_view.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 namespace UnitTest
 {

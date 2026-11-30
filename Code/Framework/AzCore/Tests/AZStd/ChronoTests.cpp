@@ -12,7 +12,7 @@
 #include <AzCore/std/typetraits/is_integral.h>
 #include <AzCore/std/typetraits/is_signed.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 namespace UnitTest
 {

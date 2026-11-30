@@ -7,8 +7,8 @@
 #
 
 set(FILES
-    AZTestShared/Utils/Utils.h
+    ../Include/Tests/AZTestShared/Utils/Utils.h
     AZTestShared/Utils/Utils.cpp
     AZTestShared/Math/MathTestHelpers.cpp
-    AZTestShared/Math/MathTestHelpers.h 
+    ../Include/Tests/AZTestShared/Math/MathTestHelpers.h
 )

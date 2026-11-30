@@ -9,7 +9,7 @@
 #include <AzCore/std/parallel/scoped_lock.h>
 #include <AzCore/std/parallel/shared_mutex.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 namespace UnitTest
 {

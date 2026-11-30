@@ -13,9 +13,9 @@ set(FILES
     Asset/AssetManagerLoadingTests.cpp
     Asset/AssetManagerStreamingTests.cpp
     Asset/BaseAssetManagerTest.cpp
-    Asset/BaseAssetManagerTest.h
-    Asset/MockLoadAssetCatalogAndHandler.h
-    Asset/TestAssetTypes.h
+    ../Include/Tests/Asset/BaseAssetManagerTest.h
+    ../Include/Tests/Asset/MockLoadAssetCatalogAndHandler.h
+    ../Include/Tests/Asset/TestAssetTypes.h
     AssetJsonSerializerTests.cpp
     AZStd/Algorithms.cpp
     AZStd/Allocators.cpp
@@ -63,18 +63,18 @@ set(FILES
     AZStd/String.cpp
     AZStd/TypeTraits.cpp
     AZStd/Tuple.cpp
-    AZStd/UserTypes.h
+    ../Include/Tests/AZStd/UserTypes.h
     AZStd/Variant.cpp
     AZStd/VariantSerialization.cpp
     AZStd/VectorAndArray.cpp
     AZStd/VectorSet.cpp
     AssetManager.cpp
     AttributeDomInteropTests.cpp
-    TestCatalog.h
+    ../Include/Tests/TestCatalog.h
     TestCatalog.cpp
     AssetSerializerTests.cpp
     BehaviorContext.cpp
-    BehaviorContextFixture.h
+    ../Include/Tests/BehaviorContextFixture.h
     Components.cpp
     Console/LoggerSystemComponentTests.cpp
     Console/ConsoleTests.cpp
@@ -84,7 +84,7 @@ set(FILES
     Debug.cpp
     DLL.cpp
     DOM/DomFixtures.cpp
-    DOM/DomFixtures.h
+    ../Include/Tests/DOM/DomFixtures.h
     DOM/DomJsonTests.cpp
     DOM/DomJsonBenchmarks.cpp
     DOM/DomPathTests.cpp
@@ -102,7 +102,7 @@ set(FILES
     EntityTests.cpp
     EnumTests.cpp
     EventTests.cpp
-    FileIOBaseTestTypes.h
+    ../Include/Tests/FileIOBaseTestTypes.h
     Geometry2DUtils.cpp
     Interface.cpp
     IO/FileReaderTests.cpp
@@ -112,7 +112,7 @@ set(FILES
     Jobs.cpp
     JSON.cpp
     FixedWidthIntegers.cpp
-    GenericStreamMock.h
+    ../Include/Tests/GenericStreamMock.h
     GenericStreamTests.cpp
     Instance/InstanceDatabaseTests.cpp
     Math/AabbTests.cpp
@@ -120,14 +120,14 @@ set(FILES
     Math/ColorTests.cpp
     Math/ColorGradientTests.cpp
     Math/CrcTests.cpp
-    Math/CrcTestsCompileTimeLiterals.h
+    ../Include/Tests/Math/CrcTestsCompileTimeLiterals.h
     Math/FrustumTests.cpp
     Math/FrustumPerformanceTests.cpp
     Math/Geometry3DUtilsTests.cpp
     Math/HemisphereTests.cpp
     Math/IntersectionPerformanceTests.cpp
     Math/IntersectionTestHelpers.cpp
-    Math/IntersectionTestHelpers.h
+    ../Include/Tests/Math/IntersectionTestHelpers.h
     Math/IntersectionTests.cpp
     Math/MathIntrinsicsTests.cpp
     Math/IntersectPointTest.cpp
@@ -142,8 +142,8 @@ set(FILES
     Math/MatrixMxNTests.cpp
     Math/MatrixMxNPerformanceTests.cpp
     Math/MatrixUtilsTests.cpp
-    Math/MathTest.h
-    Math/MathTestData.h
+    ../Include/Tests/Math/MathTest.h
+    ../Include/Tests/Math/MathTestData.h
     Math/ObbPerformanceTests.cpp
     Math/ObbTests.cpp
     Math/PlanePerformanceTests.cpp
@@ -179,7 +179,7 @@ set(FILES
     Metrics/EventLoggerUtilsTests.cpp
     Metrics/JsonTraceEventLoggerTests.cpp
     Module.cpp
-    ModuleTestBus.h
+    ../Include/Tests/ModuleTestBus.h
     Name/NameJsonSerializerTests.cpp
     Name/NameBenchmarks.cpp
     Name/NameTests.cpp
@@ -195,7 +195,8 @@ set(FILES
     ScriptMath.cpp
     Serialization/Json/ArraySerializerTests.cpp
     Serialization/Json/AnySerializerTests.cpp
-    Serialization/Json/BaseJsonSerializerFixture.h
+    ../Include/Tests/Serialization/Json/BaseJsonSerializerFixture.h
+    ../Include/Tests/Serialization/Json/BaseJsonSerializerFixture.inl
     Serialization/Json/BaseJsonSerializerTests.cpp
     Serialization/Json/BasicContainerSerializerTests.cpp
     Serialization/Json/BoolSerializerTests.cpp
@@ -207,11 +208,11 @@ set(FILES
     Serialization/Json/JsonRegistrationContextTests.cpp
     Serialization/Json/JsonSerializationMetadataTests.cpp
     Serialization/Json/JsonSerializationResultTests.cpp
-    Serialization/Json/JsonSerializationTests.h
+    ../Include/Tests/Serialization/Json/JsonSerializationTests.h
     Serialization/Json/JsonSerializationTests.cpp
     Serialization/Json/JsonSerializationUtilsTests.cpp
-    Serialization/Json/JsonSerializerConformityTests.h
-    Serialization/Json/JsonSerializerMock.h
+    ../Include/Tests/Serialization/Json/JsonSerializerConformityTests.h
+    ../Include/Tests/Serialization/Json/JsonSerializerMock.h
     Serialization/Json/MapSerializerTests.cpp
     Serialization/Json/MathVectorSerializerTests.cpp
     Serialization/Json/MathMatrixSerializerTests.cpp
@@ -219,16 +220,16 @@ set(FILES
     Serialization/Json/PointerSerializerTests.cpp
     Serialization/Json/SmartPointerSerializerTests.cpp
     Serialization/Json/StringSerializerTests.cpp
-    Serialization/Json/TestCases.h
-    Serialization/Json/TestCases_Base.h
+    ../Include/Tests/Serialization/Json/TestCases.h
+    ../Include/Tests/Serialization/Json/TestCases_Base.h
     Serialization/Json/TestCases_Base.cpp
-    Serialization/Json/TestCases_Classes.h
+    ../Include/Tests/Serialization/Json/TestCases_Classes.h
     Serialization/Json/TestCases_Classes.cpp
     Serialization/Json/TestCases_Compare.cpp
     Serialization/Json/TestCases_Enum.cpp
     Serialization/Json/TestCases_Importing.cpp
     Serialization/Json/TestCases_Patching.cpp
-    Serialization/Json/TestCases_Pointers.h
+    ../Include/Tests/Serialization/Json/TestCases_Pointers.h
     Serialization/Json/TestCases_Pointers.cpp
     Serialization/Json/TestCases_TypeId.cpp
     Serialization/Json/TransformSerializerTests.cpp
@@ -237,7 +238,7 @@ set(FILES
     Serialization/Json/UnsupportedTypesSerializerTests.cpp
     Serialization/Json/UuidSerializerTests.cpp
     Serialization.cpp
-    SerializeContextFixture.h
+    ../Include/Tests/SerializeContextFixture.h
     Settings/CommandLineTests.cpp
     Settings/ConfigParserTests.cpp
     Settings/ConfigurableStackTests.cpp
@@ -252,18 +253,18 @@ set(FILES
     State.cpp
     Statistics.cpp
     StatisticalProfilerBenchmarks.cpp
-    StatisticalProfilerHelpers.h
+    ../Include/Tests/StatisticalProfilerHelpers.h
     StatisticalProfilerTests.cpp
     Streamer/BlockCacheTests.cpp
     Streamer/DedicatedCacheTests.cpp
     Streamer/FullDecompressorTests.cpp
-    Streamer/IStreamerMock.h
-    Streamer/IStreamerTypesMock.h
+    ../Include/Tests/Streamer/IStreamerMock.h
+    ../Include/Tests/Streamer/IStreamerTypesMock.h
     Streamer/ReadSplitterTests.cpp
     Streamer/RecentlyUsedIndexTests.cpp
     Streamer/SchedulerTests.cpp
-    Streamer/StreamStackEntryConformityTests.h
-    Streamer/StreamStackEntryMock.h
+    ../Include/Tests/Streamer/StreamStackEntryConformityTests.h
+    ../Include/Tests/Streamer/StreamStackEntryMock.h
     Streamer/StreamStackEntryTests.cpp
     StreamerTests.cpp
     StringFunc.cpp

@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/parallel/atomic.h>
 #include <AzCore/std/parallel/combinable.h>

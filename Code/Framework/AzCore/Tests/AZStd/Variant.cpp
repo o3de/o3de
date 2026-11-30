@@ -7,7 +7,7 @@
  */
 
 #include <AzCore/std/containers/variant.h>
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 namespace UnitTest
 {

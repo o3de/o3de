@@ -8,5 +8,5 @@
 
 set(FILES
     DLLMainTest.cpp
-    DLLTestVirtualClass.h
+    ../Include/Tests/DLLTestVirtualClass.h
 )

@@ -64,8 +64,8 @@ ly_add_target(
     NAME AzCore ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE AZ
     FILES_CMAKE
-        AzCore/azcore_files.cmake
-        AzCore/std/azstd_files.cmake
+        azcore_files.cmake
+        azstd_files.cmake
         ${pal_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
     PLATFORM_INCLUDE_FILES
         ${pal_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
@@ -74,9 +74,13 @@ ly_add_target(
             AZCORE_EXPORTS
     INCLUDE_DIRECTORIES
         PUBLIC
-            .
-            ${pal_dir}
-            ${common_dir}
+            Include
+            ${pal_dir}/Include
+            ${common_dir}/Include
+        PRIVATE
+            Source
+            ${pal_dir}/Source
+            ${common_dir}/Source
     BUILD_DEPENDENCIES
         PRIVATE
             ${AZ_CORE_PIX_BUILD_DEPENDENCIES}
@@ -92,15 +96,15 @@ ly_add_target(
 
 ly_add_source_properties(
     SOURCES
-        AzCore/Script/ScriptSystemComponent.cpp
-        AzCore/PlatformId/PlatformId.cpp
+        Source/AzCore/Script/ScriptSystemComponent.cpp
+        Source/AzCore/PlatformId/PlatformId.cpp
     PROPERTY COMPILE_DEFINITIONS
     VALUES ${LY_PAL_TOOLS_DEFINES}
 )
 
 ly_add_source_properties(
     SOURCES
-        AzCore/Component/ComponentApplication.cpp
+        Source/AzCore/Component/ComponentApplication.cpp
     PROPERTY COMPILE_DEFINITIONS
     VALUES ${ALLOW_SETTINGS_REGISTRY_DEVELOPMENT_OVERRIDES_FLAG}
         ${STARTUP_CFG_FILE_CHECK_OVERRIDE_FLAG}
@@ -111,9 +115,9 @@ ly_add_source_properties(
 set(O3DE_STACK_CAPTURE_DEPTH_DEFINE $<$<NOT:$<STREQUAL:"${O3DE_STACK_CAPTURE_DEPTH}","">>:O3DE_STACK_CAPTURE_DEPTH=${O3DE_STACK_CAPTURE_DEPTH}>)
 ly_add_source_properties(
     SOURCES
-        AzCore/Memory/OSAllocator.cpp
-        AzCore/Memory/PoolAllocator.cpp
-        AzCore/Memory/SystemAllocator.cpp
+        Source/AzCore/Memory/OSAllocator.cpp
+        Source/AzCore/Memory/PoolAllocator.cpp
+        Source/AzCore/Memory/SystemAllocator.cpp
     PROPERTY COMPILE_DEFINITIONS
     VALUES ${O3DE_STACK_CAPTURE_DEPTH_DEFINE}
 )
@@ -121,7 +125,7 @@ ly_add_source_properties(
 if(LY_BUILD_WITH_ADDRESS_SANITIZER OR O3DE_SYSTEM_ALLOCATOR_USE_MALLOC)
     # Default to use Malloc schema so ASan works well
     ly_add_source_properties(
-        SOURCES AzCore/Memory/SystemAllocator.cpp
+        SOURCES Source/AzCore/Memory/SystemAllocator.cpp
         PROPERTY COMPILE_DEFINITIONS
         VALUES AZCORE_SYSTEM_ALLOCATOR=AZCORE_SYSTEM_ALLOCATOR_MALLOC
     )
@@ -135,12 +139,15 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
         NAME AzCoreTestCommon STATIC
         NAMESPACE AZ
         FILES_CMAKE
-            AzCore/azcoretestcommon_files.cmake
+            azcoretestcommon_files.cmake
         INCLUDE_DIRECTORIES
             PRIVATE
-                .
-                ${pal_dir}
-                ${common_dir}
+                Include
+                Source
+                ${pal_dir}/Include
+                ${pal_dir}/Source
+                ${common_dir}/Include
+                ${common_dir}/Source
         BUILD_DEPENDENCIES
             PRIVATE
                 AZ::AzTest
@@ -154,7 +161,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             Tests/aztestshared_files.cmake
         INCLUDE_DIRECTORIES
             PUBLIC
-                Tests
+                Include/Tests
         BUILD_DEPENDENCIES
             PRIVATE
                 AZ::AzTest
@@ -168,7 +175,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             Tests/azcoretestdll_files.cmake
         INCLUDE_DIRECTORIES
             PUBLIC
-                Tests
+                Include/Tests
         BUILD_DEPENDENCIES
             PRIVATE
                 AZ::AzCore
@@ -186,7 +193,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
                 ${pal_tests_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
             INCLUDE_DIRECTORIES
                 PRIVATE
-                    Tests
+                    Include/Tests
             COMPILE_DEFINITIONS
                 PRIVATE
                     AZ_NUMERICCAST_ENABLED
