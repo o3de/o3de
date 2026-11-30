@@ -12,6 +12,10 @@
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
 
+o3de_register_3rdparty_root()
+set_property(GLOBAL PROPERTY "O3DE_3RDPARTY_PACKAGE_3rdParty::TaskflowArray" TaskflowArray)
+set_property(GLOBAL PROPERTY "O3DE_3RDPARTY_PACKAGE_3rdParty::WorkStealingDeque" WorkStealingDeque)
+
 if(PAL_TRAIT_PROF_PIX_SUPPORTED)
     set(LY_PIX_ENABLED OFF CACHE BOOL "Enables PIX profiler integration.")
     if(LY_PIX_ENABLED)
@@ -92,6 +96,7 @@ ly_add_target(
             3rdParty::zlib
             3rdParty::zstd
             3rdParty::cityhash
+            3rdParty::WorkStealingDeque
 )
 
 ly_add_source_properties(
