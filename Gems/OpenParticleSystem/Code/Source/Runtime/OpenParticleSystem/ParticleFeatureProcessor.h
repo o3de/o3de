@@ -113,6 +113,8 @@ namespace OpenParticle
         AZ::RHI::Ptr<AZ::RHI::BufferPool> GetBufferPool() const { return m_bufferPool; }
         AZ::RHI::Ptr<AZ::RHI::BufferPool> GetShaderReadBufferPool() const { return m_shaderReadBufferPool; }
 
+        const AZ::Transform& GetActiveCameraTransform() const { return m_activeCameraTransform; }
+
     private:
         void Init() override;
 
@@ -131,5 +133,6 @@ namespace OpenParticle
         AZStd::unordered_map<AZ::u32, ParticlePipelineState> m_pipelineStates;
         AZStd::optional<AZStd::chrono::time_point<AZStd::chrono::high_resolution_clock>> time;
         float m_timeToSim{0};
+        AZ::Transform m_activeCameraTransform = AZ::Transform::CreateIdentity();
     };
 } // namespace OpenParticle

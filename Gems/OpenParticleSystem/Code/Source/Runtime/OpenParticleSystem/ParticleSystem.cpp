@@ -28,7 +28,6 @@
 #include <particle/core/ParticleHelper.h>
 
 #include <Atom/RPI.Reflect/Model/ModelLodAsset.h>
-#include <AzFramework/Components/CameraBus.h>
 #include <EMotionFX/Source/ActorManager.h>
 #include <EMotionFX/Source/Node.h>
 #include <EMotionFX/Source/TransformData.h>
@@ -171,8 +170,7 @@ namespace OpenParticle
         OpenParticleSystem::CameraTransform cameraTransform;
         if (!m_rtConfig.m_inParticleEditor)
         {
-            Camera::ActiveCameraRequestBus::BroadcastResult(
-                    cameraTransform.m_transform, &Camera::ActiveCameraRequestBus::Events::GetActiveCameraTransform);
+            cameraTransform.m_transform = m_particleFp->GetActiveCameraTransform();
 
             if (m_rtConfig.m_followActiveCamera)
             {
