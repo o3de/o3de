@@ -16,6 +16,7 @@
 #include <Atom/RHI/Factory.h>
 #include <Atom/RHI/RHISystemInterface.h>
 #include <Atom/RHI/RHIUtils.h>
+#include <AzFramework/Components/CameraBus.h>
 
 #include <OpenParticleSystem/ParticleFeatureProcessor.h>
 #include <particle/core/ParticleDriver.h>
@@ -412,6 +413,10 @@ namespace OpenParticle
     void ParticleFeatureProcessor::OnTick(float deltaTime, AZ::ScriptTimePoint scriptTime)
     {
         m_timeToSim = deltaTime;
+        // Cache active camera transform for Simulate during which Camera Bus cannot be queried.
+        Camera::ActiveCameraRequestBus::BroadcastResult(
+            m_activeCameraTransform, &Camera::ActiveCameraRequestBus::Events::GetActiveCameraTransform);
+
         AZ_UNUSED(scriptTime);
     }
 
