@@ -147,14 +147,10 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             azcoretestcommon_files.cmake
         INCLUDE_DIRECTORIES
             PRIVATE
-                Include
                 Source
-                ${pal_dir}/Include
-                ${pal_dir}/Source
-                ${common_dir}/Include
-                ${common_dir}/Source
         BUILD_DEPENDENCIES
             PRIVATE
+                AZ::AzCore
                 AZ::AzTest
                 3rdParty::GoogleBenchmark
     )
