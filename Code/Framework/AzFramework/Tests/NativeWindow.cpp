@@ -233,7 +233,7 @@ namespace UnitTest
         EXPECT_TRUE(listener.m_wasOnWindowClosedReceived) << "Expected the OnWindowClosed notification to have occurred.";
     }
 
-#if defined(AZ_PLATFORM_WINDOWS) && !AZ_TRAIT_DISABLE_FAILED_NATIVE_WINDOWS_TESTS
+#if AZ_TRAIT_AZFRAMEWORKTEST_WIN32_SYSTEM_KEY_TESTS && !AZ_TRAIT_DISABLE_FAILED_NATIVE_WINDOWS_TESTS
     namespace
     {
         // Deliver the system-key message to the real Win32 window procedure without
