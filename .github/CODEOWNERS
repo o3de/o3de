@@ -51,9 +51,12 @@
 /AutomatedTesting/Gem/PythonTests/assetpipeline/fbx_tests/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /AutomatedTesting/Gem/PythonTests/PythonAssetBuilder/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Gems/SceneProcessing/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
-/Code/Framework/AzCore/AzCore/Asset/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
+/Code/Framework/AzCore/Include/AzCore/Asset/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
+/Code/Framework/AzCore/Source/AzCore/Asset/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
+/Code/Framework/AzCore/Include/Tests/Asset/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Code/Framework/AzCore/Tests/Asset/ @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Code/Framework/AzCore/Tests/AssetManager.* @o3de/sig-content-maintainers @o3de/sig-content-reviewers
+/Code/Framework/AzCore/Include/Tests/TestCatalog.* @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Code/Framework/AzCore/Tests/TestCatalog.* @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Code/Framework/AzFramework/AzFramework/Asset @o3de/sig-content-maintainers @o3de/sig-content-reviewers
 /Code/Framework/AzFramework/Tests/Asset* @o3de/sig-content-maintainers @o3de/sig-content-reviewers
@@ -92,7 +95,8 @@
 /Gems/ScriptEvents/ @o3de/sig-content-maintainers
 
 # SIG-Simulation ownership area
-/Code/Framework/AzCore/AzCore/Math/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers
+/Code/Framework/AzCore/Include/AzCore/Math/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers
+/Code/Framework/AzCore/Source/AzCore/Math/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers
 /Code/Framework/AzFramework/AzFramework/Physics/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers
 /Gems/MotionMatching/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers
 /Gems/NvCloth/ @o3de/sig-simulation-reviewers @o3de/sig-simulation-maintainers

@@ -13,7 +13,7 @@
 #include <AzCore/Math/Matrix3x3.h>
 #include <AzCore/Math/Quaternion.h>
 #include <AZTestShared/Math/MathTestHelpers.h>
-#include "MathTestData.h"
+#include <Tests/Math/MathTestData.h>
 
 namespace UnitTest
 {

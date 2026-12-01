@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0 OR MIT
  *
  */
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 #include <AzCore/std/string/string.h>
 #include <AzCore/std/string/conversions.h>

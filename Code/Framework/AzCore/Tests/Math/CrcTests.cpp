@@ -13,7 +13,7 @@
 
 #if defined(HAVE_BENCHMARK)
 
-#include "CrcTestsCompileTimeLiterals.h"
+#include <Tests/Math/CrcTestsCompileTimeLiterals.h>
 
 namespace Benchmark
 {

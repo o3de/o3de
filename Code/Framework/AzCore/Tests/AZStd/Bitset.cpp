@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <bitset> // Used for comparison tests.
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 
 namespace UnitTest

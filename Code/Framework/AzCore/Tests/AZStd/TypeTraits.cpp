@@ -6,7 +6,7 @@
  *
  */
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 #include <AzCore/std/typetraits/internal/is_template_copy_constructible.h>
 #include <AzCore/std/containers/forward_list.h>
 #include <AzCore/std/containers/set.h>

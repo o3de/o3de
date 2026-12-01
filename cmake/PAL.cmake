@@ -403,6 +403,17 @@ function(o3de_pal_dir out_name in_name object_restricted_path object_path) #pare
     set(${out_name} ${full_name} PARENT_SCOPE)
 endfunction()
 
+# Restricted overlays can migrate their headers independently of the public engine.
+function(o3de_get_pal_include_dir out_name pal_dir)
+    if(IS_DIRECTORY "${pal_dir}/Include")
+        set(${out_name} "${pal_dir}/Include" PARENT_SCOPE)
+    elseif(PAL_PLATFORM_NAME_LOWERCASE IN_LIST PAL_RESTRICTED_PLATFORMS AND IS_DIRECTORY "${pal_dir}")
+        set(${out_name} "${pal_dir}" PARENT_SCOPE)
+    else()
+        set(${out_name} "" PARENT_SCOPE)
+    endif()
+endfunction()
+
 function(ly_get_list_relative_pal_filename out_name in_name)
     message(DEPRECATION "ly_get_list_relative_pal_filename is being deprecated, change your code to use o3de_pal_dir instead.")
 

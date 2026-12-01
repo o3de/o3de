@@ -42,7 +42,7 @@ ly_add_target(
 
 
 # The ${gem_name} target is a prebuilt module that should contain extern "C" functions to hook into the Gem system
-# The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/AzCore/Module/DynamicModuleHandle.h#L101-L137
+# The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/Include/AzCore/Module/DynamicModuleHandle.h#L101-L137
 ly_add_target(
     NAME ${gem_name} IMPORTED ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
@@ -93,7 +93,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # The ${gem_name}.Tools target is a prebuilt module that should contain extern "C" functions to hook into the Gem system
-    # The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/AzCore/Module/DynamicModuleHandle.h#L101-L137
+    # The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/Include/AzCore/Module/DynamicModuleHandle.h#L101-L137
     ly_add_target(
         NAME ${gem_name}.Tools IMPORTED GEM_MODULE
         NAMESPACE Gem
@@ -125,7 +125,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # The ${gem_name}.Tools target is a prebuilt module that should contain extern "C" functions to hook into the Gem system
-    # The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/AzCore/Module/DynamicModuleHandle.h#L101-L137
+    # The list of those functions are available at https://github.com/o3de/o3de/blob/development/Code/Framework/AzCore/Include/AzCore/Module/DynamicModuleHandle.h#L101-L137
     ly_add_target(
         NAME ${gem_name}.Builders IMPORTED GEM_MODULE
         NAMESPACE Gem

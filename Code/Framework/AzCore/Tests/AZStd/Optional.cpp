@@ -8,7 +8,7 @@
 #include <AzCore/std/hash.h>
 #include <AzCore/std/optional.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 using AZStd::optional;
 using AZStd::nullopt;

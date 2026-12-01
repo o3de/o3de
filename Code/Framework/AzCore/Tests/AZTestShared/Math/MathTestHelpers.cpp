@@ -6,7 +6,7 @@
  *
  */
 
-#include "MathTestHelpers.h"
+#include <Tests/AZTestShared/Math/MathTestHelpers.h>
 
 #include <AzCore/Math/Matrix3x3.h>
 #include <AzCore/Math/Matrix4x4.h>

@@ -13,7 +13,7 @@
 #include <AZTestShared/Math/MathTestHelpers.h>
 #include <AZTestShared/Utils/Utils.h>
 #include <AzCore/Math/Vector4.h>
-#include "MathTestData.h"
+#include <Tests/Math/MathTestData.h>
 
 namespace UnitTest
 {

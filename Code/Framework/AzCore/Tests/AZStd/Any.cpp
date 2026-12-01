@@ -11,7 +11,7 @@
 
 #include <AzCore/std/any.h>
 
-#include "UserTypes.h"
+#include <Tests/AZStd/UserTypes.h>
 
 using AZStd::any;
 using AZStd::any_cast;

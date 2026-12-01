@@ -21,9 +21,9 @@ AMAZON_MODIFICATION_COPYRIGHT_PATTERN = re.compile(r'.*?Modifications\scopyright
 CRYTEK_COPYRIGHT_PATTERN = re.compile(r'Copyright Crytek', re.MULTILINE)
 
 EXCLUDED_COPYRIGHT_VALIDATION_PATTERNS = [
-    '*/Code/Framework/AzCore/AzCore/Math/Sha1.h',                                       # Copyright 2007 Andy Tompkins.
-    '*/Code/Framework/AzCore/AzCore/std/string/utf8/core.h',                            # Copyright 2006 Nemanja Trifunovic
-    '*/Code/Framework/AzCore/AzCore/std/string/utf8/unchecked.h',                       # Copyright 2006 Nemanja Trifunovic
+    '*/Code/Framework/AzCore/Include/AzCore/Math/Sha1.h',                                       # Copyright 2007 Andy Tompkins.
+    '*/Code/Framework/AzCore/Include/AzCore/std/string/utf8/core.h',                            # Copyright 2006 Nemanja Trifunovic
+    '*/Code/Framework/AzCore/Include/AzCore/std/string/utf8/unchecked.h',                       # Copyright 2006 Nemanja Trifunovic
     '*/Gems/Atom/Feature/Common/Assets/ShaderLib/Atom/Features/PBR/Lights/Ltc.azsli',   # Copyright (c) 2017, Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
     '*/Code/Legacy/CryCommon/MTPseudoRandom.h',                                         # Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura
     '*/Code/Framework/AzQtComponents/AzQtComponents/Components/FlowLayout.*'            # Copyright (C) 2015 The Qt Company Ltd.
