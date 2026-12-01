@@ -10,8 +10,9 @@
 #include <AzCore/Console/Console.h>
 #include <AzFramework/Components/NativeUISystemComponent.h>
 #include <AzFramework/Windowing/NativeWindow.h>
+#include <AzFrameworkTests_Traits_Platform.h>
 
-#if defined(AZ_PLATFORM_WINDOWS)
+#if AZ_TRAIT_AZFRAMEWORKTEST_WIN32_SYSTEM_KEY_TESTS
 #include <AzCore/PlatformIncl.h>
 #endif
 
