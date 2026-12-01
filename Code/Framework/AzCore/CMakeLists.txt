@@ -10,6 +10,7 @@
 #       we also dont want to drop cmake output files everywhere.
 
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
+o3de_get_pal_include_dir(pal_include_dir "${pal_dir}")
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
 
 o3de_register_3rdparty_root()
@@ -79,7 +80,7 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PUBLIC
             Include
-            ${pal_dir}/Include
+            ${pal_include_dir}
             ${common_dir}/Include
         PRIVATE
             Source
