@@ -1124,19 +1124,37 @@ namespace AZ
 
                     rgaPath /= "_deps/rga-src/rga" AZ_TRAIT_OS_EXECUTABLE_EXTENSION;
                     AZStd::string command = AZStd::string::format(
-                        "\"%s\" -s vk-spv-offline --isa \"./disassem_%u.txt\" --livereg \"./livereg_%u.txt\" --asic \"%s\" \"%s\"",
-                        rgaPath.c_str(), shaderVariantInfo.m_stableId, shaderVariantInfo.m_stableId,
+                        "\"%s\" -s vk-spv-offline --isa \"./%x_d.txt\" --livereg \"./%x_l.txt\" --asic \"%s\" \"%s\"",
+                        rgaPath.c_str(), variantSubId, variantSubId,
                         shaderVariantInfo.m_asic.c_str(), fragmentBinaryPath.c_str());
                     AZ_TracePrintf(ShaderVariantAssetBuilderName, "Rga command %s\n", command.c_str());
 
                     AZStd::string errorMessage;
                     if (LaunchRadeonGPUAnalyzer(AZStd::move(command), creationContext.m_tempDirPath, errorMessage))
                     {
+                        AZStd::string reportStem = AZStd::string::format(
+                            "%s_%u", creationContext.m_shaderStemNamePrefix.c_str(), shaderVariantInfo.m_stableId);
+                        if (reportStem.size() > RHI::ShaderPlatformInterface::ShaderCompileContext::MaxReadableStemLength)
+                        {
+                            reportStem = compileContext.GetStageProductStem("rga", {});
+                        }
+                        const AZ::IO::Path jobDir(creationContext.m_tempDirPath);
                         for (const char* report : { "disassem", "livereg" })
                         {
+                            // RGA can exit successfully without writing reports when its output paths are long.
+                            const auto scratch = jobDir / AZStd::string::format(
+                                "%s_%x_%c_frag.txt", shaderVariantInfo.m_asic.c_str(), variantSubId, report[0]);
                             const auto filename = AZStd::string::format(
-                                "%s_%s_%u_frag.txt", shaderVariantInfo.m_asic.c_str(), report, shaderVariantInfo.m_stableId);
-                            debugFiles.emplace(filename, (AZ::IO::Path(creationContext.m_tempDirPath) / filename).Native());
+                                "%s_%s_%s_frag.txt", shaderVariantInfo.m_asic.c_str(), reportStem.c_str(), report);
+                            const auto productPath = jobDir / filename;
+                            if (AZ::IO::SystemFile::Rename(scratch.c_str(), productPath.c_str(), true))
+                            {
+                                debugFiles.emplace(filename, productPath.Native());
+                            }
+                            else
+                            {
+                                AZ_Warning(ShaderVariantAssetBuilderName, false, "Could not publish RGA report %s", productPath.c_str());
+                            }
                         }
                     }
                     else
