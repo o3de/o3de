@@ -8,23 +8,21 @@
 
 #include <Atom/RHI.Edit/Utils.h>
 
-#include <AzCore/Serialization/Json/JsonUtils.h>
-
-#include <AzFramework/Process/ProcessCommunicator.h>
-#include <AzFramework/Process/ProcessWatcher.h>
-#include <AzToolsFramework/Debug/TraceContext.h>
-
-#include <AzCore/Component/ComponentApplicationBus.h>
 #include <AzCore/IO/FileIO.h>
+#include <AzCore/IO/Path/Path.h>
 #include <AzCore/IO/SystemFile.h>
-#include <AzCore/std/optional.h>
-#include <AzCore/std/string/regex.h>
 #include <AzCore/Math/Sha1.h>
 #include <AzCore/Platform.h>
-#include <AzCore/std/time.h>
+#include <AzCore/Serialization/Json/JsonUtils.h>
 #include <AzCore/Settings/SettingsRegistry.h>
-
+#include <AzCore/Settings/SettingsRegistryMergeUtils.h>
+#include <AzCore/std/optional.h>
+#include <AzCore/std/string/regex.h>
+#include <AzCore/std/time.h>
+#include <AzFramework/Process/ProcessCommunicator.h>
+#include <AzFramework/Process/ProcessWatcher.h>
 #include <AzFramework/StringFunc/StringFunc.h>
+#include <AzToolsFramework/Debug/TraceContext.h>
 
 namespace AZ::RHI
 {
@@ -104,31 +102,26 @@ namespace AZ::RHI
         return true;
     }
 
+    static AZStd::optional<AZStd::string> ResolveCompilerPath(const AZStd::string& path)
+    {
+        if (!AzFramework::StringFunc::Path::IsRelative(path.c_str()))
+        {
+            return path;
+        }
+
+        IO::FixedMaxPathString binaryFolder;
+        const auto* registry = SettingsRegistry::Get();
+        if (!registry || !registry->Get(binaryFolder, SettingsRegistryMergeUtils::FilePathKey_BinaryFolder) || binaryFolder.empty())
+        {
+            AZ_Error(ShaderPlatformInterfaceName, false, "Unable to determine the executable directory.");
+            return AZStd::nullopt;
+        }
+
+        return (IO::Path(binaryFolder) / path).Native();
+    }
+
     AZStd::string PrependFile(PrependArguments& arguments)
     {
-        static const char* executableFolder = nullptr;
-        const auto AsAbsolute = [](const AZStd::string& localFile) -> AZStd::optional<AZStd::string>
-        {
-            if (!AzFramework::StringFunc::Path::IsRelative(localFile.c_str()))
-            {
-                return localFile;
-            }
-
-            if (!executableFolder)
-            {
-                AZ::ComponentApplicationBus::BroadcastResult(executableFolder, &AZ::ComponentApplicationBus::Events::GetExecutableFolder);
-                if (!executableFolder)
-                {
-                    AZ_Error(ShaderPlatformInterfaceName, false, "Unable to determine application root.");
-                    return AZStd::nullopt;
-                }
-            }
-
-            AZStd::string fileAbsolutePath;
-            AzFramework::StringFunc::Path::Join(executableFolder, localFile.c_str(), fileAbsolutePath);
-            return fileAbsolutePath;
-        };
-
         // If either file path is empty there is nothing to prepend. Return the original source file path (even if empty).
         if (!arguments.m_prependFile || !arguments.m_sourceFile)
         {
@@ -136,7 +129,7 @@ namespace AZ::RHI
         }
 
         // Read the prepended file
-        auto prependFileAbsolutePath = AsAbsolute(arguments.m_prependFile);
+        auto prependFileAbsolutePath = ResolveCompilerPath(arguments.m_prependFile);
         if (!prependFileAbsolutePath)
         {
             return arguments.m_sourceFile;
@@ -160,7 +153,7 @@ namespace AZ::RHI
             prependFileLoadResult.GetValue() += "\n";
         }
 
-        auto sourceFileAbsolutePath = AsAbsolute(arguments.m_sourceFile);
+        auto sourceFileAbsolutePath = ResolveCompilerPath(arguments.m_sourceFile);
         if (!sourceFileAbsolutePath)
         {
             return arguments.m_sourceFile;
@@ -234,35 +227,20 @@ namespace AZ::RHI
                                const AZStd::string& tempFolder,
                                const char* toolNameForLog)
     {
-        AZStd::string executableAbsolutePath;
-        if (AzFramework::StringFunc::Path::IsRelative(executablePath.c_str()))
+        const auto executableAbsolutePath = ResolveCompilerPath(executablePath);
+        if (!executableAbsolutePath)
         {
-            static const char* executableFolder = nullptr;
-            if (!executableFolder)
-            {
-                AZ::ComponentApplicationBus::BroadcastResult(executableFolder, &AZ::ComponentApplicationBus::Events::GetExecutableFolder);
-                if (!executableFolder)
-                {
-                    AZ_Error(ShaderPlatformInterfaceName, false, "Unable to determine application root.");
-                    return false;
-                }
-            }
-
-            AzFramework::StringFunc::Path::Join(executableFolder, executablePath.c_str(), executableAbsolutePath);
-        }
-        else
-        {
-            executableAbsolutePath = executablePath;
+            return false;
         }
 
-        if (!AZ::IO::SystemFile::Exists(executableAbsolutePath.c_str()))
+        if (!AZ::IO::SystemFile::Exists(executableAbsolutePath->c_str()))
         {
-            AZ_Error(ShaderPlatformInterfaceName, false, "Executable not found: '%s'", executableAbsolutePath.c_str());
+            AZ_Error(ShaderPlatformInterfaceName, false, "Executable not found: '%s'", executableAbsolutePath->c_str());
             return false;
         }
 
         AzFramework::ProcessLauncher::ProcessLaunchInfo processLaunchInfo;
-        processLaunchInfo.m_commandlineParameters = AZStd::string::format("\"%s\" %s", executableAbsolutePath.c_str(), parameters.c_str());
+        processLaunchInfo.m_commandlineParameters = AZStd::string::format("\"%s\" %s", executableAbsolutePath->c_str(), parameters.c_str());
         processLaunchInfo.m_showWindow = true;
         processLaunchInfo.m_processPriority = AzFramework::ProcessPriority::PROCESSPRIORITY_NORMAL;
 
@@ -506,7 +484,6 @@ namespace AZ::RHI
             AZStd::string overridePath;
             if (setReg->Get(overridePath, DxcOverridePathKey))
             {
-                AZ_TraceOnce("CustomDxc", "DXC executable override specified, using %s.\n", overridePath.c_str());
                 return overridePath;
             }
         }
