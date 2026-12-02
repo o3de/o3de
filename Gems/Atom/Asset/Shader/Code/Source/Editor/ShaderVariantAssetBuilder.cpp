@@ -815,18 +815,21 @@ namespace AZ
                     }
 
                     // Setup the shader variant creation context:
-                    ShaderVariantCreationContext shaderVariantCreationContext = { *shaderPlatformInterface,
-                                                                                  request.m_platformInfo,
-                                                                                  buildArgsManager.GetCurrentArguments(),
-                                                                                  request.m_tempDirPath,
-                                                                                  shaderSourceDescriptor,
-                                                                                  *shaderOptionGroupLayout.get(),
-                                                                                  shaderEntryPoints,
-                                                                                  Uuid::CreateRandom(),
-                                                                                  shaderStemNamePrefix,
-                                                                                  hlslSourcePath,
-                                                                                  hlslCode,
-                                                                                  usesSpecializationConstants };
+                    ShaderVariantCreationContext shaderVariantCreationContext = {
+                        *shaderPlatformInterface,
+                        request.m_platformInfo,
+                        buildArgsManager.GetCurrentArguments(),
+                        request.m_tempDirPath,
+                        *shaderOptionGroupLayout,
+                        shaderEntryPoints,
+                        Uuid::CreateRandom(),
+                        shaderStemNamePrefix,
+                        hlslSourcePath,
+                        hlslCode,
+                        usesSpecializationConstants,
+                        pipelineLayoutDescriptor.get(),
+                        supervariantIndex.GetIndex(),
+                    };
 
                     // Preserve the Temp folder when shaders are compiled with debug symbols
                     // or because the ShaderSourceData has m_keepTempFolder set to true.
@@ -837,9 +840,9 @@ namespace AZ
                     {
                         const RPI::ShaderVariantListSourceData::VariantInfo& variantInfo = hashedVariantInfoDescriptor.m_variantInfo;
 
-                        AZStd::optional<RHI::ShaderPlatformInterface::ByProducts> outputByproducts;
+                        RHI::ShaderPlatformInterface::ByProducts::Files debugFiles;
                         auto shaderVariantAssetOutcome =
-                            CreateShaderVariantAsset(variantInfo, shaderVariantCreationContext, outputByproducts);
+                            CreateShaderVariantAsset(variantInfo, shaderVariantCreationContext, debugFiles);
                         if (!shaderVariantAssetOutcome.IsSuccess())
                         {
                             AZ_Error(ShaderVariantAssetBuilderName, false, "%s\n", shaderVariantAssetOutcome.GetError().c_str());
@@ -865,22 +868,40 @@ namespace AZ
                         }
                         response.m_outputProducts.push_back(assetProduct);
 
-                        if (outputByproducts)
+                        // A batch has its own source uuid. Within it, reserve the upper half of the product
+                        // range for debug files and interleave the variants by their stable slot in the batch.
+                        constexpr uint32_t DebugProductBase = 1u << (RPI::SupervariantIndexBitPosition - 1);
+                        const uint32_t variantSlot = variantInfo.m_stableId % HashedVariantBatchSize;
+                        if (debugFiles.size() > DebugProductBase / HashedVariantBatchSize)
                         {
-                            // add byproducts as job output products:
-                            uint32_t subProductType = RPI::ShaderVariantAsset::ShaderVariantAssetSubProductType;
-                            for (const AZStd::string& byproduct : outputByproducts.value().m_intermediatePaths)
+                            AZ_Error(ShaderVariantAssetBuilderName, false, "Too many debug products for variant %u", variantInfo.m_stableId);
+                            response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
+                            return;
+                        }
+                        uint32_t productType = RPI::ShaderVariantAsset::ShaderVariantAssetSubProductType;
+                        uint32_t extendedSubId = DebugProductBase + variantSlot;
+                        for (auto& [logicalName, path] : debugFiles)
+                        {
+                            uint32_t debugSubId;
+                            // Types 1..15 keep their existing encoding. Type 16 sets the high bit of the five-bit type field.
+                            if (productType < 16)
                             {
-                                AssetBuilderSDK::JobProduct jobProduct;
-                                jobProduct.m_productFileName = byproduct;
-                                jobProduct.m_productAssetType = Uuid::CreateName("DebugInfoByProduct-PdbOrDxilTxt");
-                                jobProduct.m_productSubID = RPI::ShaderVariantAsset::MakeAssetProductSubId(
+                                debugSubId = RPI::ShaderVariantAsset::MakeAssetProductSubId(
                                     shaderPlatformInterface->GetAPIUniqueIndex(),
                                     supervariantIndex.GetIndex(),
                                     shaderVariantAsset->GetStableId(),
-                                    subProductType++);
-                                response.m_outputProducts.push_back(AZStd::move(jobProduct));
+                                    productType);
                             }
+                            else
+                            {
+                                debugSubId = RPI::ShaderAsset::MakeProductAssetSubId(
+                                    shaderPlatformInterface->GetAPIUniqueIndex(),
+                                    supervariantIndex.GetIndex(),
+                                    extendedSubId);
+                                extendedSubId += HashedVariantBatchSize;
+                            }
+                            response.m_outputProducts.emplace_back(AZStd::move(path), DebugByProductAssetType, debugSubId);
+                            ++productType;
                         }
                     }
 
@@ -925,27 +946,14 @@ namespace AZ
 
         AZ::Outcome<Data::Asset<RPI::ShaderVariantAsset>, AZStd::string> ShaderVariantAssetBuilder::CreateShaderVariantAsset(
             const RPI::ShaderVariantListSourceData::VariantInfo& shaderVariantInfo,
-            ShaderVariantCreationContext& creationContext,
-            AZStd::optional<RHI::ShaderPlatformInterface::ByProducts>& outputByproducts)
+            const ShaderVariantCreationContext& creationContext,
+            RHI::ShaderPlatformInterface::ByProducts::Files& debugFiles)
         {
-            // Temporary structure used for sorting and caching intermediate results
-            struct OptionCache
-            {
-                AZ::Name m_optionName;
-                AZ::Name m_valueName;
-                RPI::ShaderOptionIndex m_optionIndex; // Cached m_optionName
-                RPI::ShaderOptionValue m_value; // Cached m_valueName
-            };
-            AZStd::vector<OptionCache> optionList;
-            // We can not have more options than the number of options in the layout:
-            optionList.reserve(creationContext.m_shaderOptionGroupLayout.GetShaderOptionCount());
+            RPI::ShaderOptionGroup optionGroup(&creationContext.m_shaderOptionGroupLayout);
+            AZStd::string variantHlsl;
 
-            // This loop will validate and cache the indices for each option value:
-            for (const auto& shaderOption : shaderVariantInfo.m_options)
+            for (const auto& [optionName, optionValue] : shaderVariantInfo.m_options)
             {
-                Name optionName{shaderOption.first};
-                Name optionValue{shaderOption.second};
-
                 RPI::ShaderOptionIndex optionIndex = creationContext.m_shaderOptionGroupLayout.FindShaderOptionIndex(optionName);
                 if (optionIndex.IsNull())
                 {
@@ -953,54 +961,28 @@ namespace AZ
                 }
 
                 const RPI::ShaderOptionDescriptor& option = creationContext.m_shaderOptionGroupLayout.GetShaderOption(optionIndex);
-                RPI::ShaderOptionValue value = option.FindValue(optionValue);
-                if (value.IsNull())
+                if (!option.Set(optionGroup, optionValue))
                 {
                     return AZ::Failure(
                         AZStd::string::format("Invalid value (%s) for shader option: %s", optionValue.GetCStr(), optionName.GetCStr()));
                 }
 
-                optionList.push_back(OptionCache{optionName, optionValue, optionIndex, value});
+                variantHlsl.append("#define ").append(optionName.GetStringView()).append("_OPTION_DEF ").append(optionValue.GetStringView());
+                variantHlsl.push_back('\n');
             }
 
-            // Create one instance of the shader variant
-            RPI::ShaderOptionGroup optionGroup(&creationContext.m_shaderOptionGroupLayout);
-
-            //! Contains the series of #define macro values that define a variant. Can be empty (root variant).
-            //! If this string is NOT empty, a new temporary hlsl file will be created that will be the combination
-            //! of this string + @m_hlslSourceContent.
-            AZStd::string hlslCodeToPrependForVariant;
-
-            // We want to go over all options listed in the variant and set their respective values
-            // This loop will populate the optionGroup and m_shaderCodePrefix in order of the option priority
-            for (const auto& optionCache : optionList)
+            AZ::IO::Path variantShaderSourcePath;
+            // A named variant owns its compiler input and debug products, even with an empty option set.
+            if (shaderVariantInfo.m_stableId != RPI::ShaderAsset::RootShaderVariantStableId.GetIndex())
             {
-                const RPI::ShaderOptionDescriptor& option = creationContext.m_shaderOptionGroupLayout.GetShaderOption(optionCache.m_optionIndex);
-
-                // Assign the option value specified in the variant:
-                option.Set(optionGroup, optionCache.m_value);
-
-                // Populate all shader option defines. We have already confirmed they're valid.
-                hlslCodeToPrependForVariant += AZStd::string::format(
-                    "#define %s_OPTION_DEF %s\n", optionCache.m_optionName.GetCStr(), optionCache.m_valueName.GetCStr());
-            }
-
-            AZStd::string variantShaderSourcePath;
-            // Check if we need to prepend any code prefix
-            if (!hlslCodeToPrependForVariant.empty())
-            {
-                // Prepend any shader code prefix that we should apply to this variant
-                // and save it back to a file.
-                AZStd::string variantShaderSourceString(hlslCodeToPrependForVariant);
-                variantShaderSourceString += creationContext.m_hlslSourceContent;
+                variantHlsl += creationContext.m_hlslSourceContent;
 
                 AZStd::string shaderAssetName = AZStd::string::format(
                     "%s_%s_%u.hlsl", creationContext.m_shaderStemNamePrefix.c_str(),
                     creationContext.m_shaderPlatformInterface.GetAPIName().GetCStr(), shaderVariantInfo.m_stableId);
-                AZ::StringFunc::Path::Join(
-                    creationContext.m_tempDirPath.c_str(), shaderAssetName.c_str(), variantShaderSourcePath, true, true);
+                variantShaderSourcePath = (AZ::IO::Path(creationContext.m_tempDirPath) / shaderAssetName).LexicallyNormal();
 
-                auto outcome = Utils::WriteFile(variantShaderSourceString, variantShaderSourcePath);
+                auto outcome = Utils::WriteFile(variantHlsl, variantShaderSourcePath.Native());
                 if (!outcome.IsSuccess())
                 {
                     return AZ::Failure(AZStd::string::format("Failed to create file %s", variantShaderSourcePath.c_str()));
@@ -1016,42 +998,79 @@ namespace AZ
 
             const RPI::ShaderVariantStableId shaderVariantStableId{shaderVariantInfo.m_stableId};
 
-            // By this time the optionGroup was populated with all option values for the variant and
-            // the m_shaderCodePrefix contains all option related preprocessing macros
-            // Let's add the requested variant:
             RPI::ShaderVariantAssetCreator variantCreator;
-            RPI::ShaderOptionGroup shaderOptions{&creationContext.m_shaderOptionGroupLayout, optionGroup.GetShaderVariantId()};
             variantCreator.Begin(
                 creationContext.m_shaderVariantAssetId, optionGroup.GetShaderVariantId(), shaderVariantStableId,
-                shaderOptions.IsFullySpecified());
+                optionGroup.IsFullySpecified());
 
-            // Entry points are compiled in name order so the output, including the merged dynamic branch count, does not depend on
-            // unordered_map iteration order.
-            const AZStd::unordered_map<AZStd::string, RPI::ShaderStageType>& shaderEntryPoints = creationContext.m_shaderEntryPoints;
-            AZStd::vector<AZStd::pair<AZStd::string, RPI::ShaderStageType>> sortedShaderEntryPoints(
-                shaderEntryPoints.begin(), shaderEntryPoints.end());
-            AZStd::sort(
-                sortedShaderEntryPoints.begin(), sortedShaderEntryPoints.end(),
-                [](const auto& lhs, const auto& rhs)
-                {
-                    return lhs.first < rhs.first;
-                });
-
-            for (const auto& shaderEntryPoint : sortedShaderEntryPoints)
+            RHI::ShaderPlatformInterface::ShaderCompileContext compileContext{
+                variantShaderSourcePath, {}, {}, creationContext.m_pipelineLayout,
+            };
+            const auto header = creationContext.m_shaderPlatformInterface.GetHlslHeader(creationContext.m_platformInfo);
+            if (header.m_path)
             {
-                auto shaderEntryName = shaderEntryPoint.first;
-                auto shaderStageType = shaderEntryPoint.second;
+                RHI::PrependArguments args;
+                args.m_sourceFile = variantShaderSourcePath.c_str();
+                args.m_prependFile = header.m_path;
+                args.m_destinationFolder = creationContext.m_tempDirPath.c_str();
+                alignas(AZ::Sha1::DigestType) RHI::ArrayOfCharForSha1 digest{};
+                if (header.m_hash
+                    && (creationContext.m_shaderBuildArguments.m_generateDebugInfo || RHI::IsGraphicsDevModeEnabled()))
+                {
+                    args.m_digest = &digest;
+                }
+                compileContext.m_compilerInputPath = RHI::PrependFile(args);
+                if (compileContext.m_compilerInputPath == variantShaderSourcePath)
+                {
+                    return AZ::Failure(AZStd::string::format("Could not prepend the platform header to %s", variantShaderSourcePath.c_str()));
+                }
+                if (args.m_digest)
+                {
+                    compileContext.m_sourceDigest = RHI::ByteToHexString(digest);
+                }
+            }
+            else
+            {
+                compileContext.m_compilerInputPath = variantShaderSourcePath;
+            }
 
-                AZ_TracePrintf(ShaderVariantAssetBuilderName, "Entry Point: %s", shaderEntryName.c_str());
+            AZStd::string fragmentBinaryPath;
+            const uint32_t variantSubId = RPI::ShaderVariantAsset::MakeAssetProductSubId(
+                creationContext.m_shaderPlatformInterface.GetAPIUniqueIndex(),
+                creationContext.m_supervariantIndex,
+                shaderVariantStableId);
+            bool compiledRayTracingLibrary = false;
+            size_t stageIndex = 0;
+            for (const auto& [shaderEntryName, shaderStageType] : creationContext.m_shaderEntryPoints)
+            {
+                auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(shaderStageType);
+
+                if (assetBuilderShaderType == RHI::ShaderHardwareStage::RayTracing)
+                {
+                    if (compiledRayTracingLibrary)
+                    {
+                        continue;
+                    }
+                    compiledRayTracingLibrary = true;
+                }
+
                 AZ_TracePrintf(ShaderVariantAssetBuilderName, "Begin compiling shader function \"%s\"", shaderEntryName.c_str());
 
-                auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(shaderStageType);
+                AZ::IO::Path stageFolder(creationContext.m_tempDirPath);
+                stageFolder /= AZStd::string::format("%x.%zu", variantSubId, stageIndex++);
+                if (!AZ::IO::SystemFile::CreateDir(stageFolder.c_str()))
+                {
+                    return AZ::Failure(AZStd::string::format("Could not create shader stage directory %s", stageFolder.c_str()));
+                }
 
                 // Compile HLSL to the platform specific shader.
                 RHI::ShaderPlatformInterface::StageDescriptor descriptor;
                 bool shaderWasCompiled = creationContext.m_shaderPlatformInterface.CompilePlatformInternal(
-                    creationContext.m_platformInfo, variantShaderSourcePath, shaderEntryName, assetBuilderShaderType,
-                    creationContext.m_tempDirPath,
+                    creationContext.m_platformInfo,
+                    compileContext,
+                    shaderEntryName,
+                    assetBuilderShaderType,
+                    stageFolder,
                     descriptor,
                     creationContext.m_shaderBuildArguments,
                     creationContext.m_useSpecializationConstants);
@@ -1060,20 +1079,16 @@ namespace AZ
                 {
                     return AZ::Failure(AZStd::string::format("Could not compile the shader function %s", shaderEntryName.c_str()));
                 }
-
-                // Merge rather than emplace: emplace replaces the previous entry point's byproducts.
-                if (!outputByproducts)
+                if (assetBuilderShaderType == RHI::ShaderHardwareStage::Fragment)
                 {
-                    outputByproducts.emplace(AZStd::move(descriptor.m_byProducts));
-                }
-                else
-                {
-                    outputByproducts->m_intermediatePaths.insert(
-                        descriptor.m_byProducts.m_intermediatePaths.begin(), descriptor.m_byProducts.m_intermediatePaths.end());
-                    outputByproducts->m_dynamicBranchCount = descriptor.m_byProducts.m_dynamicBranchCount;
+                    fragmentBinaryPath = AZStd::move(descriptor.m_compiledBinaryPath);
                 }
 
                 RHI::Ptr<RHI::ShaderStageFunction> shaderStageFunction = creationContext.m_shaderPlatformInterface.CreateShaderStageFunction(descriptor);
+                if (!shaderStageFunction)
+                {
+                    return AZ::Failure(AZStd::string::format("Could not create shader stage function %s", shaderEntryName.c_str()));
+                }
                 variantCreator.SetShaderFunction(ToRHIShaderStage(assetBuilderShaderType), shaderStageFunction);
 
                 if (descriptor.m_byProducts.m_dynamicBranchCount != AZ::RHI::ShaderPlatformInterface::ByProducts::UnknownDynamicBranchCount)
@@ -1087,83 +1102,91 @@ namespace AZ
                     AZ_TracePrintf(
                         ShaderVariantAssetBuilderName, "Finished compiling shader function. Number of dynamic branches: unknown");
                 }
+
+                debugFiles.insert_range(AZStd::move(descriptor.m_byProducts.m_files));
             }
 
             if (shaderVariantInfo.m_enableRegisterAnalysis)
             {
-                if (creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() == "vulkan")
+                if (creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() != "vulkan")
                 {
-                    AZ::IO::FixedMaxPath projectBuildPath = AZ::Utils::GetExecutableDirectory();
-                    projectBuildPath = projectBuildPath.RemoveFilename(); // profile
-                    projectBuildPath = projectBuildPath.RemoveFilename(); // bin
-
-                    AZ::IO::FixedMaxPath spirvPath(AZStd::string_view(creationContext.m_tempDirPath));
-                    spirvPath /= AZ::IO::FixedMaxPathString::format(
-                        "%s_vulkan_%u.spirv.bin", creationContext.m_shaderStemNamePrefix.c_str(), shaderVariantInfo.m_stableId);
-
-                    AZStd::string rgaCommand = AZStd::string::format(
-                        "-s vk-spv-offline --isa ./disassem_%u.txt --livereg ./livereg_%u.txt --asic %s",
-                        shaderVariantInfo.m_stableId,
-                        shaderVariantInfo.m_stableId,
-                        shaderVariantInfo.m_asic.c_str());
-
-                    AZStd::string RgaPath;
-                    if (creationContext.m_platformInfo.m_identifier == "pc")
-                    {
-                        RgaPath = "\\_deps\\rga-src\\rga.exe";
-                    }
-                    else
-                    {
-                        RgaPath = "/_deps/rga-src/rga";
-                    }
-
-                    AZStd::string command = AZStd::string::format(
-                        "%s%s %s %s", projectBuildPath.c_str(), RgaPath.c_str(), rgaCommand.c_str(), spirvPath.c_str());
-                    AZ_TracePrintf(ShaderVariantAssetBuilderName, "Rga command %s\n", command.c_str());
-
-                    AZStd::vector<AZStd::string> fullCommand;
-                    fullCommand.push_back(command);
-                    AZStd::string failMessage;
-                    if (LaunchRadeonGPUAnalyzer(fullCommand, creationContext.m_tempDirPath, failMessage))
-                    {
-                        // add rga output to the by product list
-                        outputByproducts->m_intermediatePaths.insert(AZStd::string::format(
-                            "./%s_disassem_%u_frag.txt", shaderVariantInfo.m_asic.c_str(), shaderVariantInfo.m_stableId));
-                        outputByproducts->m_intermediatePaths.insert(AZStd::string::format(
-                            "./%s_livereg_%u_frag.txt", shaderVariantInfo.m_asic.c_str(), shaderVariantInfo.m_stableId));
-                    }
-                    else
-                    {
-                        AZ_Warning(ShaderVariantAssetBuilderName, false, "%s", failMessage.c_str());
-                    }
+                    AZ_Warning(ShaderVariantAssetBuilderName, false, "Register analysis is only available on Vulkan.");
+                }
+                else if (fragmentBinaryPath.empty())
+                {
+                    AZ_Warning(ShaderVariantAssetBuilderName, false, "Fragment register analysis requires a fragment entry point.");
                 }
                 else
                 {
-                    AZ_Warning(
-                        ShaderVariantAssetBuilderName,
-                        false,
-                        "Current platform is %s, register analysis is only available on Vulkan for now.",
-                        creationContext.m_shaderPlatformInterface.GetAPIName().GetCStr());
+                    AZ::IO::FixedMaxPath rgaPath = AZ::Utils::GetExecutableDirectory();
+                    rgaPath = rgaPath.RemoveFilename(); // profile
+                    rgaPath = rgaPath.RemoveFilename(); // bin
+
+                    rgaPath /= "_deps/rga-src/rga" AZ_TRAIT_OS_EXECUTABLE_EXTENSION;
+                    AZStd::string command = AZStd::string::format(
+                        "\"%s\" -s vk-spv-offline --isa \"./%x_d.txt\" --livereg \"./%x_l.txt\" --asic \"%s\" \"%s\"",
+                        rgaPath.c_str(), variantSubId, variantSubId,
+                        shaderVariantInfo.m_asic.c_str(), fragmentBinaryPath.c_str());
+                    AZ_TracePrintf(ShaderVariantAssetBuilderName, "Rga command %s\n", command.c_str());
+
+                    AZStd::string errorMessage;
+                    if (LaunchRadeonGPUAnalyzer(AZStd::move(command), creationContext.m_tempDirPath, errorMessage))
+                    {
+                        AZStd::string reportStem = AZStd::string::format(
+                            "%s_%u", creationContext.m_shaderStemNamePrefix.c_str(), shaderVariantInfo.m_stableId);
+                        if (reportStem.size() > RHI::ShaderPlatformInterface::ShaderCompileContext::MaxReadableStemLength)
+                        {
+                            reportStem = compileContext.GetStageProductStem("rga", {});
+                        }
+                        const AZ::IO::Path jobDir(creationContext.m_tempDirPath);
+                        for (const char* report : { "disassem", "livereg" })
+                        {
+                            // RGA can exit successfully without writing reports when its output paths are long.
+                            const auto scratch = jobDir / AZStd::string::format(
+                                "%s_%x_%c_frag.txt", shaderVariantInfo.m_asic.c_str(), variantSubId, report[0]);
+                            const auto filename = AZStd::string::format(
+                                "%s_%s_%s_frag.txt", shaderVariantInfo.m_asic.c_str(), reportStem.c_str(), report);
+                            const auto productPath = jobDir / filename;
+                            if (AZ::IO::SystemFile::Rename(scratch.c_str(), productPath.c_str(), true))
+                            {
+                                debugFiles.emplace(filename, productPath.Native());
+                            }
+                            else
+                            {
+                                AZ_Warning(ShaderVariantAssetBuilderName, false, "Could not publish RGA report %s", productPath.c_str());
+                            }
+                        }
+                    }
+                    else
+                    {
+                        AZ_Warning(ShaderVariantAssetBuilderName, false, "%s", errorMessage.c_str());
+                    }
                 }
             }
 
             Data::Asset<RPI::ShaderVariantAsset> shaderVariantAsset;
-            variantCreator.End(shaderVariantAsset);
+            if (!variantCreator.End(shaderVariantAsset))
+            {
+                return AZ::Failure(AZStd::string("Could not finalize the shader variant asset."));
+            }
             return AZ::Success(AZStd::move(shaderVariantAsset));
         }
 
 
-        bool ShaderVariantAssetBuilder::LaunchRadeonGPUAnalyzer(AZStd::vector<AZStd::string> command, const AZStd::string& workingDirectory, AZStd::string& failMessage)
+        bool ShaderVariantAssetBuilder::LaunchRadeonGPUAnalyzer(
+            AZStd::string command,
+            const AZStd::string& workingDirectory,
+            AZStd::string& errorMessage)
         {
             AzFramework::ProcessLauncher::ProcessLaunchInfo processLaunchInfo;
-            processLaunchInfo.m_commandlineParameters.emplace<AZStd::vector<AZStd::string>>(AZStd::move(command));
+            processLaunchInfo.m_commandlineParameters = AZStd::move(command);
             processLaunchInfo.m_workingDirectory = workingDirectory;
             processLaunchInfo.m_showWindow = false;
             AzFramework::ProcessWatcher* watcher =
                 AzFramework::ProcessWatcher::LaunchProcess(processLaunchInfo, AzFramework::COMMUNICATOR_TYPE_STDINOUT);
             if (!watcher)
             {
-                failMessage = AZStd::string("Rga executable can not be launched");
+                errorMessage = AZStd::string("Rga executable can not be launched");
                 return false;
             }
 
@@ -1171,7 +1194,7 @@ namespace AZ
 
             AZStd::string errorMessages;
             AZStd::string outputMessages;
-            auto pumpOuputStreams = [&watcherPtr, &errorMessages, &outputMessages]()
+            auto pumpOutputStreams = [&watcherPtr, &errorMessages, &outputMessages]()
             {
                 auto communicator = watcherPtr->GetCommunicator();
 
@@ -1213,36 +1236,36 @@ namespace AZ
                 }
                 else
                 {
-                    pumpOuputStreams();
+                    pumpOutputStreams();
                 }
             }
 
             AZ_Assert(!watcherPtr->IsProcessRunning(), "Rga execution failed to terminate");
 
             // Pump one last time to make sure the streams have been flushed
-            pumpOuputStreams();
+            pumpOutputStreams();
 
             if (timedOut)
             {
-                failMessage = AZStd::string("Rga execution timed out");
+                errorMessage = AZStd::string("Rga execution timed out");
                 return false;
             }
 
             if (exitCode != 0)
             {
-                failMessage = AZStd::string::format("Rga process failed, exit code %u", exitCode);
+                errorMessage = AZStd::string::format("Rga process failed, exit code %u", exitCode);
                 return false;
             }
 
             if (!errorMessages.empty())
             {
-                failMessage = AZStd::string::format("Rga report error message %s", errorMessages.c_str());
+                errorMessage = AZStd::string::format("Rga report error message %s", errorMessages.c_str());
                 return false;
             }
 
             if (!outputMessages.empty() && outputMessages.contains("Error"))
             {
-                failMessage = AZStd::string::format("Rga report error message %s", outputMessages.c_str());
+                errorMessage = AZStd::string::format("Rga report error message %s", outputMessages.c_str());
                 return false;
             }
 

@@ -6,13 +6,13 @@
 #
 
 o3de_fetch_content(mimalloc
-    VERSION "3.5.1"
+    VERSION "3.7.1"
     LICENSE "MIT"
-    URL "https://github.com/microsoft/mimalloc/archive/refs/tags/v3.5.1.tar.gz"
-    URL_HASH "2602daad9b64b213a8835dee6fadda96d2081c0171bfcd3fb2db39bdc669d6b3"
+    URL "https://github.com/microsoft/mimalloc/archive/refs/tags/v3.7.1.tar.gz"
+    URL_HASH "8bc9f820eaf3dad3509d7930d80c40512bc51e04989641f892ee64c46b7ab0d8"
     GIT "https://github.com/microsoft/mimalloc.git"
-    GIT_HASH "34fbd7e7cd4627424490afe19b20f8066bfc537d"
-    SOURCE_SUBDIR "no-add-subdir"
+    GIT_HASH "1c842769cd1ef35f044f659804806505b58f0b48"
+    NO_ADD_SUBDIR
 )
 FetchContent_MakeAvailable(mimalloc)
 
@@ -32,6 +32,7 @@ ly_add_target(
         PRIVATE
             MI_OPT_SIMD=1
             MI_SKIP_COLLECT_ON_EXIT=1
+            MI_PROFILE=0
 )
 
 target_include_directories(mimalloc SYSTEM

@@ -27,6 +27,7 @@ AZ_POP_DISABLE_WARNING
 #include "CryEdit.h"
 
 // Qt
+#include <QApplication>
 #include <QCommandLineParser>
 #include <QSharedMemory>
 #include <QSystemSemaphore>
@@ -40,6 +41,7 @@ AZ_POP_DISABLE_WARNING
 #include <QDialogButtonBox>
 #include <QUrlQuery>
 #include <QThread>
+#include <QWidget>
 
 // AzCore
 #include <AzCore/Casting/numeric_cast.h>
@@ -510,7 +512,7 @@ public:
 struct SharedData
 {
     bool raise = false;
-    char text[_MAX_PATH];
+    char text[AZ_TRAIT_OS_MAX_PATH_LEN];
 };
 /////////////////////////////////////////////////////////////////////////////
 // CTheApp::FirstInstance
@@ -539,7 +541,7 @@ bool CCryEditApp::FirstInstance(bool bForceNewInstance)
         if (m_bPreviewMode)
         {
             // IF in preview mode send this window copy data message to load new preview file.
-            azstrcpy(data->text, MAX_PATH, m_sPreviewFile);
+            azstrcpy(data->text, AZ_TRAIT_OS_MAX_PATH_LEN, m_sPreviewFile);
         }
         return false;
     }
@@ -738,11 +740,6 @@ CCrySingleDocTemplate::Confidence CCrySingleDocTemplate::MatchDocType(const char
 namespace
 {
     AZStd::mutex g_splashScreenStateLock;
-    enum ESplashScreenState
-    {
-        eSplashScreenState_Init, eSplashScreenState_Started, eSplashScreenState_Destroy
-    };
-    ESplashScreenState g_splashScreenState = eSplashScreenState_Init;
     IInitializeUIInfo* g_pInitializeUIInfo = nullptr;
     QWidget* g_splashScreen = nullptr;
 }
@@ -780,7 +777,6 @@ void CCryEditApp::ShowSplashScreen(CCryEditApp* app)
 
     g_pInitializeUIInfo = splashScreen;
     g_splashScreen = splashScreen;
-    g_splashScreenState = eSplashScreenState_Started;
 
     g_splashScreenStateLock.unlock();
 
@@ -820,9 +816,6 @@ void CCryEditApp::CloseSplashScreen()
     if (CStartupLogoDialog::instance())
     {
         delete CStartupLogoDialog::instance();
-        g_splashScreenStateLock.lock();
-        g_splashScreenState = eSplashScreenState_Destroy;
-        g_splashScreenStateLock.unlock();
     }
 
     GetIEditor()->Notify(eNotify_OnSplashScreenDestroyed);
@@ -860,7 +853,7 @@ void CCryEditApp::InitFromCommandLine(CEditCommandLineInfo& cmdInfo)
         if (!m_bRunPythonScript && IsPreviewableFileType(cmdInfo.m_strFileName.toUtf8().constData()))
         {
             m_bPreviewMode = true;
-            azstrncpy(m_sPreviewFile, _MAX_PATH, cmdInfo.m_strFileName.toUtf8().constData(), _MAX_PATH);
+            azstrncpy(m_sPreviewFile, AZ_TRAIT_OS_MAX_PATH_LEN, cmdInfo.m_strFileName.toUtf8().constData(), AZ_TRAIT_OS_MAX_PATH_LEN);
         }
     }
 
@@ -873,7 +866,7 @@ void CCryEditApp::InitFromCommandLine(CEditCommandLineInfo& cmdInfo)
 }
 
 /////////////////////////////////////////////////////////////////////////////
-AZ::Outcome<void, AZStd::string> CCryEditApp::InitGameSystem(HWND hwndForInputSystem)
+AZ::Outcome<void, AZStd::string> CCryEditApp::InitGameSystem(void* hwndForInputSystem)
 {
     CGameEngine* pGameEngine = new CGameEngine;
 
@@ -1545,7 +1538,10 @@ bool CCryEditApp::InitInstance()
     ((CCryDocManager*)m_pDocManager)->SetDefaultTemplate(pDocTemplate);
 
     auto mainWindow = new MainWindow();
-#ifdef Q_OS_MACOS
+    // On Linux, let the window manager draw the main window's title bar and border, as on macOS.
+    // With O3DE's own title bar the X11 window asks for no decorations, so the window manager gives
+    // it no resize border to drag.
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
     auto mainWindowWrapper = new AzQtComponents::WindowDecorationWrapper(AzQtComponents::WindowDecorationWrapper::OptionDisabled);
 #else
     auto mainWindowWrapper = new AzQtComponents::WindowDecorationWrapper(AzQtComponents::WindowDecorationWrapper::OptionAutoTitleBarButtons);
@@ -1556,7 +1552,7 @@ bool CCryEditApp::InitInstance()
     // it returns an invalid handle unless the widget has been shown and polished and even then
     // it sometimes returns an invalid handle.
     // So instead, we use winId(), which does consistently work
-    HWND mainWindowWrapperHwnd = (HWND)mainWindowWrapper->winId();
+    void* mainWindowWrapperHwnd = reinterpret_cast<void*>(mainWindowWrapper->winId());
 
     AZ::IO::FixedMaxPath engineRootPath;
     if (auto settingsRegistry = AZ::SettingsRegistry::Get(); settingsRegistry != nullptr)
@@ -2108,7 +2104,7 @@ void CCryEditApp::EnableIdleProcessing()
     AZ_Assert(m_disableIdleProcessingCounter >= 0, "m_disableIdleProcessingCounter must be nonnegative");
 }
 
-bool CCryEditApp::OnIdle([[maybe_unused]] LONG lCount)
+bool CCryEditApp::OnIdle([[maybe_unused]] AZ::s64 lCount)
 {
     if (0 == m_disableIdleProcessingCounter)
     {
@@ -2574,8 +2570,8 @@ CCryEditApp::ECreateLevelResult CCryEditApp::CreateLevel(const QString& template
     }
     fullyQualifiedLevelName = levelPath + cryFileName + EditorUtils::LevelFile::GetDefaultFileExtension();
 
-    //_MAX_PATH includes null terminator, so we actually want to cap at _MAX_PATH-1
-    if (fullyQualifiedLevelName.length() >= _MAX_PATH-1)
+    //AZ_TRAIT_OS_MAX_PATH_LEN includes null terminator, so we actually want to cap at AZ_TRAIT_OS_MAX_PATH_LEN-1
+    if (fullyQualifiedLevelName.length() >= AZ_TRAIT_OS_MAX_PATH_LEN-1)
     {
         GetIEditor()->Notify(eNotify_OnEndCreate);
         return ECLR_MAX_PATH_EXCEEDED;
@@ -2786,7 +2782,7 @@ bool CCryEditApp::CreateLevel(bool& wasCreateLevelOperationCancelled)
             "The fully-qualified path is made up of the project folder (\"%3\", %4 characters), the \"Levels\" sub-folder, a folder named for the level (\"%5\", %6 characters) and the level file (\"%7\", %8 characters), plus necessary separators.\n\n"
             "Please also note that on most platforms, individual components of the path (folder/file names can't exceed  approximately 255 characters)\n\n"
             "Click \"Copy to Clipboard\" to copy the fully-qualified name and close this message.")
-            .arg(_MAX_PATH - 1).arg(fullyQualifiedLevelName.size())
+            .arg(AZ_TRAIT_OS_MAX_PATH_LEN - 1).arg(fullyQualifiedLevelName.size())
             .arg(projectDirectory).arg(projectDirectory.size())
             .arg(elidedLevelName).arg(levelName.size())
             .arg(elidedLevelFileName).arg(info.fileName().size());
@@ -2808,6 +2804,35 @@ bool CCryEditApp::CreateLevel(bool& wasCreateLevelOperationCancelled)
 //////////////////////////////////////////////////////////////////////////
 void CCryEditApp::OnNewComponent()
 {
+    // The Class Wizard uses a modeless PySide6 window, so a second action
+    // invocation must not execute ClassWizard.py again while it is open.
+    // Guard reentrant calls that can occur while the first window is starting.
+    static bool s_isLaunchingClassWizard = false;
+    if (s_isLaunchingClassWizard)
+    {
+        return;
+    }
+    const QScopedValueRollback<bool> launchGuard(s_isLaunchingClassWizard, true);
+
+    // Keep the original wizard in focus instead of creating another instance.
+    // An invisible window is closing and must not be re-shown before deletion.
+    for (QWidget* window : QApplication::topLevelWidgets())
+    {
+        if (window->objectName() == QStringLiteral("O3DEClassCreationWizard"))
+        {
+            if (window->isVisible())
+            {
+                if (window->isMinimized())
+                {
+                    window->showNormal();
+                }
+                window->raise();
+                window->activateWindow();
+            }
+            return;
+        }
+    }
+
     AZ::IO::FixedMaxPath enginePath = AZ::Utils::GetEnginePath();
     AZ::IO::FixedMaxPath projectPath = AZ::Utils::GetProjectPath();
     AZ::IO::FixedMaxPath scriptPath = enginePath / "Tools" / "ClassCreationWizard" / "ClassWizard.py";

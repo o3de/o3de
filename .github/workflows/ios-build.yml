@@ -38,6 +38,8 @@ run-name: iOS - ${{ inputs.type }}
 jobs:
   Build:
     runs-on: ${{ inputs.image }}
+    env:
+      LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
 
     steps:
       - name: Checkout repo
@@ -151,12 +153,12 @@ jobs:
 
       - name: Build ${{ inputs.type }}
         # Builds with presets in ../scripts/build/Platform/iOS/build_config.json
+        id: build
         timeout-minutes: 330
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           LY_3RDPARTY_PATH: ${{ github.workspace }}/3rdParty
-          LY_PACKAGE_SERVER_URLS: "https://d1gg6ket0m44ly.cloudfront.net;https://d3t6xeg4fgfoum.cloudfront.net"
         run: python/python.sh -u scripts/build/ci_build.py --platform iOS --type ${{ inputs.type }}
 
       - name: Compress artifacts
@@ -167,6 +169,10 @@ jobs:
         continue-on-error: true
         run: |
           ccache --cleanup
+          if [[ "${{ steps.build.outcome }}" != "success" ]]; then
+            echo "::warning::Build step did not succeed. Clearing AutomatedTesting/Cache"
+            rm -rf AutomatedTesting/Cache
+          fi
           mkdir -p .ccache .o3de/python/downloaded_packages 3rdParty/downloaded_packages AutomatedTesting/Cache
           gtar --format=posix -cpf ${{ github.workspace }}/cache.tar \
             .ccache \
