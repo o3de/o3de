@@ -928,24 +928,11 @@ namespace AZ
             ShaderVariantCreationContext& creationContext,
             AZStd::optional<RHI::ShaderPlatformInterface::ByProducts>& outputByproducts)
         {
-            // Temporary structure used for sorting and caching intermediate results
-            struct OptionCache
-            {
-                AZ::Name m_optionName;
-                AZ::Name m_valueName;
-                RPI::ShaderOptionIndex m_optionIndex; // Cached m_optionName
-                RPI::ShaderOptionValue m_value; // Cached m_valueName
-            };
-            AZStd::vector<OptionCache> optionList;
-            // We can not have more options than the number of options in the layout:
-            optionList.reserve(creationContext.m_shaderOptionGroupLayout.GetShaderOptionCount());
+            RPI::ShaderOptionGroup optionGroup(&creationContext.m_shaderOptionGroupLayout);
+            AZStd::string variantHlsl;
 
-            // This loop will validate and cache the indices for each option value:
-            for (const auto& shaderOption : shaderVariantInfo.m_options)
+            for (const auto& [optionName, optionValue] : shaderVariantInfo.m_options)
             {
-                Name optionName{shaderOption.first};
-                Name optionValue{shaderOption.second};
-
                 RPI::ShaderOptionIndex optionIndex = creationContext.m_shaderOptionGroupLayout.FindShaderOptionIndex(optionName);
                 if (optionIndex.IsNull())
                 {
@@ -953,46 +940,21 @@ namespace AZ
                 }
 
                 const RPI::ShaderOptionDescriptor& option = creationContext.m_shaderOptionGroupLayout.GetShaderOption(optionIndex);
-                RPI::ShaderOptionValue value = option.FindValue(optionValue);
-                if (value.IsNull())
+                if (!option.Set(optionGroup, optionValue))
                 {
                     return AZ::Failure(
                         AZStd::string::format("Invalid value (%s) for shader option: %s", optionValue.GetCStr(), optionName.GetCStr()));
                 }
 
-                optionList.push_back(OptionCache{optionName, optionValue, optionIndex, value});
-            }
-
-            // Create one instance of the shader variant
-            RPI::ShaderOptionGroup optionGroup(&creationContext.m_shaderOptionGroupLayout);
-
-            //! Contains the series of #define macro values that define a variant. Can be empty (root variant).
-            //! If this string is NOT empty, a new temporary hlsl file will be created that will be the combination
-            //! of this string + @m_hlslSourceContent.
-            AZStd::string hlslCodeToPrependForVariant;
-
-            // We want to go over all options listed in the variant and set their respective values
-            // This loop will populate the optionGroup and m_shaderCodePrefix in order of the option priority
-            for (const auto& optionCache : optionList)
-            {
-                const RPI::ShaderOptionDescriptor& option = creationContext.m_shaderOptionGroupLayout.GetShaderOption(optionCache.m_optionIndex);
-
-                // Assign the option value specified in the variant:
-                option.Set(optionGroup, optionCache.m_value);
-
-                // Populate all shader option defines. We have already confirmed they're valid.
-                hlslCodeToPrependForVariant += AZStd::string::format(
-                    "#define %s_OPTION_DEF %s\n", optionCache.m_optionName.GetCStr(), optionCache.m_valueName.GetCStr());
+                variantHlsl.append("#define ").append(optionName.GetStringView()).append("_OPTION_DEF ").append(optionValue.GetStringView());
+                variantHlsl.push_back('\n');
             }
 
             AZStd::string variantShaderSourcePath;
             // Check if we need to prepend any code prefix
-            if (!hlslCodeToPrependForVariant.empty())
+            if (!variantHlsl.empty())
             {
-                // Prepend any shader code prefix that we should apply to this variant
-                // and save it back to a file.
-                AZStd::string variantShaderSourceString(hlslCodeToPrependForVariant);
-                variantShaderSourceString += creationContext.m_hlslSourceContent;
+                variantHlsl += creationContext.m_hlslSourceContent;
 
                 AZStd::string shaderAssetName = AZStd::string::format(
                     "%s_%s_%u.hlsl", creationContext.m_shaderStemNamePrefix.c_str(),
@@ -1000,7 +962,7 @@ namespace AZ
                 AZ::StringFunc::Path::Join(
                     creationContext.m_tempDirPath.c_str(), shaderAssetName.c_str(), variantShaderSourcePath, true, true);
 
-                auto outcome = Utils::WriteFile(variantShaderSourceString, variantShaderSourcePath);
+                auto outcome = Utils::WriteFile(variantHlsl, variantShaderSourcePath);
                 if (!outcome.IsSuccess())
                 {
                     return AZ::Failure(AZStd::string::format("Failed to create file %s", variantShaderSourcePath.c_str()));
@@ -1016,14 +978,10 @@ namespace AZ
 
             const RPI::ShaderVariantStableId shaderVariantStableId{shaderVariantInfo.m_stableId};
 
-            // By this time the optionGroup was populated with all option values for the variant and
-            // the m_shaderCodePrefix contains all option related preprocessing macros
-            // Let's add the requested variant:
             RPI::ShaderVariantAssetCreator variantCreator;
-            RPI::ShaderOptionGroup shaderOptions{&creationContext.m_shaderOptionGroupLayout, optionGroup.GetShaderVariantId()};
             variantCreator.Begin(
                 creationContext.m_shaderVariantAssetId, optionGroup.GetShaderVariantId(), shaderVariantStableId,
-                shaderOptions.IsFullySpecified());
+                optionGroup.IsFullySpecified());
 
             const AZStd::unordered_map<AZStd::string, RPI::ShaderStageType>& shaderEntryPoints = creationContext.m_shaderEntryPoints;
             for (const auto& shaderEntryPoint : shaderEntryPoints)
