@@ -209,6 +209,12 @@ namespace AZ
 
         void TransformServiceFeatureProcessor::SetTransformForId(ObjectId id, const AZ::Transform& transform, const AZ::Vector3& nonUniformScale)
         {
+            SetTransformForId(id, transform, nonUniformScale, AZStd::string_view{});
+        }
+
+        void TransformServiceFeatureProcessor::SetTransformForId(
+            ObjectId id, const AZ::Transform& transform, const AZ::Vector3& nonUniformScale, [[maybe_unused]] AZStd::string_view debugName)
+        {
             AZ_Error("TransformServiceFeatureProcessor", m_isWriteable, "Transform data cannot be written to during this phase");
             AZ_Error("TransformServiceFeatureProcessor", id.IsValid(), "Attempting to set the transform for an invalid handle.");
             if (id.IsValid())
@@ -218,7 +224,24 @@ namespace AZ
                 matrix3x4.StoreToRowMajorFloat12(m_objectToWorldTransforms.at(id.GetIndex()).m_transform);
 
                 // Inverse transpose to take the non-uniform scale out of the transform for usage with normals.
-                matrix3x4.GetInverseFull().GetTranspose3x3().StoreToRowMajorFloat12(m_objectToWorldInverseTransposeTransforms.at(id.GetIndex()).m_transform);
+                const auto inverse = matrix3x4.TryToInverseFull();
+                if (!inverse.has_value())
+                {
+                    [[maybe_unused]] const AZStd::string_view printableName = debugName.empty() ? AZStd::string_view("<unnamed>") : debugName;
+                    AZ_Warning(
+                        "TransformServiceFeatureProcessor",
+                        false,
+                        "Cannot invert transform for object %u (" AZ_STRING_FORMAT "), uniform scale %f, non-uniform scale (%f, %f, %f)",
+                        id.GetIndex(),
+                        AZ_STRING_ARG(printableName),
+                        transform.GetUniformScale(),
+                        nonUniformScale.GetX(),
+                        nonUniformScale.GetY(),
+                        nonUniformScale.GetZ());
+                }
+                // Shaders use only the 3x3 part, so fall back to identity normals when the transform is singular.
+                const auto inverseTranspose = inverse.has_value() ? inverse->GetTranspose3x3() : AZ::Matrix3x4::CreateIdentity();
+                inverseTranspose.StoreToRowMajorFloat12(m_objectToWorldInverseTransposeTransforms.at(id.GetIndex()).m_transform);
                 m_deviceBufferNeedsUpdate = true;
             }
         }
