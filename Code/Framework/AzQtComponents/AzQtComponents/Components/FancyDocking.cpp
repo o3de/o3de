@@ -10,6 +10,7 @@
 
 #include <AzCore/Casting/numeric_cast.h>
 #include <AzCore/Debug/Trace.h>
+#include <AzCore/std/utility/as_const.h>
 
 #include <AzQtComponents/Components/DockTabBar.h>
 #include <AzQtComponents/Components/FancyDocking.h>
@@ -2018,12 +2019,6 @@ namespace AzQtComponents
             return;
         }
 
-        // A restore empties its tab widgets on purpose, so the container is still needed. 
-        if (m_state.updateInProgress)
-        {
-            return;
-        }
-
         // Retrieve the dock widget container for our tab widget
         QDockWidget* dockWidget = getTabWidgetContainer(sender());
         if (!dockWidget)
@@ -3272,7 +3267,7 @@ namespace AzQtComponents
             delete dockWidget;
         }
 
-        // Untab tabbed dock widgets before restoring, as the restore only works on dock widgets parented directly to the main window
+        // Untab the current panes so they can be restored into their saved windows and tab groups.
         for (QDockWidget* dockWidget : m_mainWindow->findChildren<QDockWidget*>(
             QRegularExpression(QString("%1.*").arg(m_tabContainerIdentifierPrefix)), Qt::FindChildrenRecursively))
         {
@@ -3290,19 +3285,18 @@ namespace AzQtComponents
             }
         }
 
+        // Keep track of the panes we own before Qt can reparent them during restore.
+        QHash<QString, QPointer<QDockWidget>> panesByName;
+        for (QDockWidget* pane : m_mainWindow->findChildren<QDockWidget*>(Qt::FindDirectChildrenOnly))
+        {
+            panesByName.insert(pane->objectName(), pane);
+        }
+
         // Restore the floating windows
         QHash<QMainWindow*, QByteArray> floatingMainWindows;
-        for (auto it = map.begin(); it != map.end(); ++it)
+        for (const auto& [floatingDockName, savedWindow] : AZStd::as_const(map).asKeyValueRange())
         {
-            QString floatingDockName = it.key();
-            QStringList childDockNames = it->first;
-            QByteArray floatingState = it->second;
-
-            // Don't restore any floating windows that have no cached dock widgets
-            if (childDockNames.size() == 0)
-            {
-                continue;
-            }
+            const auto& [childDockNames, floatingState] = savedWindow;
 
             // Since the names of panes could change, we need to make sure at least
             // one of the panes in the floating window still exist, otherwise we would
@@ -3314,7 +3308,7 @@ namespace AzQtComponents
 
             // Iterate over the child dock widgets to determine their dock widget options; must do this first before creating the floating main window
             QVector<QDockWidget*> childDockWidgets;
-            for (const QString &childName : childDockNames)
+            for (const QString& childName : childDockNames)
             {
                 QDockWidget* child = m_mainWindow->findChild<QDockWidget*>(childName, Qt::FindDirectChildrenOnly);
                 if (!child)
@@ -3328,8 +3322,7 @@ namespace AzQtComponents
 
             // Restore geometry for this floating dock widget
             QRect restoredRect;
-            auto restoreFloating = m_restoreFloatings.find(floatingDockName);
-            if (restoreFloating != m_restoreFloatings.end())
+            if (const auto restoreFloating = m_restoreFloatings.find(floatingDockName); restoreFloating != m_restoreFloatings.end())
             {
                 restoredRect = restoreFloating->second;
                 m_restoreFloatings.erase(restoreFloating);
@@ -3337,60 +3330,38 @@ namespace AzQtComponents
 
             // reparent and dock the child widgets to the new container now
             QMainWindow* mainWindow = createFloatingMainWindow(floatingDockName, restoredRect);
-            for (auto t = childDockWidgets.begin(); t != childDockWidgets.end(); t++)
+            for (QDockWidget* child : AZStd::as_const(childDockWidgets))
             {
-                QDockWidget* child = *t;
                 OptimizedSetParent(child, mainWindow);
                 mainWindow->addDockWidget(Qt::LeftDockWidgetArea, child);
             }
 
-            // Store the floating main window with its state so we can restore them
-            // after the tab containers have been restored
-            floatingMainWindows[mainWindow] = floatingState;
+            floatingMainWindows.insert(mainWindow, floatingState);
         }
 
-        // Restore our tab containers (need to set our updateInProgress flag here
-        // as well or floating windows that contain tab containers will get
-        // deleted inadvertently)
+        // Keep the floating windows alive while restoring their panes.
         QScopedValueRollback<bool> rollback(m_state.updateInProgress, true);
 
-        // Containers are created before restoreState, which places them by name; panes go in after.
-        struct PendingTabContainer
+        // Restore Qt's layouts before tabbing panes so Qt cannot re-dock them out of their tab groups.
+        bool ok = true;
+        for (const auto& [mainWindow, floatingState] : AZStd::as_const(floatingMainWindows).asKeyValueRange())
         {
-            DockTabWidget* m_tabWidget;
-            QStringList m_tabNames;
-            int m_currentIndex;
-        };
-        QVector<PendingTabContainer> pendingTabContainers;
-
-        for (auto it = tabContainers.begin(); it != tabContainers.end(); ++it)
+            if (!mainWindow->restoreState(floatingState))
+            {
+                ok = false;
+            }
+        }
+        if (!m_mainWindow->restoreState(mainState))
         {
-            QString tabContainerName = it.key();
-            TabContainerType tabState = it.value();
-            QString floatingDockName = tabState.floatingDockName;
-            QStringList tabNames = tabState.tabNames;
-            int currentIndex = tabState.currentIndex;
+            ok = false;
+        }
 
-            // Since the names of panes could change, we need to make sure at least
-            // one of the panes in the tab container still exist, otherwise we would
-            // be left with an empty tab container
-            if (!AnyDockWidgetsExist(tabNames))
+        for (const auto& [tabContainerName, tabState] : AZStd::as_const(tabContainers).asKeyValueRange())
+        {
+            QMainWindow* mainWindow = m_mainWindow;
+            if (!tabState.floatingDockName.isEmpty())
             {
-                continue;
-            }
-
-            // If the floatingDockName is empty, then this tab container is meant
-            // for our main window
-            QMainWindow* mainWindow = nullptr;
-            if (floatingDockName.isEmpty())
-            {
-                mainWindow = m_mainWindow;
-            }
-            // Otherwise, we need to find the floating dock widget that was
-            // restored previously so we can get a reference to its main window
-            else
-            {
-                QDockWidget* floatingDockWidget = m_mainWindow->findChild<QDockWidget*>(floatingDockName, Qt::FindDirectChildrenOnly);
+                QDockWidget* floatingDockWidget = m_mainWindow->findChild<QDockWidget*>(tabState.floatingDockName, Qt::FindDirectChildrenOnly);
                 if (!floatingDockWidget)
                 {
                     continue;
@@ -3403,69 +3374,35 @@ namespace AzQtComponents
                 }
             }
 
-            // Create a new tab container and tab widget with the same name as the cached tab container
-            // so it will be restored in the same spot in the appropriate main window layout
-            DockTabWidget* tabWidget = createTabWidget(mainWindow, nullptr, tabContainerName);
-
-            // Filled in below, after the restoreState calls
-            pendingTabContainers.push_back({ tabWidget, tabNames, currentIndex });
-        }
-
-        // Restore the state of our floating main windows after the tab containers have
-        // been restored, so that their place in the floating main window layouts will
-        // be restored properly.  Also keep track if any of our main window restore
-        // calls fail so we can report back our status.
-        bool ok = true;
-        for (auto it = floatingMainWindows.begin(); it != floatingMainWindows.end(); ++it)
-        {
-            QMainWindow* mainWindow = it.key();
-            QByteArray floatingState = it.value();
-            if (!mainWindow->restoreState(floatingState))
+            DockTabWidget* tabWidget = nullptr;
+            for (const QString& name : tabState.tabNames)
             {
-                ok = false;
-            }
-        }
-
-        // Restore the main layout
-        if (!m_mainWindow->restoreState(mainState))
-        {
-            ok = false;
-        }
-
-        // Tab the panes now; an earlier restoreState would have re-docked them back out.
-        for (const PendingTabContainer& pending : pendingTabContainers)
-        {
-            for (const QString& name : pending.m_tabNames)
-            {
-                // The dock widgets will be restored with the same name in the main window, they just won't
-                // be in the proper layout since we have our own custom tab system
-                QDockWidget* dockWidget = m_mainWindow->findChild<QDockWidget*>(name);
+                QDockWidget* dockWidget = panesByName.value(name);
                 if (!dockWidget || dockWidget->allowedAreas() == Qt::NoDockWidgetArea)
                 {
                     continue;
                 }
 
-                // Move the dock widget into our tab widget
-                pending.m_tabWidget->addTab(dockWidget);
-            }
-
-            if (pending.m_tabWidget->count() == 0)
-            {
-                // Nothing tabbed, so drop the container as onTabCountChanged would.
-                if (QDockWidget* emptyContainer = getTabWidgetContainer(pending.m_tabWidget))
+                if (!tabWidget)
                 {
-                    if (QMainWindow* owner = qobject_cast<QMainWindow*>(emptyContainer->parent()))
+                    tabWidget = createTabWidget(mainWindow, nullptr, tabContainerName);
+                    QDockWidget* container = getTabWidgetContainer(tabWidget);
+                    if (!mainWindow->restoreDockWidget(container))
                     {
-                        owner->removeDockWidget(emptyContainer);
+                        // Leave the panes in place if the saved layout has no slot for their group.
+                        delete container;
+                        tabWidget = nullptr;
+                        break;
                     }
-                    OptimizedSetParent(emptyContainer, nullptr);
-                    emptyContainer->deleteLater();
                 }
-                continue;
+
+                tabWidget->addTab(dockWidget);
             }
 
-            // Restore the cached active tab index
-            pending.m_tabWidget->setCurrentIndex(pending.m_currentIndex);
+            if (tabWidget)
+            {
+                tabWidget->setCurrentIndex(tabState.currentIndex);
+            }
         }
 
         // If any dock widgets are currently docked to the main window that have
@@ -3482,9 +3419,9 @@ namespace AzQtComponents
 
         // Update the TitleBars for the Main Editor Window and all floating windows
         UpdateTitleBars(m_mainWindow);
-        for (auto it = floatingMainWindows.begin(); it != floatingMainWindows.end(); ++it)
+        for (auto it = floatingMainWindows.keyBegin(); it != floatingMainWindows.keyEnd(); ++it)
         {
-            UpdateTitleBars(it.key());
+            UpdateTitleBars(*it);
         }
 
         return ok;
