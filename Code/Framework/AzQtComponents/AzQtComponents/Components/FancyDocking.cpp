@@ -2018,7 +2018,7 @@ namespace AzQtComponents
             return;
         }
 
-        // A restore empties its tab widgets on purpose, so the container is still needed.
+        // A restore empties its tab widgets on purpose, so the container is still needed. 
         if (m_state.updateInProgress)
         {
             return;
