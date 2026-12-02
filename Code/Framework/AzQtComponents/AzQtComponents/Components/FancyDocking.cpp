@@ -2018,6 +2018,12 @@ namespace AzQtComponents
             return;
         }
 
+        // A restore empties its tab widgets on purpose, so the container is still needed.
+        if (m_state.updateInProgress)
+        {
+            return;
+        }
+
         // Retrieve the dock widget container for our tab widget
         QDockWidget* dockWidget = getTabWidgetContainer(sender());
         if (!dockWidget)
@@ -3347,6 +3353,16 @@ namespace AzQtComponents
         // as well or floating windows that contain tab containers will get
         // deleted inadvertently)
         QScopedValueRollback<bool> rollback(m_state.updateInProgress, true);
+
+        // Containers are created before restoreState, which places them by name; panes go in after.
+        struct PendingTabContainer
+        {
+            DockTabWidget* m_tabWidget;
+            QStringList m_tabNames;
+            int m_currentIndex;
+        };
+        QVector<PendingTabContainer> pendingTabContainers;
+
         for (auto it = tabContainers.begin(); it != tabContainers.end(); ++it)
         {
             QString tabContainerName = it.key();
@@ -3391,23 +3407,8 @@ namespace AzQtComponents
             // so it will be restored in the same spot in the appropriate main window layout
             DockTabWidget* tabWidget = createTabWidget(mainWindow, nullptr, tabContainerName);
 
-            // Move the dock widgets for the specified tabs into our tab widget
-            for (QString name : tabNames)
-            {
-                // The dock widgets will be restored with the same name in the main window, they just won't
-                // be in the proper layout since we have our own custom tab system
-                QDockWidget* dockWidget = m_mainWindow->findChild<QDockWidget*>(name);
-                if (!dockWidget || dockWidget->allowedAreas() == Qt::NoDockWidgetArea)
-                {
-                    continue;
-                }
-
-                // Move the dock widget into our tab widget
-                tabWidget->addTab(dockWidget);
-            }
-
-            // Restore the cached active tab index
-            tabWidget->setCurrentIndex(currentIndex);
+            // Filled in below, after the restoreState calls
+            pendingTabContainers.push_back({ tabWidget, tabNames, currentIndex });
         }
 
         // Restore the state of our floating main windows after the tab containers have
@@ -3429,6 +3430,42 @@ namespace AzQtComponents
         if (!m_mainWindow->restoreState(mainState))
         {
             ok = false;
+        }
+
+        // Tab the panes now; an earlier restoreState would have re-docked them back out.
+        for (const PendingTabContainer& pending : pendingTabContainers)
+        {
+            for (const QString& name : pending.m_tabNames)
+            {
+                // The dock widgets will be restored with the same name in the main window, they just won't
+                // be in the proper layout since we have our own custom tab system
+                QDockWidget* dockWidget = m_mainWindow->findChild<QDockWidget*>(name);
+                if (!dockWidget || dockWidget->allowedAreas() == Qt::NoDockWidgetArea)
+                {
+                    continue;
+                }
+
+                // Move the dock widget into our tab widget
+                pending.m_tabWidget->addTab(dockWidget);
+            }
+
+            if (pending.m_tabWidget->count() == 0)
+            {
+                // Nothing tabbed, so drop the container as onTabCountChanged would.
+                if (QDockWidget* emptyContainer = getTabWidgetContainer(pending.m_tabWidget))
+                {
+                    if (QMainWindow* owner = qobject_cast<QMainWindow*>(emptyContainer->parent()))
+                    {
+                        owner->removeDockWidget(emptyContainer);
+                    }
+                    OptimizedSetParent(emptyContainer, nullptr);
+                    emptyContainer->deleteLater();
+                }
+                continue;
+            }
+
+            // Restore the cached active tab index
+            pending.m_tabWidget->setCurrentIndex(pending.m_currentIndex);
         }
 
         // If any dock widgets are currently docked to the main window that have
