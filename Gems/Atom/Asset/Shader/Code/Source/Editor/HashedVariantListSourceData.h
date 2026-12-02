@@ -18,32 +18,15 @@ namespace AZ
 
     namespace ShaderBuilder
     {
-        //! This structure represents the content of an intermediate asset
-        //! with file extension "hashedvariantinfo".
-        //! The ShaderVariantAssetBuilder will react to this file pattern and create
-        //! a single product with extension "azshadervariant" (ShaderVariantAsset) per "hashedvariantinfo".
-        //!
-        //! This struct is also leveraged by HashedVariantListSourceData (see below)
-        //! to create a single list of all variants, which will be used to create
-        //! another intermediate asset called the "hashedvariantlist" which will be used
-        //! by the ShaderVariantAssetBuilder to build the "azshadervarianttree" output asset
-        //! that the runtime will load a ShaderVariantTreeAsset.
-        //!
-        //! REMARK1: Users are not expected to create .hashedvariantinfo files. These files are produced by the ShaderVariantListBuilder
-        //! as intermediate assets.
-        //!
-        //! REMARK2: These files will be named <Shader Name>_<StableId>.hashedvariantinfo, Where the StableId is a 1-based index.
-        //!
-        //! REMARK3: As an Intermediate Asset the Product SubID will be the StableId, because SubId 0 is reserved for the
-        //! ".hashedvariantlist".
+        //! Stable ids in the same batch share a source uuid and its product sub-id space.
+        inline constexpr uint32_t HashedVariantBatchSize = 30;
+
+        //! One variant and its content hash, stored in both the full list and its batch.
         struct HashedVariantInfoSourceData
         {
             AZ_TYPE_INFO_WITH_NAME_DECL(HashedVariantInfoSourceData);
 
             static constexpr const char* Extension = "hashedvariantbatch";
-
-            AZ::RPI::ShaderVariantListSourceData::VariantInfo m_variantInfo;
-            size_t m_hash = 0; // Hash of all the data in @m_variantInfo
 
             //! Hash combines all the data in @optionValues.
             static size_t HashCombineShaderOptionValues(size_t startingHash, const AZ::RPI::ShaderOptionValuesSourceData& optionValues);
@@ -54,16 +37,12 @@ namespace AZ
 
             //! Same as above, but uses this.m_variantInfo and stores the result in this.m_hash.
             void CalculateHash(size_t optionValuesHash);
+
+            AZ::RPI::ShaderVariantListSourceData::VariantInfo m_variantInfo;
+            size_t m_hash = 0; // Hash of all the data in m_variantInfo
         };
 
-        //! This is a simple data structure that represents a .hashedvariantlist file.
-        //! Users are not expected to create .hashedvariantlist files. These files are produced by the ShaderVariantListBuilder
-        //! as intermediate assets.
-        //! Provides configuration data about which shader variants should be used to create a ShaderVariantTreeAsset.
-        //!
-        //! REMARK:  These files will be named <Shader Name>.hashedvariantlist.
-        //! Using the name and the subpath of this file We can figure out the name of the
-        //! *.shader file.
+        //! ShaderVariantListBuilder writes the full list for the variant tree and a batch for each group of stable ids.
         struct HashedVariantListSourceData
         {
             AZ_TYPE_INFO_WITH_NAME_DECL(HashedVariantListSourceData);
@@ -74,9 +53,7 @@ namespace AZ
 
             static void Reflect(ReflectContext* context);
 
-            // Original, and absolute, path of the corresponsing *.shader file.
-            // This needs to be stored to preserve the casing. Without this Linux
-            // won't work.
+            //! Absolute path of the .shader file, preserving case for case-sensitive file systems.
             AZStd::string m_shaderPath;
 
             AZStd::vector<HashedVariantInfoSourceData> m_hashedVariants;

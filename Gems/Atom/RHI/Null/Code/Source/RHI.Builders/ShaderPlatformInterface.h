@@ -31,8 +31,12 @@ namespace AZ
             bool IsShaderStageForCompute(RHI::ShaderHardwareStage shaderStageType) const override;
             bool IsShaderStageForRayTracing(RHI::ShaderHardwareStage shaderStageType) const override;
             bool CompilePlatformInternal(
-                const AssetBuilderSDK::PlatformInfo& platform, const AZStd::string& shaderSourcePath, const AZStd::string& functionName,
-                RHI::ShaderHardwareStage shaderStage, const AZStd::string& tempFolderPath, StageDescriptor& outputDescriptor,
+                const AssetBuilderSDK::PlatformInfo& platform,
+                const ShaderCompileContext& compileContext,
+                const AZStd::string& entryPoint,
+                RHI::ShaderHardwareStage shaderStage,
+                const AZ::IO::Path& stageTempFolder,
+                StageDescriptor& outputDescriptor,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
                 const bool useSpecializationConstants) const override;
             const char* GetAzslHeader(const AssetBuilderSDK::PlatformInfo& platform) const override;

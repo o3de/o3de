@@ -13,6 +13,7 @@
 #include <AssetBuilderSDK/AssetBuilderSDK.h>
 
 #include <Atom/RHI.Reflect/Base.h>
+#include <Atom/RHI.Edit/ShaderPlatformInterface.h>
 #include <Atom/RPI.Reflect/Shader/ShaderAsset.h>
 #include <Atom/RPI.Edit/Shader/ShaderSourceData.h>
 #include <Atom/RPI.Edit/Shader/ShaderVariantListSourceData.h>
@@ -25,10 +26,7 @@ namespace AZ
     {
         struct AzslData;
 
-        //! This is nothing more than a class to help consolidate all
-        //! the data needed to generate a shader variant and prevent
-        //! all the functions involved in the process to have too many
-        //! arguments. 
+        //! Inputs shared while building shader variants for one backend and supervariant.
         struct ShaderVariantCreationContext
         {
             RHI::ShaderPlatformInterface& m_shaderPlatformInterface;
@@ -36,7 +34,6 @@ namespace AZ
             const RHI::ShaderBuildArguments& m_shaderBuildArguments;
             //! Used to write temporary files during shader compilation, like *.hlsl, or *.air, or *.metallib, etc.
             const AZStd::string& m_tempDirPath;
-            const RPI::ShaderSourceData& m_shaderSourceDataDescriptor;
             const RPI::ShaderOptionGroupLayout& m_shaderOptionGroupLayout;
             const MapOfStringToStageType& m_shaderEntryPoints;
             const Data::AssetId m_shaderVariantAssetId;
@@ -44,31 +41,20 @@ namespace AZ
             const AZStd::string& m_hlslSourcePath;
             const AZStd::string& m_hlslSourceContent;
             const bool m_useSpecializationConstants = false;
+            const RHI::PipelineLayoutDescriptor* m_pipelineLayout = nullptr;
+            uint32_t m_supervariantIndex = 0;
         };
 
-
-        // This builder listens for two file extensions:
-        // *.hashedvariantlist -> This file contains the whole list of variants that is used
-        //     to create the ShaderVariantTreeAsset (*.azshadervarianttree) per Supervariant listed in the
-        //     source *.shader file. This job will declare job dependency on the ShaderAsset + root
-        //     ShaderVariantAsset that are produced by the ShaderAssetBuilder.
-        // *.hashedvariantinfo -> This file contains the description of a single shader variant. One job
-        //     will be issued for each one of these files. This job will declare job dependency on
-        //     the ShaderVarianTreeAsset mentioned above. In turn, each one of these jobs will produce one
-        //     ShaderVariantAsset (*.azshadervariant) per RHI, AND per Supervariant listed in the source
-        //     *.shader
+        //! Builds the variant tree from a .hashedvariantlist and the backend-specific variants from each .hashedvariantbatch.
         class ShaderVariantAssetBuilder
             : public AssetBuilderSDK::AssetBuilderCommandBus::Handler
         {
         public:
             AZ_TYPE_INFO(ShaderVariantAssetBuilder, "{C959AEC2-2083-4488-AD88-F61B1144535B}");
 
-            static constexpr char ShaderVariantAssetBuilderJobKeyPrefix[] = "Shader Variant Asset";
-
             ShaderVariantAssetBuilder() = default;
             ~ShaderVariantAssetBuilder() = default;
 
-            // Asset Builder Callback Functions ...
             void CreateJobs(const AssetBuilderSDK::CreateJobsRequest& request, AssetBuilderSDK::CreateJobsResponse& response) const;
             void ProcessJob(const AssetBuilderSDK::ProcessJobRequest& request, AssetBuilderSDK::ProcessJobResponse& response) const;
 
@@ -77,30 +63,27 @@ namespace AZ
             //! by the asset processor.
             static AZ::Outcome<Data::Asset<RPI::ShaderVariantAsset>, AZStd::string> CreateShaderVariantAsset(
                 const RPI::ShaderVariantListSourceData::VariantInfo& shaderVariantInfo,
-                ShaderVariantCreationContext& creationContext,
-                AZStd::optional<RHI::ShaderPlatformInterface::ByProducts>& outputByproducts);
+                const ShaderVariantCreationContext& creationContext,
+                RHI::ShaderPlatformInterface::ByProducts::Files& debugFiles);
 
             static bool SerializeOutShaderVariantAsset(
                 const Data::Asset<RPI::ShaderVariantAsset> shaderVariantAsset,
                 const AZStd::string& shaderStemNamePrefix, const AZStd::string& tempDirPath,
                 const RHI::ShaderPlatformInterface& shaderPlatformInterface, const uint32_t productSubID, AssetBuilderSDK::JobProduct& assetProduct);
 
-            // AssetBuilderSDK::AssetBuilderCommandBus interface overrides ...
-            void ShutDown() override { };
+            // AssetBuilderSDK::AssetBuilderCommandBus
+            void ShutDown() override {}
 
         private:
-            // Content of the hashedVariantBatch file 
-            static constexpr uint32_t ShaderVariantBatchJobParam = 0;
-
             AZ_DISABLE_COPY_MOVE(ShaderVariantAssetBuilder);
 
-            static constexpr uint32_t ShaderSourceFilePathJobParam = 1;
+            void CreateShaderVariantTreeJobs(
+                const AssetBuilderSDK::CreateJobsRequest& request,
+                AssetBuilderSDK::CreateJobsResponse& response) const;
 
-            void CreateShaderVariantTreeJobs(const AssetBuilderSDK::CreateJobsRequest& request
-                , AssetBuilderSDK::CreateJobsResponse& response) const;
-
-            void CreateShaderVariantJobs(const AssetBuilderSDK::CreateJobsRequest& request
-                , AssetBuilderSDK::CreateJobsResponse& response) const;
+            void CreateShaderVariantJobs(
+                const AssetBuilderSDK::CreateJobsRequest& request,
+                AssetBuilderSDK::CreateJobsResponse& response) const;
 
             //! Called from ProcessJob when the job is supposed to create a ShaderVariantTreeAsset.
             void ProcessShaderVariantTreeJob(const AssetBuilderSDK::ProcessJobRequest& request, AssetBuilderSDK::ProcessJobResponse& response) const;
@@ -109,12 +92,21 @@ namespace AZ
             //! supported by the platform.
             void ProcessShaderVariantJob(const AssetBuilderSDK::ProcessJobRequest& request, AssetBuilderSDK::ProcessJobResponse& response) const;
 
-            // Launch rga.exe with ProcessLauncher
-            static bool LaunchRadeonGPUAnalyzer(AZStd::vector<AZStd::string> command, const AZStd::string& workingDirectory, AZStd::string& failMessage);
+            static bool LaunchRadeonGPUAnalyzer(
+                AZStd::string command,
+                const AZStd::string& workingDirectory,
+                AZStd::string& errorMessage);
 
             static AZStd::string GetShaderVariantTreeAssetJobKey();
             static AZStd::string GetShaderVariantAssetJobKey();
 
+        public:
+            static constexpr Data::AssetType DebugByProductAssetType = Uuid::CreateName("DebugInfoByProduct-PdbOrDxilTxt");
+            static constexpr char ShaderVariantAssetBuilderJobKeyPrefix[] = "Shader Variant Asset";
+
+        private:
+            static constexpr uint32_t ShaderVariantBatchJobParam = 0;
+            static constexpr uint32_t ShaderSourceFilePathJobParam = 1;
         };
 
     } // ShaderBuilder

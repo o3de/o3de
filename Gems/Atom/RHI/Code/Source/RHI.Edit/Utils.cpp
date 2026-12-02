@@ -474,6 +474,25 @@ namespace AZ::RHI
         return outputFile;
     }
 
+    const char* GetDxcTargetProfile(ShaderHardwareStage stage)
+    {
+        switch (stage)
+        {
+        case ShaderHardwareStage::Vertex:
+            return "vs_6_2";
+        case ShaderHardwareStage::Fragment:
+            return "ps_6_2";
+        case ShaderHardwareStage::Compute:
+            return "cs_6_2";
+        case ShaderHardwareStage::Geometry:
+            return "gs_6_2";
+        case ShaderHardwareStage::RayTracing:
+            return "lib_6_3";
+        default:
+            return nullptr;
+        }
+    }
+
     AZStd::string GetDirectXShaderCompilerPath(const char* defaultPathToDxc)
     {
         // To quickly test changes to the DXC compiler or as a workaround to the default.
