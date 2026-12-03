@@ -6,10 +6,10 @@
  *
  */
 
-#include <AzCore/UnitTest/TestTypes.h>
 #include <AzCore/Console/Console.h>
-#include <AzFramework/Components/NativeUISystemComponent.h>
 #include <AzFramework/Windowing/NativeWindow.h>
+#include <Tests/NativeWindowTestFixtures.h>
+
 #include <AzFrameworkTests_Traits_Platform.h>
 
 #if AZ_TRAIT_AZFRAMEWORKTEST_WIN32_SYSTEM_KEY_TESTS
@@ -21,50 +21,6 @@ using namespace AzFramework;
 
 namespace UnitTest
 {
-
-    class NativeWindowTest : public LeakDetectionFixture
-    {
-    public:
-        NativeWindowTest()
-            : LeakDetectionFixture()
-        {
-            m_nativeUiComponent = AZStd::make_unique<AzFramework::NativeUISystemComponent>();
-        }
-    private:
-        AZStd::unique_ptr<AzFramework::NativeUISystemComponent> m_nativeUiComponent;
-    };
-
-    class NativeWindowListener
-        : public WindowNotificationBus::Handler
-    {
-    public:
-        NativeWindowListener(NativeWindowHandle windowHandle)
-            : m_windowHandle(windowHandle)
-        {
-            AzFramework::WindowNotificationBus::Handler::BusConnect(m_windowHandle);
-        }
-
-        ~NativeWindowListener() override
-        {
-            AzFramework::WindowNotificationBus::Handler::BusDisconnect(m_windowHandle);
-        }
-
-        // WindowNotificationBus::Handler overrides...
-        void OnWindowResized(uint32_t width, uint32_t height) override
-        {
-            AZ_UNUSED(width);
-            AZ_UNUSED(height);
-            m_wasOnWindowResizedReceived = true;
-        }
-        void OnWindowClosed() override
-        {
-            m_wasOnWindowClosedReceived = true;
-        }
-
-        NativeWindowHandle m_windowHandle = nullptr;
-        bool m_wasOnWindowResizedReceived = false;
-        bool m_wasOnWindowClosedReceived = false;
-    };
 
     TEST_F(NativeWindowTest, VsyncIntervalNeverReplicatesBetweenPlayers)
     {
