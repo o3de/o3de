@@ -13,6 +13,6 @@ ly_associate_package(PACKAGE_NAME openimageio-opencolorio-2.3.17-rev2-linux-aarc
 ly_associate_package(PACKAGE_NAME OpenEXR-3.1.3-rev4-linux-aarch64                           TARGETS OpenEXR Imath               PACKAGE_HASH c9a81050f0d550ab03d2f5801e2f67f9f02747c26f4b39647e9919278585ad6a)
 ly_associate_package(PACKAGE_NAME OpenSSL-3.6.3-rev1-linux-aarch64                           TARGETS OpenSSL                     PACKAGE_HASH c6e360cd1aee6476849a72d96370c51a895ab53155e9fe7e456a0e77a62a6b2a)
 ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux-aarch64 TARGETS DirectXShaderCompilerDxc    PACKAGE_HASH 7cb521963ae5f4fcd2c488c0ddf8cddc2aeebe3dd37e48a528d87cb541b2f511)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev2-linux-aarch64                     TARGETS ISPCTexComp                 PACKAGE_HASH c29aafa32f13839a394424cf674b5cdb323fab22bcca43c38b43adfe13fc415c)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-81961fc-rev1-linux-aarch64 TARGETS ISPCTexComp                 PACKAGE_HASH bb6c0f98a2ca2c37cf99a38094067e49addc3e01723e2d7b24590b38669c23e9)
 ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.2.198-rev1-linux-aarch64         TARGETS vulkan-validationlayers     PACKAGE_HASH e67a15a95e14397ccdffd70d17f61079e5720fea22b0d21e135497312419a23f)
 ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-linux-aarch64                   TARGETS pyside6                     PACKAGE_HASH 4750881b80b1cfe8af42f56ed8ae588d5377c2eb795805d6c8df5e0b3778f101)
