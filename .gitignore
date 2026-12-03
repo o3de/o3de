@@ -5,6 +5,7 @@
 .gradle/
 __pycache__
 /[Bb]uild
+pytest_results/
 [Oo]ut/**
 CMakeUserPresets.json
 [Cc]ache/
