@@ -24,6 +24,59 @@
 
 namespace EMotionFX
 {
+    namespace
+    {
+        // Orientation terms shared by MotionInstance::ExtractMotion and SampleMotionExtractionDelta.
+        struct TrajectoryOrientation
+        {
+            AZ::Quaternion m_bindPoseRotDiff; // Yaw of the first frame relative to the bind pose.
+            AZ::Vector3 m_bindPosePosDiff; // Bind pose minus first frame position (Z only with MOTIONEXTRACT_CAPTURE_Z).
+            AZ::Quaternion m_removeRot; // Yaw of the extraction joint at endTime relative to the first frame.
+            bool m_valid = true; // False when a yaw term has no length (the joint is turned about a horizontal axis only).
+        };
+
+        AZ::Quaternion NormalizedYawForMotionExtraction(AZ::Quaternion rotation, bool& valid)
+        {
+            rotation.SetX(0.0f);
+            rotation.SetY(0.0f);
+            valid = valid && rotation.GetLengthSq() >= AZ::Constants::FloatEpsilon;
+            rotation.Normalize();
+            return rotation;
+        }
+
+        TrajectoryOrientation CalcTrajectoryOrientation(const MotionInstance& instance, Node* extractionNode, float endTime)
+        {
+            Motion* motion = instance.GetMotion();
+            ActorInstance* actorInstance = instance.GetActorInstance();
+            Actor* actor = actorInstance->GetActor();
+
+            Transform firstFrameTransform;
+            motion->CalcNodeTransform(&instance, &firstFrameTransform, actor, extractionNode, 0.0f, instance.GetRetargetingEnabled());
+            Transform endFrameTransform;
+            motion->CalcNodeTransform(&instance, &endFrameTransform, actor, extractionNode, endTime, instance.GetRetargetingEnabled());
+
+            const Transform& bindTransform = actorInstance->GetTransformData()->GetBindPose()->GetLocalSpaceTransform(extractionNode->GetNodeIndex());
+            TrajectoryOrientation result;
+            result.m_bindPoseRotDiff = NormalizedYawForMotionExtraction(
+                firstFrameTransform.m_rotation * bindTransform.m_rotation.GetConjugate(), result.m_valid);
+            result.m_bindPosePosDiff = bindTransform.m_position - firstFrameTransform.m_position;
+            if (!(motion->GetMotionExtractionFlags() & MOTIONEXTRACT_CAPTURE_Z))
+            {
+                result.m_bindPosePosDiff.SetZ(0.0f);
+            }
+            result.m_removeRot = NormalizedYawForMotionExtraction(
+                endFrameTransform.m_rotation * firstFrameTransform.m_rotation.GetConjugate(), result.m_valid);
+            return result;
+        }
+
+        // Yaw that maps an extracted trajectory translation into the actor's frame.
+        AZ::Quaternion CalcTrajectoryYaw(const TrajectoryOrientation& orientation, const AZ::Quaternion& trajectoryRotation, bool& valid)
+        {
+            return NormalizedYawForMotionExtraction(
+                orientation.m_removeRot.GetConjugate() * trajectoryRotation * orientation.m_bindPoseRotDiff.GetConjugate(), valid);
+        }
+    } // namespace
+
     AZ_CLASS_ALLOCATOR_IMPL(MotionInstance, MotionAllocator)
 
     MotionInstance::MotionInstance(Motion* motion, ActorInstance* actorInstance)
@@ -1096,50 +1149,22 @@ namespace EMotionFX
         } // if not paused
 
 
-        // Calculate the first frame's transform.
-        Transform firstFrameTransform;
-        m_motion->CalcNodeTransform(this, &firstFrameTransform, actor, motionExtractNode, 0.0f, GetRetargetingEnabled());
+        const TrajectoryOrientation orientation = CalcTrajectoryOrientation(*this, motionExtractNode, GetCurrentTime());
 
-        // Calculate the current frame's transform.
-        Transform currentFrameTransform;
-        m_motion->CalcNodeTransform(this, &currentFrameTransform, actor, motionExtractNode, GetCurrentTime(), GetRetargetingEnabled());
-
-        // Calculate the difference between the first frame of the motion and the bind pose transform.
-        TransformData* transformData = m_actorInstance->GetTransformData();
-        const Pose* bindPose = transformData->GetBindPose();
-        AZ::Quaternion permBindPoseRotDiff = firstFrameTransform.m_rotation * bindPose->GetLocalSpaceTransform(motionExtractionNodeIndex).m_rotation.GetConjugate();
-        AZ::Vector3 permBindPosePosDiff = bindPose->GetLocalSpaceTransform(motionExtractionNodeIndex).m_position - firstFrameTransform.m_position;
-        permBindPoseRotDiff.SetX(0.0f);
-        permBindPoseRotDiff.SetY(0.0f);
-        permBindPoseRotDiff.Normalize();
-
-        if (!(m_motion->GetMotionExtractionFlags() & MOTIONEXTRACT_CAPTURE_Z))
-        {
-            permBindPosePosDiff.SetZ(0.0f);
-        }
-
-        // If this is the first frame's motion extraction switch turn that flag off.
+        // The first frame's offset from the bind pose is applied once, on the first reposition update.
         AZ::Quaternion bindPoseRotDiff(0.0f, 0.0f, 0.0f, 1.0f);
         AZ::Vector3 bindPosePosDiff(0.0f, 0.0f, 0.0f);
         if (m_boolFlags & MotionInstance::BOOL_ISFIRSTREPOSUPDATE)
         {
-            bindPoseRotDiff = permBindPoseRotDiff;
-            bindPosePosDiff = permBindPosePosDiff;
+            bindPoseRotDiff = orientation.m_bindPoseRotDiff;
+            bindPosePosDiff = orientation.m_bindPosePosDiff;
         }
 
         // Capture rotation around the up axis only.
         trajectoryDelta.ApplyMotionExtractionFlags(m_motion->GetMotionExtractionFlags());
 
-        AZ::Quaternion removeRot = currentFrameTransform.m_rotation * firstFrameTransform.m_rotation.GetConjugate();
-        removeRot.SetX(0.0f);
-        removeRot.SetY(0.0f);
-        removeRot.Normalize();
-
-        AZ::Quaternion rotation = removeRot.GetConjugate() * trajectoryDelta.m_rotation * permBindPoseRotDiff.GetConjugate();
-        rotation.SetX(0.0f);
-        rotation.SetY(0.0f);
-        rotation.Normalize();
-
+        bool validYaw = true;
+        const AZ::Quaternion rotation = CalcTrajectoryYaw(orientation, trajectoryDelta.m_rotation, validYaw);
         AZ::Vector3 rotatedPos = rotation.TransformVector(trajectoryDelta.m_position - bindPosePosDiff);
 
         // Calculate the real trajectory delta, taking into account the actor instance rotation.
@@ -1177,39 +1202,15 @@ namespace EMotionFX
         CalcRelativeTransform(extractionNode, endTime, startTime, &trajectory);
         trajectory.ApplyMotionExtractionFlags(m_motion->GetMotionExtractionFlags());
 
-        // Match the regular extraction path's yaw removal and bind-pose orientation, including
-        // retargeting. CalcRelativeTransform alone is not the runtime root-motion delta.
-        Transform firstFrame;
-        Transform endFrame;
-        m_motion->CalcNodeTransform(this, &firstFrame, actor, extractionNode, 0.0f, GetRetargetingEnabled());
-        m_motion->CalcNodeTransform(this, &endFrame, actor, extractionNode, endTime, GetRetargetingEnabled());
-        const Pose* bindPose = m_actorInstance->GetTransformData()->GetBindPose();
-        AZ::Quaternion bindRotation = firstFrame.m_rotation
-            * bindPose->GetLocalSpaceTransform(extractionNode->GetNodeIndex()).m_rotation.GetConjugate();
-        bindRotation.SetX(0.0f);
-        bindRotation.SetY(0.0f);
-        if (bindRotation.GetLengthSq() < AZ::Constants::FloatEpsilon)
+        // Same yaw removal and bind-pose orientation (including retargeting) as ExtractMotion.
+        // CalcRelativeTransform alone is not the runtime root-motion delta.
+        const TrajectoryOrientation orientation = CalcTrajectoryOrientation(*this, extractionNode, endTime);
+        bool validYaw = orientation.m_valid;
+        const AZ::Quaternion rotation = CalcTrajectoryYaw(orientation, trajectory.m_rotation, validYaw);
+        if (!validYaw)
         {
             return false;
         }
-        bindRotation.Normalize();
-
-        AZ::Quaternion removeRotation = endFrame.m_rotation * firstFrame.m_rotation.GetConjugate();
-        removeRotation.SetX(0.0f);
-        removeRotation.SetY(0.0f);
-        if (removeRotation.GetLengthSq() < AZ::Constants::FloatEpsilon)
-        {
-            return false;
-        }
-        removeRotation.Normalize();
-        AZ::Quaternion rotation = removeRotation.GetConjugate() * trajectory.m_rotation * bindRotation.GetConjugate();
-        rotation.SetX(0.0f);
-        rotation.SetY(0.0f);
-        if (rotation.GetLengthSq() < AZ::Constants::FloatEpsilon)
-        {
-            return false;
-        }
-        rotation.Normalize();
         outTrajectoryDelta.m_position = actorLocalRotation.TransformVector(rotation.TransformVector(trajectory.m_position));
         outTrajectoryDelta.m_rotation = trajectory.m_rotation.GetNormalized();
         return outTrajectoryDelta.m_position.IsFinite() && outTrajectoryDelta.m_rotation.IsFinite();
