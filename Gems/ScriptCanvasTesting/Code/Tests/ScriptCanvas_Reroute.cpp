@@ -12,6 +12,7 @@
 #include <ScriptCanvas/Core/Contracts/ConnectionLimitContract.h>
 #include <ScriptCanvas/Core/Contracts/DisallowReentrantExecutionContract.h>
 #include <ScriptCanvas/Core/Contracts/RestrictedNodeContract.h>
+#include <ScriptCanvas/Debugger/StatusBus.h>
 #include <ScriptCanvas/Grammar/AbstractCodeModel.h>
 #include <ScriptCanvas/Grammar/RerouteFreeGraph.h>
 #include <ScriptCanvas/Libraries/Core/Reroute.h>
@@ -457,6 +458,20 @@ namespace RerouteLuaEquivalence
         return translated;
     }
 
+    //! What the editor's Graph Validation panel reports, sorted since validation visits nodes in no fixed order.
+    AZStd::vector<AZStd::string> ValidateGraphEvents(Graph& graph)
+    {
+        ValidationResults results;
+        graph.ValidateGraph(results);
+        AZStd::vector<AZStd::string> events;
+        for (const auto& event : results.GetEvents())
+        {
+            events.push_back(AZStd::string::format("%s %.*s", event->GetIdentifier().c_str(), AZ_STRING_ARG(event->GetDescription())));
+        }
+        AZStd::sort(events.begin(), events.end());
+        return events;
+    }
+
     Nodes::Core::Reroute* AddReroute(Graph& graph, Nodes::Core::Reroute::Mode mode)
     {
         auto* entity = aznew AZ::Entity("Reroute");
@@ -552,6 +567,7 @@ namespace RerouteLuaEquivalence
 
         const Translated routed = TranslateGraph(graph);
         EXPECT_TRUE(routed.m_modelValid);
+        const AZStd::vector<AZStd::string> routedValidation = ValidateGraphEvents(graph);
 
         // Translating must leave the editor graph exactly as the user laid it out.
         for (const Chain& chain : chains)
@@ -583,6 +599,9 @@ namespace RerouteLuaEquivalence
         EXPECT_EQ(routed.m_modelValid, direct.m_modelValid);
         EXPECT_EQ(routed.m_lua, direct.m_lua);
         EXPECT_EQ(routed.m_events, direct.m_events);
+
+        // The editor's validation must not see the reroutes either.
+        EXPECT_EQ(routedValidation, ValidateGraphEvents(graph));
     }
 }
 
@@ -651,6 +670,7 @@ TEST_F(ScriptCanvasTestFixture, DanglingReroutesTranslateLikeUnconnectedPorts)
     ASSERT_TRUE(cutData && cutExecution);
 
     const Translated unconnected = TranslateGraph(graph);
+    const AZStd::vector<AZStd::string> unconnectedValidation = ValidateGraphEvents(graph);
 
     // Hang an unfinished reroute chain off both ends of each cut: source -> reroute, and reroute -> reroute -> target.
     for (const auto& [source, target] : cut)
@@ -663,13 +683,17 @@ TEST_F(ScriptCanvasTestFixture, DanglingReroutesTranslateLikeUnconnectedPorts)
         ASSERT_TRUE(graph.ConnectByEndpoint(RerouteOut(unfed), RerouteIn(toTarget)));
         ASSERT_TRUE(graph.ConnectByEndpoint(RerouteOut(toTarget), target));
     }
-    // A reroute connected to nothing at all.
+    // Reroutes connected to nothing at all, as when placed from the node palette.
     AddReroute(graph, Nodes::Core::Reroute::Mode::Data);
+    AddReroute(graph, Nodes::Core::Reroute::Mode::Execution);
 
     const Translated dangling = TranslateGraph(graph);
     EXPECT_EQ(dangling.m_modelValid, unconnected.m_modelValid);
     EXPECT_EQ(dangling.m_lua, unconnected.m_lua);
     EXPECT_EQ(dangling.m_events, unconnected.m_events);
+
+    // The Graph Validation panel reports them like the unconnected ports, and nothing about the reroutes themselves.
+    EXPECT_EQ(ValidateGraphEvents(graph), unconnectedValidation);
 }
 
 TEST_F(RerouteTestFixture, RerouteFreeEndpointMapSplicesChainsAndDropsDanglingEnds)
