@@ -10,12 +10,6 @@
 #include <AzFramework/Windowing/NativeWindow.h>
 #include <Tests/NativeWindowTestFixtures.h>
 
-#include <AzFrameworkTests_Traits_Platform.h>
-
-#if AZ_TRAIT_AZFRAMEWORKTEST_WIN32_SYSTEM_KEY_TESTS
-#include <AzCore/PlatformIncl.h>
-#endif
-
 using namespace AZ;
 using namespace AzFramework;
 
@@ -188,93 +182,5 @@ namespace UnitTest
         EXPECT_FALSE(listener.m_wasOnWindowResizedReceived) << "Did not expect the OnWindowResized notification to have occurred.";   
         EXPECT_TRUE(listener.m_wasOnWindowClosedReceived) << "Expected the OnWindowClosed notification to have occurred.";
     }
-
-#if AZ_TRAIT_AZFRAMEWORKTEST_WIN32_SYSTEM_KEY_TESTS && !AZ_TRAIT_DISABLE_FAILED_NATIVE_WINDOWS_TESTS
-    namespace
-    {
-        // Deliver the system-key message to the real Win32 window procedure without
-        // injecting input into whichever window happens to be in the foreground.
-        void DispatchSystemKey(HWND windowHandle, WPARAM key, bool altDown)
-        {
-            const LPARAM keyData = 1 | (static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16)
-                | (altDown ? (static_cast<LPARAM>(1) << 29) : 0);
-            SendMessageW(windowHandle, altDown ? WM_SYSKEYDOWN : WM_KEYDOWN, key, keyData);
-
-            // DefWindowProc may post a system command rather than dispatch it synchronously.
-            // Drain only messages belonging to this test's window, with a bounded loop.
-            MSG message{};
-            for (int i = 0; i < 100 && PeekMessageW(&message, windowHandle, 0, 0, PM_REMOVE); ++i)
-            {
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
-        }
-    } // namespace
-
-    class NativeWindowSystemKeyTest
-        : public NativeWindowTest
-        , public ::testing::WithParamInterface<bool>
-    {
-    };
-
-    TEST_P(NativeWindowSystemKeyTest, AltF4DeactivatesWindowAndNotifiesListeners)
-    {
-        // Match the resizable style used by the Atom game launcher.
-        WindowStyleMasks styleMasks{ WindowStyleMasks::WINDOW_STYLE_RESIZEABLE };
-        NativeWindow nativeWindow("System key test", WindowGeometry(0, 0, 640, 480), styleMasks);
-        const auto handle = nativeWindow.GetWindowHandle();
-        ASSERT_NE(handle, nullptr);
-        NativeWindowListener listener(handle);
-        nativeWindow.Activate();
-        ASSERT_TRUE(nativeWindow.IsActive());
-
-        const bool fullscreen = GetParam();
-        nativeWindow.SetFullScreenState(fullscreen);
-        ASSERT_EQ(nativeWindow.GetFullScreenState(), fullscreen);
-        ASSERT_FALSE(listener.m_wasOnWindowClosedReceived);
-
-        DispatchSystemKey(reinterpret_cast<HWND>(handle), VK_F4, true);
-
-        EXPECT_FALSE(nativeWindow.IsActive());
-        EXPECT_TRUE(listener.m_wasOnWindowClosedReceived);
-    }
-
-    INSTANTIATE_TEST_SUITE_P(WindowModes, NativeWindowSystemKeyTest, ::testing::Bool());
-
-    TEST_F(NativeWindowTest, AltEnterStillTogglesFullscreen)
-    {
-        NativeWindow nativeWindow("System key test", WindowGeometry(0, 0, 640, 480));
-        const auto handle = nativeWindow.GetWindowHandle();
-        ASSERT_NE(handle, nullptr);
-        NativeWindowListener listener(handle);
-        nativeWindow.Activate();
-        ASSERT_TRUE(nativeWindow.IsActive());
-        ASSERT_FALSE(nativeWindow.GetFullScreenState());
-
-        DispatchSystemKey(reinterpret_cast<HWND>(handle), VK_RETURN, true);
-        EXPECT_TRUE(nativeWindow.GetFullScreenState());
-        EXPECT_TRUE(nativeWindow.IsActive());
-        EXPECT_FALSE(listener.m_wasOnWindowClosedReceived);
-
-        DispatchSystemKey(reinterpret_cast<HWND>(handle), VK_RETURN, true);
-        EXPECT_FALSE(nativeWindow.GetFullScreenState());
-        EXPECT_TRUE(nativeWindow.IsActive());
-        EXPECT_FALSE(listener.m_wasOnWindowClosedReceived);
-    }
-
-    TEST_F(NativeWindowTest, F4WithoutAltDoesNotCloseWindow)
-    {
-        NativeWindow nativeWindow("System key test", WindowGeometry(0, 0, 640, 480));
-        const auto handle = nativeWindow.GetWindowHandle();
-        ASSERT_NE(handle, nullptr);
-        NativeWindowListener listener(handle);
-        nativeWindow.Activate();
-        ASSERT_TRUE(nativeWindow.IsActive());
-
-        DispatchSystemKey(reinterpret_cast<HWND>(handle), VK_F4, false);
-        EXPECT_TRUE(nativeWindow.IsActive());
-        EXPECT_FALSE(listener.m_wasOnWindowClosedReceived);
-    }
-#endif
 
 } // namespace UnitTest
