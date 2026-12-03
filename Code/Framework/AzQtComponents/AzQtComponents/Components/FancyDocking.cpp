@@ -3294,7 +3294,7 @@ namespace AzQtComponents
 
         // Restore the floating windows
         QHash<QMainWindow*, QByteArray> floatingMainWindows;
-        for (const auto& [floatingDockName, savedWindow] : AZStd::as_const(map).asKeyValueRange())
+        for (auto [floatingDockName, savedWindow] : AZStd::as_const(map).asKeyValueRange())
         {
             const auto& [childDockNames, floatingState] = savedWindow;
 
@@ -3344,7 +3344,7 @@ namespace AzQtComponents
 
         // Restore Qt's layouts before tabbing panes so Qt cannot re-dock them out of their tab groups.
         bool ok = true;
-        for (const auto& [mainWindow, floatingState] : AZStd::as_const(floatingMainWindows).asKeyValueRange())
+        for (auto [mainWindow, floatingState] : AZStd::as_const(floatingMainWindows).asKeyValueRange())
         {
             if (!mainWindow->restoreState(floatingState))
             {
@@ -3356,7 +3356,7 @@ namespace AzQtComponents
             ok = false;
         }
 
-        for (const auto& [tabContainerName, tabState] : AZStd::as_const(tabContainers).asKeyValueRange())
+        for (auto [tabContainerName, tabState] : AZStd::as_const(tabContainers).asKeyValueRange())
         {
             QMainWindow* mainWindow = m_mainWindow;
             if (!tabState.floatingDockName.isEmpty())
