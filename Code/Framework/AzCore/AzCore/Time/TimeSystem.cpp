@@ -80,6 +80,12 @@ namespace AZ
 
     TimeUs TimeSystem::GetElapsedTimeUs() const
     {
+#ifndef AZ_RELEASE_BUILD
+        if (m_debugTimePinned)
+        {
+            return m_accumulatedTimeUs;
+        }
+#endif
         TimeUs currentTime = static_cast<TimeUs>(AZStd::GetTimeNowMicroSecond());
         TimeUs deltaTime = currentTime - m_lastInvokedTimeUs;
 
@@ -113,6 +119,7 @@ namespace AZ
     {
 #ifndef AZ_RELEASE_BUILD
         m_accumulatedTimeUs = TimeMsToUs(time);
+        m_debugTimePinned = true;
 #endif
     }
 
@@ -120,6 +127,7 @@ namespace AZ
     {
 #ifndef AZ_RELEASE_BUILD
         m_accumulatedTimeUs = time;
+        m_debugTimePinned = true;
 #endif
     }
 
