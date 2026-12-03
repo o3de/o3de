@@ -14,9 +14,8 @@
 #include <Atom/RHI/RHIUtils.h>
 
 #include <AzCore/IO/FileIO.h>
-#include <AzCore/IO/SystemFile.h>
+#include <AzCore/IO/Path/Path.h>
 
-#include <AzFramework/StringFunc/StringFunc.h>
 #include <RHI.Builders/ShaderPlatformInterface.h>
 #include <Vulkan_Traits_Platform.h>
 
@@ -91,6 +90,15 @@ namespace AZ
             return pipelineLayoutDescriptor->Finalize() == RHI::ResultCode::Success;
         }
 
+        RHI::ShaderPlatformInterface::HlslHeader ShaderPlatformInterface::GetHlslHeader(const AssetBuilderSDK::PlatformInfo& platform) const
+        {
+            if (platform.HasTag("mobile"))
+            {
+                return { AZ_TRAIT_ATOM_MOBILE_AZSL_PLATFORM_HEADER };
+            }
+            return { AZ_TRAIT_ATOM_AZSL_PLATFORM_HEADER };
+        }
+
         const char* ShaderPlatformInterface::GetAzslHeader([[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform) const
         {
             if (platform.HasTag("mobile"))
@@ -106,29 +114,35 @@ namespace AZ
         // Takes in HLSL source file path and then compiles the HLSL to bytecode and
         // appends it to the AZ::Vulkan::ShaderStageDescriptor inside the provided outputAsset.
         bool ShaderPlatformInterface::CompilePlatformInternal(
-            const AssetBuilderSDK::PlatformInfo& platform,
-            const AZStd::string& shaderSourcePath,
-            const AZStd::string& functionName,
-            RHI::ShaderHardwareStage shaderAssetType,
-            const AZStd::string& tempFolderPath,
+            const AssetBuilderSDK::PlatformInfo&,
+            const ShaderCompileContext& compileContext,
+            const AZStd::string& entryPoint,
+            RHI::ShaderHardwareStage shaderStage,
+            const AZ::IO::Path& stageTempFolder,
             StageDescriptor& outputDescriptor,
             const RHI::ShaderBuildArguments& shaderBuildArguments,
             [[maybe_unused]] const bool useSpecializationConstants) const
         {
             AZStd::vector<uint8_t> shaderByteCode;
+            AZStd::string entryFunctionName;
+            if (shaderStage != RHI::ShaderHardwareStage::RayTracing)
+            {
+                AZ_Assert(!entryPoint.empty(), "There is no entry function name.");
+                entryFunctionName = entryPoint;
+            }
 
             // Compile HLSL shader to SPIRV byte code
-            bool compiledSucessfully = CompileHLSLShader(
-                shaderSourcePath,                        // shader source filename
-                tempFolderPath,                          // AP temp folder for the job
-                functionName,                            // name of function that is the entry point
-                shaderAssetType,                         // shader stage (vertex shader, pixel shader, ...)
+            const bool compiledSuccessfully = CompileHLSLShader(
+                compileContext,
+                stageTempFolder,
+                entryFunctionName,
+                shaderStage,
                 shaderBuildArguments,
-                shaderByteCode,                          // compiled shader output
-                platform,                                // target platform
-                outputDescriptor.m_byProducts);          // dynamic branch count output & debug dumps
+                shaderByteCode,
+                outputDescriptor.m_byProducts,
+                outputDescriptor.m_compiledBinaryPath);
 
-            if (!compiledSucessfully)
+            if (!compiledSuccessfully)
             {
                 AZ_Error(VulkanShaderPlatformName, false, "Failed to cross-compile HLSL shader to SPIRV");
                 return false;
@@ -136,14 +150,13 @@ namespace AZ
 
             if (shaderByteCode.size() > 0)
             {
-                AZ_Assert(!functionName.empty(), "There is no entry function name.");
-                outputDescriptor.m_stageType = shaderAssetType;
+                outputDescriptor.m_stageType = shaderStage;
                 outputDescriptor.m_byteCode = AZStd::move(shaderByteCode);
-                outputDescriptor.m_entryFunctionName = AZStd::move(functionName);
+                outputDescriptor.m_entryFunctionName = AZStd::move(entryFunctionName);
             }
             else
             {
-                AZ_Error(VulkanShaderPlatformName, false, "Compiled shader for %s is invalid", shaderSourcePath.c_str());
+                AZ_Error(VulkanShaderPlatformName, false, "Compiled shader for %s is invalid", compileContext.m_generatedHlslPath.c_str());
                 return false;
             }
 
@@ -151,44 +164,22 @@ namespace AZ
         }
 
         bool ShaderPlatformInterface::CompileHLSLShader(
-            const AZStd::string& shaderSourceFile,
-            const AZStd::string& tempFolder,
+            const ShaderCompileContext& compileContext,
+            const AZ::IO::Path& stageTempFolder,
             const AZStd::string& entryPoint,
-            const RHI::ShaderHardwareStage shaderStageType,
+            const RHI::ShaderHardwareStage shaderStage,
             const RHI::ShaderBuildArguments& shaderBuildArguments,
             AZStd::vector<uint8_t>& compiledShader,
-            [[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform,
-            ByProducts& byProducts) const
+            ByProducts& byProducts,
+            AZStd::string& shaderOutputFile) const
         {
+            const auto& shaderSourceFile = compileContext.m_generatedHlslPath.Native();
+            const auto& dxcInputFile = compileContext.m_compilerInputPath;
             // Shader compiler executable
             const auto dxcRelativePath = RHI::GetDirectXShaderCompilerPath(AZ_TRAIT_ATOM_SHADERBUILDER_DXC);
 
-            // -Fo "Output file"
-            AZStd::string shaderOutputFile;
-            AzFramework::StringFunc::Path::GetFileName(shaderSourceFile.c_str(), shaderOutputFile);
-            AzFramework::StringFunc::Path::Join(tempFolder.c_str(), shaderOutputFile.c_str(), shaderOutputFile);
-            AzFramework::StringFunc::Path::ReplaceExtension(shaderOutputFile, "spirv.bin");
-
-            // -Fh "Output header file containing object code", used for counting dynamic branches
-            AZStd::string objectCodeOutputFile;
-            AzFramework::StringFunc::Path::GetFileName(shaderSourceFile.c_str(), objectCodeOutputFile);
-            AzFramework::StringFunc::Path::Join(tempFolder.c_str(), objectCodeOutputFile.c_str(), objectCodeOutputFile);
-            AzFramework::StringFunc::Path::ReplaceExtension(objectCodeOutputFile, "spirv.txt");
-
-            // Stage profile name parameter
-            // Note: RayTracing shaders must be compiled with version 6_3, while the rest of the stages
-            // are compiled with version 6_2, so RayTracing cannot share the version constant.
-            const AZStd::string shaderModelVersion = "6_2";
-            const AZStd::unordered_map<RHI::ShaderHardwareStage, AZStd::string> stageToProfileName =
-            {
-                {RHI::ShaderHardwareStage::Vertex,                 "vs_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::Fragment,               "ps_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::Compute,                "cs_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::Geometry,               "gs_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::RayTracing,             "lib_6_3"}
-            };
-            auto profileIt = stageToProfileName.find(shaderStageType);
-            if (profileIt == stageToProfileName.end())
+            const char* profile = RHI::GetDxcTargetProfile(shaderStage);
+            if (!profile)
             {
                 AZ_Error(VulkanShaderPlatformName, false, "Unsupported shader stage");
                 return false;
@@ -201,11 +192,14 @@ namespace AZ
             // At the moment it is an overkill to enable such customization.
             // If, in the future, the need arises across other RHIs and platforms
             // We can revisit these hard coded parameters.
+            shaderOutputFile = (stageTempFolder / "shader.spv").Native();
+            const AZStd::string objectCodeOutputFile = (stageTempFolder / "shader.txt").Native();
+
             auto dxcArguments = shaderBuildArguments.m_dxcArguments;
 
             //Add debug symbols within spirv
-            const bool graphicsDevMode = RHI::IsGraphicsDevModeEnabled();
-            if (graphicsDevMode || BuildHasDebugInfo(shaderBuildArguments))
+            const bool emitDebugByProducts = RHI::IsGraphicsDevModeEnabled() || BuildHasDebugInfo(shaderBuildArguments);
+            if (emitDebugByProducts)
             {
                 // Remark: Ideally we'd use "-fspv-debug=vulkan-with-source", but
                 // - DXC 1.6.2106 crashes with this error when compiling large shaders (small shaders works fine).
@@ -216,9 +210,10 @@ namespace AZ
                 // 
                 // There are already several bug reports like this one: https://github.com/microsoft/DirectXShaderCompiler/issues/4767
                 RHI::ShaderBuildArguments::AppendArguments(dxcArguments, { "-fspv-debug=line" });
+                byProducts.AddFile(dxcInputFile.Native());
             }
 
-            switch (shaderStageType)
+            switch (shaderStage)
             {
             case RHI::ShaderHardwareStage::Vertex:
             case RHI::ShaderHardwareStage::Geometry:
@@ -234,37 +229,18 @@ namespace AZ
                 AZ_Assert(false, "Invalid Shader stage.");
             }
 
-            AZStd::string prependFile;
-            if (platform.HasTag("mobile"))
-            {
-                prependFile = AZ_TRAIT_ATOM_MOBILE_AZSL_PLATFORM_HEADER;
-            }
-            else
-            {
-                prependFile = AZ_TRAIT_ATOM_AZSL_PLATFORM_HEADER;
-            }
-
-            RHI::PrependArguments args;
-            args.m_sourceFile = shaderSourceFile.c_str();
-            args.m_prependFile = prependFile.c_str();
-            args.m_destinationFolder = tempFolder.c_str();
-
-            const auto dxcInputFile = RHI::PrependFile(args);  // Prepend header
-
-            if (graphicsDevMode || BuildHasDebugInfo(shaderBuildArguments))
-            {
-                // dump intermediate "true final HLSL" file (shadername.vulkan.shadersource.prepend)
-                byProducts.m_intermediatePaths.insert(dxcInputFile);
-            }
-
             const auto params = RHI::ShaderBuildArguments::ListAsString(dxcArguments);
-            const auto dxcEntryPoint = (shaderStageType == RHI::ShaderHardwareStage::RayTracing) ? "" : AZStd::string::format("-E %s", entryPoint.c_str());
+            AZStd::string dxcEntryPoint;
+            if (!entryPoint.empty())
+            {
+                dxcEntryPoint = AZStd::string::format("-E %s", entryPoint.c_str());
+            }
             //                                                1.entry   3.config           5.dxil  6.hlsl-in
             //                                                    |   2.SM  |   4.output       |      |
             //                                                    |     |   |       |          |      |
             const auto dxcCommandOptions = AZStd::string::format("%s -T %s %s -Fo \"%s\" -Fh \"%s\" \"%s\"",
                                                                  dxcEntryPoint.c_str(),                  // 1
-                                                                 profileIt->second.c_str(),              // 2
+                                                                 profile,                                 // 2
                                                                  params.c_str(),                         // 3
                                                                  shaderOutputFile.c_str(),               // 4
                                                                  objectCodeOutputFile.c_str(),           // 5
@@ -273,7 +249,7 @@ namespace AZ
             //       therefore, the debug data is probably embedded in the spirv blob.
 
             // Run Shader Compiler
-            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, tempFolder, "DXC"))
+            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, stageTempFolder.Native(), "DXC"))
             {
                 return false;
             }
@@ -306,9 +282,9 @@ namespace AZ
                 byProducts.m_dynamicBranchCount = ByProducts::UnknownDynamicBranchCount;
             }
 
-            if (graphicsDevMode || BuildHasDebugInfo(shaderBuildArguments))
+            if (emitDebugByProducts)
             {
-                byProducts.m_intermediatePaths.emplace(AZStd::move(objectCodeOutputFile));
+                return byProducts.PublishListing(objectCodeOutputFile, compileContext, compileContext.GetStageProductStem(profile, entryPoint) + ".spirv.txt");
             }
 
             return true;
