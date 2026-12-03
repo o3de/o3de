@@ -26,5 +26,25 @@ namespace EMotionFX
         static void Reflect(AZ::ReflectContext* context);
 
         const char* GetTypeDisplayName() const override;
+
+        //! Where the Animation Editor draws the translation gizmo. Editor only: the value itself is never converted.
+        //! Actor draws the gizmo relative to the actor and stores the drags in the actor's space, which suits
+        //! a solver whose Goal Space is Actor.
+        enum class GizmoSpace : AZ::u8
+        {
+            World = 0,
+            Actor = 1
+        };
+
+        GizmoSpace GetGizmoSpace() const { return m_gizmoSpace; }
+        void SetGizmoSpace(GizmoSpace gizmoSpace) { m_gizmoSpace = gizmoSpace; }
+
+    private:
+        GizmoSpace m_gizmoSpace = GizmoSpace::World;
     };
+}
+
+namespace AZ
+{
+    AZ_TYPE_INFO_SPECIALIZE(EMotionFX::Vector3GizmoParameter::GizmoSpace, "{0AD0CDB7-B430-48FE-A662-B05ABEE441E6}");
 }

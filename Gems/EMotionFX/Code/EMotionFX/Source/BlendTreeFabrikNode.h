@@ -11,6 +11,7 @@
 // include the required headers
 #include "EMotionFXConfig.h"
 #include "AnimGraphNode.h"
+#include "GoalSpace.h"
 
 
 namespace EMotionFX
@@ -90,6 +91,8 @@ namespace EMotionFX
         void SetRotationEnabled(bool rotationEnabled);
         void SetRelativeBendDir(bool relativeBendDir);
         void SetExtractBendDir(bool extractBendDir);
+        void SetGoalSpace(GoalSpace goalSpace) { m_goalSpace = goalSpace; }
+        GoalSpace GetGoalSpace() const { return m_goalSpace; }
 
         const AZStd::string& GetRootJointName() const { return m_rootNodeName; }
         const AZStd::string& GetEndJointName() const { return m_endNodeName; }
@@ -114,6 +117,7 @@ namespace EMotionFX
         bool                            m_rotationEnabled = false;
         bool                            m_relativeBendDir = true;
         bool                            m_extractBendDir = false;
+        GoalSpace                       m_goalSpace = GoalSpace::World;
         AZ::u8                          m_iterations = 10;
         float                           m_precision = 0.001f;
     };

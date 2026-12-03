@@ -13,6 +13,7 @@
 #include <EMotionFX/Source/EMotionFXConfig.h>
 #include <EMotionFX/Source/AnimGraphNode.h>
 #include <EMotionFX/Source/ConstraintTransformRotationAngles.h>
+#include <EMotionFX/Source/GoalSpace.h>
 
 
 namespace EMotionFX
@@ -93,6 +94,8 @@ namespace EMotionFX
         void SetTwistAxis(ConstraintTransformRotationAngles::EAxis twistAxis);
         void SetLimitsEnabled(bool limitsEnabled);
         void SetSmoothingEnabled(bool smoothingEnabled);
+        void SetGoalSpace(GoalSpace goalSpace) { m_goalSpace = goalSpace; }
+        GoalSpace GetGoalSpace() const { return m_goalSpace; }
 
         const AZStd::string& GetTargetNodeName() const { return m_targetNodeName; }
 
@@ -114,5 +117,6 @@ namespace EMotionFX
         ConstraintTransformRotationAngles::EAxis    m_twistAxis;
         bool                                        m_limitsEnabled;
         bool                                        m_smoothing;
+        GoalSpace                                   m_goalSpace = GoalSpace::World;
     };
 } // namespace EMotionFX

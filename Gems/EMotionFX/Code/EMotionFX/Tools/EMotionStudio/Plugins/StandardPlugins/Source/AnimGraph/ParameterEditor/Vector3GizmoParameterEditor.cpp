@@ -13,7 +13,7 @@
 #include <EMotionFX/Source/ActorInstance.h>
 #include <EMotionFX/Source/AnimGraph.h>
 #include <EMotionFX/Source/AnimGraphInstance.h>
-#include <EMotionFX/Source/Parameter/Vector3Parameter.h>
+#include <EMotionFX/Source/Parameter/Vector3GizmoParameter.h>
 #include <EMotionStudio/EMStudioSDK/Source/Allocators.h>
 #include <EMotionStudio/EMStudioSDK/Source/EMStudioManager.h>
 #include <MCore/Source/AttributeVector3.h>
@@ -92,15 +92,17 @@ namespace EMStudio
 
     void Vector3GizmoParameterEditor::UpdateManipulatorSpace()
     {
-        // A local value is relative to the character, so the gizmo sits on it and its drags come back in the character's space.
+        // An Actor gizmo is drawn relative to the actor, so its drags come back in the actor's space. This only
+        // places the gizmo: the value is never converted, the solver that reads it does that (its Goal Space).
         AZ::Transform space = AZ::Transform::CreateIdentity();
-        const EMotionFX::Vector3Parameter* parameter = static_cast<const EMotionFX::Vector3Parameter*>(m_valueParameter);
-        if (m_animGraph && !m_attributes.empty() && parameter->GetSpace() == EMotionFX::Vector3Parameter::Space::Local)
+        const auto* parameter = azrtti_cast<const EMotionFX::Vector3GizmoParameter*>(m_valueParameter);
+        if (m_animGraph && !m_attributes.empty() && parameter
+            && parameter->GetGizmoSpace() == EMotionFX::Vector3GizmoParameter::GizmoSpace::Actor)
         {
             const AZ::Outcome<size_t> parameterIndex = m_animGraph->FindValueParameterIndex(m_valueParameter);
             for (size_t i = 0; parameterIndex.IsSuccess() && i < m_animGraph->GetNumAnimGraphInstances(); ++i)
             {
-                // Use the character whose value this editor shows.
+                // Use the actor instance whose value this editor shows.
                 const EMotionFX::AnimGraphInstance* animGraphInstance = m_animGraph->GetAnimGraphInstance(i);
                 if (animGraphInstance->GetParameterValue(parameterIndex.GetValue()) == m_attributes[0])
                 {
