@@ -67,11 +67,6 @@ namespace AZ
         //! Mutable to allow GetElapsedTimeMs/TimeUs() to be a const functions.
         mutable TimeUs m_accumulatedTimeUs = AZ::Time::ZeroTimeUs;
 
-#ifndef AZ_RELEASE_BUILD
-        //! Set by SetElapsedTimeMsDebug/TimeUsDebug(); while set, GetElapsedTimeMs/TimeUs() return exactly the debug time.
-        bool m_debugTimePinned = false;
-#endif
-
         //! Used to calculate the delta time between calls to GetRealElapsedTimeMs/TimeUs().
         //! Mutable to allow GetRealElapsedTimeMs/TimeUs() to be a const functions.
         mutable TimeUs m_realLastInvokedTimeUs = AZ::Time::ZeroTimeUs;

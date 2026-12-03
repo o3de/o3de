@@ -66,12 +66,12 @@ namespace AZ
         virtual TimeUs GetRealElapsedTimeUs() const = 0;
 
         //! Sets the number of milliseconds since application start.
-        //! For debug purposes only. Elapsed time then stays at this value and no longer advances on its own.
+        //! For debug purposes only.
         //! @param The number of milliseconds that have elapsed since application start.
         virtual void SetElapsedTimeMsDebug(TimeMs time) = 0;
 
         //! Sets the number of microseconds since application start.
-        //! For debug purposes only. Elapsed time then stays at this value and no longer advances on its own.
+        //! For debug purposes only.
         //! @param The number of microseconds that have elapsed since application start.
         virtual void SetElapsedTimeUsDebug(TimeUs time) = 0;
 
