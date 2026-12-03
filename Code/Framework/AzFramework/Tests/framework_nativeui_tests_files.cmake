@@ -9,5 +9,6 @@
 set(FILES
     Main.cpp
     NativeWindow.cpp
+    NativeWindowTestFixtures.h
     InputTests.cpp
 )

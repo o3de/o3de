@@ -77,6 +77,7 @@ namespace AZ
         {
             if (m_pendingRecreation)
             {
+                m_pendingRecreation = false;
                 VkSwapchainKHR oldSwapchain = m_nativeSwapChain;
                 ShutdownImages();
                 CreateSwapchain();
@@ -84,7 +85,6 @@ namespace AZ
                 InvalidateNativeSwapChain(oldSwapchain);
                 InitImages();
 
-                m_pendingRecreation = false;
                 return true;
             }
             return false;
@@ -744,6 +744,14 @@ namespace AZ
             // Acquire the first image
             uint32_t imageIndex = 0;
             result = AcquireNewImage(&imageIndex);
+            if (result == RHI::ResultCode::Fail)
+            {
+                // Not an error: the surface isn't presentable yet (e.g. window still being laid out), so no image was acquired.
+                // Expose no images until it is, so nothing renders into an unacquired image; SwapChainPass retries the recreation.
+                m_dimensions.m_imageCount = 0;
+                m_pendingRecreation = true;
+                return RHI::ResultCode::Success;
+            }
             RETURN_RESULT_IF_UNSUCCESSFUL(result);
             AZLOG_DEBUG("Acquired the first image.\n");
 
