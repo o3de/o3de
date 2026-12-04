@@ -101,6 +101,7 @@ set(FILES
     Debug/ProfilerReflection.h
     Debug/StackTracer.h
     Debug/Timer.h
+    Debug/LogTag.h
     Debug/Trace.cpp
     Debug/Trace.h
     Debug/TraceMessageBus.cpp
