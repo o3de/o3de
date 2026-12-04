@@ -7,15 +7,50 @@
  */
 
 #include <AzCore/Console/LoggerSystemComponent.h>
+#include <AzCore/Debug/LogTag.h>
 #include <AzCore/Serialization/SerializeContext.h>
+#include <AzCore/std/allocator_stateless.h>
+#include <AzCore/std/containers/map.h>
 
 namespace AZ
 {
     namespace
     {
-        // The tag of the AZLOG message this thread is emitting; logging is synchronous, so handlers see it.
-        thread_local const char* s_currentTag = nullptr;
+        // Call sites can register before a logger or the engine allocators exist.
+        using TagName = AZStd::basic_string<char, AZStd::char_traits<char>, AZStd::stateless_allocator>;
+        struct TagCatalog
+        {
+            AZStd::mutex m_mutex;
+            AZStd::map<HashValue32, TagName, AZStd::less<HashValue32>, AZStd::stateless_allocator> m_names;
+        };
+
+        TagCatalog& GetTagCatalog()
+        {
+            static TagCatalog catalog;
+            return catalog;
+        }
+
+        void RecordTag(HashValue32 hashValue, const char* name)
+        {
+            auto& catalog = GetTagCatalog();
+            AZStd::scoped_lock lock(catalog.m_mutex);
+            catalog.m_names.try_emplace(hashValue, name);
+        }
     } // namespace
+
+    HashValue32 ILogger::RegisterTagName(const char* tagName)
+    {
+        const HashValue32 hash = TypeHash32(tagName);
+        if (auto* logger = Interface<ILogger>::Get())
+        {
+            logger->RegisterTag(hash, tagName);
+        }
+        else
+        {
+            RecordTag(hash, tagName);
+        }
+        return hash;
+    }
 
     const char* GetEnumString(LogLevel logLevel)
     {
@@ -124,11 +159,19 @@ namespace AZ
 
     void LoggerSystemComponent::LogInternalV(LogLevel level, const char* format, const char* file, const char* function, int32_t line, va_list args)
     {
+        LogTaggedInternalV(nullptr, level, format, file, function, line, args);
+    }
+
+    void LoggerSystemComponent::LogTaggedInternalV(
+        const char* tag, LogLevel level, const char* format, const char* file, const char* function, int32_t line, va_list args)
+    {
         constexpr AZStd::size_t MaxLogBufferSize = 1000;
         auto buffer = AZStd::fixed_string<MaxLogBufferSize>::format_arg(format, args);
+        ScopedValue<const char*> current(&Debug::LogTagInternal::s_handlerTag, tag, Debug::LogTagInternal::s_handlerTag);
         m_logEvent.Signal(level, buffer.c_str(), file, function, line);
         buffer += '\n';
 
+        ScopedValue<const char*> forwardTag(&Debug::LogTagInternal::s_traceTag, tag, Debug::LogTagInternal::s_traceTag);
         // use %s to avoid potential format security issues
         switch (level)
         {
@@ -146,43 +189,37 @@ namespace AZ
 
     void LoggerSystemComponent::RegisterTag(AZ::HashValue32 hashValue, const char* tagName)
     {
-        AZStd::scoped_lock lock(m_enabledTagsMutex);
-        m_tagNames.try_emplace(hashValue, tagName);
+        RecordTag(hashValue, tagName);
     }
 
     void LoggerSystemComponent::VisitTags(const AZStd::function<void(const char* tagName, bool enabled)>& visitor)
     {
-        // Copy under the lock and visit outside it, so a visitor may log.
-        AZStd::vector<AZStd::pair<AZStd::string, bool>> tags;
+        // Catalog entries are immutable and never erased, so their names remain valid after unlocking.
+        AZStd::vector<AZStd::pair<HashValue32, const char*>> tags;
+        auto& catalog = GetTagCatalog();
         {
-            AZStd::scoped_lock lock(m_enabledTagsMutex);
-            tags.reserve(m_tagNames.size());
-            for (const auto& [hashValue, tagName] : m_tagNames)
+            AZStd::scoped_lock lock(catalog.m_mutex);
+            tags.reserve(catalog.m_names.size());
+            for (const auto& [hash, name] : catalog.m_names)
             {
-                const bool enabled = AZStd::find(m_enabledTags.begin(), m_enabledTags.end(), hashValue) != m_enabledTags.end();
-                tags.emplace_back(tagName, enabled);
+                tags.emplace_back(hash, name.c_str());
             }
         }
 
-        for (const auto& [tagName, enabled] : tags)
+        AZStd::vector<HashValue32> enabledTags;
         {
-            visitor(tagName.c_str(), enabled);
+            AZStd::scoped_lock lock(m_enabledTagsMutex);
+            enabledTags = m_enabledTags;
+        }
+        for (const auto& [hash, name] : tags)
+        {
+            visitor(name, AZStd::find(enabledTags.begin(), enabledTags.end(), hash) != enabledTags.end());
         }
     }
 
     const char* LoggerSystemComponent::GetCurrentTag() const
     {
-        return s_currentTag;
-    }
-
-    void LoggerSystemComponent::LogTaggedInternalV(
-        const char* tag, LogLevel level, const char* format, const char* file, const char* function, int32_t line, va_list args)
-    {
-        // Restore the previous tag afterwards, so a handler that logs a tagged message of its own doesn't clear the outer one.
-        const char* previousTag = s_currentTag;
-        s_currentTag = tag;
-        LogInternalV(level, format, file, function, line, args);
-        s_currentTag = previousTag;
+        return Debug::LogTagInternal::s_handlerTag;
     }
 
     void LoggerSystemComponent::SetLevel(const AZ::ConsoleCommandContainer& arguments)
