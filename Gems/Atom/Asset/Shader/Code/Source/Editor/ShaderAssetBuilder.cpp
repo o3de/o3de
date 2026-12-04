@@ -680,22 +680,24 @@ namespace AZ
                         request.m_platformInfo,
                         buildArgsManager.GetCurrentArguments(),
                         request.m_tempDirPath,
-                        shaderSourceData,
-                        *shaderOptionGroupLayout.get(),
+                        *shaderOptionGroupLayout,
                         shaderEntryPoints,
                         variantAssetId,
                         superVariantAzslinStemName,
                         hlslFullPath,
                         hlslSourceCode,
-                        usesSpecializationConstants };
+                        usesSpecializationConstants,
+                        pipelineLayoutDescriptor.get(),
+                        supervariantIndex,
+                    };
 
                     // Preserve the Temp folder when shaders are compiled with debug symbols
                     // or because the ShaderSourceData has m_keepTempFolder set to true.
                     response.m_keepTempFolder |= shaderVariantCreationContext.m_shaderBuildArguments.m_generateDebugInfo
                         || shaderSourceData.m_keepTempFolder || RHI::IsGraphicsDevModeEnabled();
 
-                    AZStd::optional<RHI::ShaderPlatformInterface::ByProducts> outputByproducts;
-                    auto rootShaderVariantAssetOutcome = ShaderVariantAssetBuilder::CreateShaderVariantAsset(rootVariantInfo, shaderVariantCreationContext, outputByproducts);
+                    RHI::ShaderPlatformInterface::ByProducts::Files debugFiles;
+                    auto rootShaderVariantAssetOutcome = ShaderVariantAssetBuilder::CreateShaderVariantAsset(rootVariantInfo, shaderVariantCreationContext, debugFiles);
                     if (!rootShaderVariantAssetOutcome.IsSuccess())
                     {
                         AZ_Error(ShaderAssetBuilderName, false, "%s\n", rootShaderVariantAssetOutcome.GetError().c_str())
@@ -726,20 +728,12 @@ namespace AZ
                     }
                     response.m_outputProducts.push_back(assetProduct);
 
-                    if (outputByproducts)
+                    uint32_t subProductType = aznumeric_cast<uint32_t>(RPI::ShaderAssetSubId::FirstByProduct);
+                    for (auto& [logicalName, path] : debugFiles)
                     {
-                        // add byproducts as job output products:
-                        uint32_t subProductType = aznumeric_cast<uint32_t>(RPI::ShaderAssetSubId::FirstByProduct);
-                        for (const AZStd::string& byproduct : outputByproducts.value().m_intermediatePaths)
-                        {
-                            AssetBuilderSDK::JobProduct jobProduct;
-                            jobProduct.m_productFileName = byproduct;
-                            jobProduct.m_productAssetType = Uuid::CreateName("DebugInfoByProduct-PdbOrDxilTxt");
-                            jobProduct.m_productSubID = RPI::ShaderAsset::MakeProductAssetSubId(
-                                shaderPlatformInterface->GetAPIUniqueIndex(), supervariantIndex,
-                                subProductType++);
-                            response.m_outputProducts.push_back(AZStd::move(jobProduct));
-                        }
+                        const uint32_t debugSubId = RPI::ShaderAsset::MakeProductAssetSubId(
+                            shaderPlatformInterface->GetAPIUniqueIndex(), supervariantIndex, subProductType++);
+                        response.m_outputProducts.emplace_back(AZStd::move(path), ShaderVariantAssetBuilder::DebugByProductAssetType, debugSubId);
                     }
 
                     buildArgsManager.PopArgumentScope();

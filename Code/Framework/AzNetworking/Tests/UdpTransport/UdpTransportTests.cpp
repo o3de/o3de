@@ -20,6 +20,7 @@
 #include <AzCore/Time/TimeSystem.h>
 #include <AzCore/Name/NameDictionary.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/UnitTest/Mocks/MockITime.h>
 
 namespace UnitTest
 {
@@ -125,6 +126,27 @@ namespace UnitTest
         AZStd::unique_ptr<AZ::LoggerSystemComponent> m_loggerComponent;
         AZStd::unique_ptr<AZ::TimeSystem> m_timeSystem;
         AZStd::unique_ptr<AzNetworking::NetworkingSystemComponent> m_networkingSystemComponent;
+    };
+
+    //! Drives the fragment timeout through a mocked clock, so expiry depends only on the times each test sets.
+    class UdpFragmentQueueTests
+        : public LeakDetectionFixture
+    {
+    public:
+        void SetUp() override
+        {
+            m_timeSystem = AZStd::make_unique<AZ::NiceTimeSystemMock>();
+        }
+
+        void TearDown() override
+        {
+            m_timeSystem.reset();
+        }
+
+        void SetElapsedTime(AZ::TimeMs time)
+        {
+            ON_CALL(*m_timeSystem, GetElapsedTimeMs()).WillByDefault(::testing::Return(time));
+        }
 
         PacketDispatchResult ReceiveIncompleteFragment(UdpFragmentQueue& queue, SequenceId sequence, uint8_t chunkCount)
         {
@@ -142,14 +164,16 @@ namespace UnitTest
             // Each test supplies only the first of multiple chunks, so no connection is dispatched.
             return queue.ProcessReceivedChunk(nullptr, listener, header, reader);
         }
+
+        AZStd::unique_ptr<AZ::NiceTimeSystemMock> m_timeSystem;
     };
 
-    TEST_F(UdpTransportTests, FragmentTimeoutReleasesHighSequenceBeforeReuse)
+    TEST_F(UdpFragmentQueueTests, FragmentTimeoutReleasesHighSequenceBeforeReuse)
     {
         UdpFragmentQueue queue;
-        m_timeSystem->SetElapsedTimeMsDebug(AZ::TimeMs{ 0 });
+        SetElapsedTime(AZ::TimeMs{ 0 });
         ASSERT_EQ(ReceiveIncompleteFragment(queue, SequenceId{ 0x1234 }, 2), PacketDispatchResult::Success);
-        m_timeSystem->SetElapsedTimeMsDebug(AZ::TimeMs{ 6000 });
+        SetElapsedTime(AZ::TimeMs{ 6000 });
         queue.Update();
 
         // Advance through the 16-bit sequence rollover, then reuse the expired key with new metadata.
@@ -160,14 +184,14 @@ namespace UnitTest
         EXPECT_EQ(ReceiveIncompleteFragment(queue, SequenceId{ 0x1234 }, 3), PacketDispatchResult::Success);
     }
 
-    TEST_F(UdpTransportTests, FragmentTimeoutPreservesDifferentPendingSequence)
+    TEST_F(UdpFragmentQueueTests, FragmentTimeoutPreservesDifferentPendingSequence)
     {
         UdpFragmentQueue queue;
-        m_timeSystem->SetElapsedTimeMsDebug(AZ::TimeMs{ 0 });
+        SetElapsedTime(AZ::TimeMs{ 0 });
         ASSERT_EQ(ReceiveIncompleteFragment(queue, SequenceId{ 0x1234 }, 2), PacketDispatchResult::Success);
-        m_timeSystem->SetElapsedTimeMsDebug(AZ::TimeMs{ 4000 });
+        SetElapsedTime(AZ::TimeMs{ 4000 });
         ASSERT_EQ(ReceiveIncompleteFragment(queue, SequenceId{ 0x0034 }, 3), PacketDispatchResult::Success);
-        m_timeSystem->SetElapsedTimeMsDebug(AZ::TimeMs{ 6000 });
+        SetElapsedTime(AZ::TimeMs{ 6000 });
         queue.Update();
 
         // The later packet is still pending: inconsistent metadata must continue to be rejected.

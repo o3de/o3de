@@ -11,13 +11,15 @@
 #include <Atom/RHI.Edit/ShaderPlatformInterface.h>
 #include <Atom/RHI.Reflect/Metal/Base.h>
 #include <AzCore/IO/FileIO.h>
-#include <AzCore/std/containers/set.h>
+#include <AzCore/std/containers/map.h>
 #include <AzCore/std/containers/vector.h>
 
 namespace AZ
 {
     namespace Metal
     {
+        class PipelineLayoutDescriptor;
+
         class ShaderPlatformInterface : 
             public RHI::ShaderPlatformInterface
         {
@@ -46,56 +48,52 @@ namespace AZ
 
             bool CompilePlatformInternal(
                 const AssetBuilderSDK::PlatformInfo& platform,
-                const AZStd::string& shaderSourcePath,
-                const AZStd::string& functionName,
+                const ShaderCompileContext& compileContext,
+                const AZStd::string& entryPoint,
                 RHI::ShaderHardwareStage shaderStage,
-                const AZStd::string& tempFolderPath,
+                const AZ::IO::Path& stageTempFolder,
                 StageDescriptor& outputDescriptor,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
                 const bool useSpecializationConstants) const override; 
 
+            HlslHeader GetHlslHeader(const AssetBuilderSDK::PlatformInfo& platform) const override;
             const char* GetAzslHeader(const AssetBuilderSDK::PlatformInfo& platform) const override;
 
         private:
+            using ArgBufferEntries = AZStd::map<uint32_t, AZStd::string>;
+
             ShaderPlatformInterface() = delete;
 
             bool CompileHLSLShader(
-                const AZStd::string& shaderSourceFile,
-                const AZStd::string& tempFolder,
+                const ShaderCompileContext& compileContext,
+                const AZ::IO::Path& stageTempFolder,
                 const AZStd::string& entryPoint,
-                const RHI::ShaderHardwareStage shaderAssetType,
+                const RHI::ShaderHardwareStage shaderStage,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
-                AZStd::vector<char>& compiledShader,
+                AZStd::vector<char>& sourceMetalShader,
                 AZStd::vector<uint8_t>& compiledByteCode,
-                const AssetBuilderSDK::PlatformInfo& platform,
-                const bool isGraphicsDevModeEnabled,
-                ByProducts& byproducts) const;
+                const bool includeDebugInfo,
+                ByProducts& byProducts) const;
 
-            bool UpdateCompiledShader(AZ::IO::FileIOStream& fileStream,
-                                      const char* platformName,
-                                      const char* fileName,
-                                      AZStd::vector<char>& compiledShader) const;
+            bool UpdateCompiledShader(
+                AZ::IO::FileIOStream& fileStream,
+                const char* platformName,
+                const char* fileName,
+                AZStd::vector<char>& compiledShader,
+                const PipelineLayoutDescriptor& pipelineLayout) const;
             
-            bool CreateMetalLib(const char* platformName,
-                                const AZStd::string& shaderSourceFile,
-                                const AZStd::string& tempFolder,
-                                AZStd::vector<uint8_t>& compiledByteCode,
-                                AZStd::vector<char>& sourceMetalShader,
-                                const AssetBuilderSDK::PlatformInfo& platform,
-                                const RHI::ShaderBuildArguments& shaderBuildArguments,
-                                const bool isGraphicsDevModeEnabled,
-                                RHI::ShaderHardwareStage shaderStageType) const;
+            bool CreateMetalLib(
+                const char* platformName,
+                const AZStd::string& outputPrefix,
+                const AZStd::string& tempFolder,
+                AZStd::vector<uint8_t>& compiledByteCode,
+                AZStd::vector<char>& sourceMetalShader,
+                const RHI::ShaderBuildArguments& shaderBuildArguments,
+                const bool includeDebugInfo,
+                RHI::ShaderHardwareStage shaderStageType) const;
             
             // Updates the metal shader for using subpass inputs
             void UpdateMetalSource(AZStd::string& metalSource, RHI::ShaderHardwareStage shaderStageType) const;
-            
-            using ArgBufferEntries = AZStd::pair<AZStd::string, uint32_t>;
-            struct compareByRegisterId {
-                bool operator()(const ArgBufferEntries& lhs, const ArgBufferEntries& rhs)
-                {
-                    return lhs.second < rhs.second;
-                }
-            };
             
             /**
              * These set of functions will parse the final metal source code and add unused variables
@@ -137,41 +135,49 @@ namespace AZ
              *     constant type_ConstantBuffer_PerObject_SRGConstantsStruct* PerObject_SRGConstantBuffer [[id(2)]];
              * };
              */
-            bool AddUnusedResources(AZStd::vector<char>& compiledShader) const;
+            bool AddUnusedResources(AZStd::vector<char>& compiledShader, const PipelineLayoutDescriptor& pipelineLayout) const;
             
-            //Insert all the static sampler resource string entries into a set.
-            bool AddSamplerEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                         AZStd::string& argBufferStr) const;
+            //! Insert all static sampler entries into the set.
+            bool AddSamplerEntries(
+                ArgBufferEntries& entries,
+                const RHI::ShaderResourceGroupLayout& groupLayout,
+                AZStd::string& argBufferStr) const;
             
             //! Insert all the image resource string entries into the set. Use ProcessSamplerEntry as a helper method.
-            bool AddImageEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                AZStd::string& argBufferStr) const;
-            bool ProcessSamplerEntry(uint32_t regId, AZStd::string& argBufferStr, uint32_t samplercount) const;
+            bool AddImageEntries(
+                ArgBufferEntries& entries,
+                const RHI::ShaderResourceGroupLayout& groupLayout,
+                AZStd::string& argBufferStr) const;
+            bool ProcessSamplerEntry(
+                ArgBufferEntries& entries,
+                uint32_t regId,
+                AZStd::string& argBufferStr,
+                uint32_t samplercount) const;
             
             //! Insert all the constant buffer resource string entries into the set.
-            bool AddConstantBufferEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                          AZStd::string& constantBufferTempStructs,
-                                          AZStd::string& argBufferStr,
-                                          uint32_t groupLayoutIndex) const;
+            bool AddConstantBufferEntries(
+                ArgBufferEntries& entries,
+                const RHI::ShaderResourceGroupLayout& groupLayout,
+                AZStd::string& constantBufferTempStructs,
+                AZStd::string& argBufferStr,
+                uint32_t groupLayoutIndex) const;
             
             //! Insert all the buffer resource string entries into the set.
-            bool AddBufferEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                            AZStd::string& structuredBufferTempStructs,
-                                            AZStd::string& argBufferStr,
-                                            uint32_t groupLayoutIndex) const;
+            bool AddBufferEntries(
+                ArgBufferEntries& entries,
+                const RHI::ShaderResourceGroupLayout& groupLayout,
+                AZStd::string& structuredBufferTempStructs,
+                AZStd::string& argBufferStr,
+                uint32_t groupLayoutIndex) const;
             
             //! Helper function to add already existing resource entry into the set
-            bool AddExistingResourceEntry(const char* resourceStr,
-                                          size_t resourceStartPos,
-                                          uint32_t regId,
-                                          AZStd::string& argBufferStr) const;
+            bool AddExistingResourceEntry(
+                ArgBufferEntries& entries,
+                const char* resourceStr,
+                size_t resourceStartPos,
+                uint32_t regId,
+                AZStd::string& argBufferStr) const;
             
-            //! This is to cache the srg layout which is needed to add the unused variables
-            mutable AZStd::fixed_vector<const RHI::ShaderResourceGroupLayout*, RHI::Limits::Pipeline::ShaderResourceGroupCountMax> m_srgLayouts;
-            
-            //! The set helps remove duplicates and keeps the entries sorted based on register id
-            mutable AZStd::set<ArgBufferEntries, compareByRegisterId> m_argBufferEntries;
-
             const Name m_apiName{APINameString};
         };
     }

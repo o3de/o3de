@@ -40,27 +40,28 @@ namespace AZ
 
             bool CompilePlatformInternal(
                 const AssetBuilderSDK::PlatformInfo& platform,
-                const AZStd::string& shaderSourcePath,
-                const AZStd::string& functionName,
+                const ShaderCompileContext& compileContext,
+                const AZStd::string& entryPoint,
                 RHI::ShaderHardwareStage shaderStage,
-                const AZStd::string& tempFolderPath,
+                const AZ::IO::Path& stageTempFolder,
                 StageDescriptor& outputDescriptor,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
                 const bool useSpecializationConstants) const override;
 
+            HlslHeader GetHlslHeader(const AssetBuilderSDK::PlatformInfo& platform) const override;
             const char* GetAzslHeader(const AssetBuilderSDK::PlatformInfo& platform) const override;
 
         private:
             ShaderPlatformInterface() = delete;
 
             bool CompileHLSLShader(
-                const AZStd::string& shaderSourceFile,
-                const AZStd::string& tempFolder,
+                const ShaderCompileContext& compileContext,
+                const AZ::IO::Path& stageTempFolder,
                 const AZStd::string& entryPoint,
-                const RHI::ShaderHardwareStage shaderStageType,
+                const RHI::ShaderHardwareStage shaderStage,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
-                AZStd::vector<uint8_t>& m_byteCode,
-                ByProducts& products,
+                AZStd::vector<uint8_t>& compiledShader,
+                ByProducts& byProducts,
                 AZStd::string& specializationOffsetsFile,
                 const bool useSpecializationConstants) const;
 
