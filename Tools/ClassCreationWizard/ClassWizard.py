@@ -888,6 +888,23 @@ class InputVarDef:
     min_value: Optional[float] = None  # For int/float types
     max_value: Optional[float] = None  # For int/float types
 
+    def unsupplied_value(self) -> Any:
+        """The value this input has when the front end did not supply one.
+
+        A front end supplies only the inputs it OFFERED: the GUI skips an input whose
+        show_if fails, e.g. "Add Editor Comp." in a gem with no editor module.
+
+        - Gated input (has show_if): it was never offered, so it is OFF whatever its
+          default says. A feature the gem cannot support is never made.
+        - Any other input: its declared default_value. A toggle defaulting to true
+          runs unless turned off; one defaulting to false stays off unless turned on.
+        """
+        if self.show_if:
+            return {"toggle": False, "int": 0, "float": 0.0}.get(self.input_type, "")
+        if self.input_type == "toggle":
+            return bool(self.default_value)
+        return self.default_value
+
 
 @dataclass
 class CommandDef:
@@ -969,8 +986,13 @@ class WizardTemplate:
 class VariableResolver:
     """Resolves ${variable} references in strings"""
 
-    def __init__(self, base_vars: Dict[str, Any], input_values: Dict[str, Any]):
-        self.variables = {**base_vars, **input_values}
+    def __init__(self, base_vars: Dict[str, Any], input_values: Dict[str, Any],
+                 declared_inputs: Optional[List[InputVarDef]] = None):
+        # Every input the template declares has a value: the one the front end
+        # supplied, else InputVarDef.unsupplied_value(). A declared input is never
+        # left undefined, whether or not its widget was shown.
+        unsupplied = {var.var_name: var.unsupplied_value() for var in declared_inputs or []}
+        self.variables = {**unsupplied, **base_vars, **input_values}
 
     def resolve(self, text: str) -> str:
         """Replace all ${var} references with their values"""
@@ -998,8 +1020,8 @@ class VariableResolver:
 
         Supports:
         - None or empty: returns True
-        - "var_name": returns bool(variables[var_name])
-        - "!var_name": returns not bool(variables[var_name])
+        - "var_name": returns bool(variables[var_name]); an UNDEFINED name is False
+        - "!var_name": returns not bool(variables[var_name]); an undefined name is True
         - "${var} == 'value'": string comparison
         - "${var} != 'value'": string non-equality
         """
@@ -1017,6 +1039,12 @@ class VariableResolver:
         # Simple variable check: "var_name"
         if condition in self.variables:
             return bool(self.variables[condition])
+
+        # A bare name that is not defined is OFF. It must not fall through to the
+        # truthy check at the bottom, where the non-empty string "include_editor"
+        # itself would read as True.
+        if re.fullmatch(r'\w+', condition):
+            return False
 
         # Expression with comparison operators
         resolved = self.resolve(condition)
@@ -1620,7 +1648,8 @@ class ComponentCreator:
                     'GemName': config['namespace'],
                     'ComponentSuffix': template.component_suffix,
                 },
-                input_values=config.get('dynamic_fields', {})
+                input_values=config.get('dynamic_fields', {}),
+                declared_inputs=template.input_vars
             )
 
             # Stage the component using o3de create-from-template
