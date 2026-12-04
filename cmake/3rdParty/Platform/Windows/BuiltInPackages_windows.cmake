@@ -16,5 +16,5 @@ ly_associate_package(PACKAGE_NAME openimageio-opencolorio-2.3.17-rev4-windows   
 ly_associate_package(PACKAGE_NAME qt-6.12.0-rev3-windows                                TARGETS Qt                          PACKAGE_HASH 91c5cbf7fce1da7b2f93585c6fdc9853ef1367527cc822bff2cd33f1f16c733e)
 ly_associate_package(PACKAGE_NAME OpenSSL-3.6.3-rev1-windows                            TARGETS OpenSSL                     PACKAGE_HASH 3d6aa4117ed5f5366b9bc39988b474d648418b3c0a7a2aa2a2ae8ef85c994bc2)
 ly_associate_package(PACKAGE_NAME Crashpad-0.8.0-rev1-windows                           TARGETS Crashpad                    PACKAGE_HASH d162aa3070147bc0130a44caab02c5fe58606910252caf7f90472bd48d4e31e2)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-windows                      TARGETS ISPCTexComp                 PACKAGE_HASH b6fa6ea28a2808a9a5524c72c37789c525925e435770f2d94eb2d387360fa2d0)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-81961fc-rev1-windows    TARGETS ISPCTexComp                 PACKAGE_HASH 33189f2d4001dfa1caf445be5c535b3030e49a48527eaf9c3d0bc18c9ddf3ff4)
 ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.3.261-rev1-windows          TARGETS vulkan-validationlayers     PACKAGE_HASH 79132c6379e0d167c7a2f5a8e251861759a71d92f1fb8cc3b873df821d83ae51)
