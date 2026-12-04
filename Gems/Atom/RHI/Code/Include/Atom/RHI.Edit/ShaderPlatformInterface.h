@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <AzCore/IO/Path/Path.h>
+#include <AzCore/std/containers/map.h>
 #include <AzCore/std/string/string.h>
 
 #include <Atom/RHI.Reflect/PipelineLayoutDescriptor.h>
@@ -77,10 +79,41 @@ namespace AZ::RHI
 
         using ShaderResourceGroupInfoList = AZStd::fixed_vector<ShaderResourceGroupInfo, RHI::Limits::Pipeline::ShaderResourceGroupCountMax>;
 
+        struct HlslHeader
+        {
+            const char* m_path = nullptr;
+            bool m_hash = false;
+        };
+
+        //! Input shared by the stages of one shader variant.
+        struct ShaderCompileContext
+        {
+            AZStd::string GetStageProductStem(AZStd::string_view profile, AZStd::string_view entryPoint) const;
+
+            static constexpr size_t MaxReadableStemLength = 23;
+
+            const IO::Path& m_generatedHlslPath;
+            IO::Path m_compilerInputPath;
+            AZStd::string m_sourceDigest;
+            const PipelineLayoutDescriptor* m_pipelineLayout = nullptr;
+        };
+
         struct ByProducts
         {
-            AZStd::set<AZStd::string> m_intermediatePaths;  //!< intermediate file paths (like dxil text form)
+            //! Sorting by logical name keeps sub-IDs stable when a PDB filename changes between builds.
+            using Files = AZStd::map<AZStd::string, AZStd::string>;
+
+            void AddFile(
+                AZStd::string path,
+                AZStd::string_view logicalName = {});
+
+            bool PublishListing(
+                const AZStd::string& scratchFile,
+                const ShaderCompileContext& context,
+                AZStd::string_view productName);
+
             static constexpr uint32_t UnknownDynamicBranchCount = std::numeric_limits<uint32_t>::max();
+            Files m_files;
             uint32_t m_dynamicBranchCount = UnknownDynamicBranchCount;
         };
 
@@ -92,11 +125,12 @@ namespace AZ::RHI
             AZStd::vector<char> m_sourceCode;
             AZStd::string m_entryFunctionName;
 
-            ByProducts m_byProducts;  //!< Optional; used for debug information
-            AZStd::string m_extraData; //!< Optional; extra data that can be pass for creating the Stage function.
+            AZStd::string m_compiledBinaryPath; //!< Optional compiler output for offline stage analysis.
+            ByProducts m_byProducts; //!< Debug products and compiler statistics.
+            AZStd::string m_extraData; //!< Backend-specific data used to create the stage function.
         };
 
-        //! @apiUniqueIndex See GetApiUniqueIndex() for details.
+        //! See GetAPIUniqueIndex() for the index assigned to each backend.
         explicit ShaderPlatformInterface(uint32_t apiUniqueIndex) : m_apiUniqueIndex(apiUniqueIndex) {}
 
         virtual ~ShaderPlatformInterface() = default;
@@ -116,13 +150,15 @@ namespace AZ::RHI
         virtual bool IsShaderStageForCompute(ShaderHardwareStage shaderStageType) const = 0;
         virtual bool IsShaderStageForRayTracing(ShaderHardwareStage shaderStageType) const = 0;
 
-        //! Compiles AZSL shader to the appropriate platform.
+        //! Compiles generated HLSL. Each invocation needs an exclusive scratch directory.
+        //! A ray tracing stage must contain all of the library's exports.
+        //! The context and its borrowed source and layout remain valid for the duration of the call.
         virtual bool CompilePlatformInternal(
             const AssetBuilderSDK::PlatformInfo& platform,
-            const AZStd::string& shaderSource,
-            const AZStd::string& functionName,
+            const ShaderCompileContext& compileContext,
+            const AZStd::string& entryPoint,
             ShaderHardwareStage shaderStage,
-            const AZStd::string& tempFolderPath,
+            const IO::Path& stageTempFolder,
             StageDescriptor& outputDescriptor,
             const RHI::ShaderBuildArguments& shaderBuildArguments,
             const bool useSpecializationConstants) const = 0;
@@ -132,6 +168,9 @@ namespace AZ::RHI
         {
             return shaderBuildArguments.m_generateDebugInfo;
         }
+
+        //! Selects the header once per variant and target platform. Null RHI uses the generated source directly.
+        virtual HlslHeader GetHlslHeader(const AssetBuilderSDK::PlatformInfo&) const { return {}; }
 
         //! Get the filename of include file to prefix shader programs with
         virtual const char* GetAzslHeader(const AssetBuilderSDK::PlatformInfo& platform) const = 0;
@@ -157,10 +196,6 @@ namespace AZ::RHI
     private:
         ShaderPlatformInterface() = delete;
 
-        //! WARNING: The ShaderPlatformInterface objects are singletons and will be used to process multiple shader compilation jobs.
-        //! Do not store per-job configuration data in any ShaderPlatformInterface classes, as it may get stomped. Instead, pass
-        //! any per-job configuration on the call stack.
-            
         const uint32_t m_apiUniqueIndex;
     };
 }
