@@ -10,7 +10,7 @@
 #include <AzCore/Debug/LogTag.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/std/allocator_stateless.h>
-#include <AzCore/std/containers/map.h>
+#include <AzCore/std/parallel/containers/concurrent_unordered_map.h>
 
 namespace AZ
 {
@@ -18,11 +18,8 @@ namespace AZ
     {
         // Call sites can register before a logger or the engine allocators exist.
         using TagName = AZStd::basic_string<char, AZStd::char_traits<char>, AZStd::stateless_allocator>;
-        struct TagCatalog
-        {
-            AZStd::mutex m_mutex;
-            AZStd::map<HashValue32, TagName, AZStd::less<HashValue32>, AZStd::stateless_allocator> m_names;
-        };
+        using TagCatalog = AZStd::concurrent_unordered_map<
+            HashValue32, TagName, 8, AZStd::hash<HashValue32>, AZStd::equal_to<HashValue32>, AZStd::stateless_allocator>;
 
         TagCatalog& GetTagCatalog()
         {
@@ -32,9 +29,7 @@ namespace AZ
 
         void RecordTag(HashValue32 hashValue, const char* name)
         {
-            auto& catalog = GetTagCatalog();
-            AZStd::scoped_lock lock(catalog.m_mutex);
-            catalog.m_names.try_emplace(hashValue, name);
+            GetTagCatalog().insert({ hashValue, TagName(name) });
         }
     } // namespace
 
@@ -196,15 +191,12 @@ namespace AZ
     {
         // Catalog entries are immutable and never erased, so their names remain valid after unlocking.
         AZStd::vector<AZStd::pair<HashValue32, const char*>> tags;
-        auto& catalog = GetTagCatalog();
+        const auto& catalog = GetTagCatalog();
+        tags.reserve(catalog.size());
+        catalog.visit_all([&tags](const auto& entry)
         {
-            AZStd::scoped_lock lock(catalog.m_mutex);
-            tags.reserve(catalog.m_names.size());
-            for (const auto& [hash, name] : catalog.m_names)
-            {
-                tags.emplace_back(hash, name.c_str());
-            }
-        }
+            tags.emplace_back(entry.first, entry.second.c_str());
+        });
 
         AZStd::vector<HashValue32> enabledTags;
         {
