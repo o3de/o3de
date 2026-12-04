@@ -5,3 +5,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 #
+
+target_sources(AzFramework.NativeUI.Tests
+    PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/NativeWindow_Windows.cpp"
+)
