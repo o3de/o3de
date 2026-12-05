@@ -80,7 +80,7 @@ namespace UnitTest
         }
     };
 
-    TYPED_TEST_CASE(FastNoiseTest, FastNoiseComponentTypeList);
+    TYPED_TEST_SUITE(FastNoiseTest, FastNoiseComponentTypeList);
 
     TYPED_TEST(FastNoiseTest, ComponentCreatesSuccessfully)
     {
@@ -226,7 +226,7 @@ namespace UnitTest
         FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularValueGradientComponent, FastNoiseGem::FastNoiseCellularValueGradientConfig>,
         FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularDistanceGradientComponent, FastNoiseGem::FastNoiseCellularDistanceGradientConfig>>;
 
-    TYPED_TEST_CASE(FastNoiseCellularTest, FastNoiseCellularComponentTypeList);
+    TYPED_TEST_SUITE(FastNoiseCellularTest, FastNoiseCellularComponentTypeList);
 
     TYPED_TEST(FastNoiseCellularTest, CellularRequestBusWorks)
     {

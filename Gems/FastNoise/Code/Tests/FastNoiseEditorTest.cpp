@@ -40,7 +40,7 @@ using FastNoiseEditorComponentTypes = ::testing::Types<
     FastNoiseGem::EditorFastNoiseCellularValueGradientComponent,
     FastNoiseGem::EditorFastNoiseCellularDistanceGradientComponent>;
 
-TYPED_TEST_CASE(FastNoiseEditorTestApp, FastNoiseEditorComponentTypes);
+TYPED_TEST_SUITE(FastNoiseEditorTestApp, FastNoiseEditorComponentTypes);
 
 template<typename TComponent, typename TConfiguration>
 static void VerifyEditorCreatesDefaultGameComponent(GradientSignal::EditorGradientComponentBase<TComponent, TConfiguration>& editor)
