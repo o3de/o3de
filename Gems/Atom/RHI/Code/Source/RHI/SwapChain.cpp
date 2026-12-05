@@ -277,6 +277,8 @@ namespace AZ::RHI
 
         if (recreated)
         {
+            // Like Resize(), take the native dimensions: the image count may have changed.
+            m_descriptor.m_dimensions = GetDeviceSwapChain()->GetDescriptor().m_dimensions;
             ShutdownImages();
             InitImages();
         }

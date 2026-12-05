@@ -165,6 +165,12 @@ namespace AZ
             if (m_windowContext->GetSwapChainsSize() == 0 || m_windowContext->GetSwapChain(m_viewType) == nullptr ||
                 m_windowContext->GetSwapChain(m_viewType)->GetImageCount() == 0 || m_isMinimized)
             {
+                if (m_windowContext->GetSwapChainsSize() != 0 && m_windowContext->GetSwapChain(m_viewType) != nullptr && !m_isMinimized)
+                {
+                    // A swap chain without images is waiting to be recreated (e.g. its window wasn't presentable yet). It isn't
+                    // part of the frame graph, so its recreation isn't processed at the end of the frame: do it here.
+                    m_windowContext->GetSwapChain(m_viewType)->ProcessRecreation();
+                }
                 return;
             }
 
