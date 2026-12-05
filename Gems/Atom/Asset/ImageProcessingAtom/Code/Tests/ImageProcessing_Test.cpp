@@ -1524,6 +1524,10 @@ namespace UnitTest
 
         const float decodedValue = DecodeBc4Signed(compressedData, 0);
         EXPECT_NEAR(decodedValue, SourceValue, CompressionTolerance);
+
+        imageToProcess.ConvertFormat(sourceImage->GetPixelFormat());
+        ASSERT_NE(imageToProcess.Get(), nullptr);
+        EXPECT_EQ(imageToProcess.Get()->GetPixelFormat(), sourceImage->GetPixelFormat());
     }
 
     TEST_F(ImageProcessingTest, SignedBc5ProductionCompressionEncodesSignedNormals)
@@ -1562,6 +1566,10 @@ namespace UnitTest
         const float decodedY = (DecodeBc4Signed(compressedData, 0) + 1.0f) * 0.5f;
         EXPECT_NEAR(decodedX, EncodedNormal[0], CompressionTolerance);
         EXPECT_NEAR(decodedY, EncodedNormal[1], CompressionTolerance);
+
+        imageToProcess.ConvertFormat(sourceImage->GetPixelFormat());
+        ASSERT_NE(imageToProcess.Get(), nullptr);
+        EXPECT_EQ(imageToProcess.Get()->GetPixelFormat(), sourceImage->GetPixelFormat());
     }
 
 } // UnitTest
