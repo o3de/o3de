@@ -12,7 +12,12 @@ import pathlib
 
 from unittest.mock import patch
 
-from o3de import command_utils
+from o3de import command_utils, manifest
+
+
+@pytest.fixture(autouse=True)
+def isolated_o3de_home(monkeypatch, tmp_path):
+    monkeypatch.setattr(manifest, "get_home_folder", lambda: tmp_path / "profile")
 
 
 def test_apply_default_values_create_new_settings_file(tmpdir):
