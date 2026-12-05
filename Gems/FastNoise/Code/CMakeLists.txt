@@ -14,7 +14,6 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PUBLIC
             Source
-            .       # To give acess to External/FastNoise
             Include
     BUILD_DEPENDENCIES
         PUBLIC
@@ -24,6 +23,7 @@ ly_add_target(
         PRIVATE
             AZ::AzFramework
             Gem::LmbrCentral
+            3rdParty::FastNoise2
 )
 
 ly_add_target(

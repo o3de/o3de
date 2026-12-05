@@ -131,7 +131,7 @@ def GradientMixer_NodeConstruction():
 
     # Add a FastNoise Gradient node to the graph
     fastNoiseNode = landscapecanvas.LandscapeCanvasNodeFactoryRequestBus(bus.Broadcast, 'CreateNodeForTypeName', newGraph,
-                                                                         'FastNoiseGradientNode')
+                                                                         'FastNoisePerlinGradientNode')
     graph.GraphControllerRequestBus(bus.Event, 'AddNode', newGraphId, fastNoiseNode, math.Vector2(positionX, positionY))
     fastNoiseEntityId = newEntityId
 

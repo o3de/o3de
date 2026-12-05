@@ -22,16 +22,16 @@ namespace AZ
 
 namespace LandscapeCanvas
 {
-    class FastNoiseGradientNode : public BaseGradientNode
+    class FastNoiseCellularValueGradientNode : public BaseGradientNode
     {
     public:
-        AZ_CLASS_ALLOCATOR(FastNoiseGradientNode, AZ::SystemAllocator);
-        AZ_RTTI(FastNoiseGradientNode, "{38A4CDEA-082B-4769-922B-713BF77CEA28}", BaseGradientNode);
+        AZ_CLASS_ALLOCATOR(FastNoiseCellularValueGradientNode, AZ::SystemAllocator);
+        AZ_RTTI(FastNoiseCellularValueGradientNode, "{878FE9D0-7654-4EFC-B3FA-0D7953E6AA37}", BaseGradientNode);
 
         static void Reflect(AZ::ReflectContext* context);
 
-        FastNoiseGradientNode() = default;
-        explicit FastNoiseGradientNode(GraphModel::GraphPtr graph);
+        FastNoiseCellularValueGradientNode() = default;
+        explicit FastNoiseCellularValueGradientNode(GraphModel::GraphPtr graph);
 
         static const char* TITLE;
         const char* GetTitle() const override { return TITLE; }

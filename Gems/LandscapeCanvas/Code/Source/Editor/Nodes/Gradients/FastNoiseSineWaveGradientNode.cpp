@@ -13,25 +13,25 @@
 #include <AzCore/Serialization/SerializeContext.h>
 
 // Landscape Canvas
-#include "FastNoiseGradientNode.h"
+#include "FastNoiseSineWaveGradientNode.h"
 #include <Editor/Core/GraphContext.h>
 
 namespace LandscapeCanvas
 {
-    void FastNoiseGradientNode::Reflect(AZ::ReflectContext* context)
+    void FastNoiseSineWaveGradientNode::Reflect(AZ::ReflectContext* context)
     {
         AZ::SerializeContext* serializeContext = azrtti_cast<AZ::SerializeContext*>(context);
         if (serializeContext)
         {
-            serializeContext->Class<FastNoiseGradientNode, BaseGradientNode>()
+            serializeContext->Class<FastNoiseSineWaveGradientNode, BaseGradientNode>()
                 ->Version(0)
                 ;
         }
     }
 
-    const char* FastNoiseGradientNode::TITLE = "FastNoise";
+    const char* FastNoiseSineWaveGradientNode::TITLE = "FastNoise Sine Wave";
 
-    FastNoiseGradientNode::FastNoiseGradientNode(GraphModel::GraphPtr graph)
+    FastNoiseSineWaveGradientNode::FastNoiseSineWaveGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)
     {
         RegisterSlots();
