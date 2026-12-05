@@ -7,15 +7,18 @@ SPDX-License-Identifier: Apache-2.0 OR MIT
 General Asset Processor Batch Tests
 """
 
-# Import builtin libraries
-from os import listdir
-
-import pytest
+import json
 import logging
 import os
-from pprint import pformat
-import stat
 import shutil
+import sqlite3
+import stat
+from contextlib import closing
+from os import listdir
+from pathlib import Path
+from pprint import pformat
+
+import pytest
 
 from ly_test_tools.o3de import asset_processor as asset_processor_utils
 import ly_test_tools.environment.waiter as waiter
@@ -45,6 +48,57 @@ def local_resources(request, workspace, ap_setup_fixture):
     ap_setup_fixture["tests_dir"] = os.path.dirname(os.path.realpath(__file__))
 
 
+@pytest.fixture
+def windows_shader_assets(asset_processor, workspace):
+    asset_processor.create_temp_asset_root(project_scan_folder=False)
+    assets = Path(asset_processor.add_scan_folder("shaders"))
+    header = Path("ShaderLib/Atom/RPI/Platform/Windows/AzslcPlatformHeader.azsli")
+    (assets / header).parent.mkdir(parents=True)
+    shutil.copyfile(Path(workspace.paths.engine_root()) / "Gems/Atom/RPI/Assets" / header, assets / header)
+    return assets
+
+
+def _write_shader(scan_folder, stem, source, entry_points, *, debug=True, supervariants=(), dxc_args=()):
+    descriptor = {
+        "Source": f"{stem}.azsl",
+        "AddBuildArguments": {"debug": debug},
+        "DisabledRHIBackends": ["null", "metal"],
+        "ProgramSettings": {"EntryPoints": [{"Name": name, "Type": stage} for name, stage in entry_points]},
+    }
+    if supervariants:
+        descriptor["Supervariants"] = supervariants
+    if dxc_args:
+        descriptor["AddBuildArguments"]["dxc"] = dxc_args
+
+    (scan_folder / descriptor["Source"]).write_text(source, encoding="utf-8")
+    (scan_folder / f"{stem}.shader").write_text(json.dumps(descriptor), encoding="utf-8")
+
+
+def _dxil_pdb_name(listing):
+    prefix = "; shader debug name: "
+    for line in listing.splitlines():
+        if line.startswith(prefix):
+            return Path(line.removeprefix(prefix)).name.lower()
+    raise AssertionError("DXIL listing is missing its PDB name")
+
+
+def _assert_matching_pdbs(cache, dxil_listings):
+    pdb_names = {_dxil_pdb_name(listing) for listing in dxil_listings}
+    assert len(pdb_names) == len(dxil_listings)
+    assert pdb_names == {path.name for path in cache.glob("*.pdb")}
+
+
+def _dxil_product_ids(cache):
+    with closing(sqlite3.connect(cache.parent / "assetdb.sqlite")) as database:
+        sub_ids = dict(database.execute("SELECT ProductName, SubID FROM Products"))
+
+    product_ids = {}
+    for path in cache.glob("*.dxil.txt"):
+        pdb_name = _dxil_pdb_name(path.read_text(encoding="utf-8"))
+        product_ids[path.name] = (sub_ids[f"pc/{path.name}"], sub_ids[f"pc/{pdb_name}"])
+    return product_ids
+
+
 def run_and_check_output(workspace, project, error_expected, error_search_terms, platform=None):
     # Capture AP Batch Console Output
     ap_batch_output = asset_processor_utils.assetprocessorbatch_check_output(
@@ -68,6 +122,145 @@ class TestsAssetProcessorBatch_AllPlatforms(object):
     """
     Platform Agnostic Tests for Asset Processor Batch
     """
+
+    @pytest.mark.skipif(os.name != "nt", reason="Requires the Windows shader builders")
+    def test_DX12_Vulkan_LongShaderNames_PublishDistinctDebugListings(
+        self, asset_processor, windows_shader_assets, tmp_path
+    ):
+        long_entry = "CS" + "A" * 230
+        long_stem = "GeneratedMeshMaterialPipeline_" + "StandardSurfaceVariant_" * 3 + "Pass"
+        generated_entry = "EvaluateStandardSurfaceForClusteredLightingAndWriteMaterialOutputs"
+        shaders = [
+            ("LongEntry", f"[numthreads(1,1,1)] void {long_entry}() {{}}", [(long_entry, "Compute")]),
+            (long_stem, f"[numthreads(1,1,1)] void {generated_entry}() {{}}", [(generated_entry, "Compute")]),
+            (
+                "Twin",
+                "[numthreads(1,1,1)] void Build() {}\n[numthreads(1,1,1)] void build() {}",
+                [("Build", "Compute"), ("build", "Compute")],
+            ),
+            (
+                "Draw",
+                "float4 Main(float4 p : POSITION) : SV_Position { return p; }\n"
+                "float4 main(float4 p : SV_Position) : SV_Target0 { return p; }",
+                [("Main", "Vertex"), ("main", "Fragment")],
+            ),
+        ]
+        for stem, source, entry_points in shaders:
+            _write_shader(windows_shader_assets, stem, source, entry_points)
+
+        success, output = asset_processor.batch_process(platforms=["pc"], capture_output=True)
+        assert success, "\n".join(output)
+
+        cache = Path(asset_processor.temp_project_cache_path()) / "pc"
+        dxil_listings = [path.read_text(encoding="utf-8") for path in cache.glob("*.dxil.txt")]
+        assert len(dxil_listings) == sum(len(entry_points) for _, _, entry_points in shaders)
+        spirv_listings = [path.read_text(encoding="utf-8") for path in cache.glob("*.spirv.txt")]
+        assert len(spirv_listings) == len(dxil_listings)
+        _assert_matching_pdbs(cache, dxil_listings)
+
+        execution_models = {"Compute": "GLCompute", "Vertex": "Vertex", "Fragment": "Fragment"}
+        for stem, _, entry_points in shaders:
+            assert (cache / f"{stem.lower()}.azshader").is_file()
+            for entry, stage in entry_points:
+                execution_model = execution_models[stage]
+                assert any(
+                    f'OpEntryPoint {execution_model} %{entry} "{entry}"' in listing for listing in spirv_listings
+                )
+                assert any(f"EntryFunctionName: {entry}\n" in listing for listing in dxil_listings)
+
+        # Digest-derived PDB filenames can change with the job path on each cold build.
+        first_build_ids = _dxil_product_ids(cache)
+        other_cache = tmp_path / "cache"
+        success, output = asset_processor.batch_process(
+            platforms=["pc"],
+            capture_output=True,
+            extra_params=[f"--regset=/Amazon/AzCore/Bootstrap/project_cache_path={other_cache.as_posix()}"],
+        )
+        assert success, "\n".join(output)
+        assert _dxil_product_ids(other_cache / "pc") == first_build_ids
+
+    @pytest.mark.skipif(os.name != "nt", reason="Requires the Windows shader builders")
+    @pytest.mark.parametrize("stage", ["Compute", "RayTracing"])
+    def test_DX12_Vulkan_NamedVariants_PublishAllDebugProducts(self, asset_processor, windows_shader_assets, workspace, stage):
+        entries = [f"Entry{i}" for i in range(16)]
+        source = [
+            "ShaderResourceGroupSemantic VariantSlot { FrequencyId = 0; ShaderVariantFallback = 128; };",
+            "ShaderResourceGroup VariantSrg : VariantSlot { float4 m_value; }",
+            "[[no_specialization]] option bool Flag = false;",
+        ]
+        if stage == "RayTracing":
+            source.append("struct Payload { float value; };")
+            source.extend(
+                f'[shader("miss")] void {name}(inout Payload p) {{ if (Flag) {{ p.value = 1; }} }}' for name in entries
+            )
+        else:
+            source.extend(f"[numthreads(1,1,1)] void {name}() {{ if (Flag) {{ return; }} }}" for name in entries)
+        _write_shader(
+            windows_shader_assets,
+            "Variants",
+            "\n".join(source),
+            [(name, stage) for name in entries],
+            dxc_args=["-fspv-target-env=vulkan1.2"] if stage == "RayTracing" else [],
+            supervariants=[{"Name": "Alternate", "AddBuildArguments": {"azslc": ["--no-ms"]}}],
+        )
+        variants = {
+            "Shader": "Variants.shader",
+            "Variants": [
+                {"StableId": 1, "Options": {"Flag": "true"}},
+                {"StableId": 2, "Options": {}},
+            ],
+        }
+        (windows_shader_assets / "Variants.shadervariantlist").write_text(json.dumps(variants), encoding="utf-8")
+
+        success, output = asset_processor.batch_process(platforms=["pc"], capture_output=True)
+        assert success, "\n".join(output)
+
+        cache = Path(asset_processor.temp_project_cache_path()) / "pc"
+        dxil_listings = [path.read_text(encoding="utf-8") for path in cache.glob("*.dxil.txt")]
+        # Root and two named variants, each with two supervariants.
+        assert len(dxil_listings) == 6 * (1 if stage == "RayTracing" else len(entries))
+        spirv_listings = [path.read_text(encoding="utf-8") for path in cache.glob("*.spirv.txt")]
+        assert len(spirv_listings) == len(dxil_listings)
+        assert len(list(cache.glob("*.azshadervariant"))) == 12
+        _assert_matching_pdbs(cache, dxil_listings)
+        if stage == "RayTracing":
+            # Repeated compiles can overwrite the same listing. Count the actual library compiler calls too.
+            library_compiles = [
+                line
+                for log in Path(workspace.paths.ap_job_logs()).rglob("*.log")
+                for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                if "Executing '" in line and " -T lib_" in line
+            ]
+            assert len(library_compiles) == 12
+            assert sum(" -spirv " in line for line in library_compiles) == 6
+            for listing in dxil_listings:
+                assert all(f"{name}@" in listing for name in entries)
+            for listing in spirv_listings:
+                exports = {line.split('"')[1] for line in listing.splitlines() if "OpEntryPoint Miss" in line}
+                assert exports == set(entries)
+
+    @pytest.mark.skipif(os.name != "nt", reason="Requires the Windows shader builders")
+    @pytest.mark.parametrize(("debug", "job_path_length"), [(False, 228), (True, 215)])
+    def test_DX12_Vulkan_DeepJobDirectory_CompilesShader(
+        self, asset_processor, windows_shader_assets, debug, job_path_length
+    ):
+        entry = "RunComputeWithLongerIdentifier"
+        _write_shader(
+            windows_shader_assets, "A", f"[numthreads(1,1,1)] void {entry}() {{}}", [(entry, "Compute")], debug=debug
+        )
+
+        # Exercise short paths for DXC outputs and leave room for the published PDB in debug builds.
+        root = Path(asset_processor.temp_asset_root())
+        padding = job_path_length - len(str(root)) - len("/AssetProcessorTemp/JobTemp-XXXXXX/") - 1
+        user_dir = root / ("u" * padding)
+        user_dir.mkdir(exist_ok=True)
+        success, output = asset_processor.batch_process(
+            platforms=["pc"],
+            capture_output=True,
+            extra_params=[f"--project-user-path={user_dir}"],
+        )
+        assert success, "\n".join(output)
+        assert (Path(asset_processor.temp_project_cache_path()) / "pc/a.azshader").is_file()
 
     @pytest.mark.assetpipeline
     def test_APOutputParser_GenericInput_ParseSuccessful(self, asset_processor):

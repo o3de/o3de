@@ -71,8 +71,8 @@ def RGAtest():
         Report.critical_result(Tests.azshader_was_compiled, ShaderAssetTestHelper.asset_exists(azshader_name))
 
         # Check analysis data
-        livereg_path = os.path.normpath(os.path.join(game_cache_path, "pc/assets/gfx1035_livereg_1_frag.txt"))
-        disassem_path = os.path.normpath(os.path.join(game_cache_path, "pc/assets/gfx1035_disassem_1_frag.txt"))
+        livereg_path = os.path.normpath(os.path.join(game_cache_path, "pc/assets/gfx1035_rgashader_1_livereg_frag.txt"))
+        disassem_path = os.path.normpath(os.path.join(game_cache_path, "pc/assets/gfx1035_rgashader_1_disassem_frag.txt"))
         helper.wait_for_condition(lambda: _file_exists(livereg_path), 5.0)
         helper.wait_for_condition(lambda: _file_exists(disassem_path), 5.0)
         Report.critical_result(Tests.livereg_was_created, _file_exists(livereg_path))

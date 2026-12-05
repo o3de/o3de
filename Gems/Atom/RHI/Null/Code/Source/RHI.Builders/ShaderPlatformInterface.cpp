@@ -112,9 +112,12 @@ namespace AZ
         }
 
         bool ShaderPlatformInterface::CompilePlatformInternal(
-            [[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform, [[maybe_unused]] const AZStd::string& shaderSourcePath,
-            [[maybe_unused]] const AZStd::string& functionName, [[maybe_unused]] RHI::ShaderHardwareStage shaderStage,
-            [[maybe_unused]] const AZStd::string& tempFolderPath, [[maybe_unused]] StageDescriptor& outputDescriptor,
+            [[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform,
+            [[maybe_unused]] const ShaderCompileContext& compileContext,
+            [[maybe_unused]] const AZStd::string& entryPoint,
+            RHI::ShaderHardwareStage shaderStage,
+            [[maybe_unused]] const AZ::IO::Path& stageTempFolder,
+            StageDescriptor& outputDescriptor,
             [[maybe_unused]] const RHI::ShaderBuildArguments& shaderBuildArguments,
             [[maybe_unused]] const bool useSpecializationConstants) const
         {
