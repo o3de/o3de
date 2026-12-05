@@ -8,14 +8,32 @@
 
 #include <FastNoiseEditorModule.h>
 #include <FastNoiseSystemComponent.h>
-#include <EditorFastNoiseGradientComponent.h>
+#include <EditorFastNoisePerlinGradientComponent.h>
+#include <EditorFastNoiseSimplexGradientComponent.h>
+#include <EditorFastNoiseSuperSimplexGradientComponent.h>
+#include <EditorFastNoiseValueGradientComponent.h>
+#include <EditorFastNoiseWhiteGradientComponent.h>
+#include <EditorFastNoiseCheckerboardGradientComponent.h>
+#include <EditorFastNoiseSineWaveGradientComponent.h>
+#include <EditorFastNoiseCellularValueGradientComponent.h>
+#include <EditorFastNoiseConstantGradientComponent.h>
+#include <EditorFastNoiseCellularDistanceGradientComponent.h>
 
 namespace FastNoiseGem
 {
     FastNoiseEditorModule::FastNoiseEditorModule()
     {
         m_descriptors.insert(m_descriptors.end(), {
-            EditorFastNoiseGradientComponent::CreateDescriptor()
+            EditorFastNoisePerlinGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseWhiteGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseConstantGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
         });
     }
 

@@ -39,7 +39,7 @@ def GradientModifiers_Incompatibilities():
     gradient_generators = [
         'Altitude Gradient',
         'Constant Gradient',
-        'FastNoise Gradient',
+        'FastNoise Perlin Gradient',
         'Image Gradient',
         'Perlin Noise Gradient',
         'Random Noise Gradient',
@@ -48,7 +48,7 @@ def GradientModifiers_Incompatibilities():
         'Surface Mask Gradient'
     ]
     require_transform_modifiers = [
-        'FastNoise Gradient',
+        'FastNoise Perlin Gradient',
         'Image Gradient',
         'Perlin Noise Gradient',
         'Random Noise Gradient'

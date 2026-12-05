@@ -107,7 +107,7 @@ def GradientPreviewSettings_ClearingPinnedEntitySetsPreviewToOrigin():
 
     # 7) Create entity with FastNoise Gradient and verify gradient position after clearing pinned entity
     clear_entityid_check_position(
-        "FastNoise Gradient", ["FastNoise Gradient", "Gradient Transform Modifier", "Box Shape"], True
+        "FastNoise Perlin Gradient", ["FastNoise Perlin Gradient", "Gradient Transform Modifier", "Box Shape"], True
     )
 
     # 8) Create entity with Dither Gradient Modifier and verify gradient position after clearing pinned entity

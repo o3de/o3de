@@ -10,34 +10,60 @@
 
 #include <AzCore/Component/Entity.h>
 #include <AzCore/UnitTest/TestTypes.h>
-#include <EditorFastNoiseGradientComponent.h>
+#include <EditorFastNoisePerlinGradientComponent.h>
+#include <EditorFastNoiseSimplexGradientComponent.h>
+#include <EditorFastNoiseSuperSimplexGradientComponent.h>
+#include <EditorFastNoiseValueGradientComponent.h>
+#include <EditorFastNoiseWhiteGradientComponent.h>
+#include <EditorFastNoiseCheckerboardGradientComponent.h>
+#include <EditorFastNoiseConstantGradientComponent.h>
+#include <EditorFastNoiseSineWaveGradientComponent.h>
+#include <EditorFastNoiseCellularValueGradientComponent.h>
+#include <EditorFastNoiseCellularDistanceGradientComponent.h>
 #include <FastNoiseTest.h>
 
 
+template<typename T>
 class FastNoiseEditorTestApp : public ::testing::Test
 {
 };
 
-TEST_F(FastNoiseEditorTestApp, FastNoise_EditorCreateGameEntity)
+using FastNoiseEditorComponentTypes = ::testing::Types<
+    FastNoiseGem::EditorFastNoisePerlinGradientComponent,
+    FastNoiseGem::EditorFastNoiseSimplexGradientComponent,
+    FastNoiseGem::EditorFastNoiseSuperSimplexGradientComponent,
+    FastNoiseGem::EditorFastNoiseValueGradientComponent,
+    FastNoiseGem::EditorFastNoiseWhiteGradientComponent,
+    FastNoiseGem::EditorFastNoiseCheckerboardGradientComponent,
+    FastNoiseGem::EditorFastNoiseConstantGradientComponent,
+    FastNoiseGem::EditorFastNoiseSineWaveGradientComponent,
+    FastNoiseGem::EditorFastNoiseCellularValueGradientComponent,
+    FastNoiseGem::EditorFastNoiseCellularDistanceGradientComponent>;
+
+TYPED_TEST_CASE(FastNoiseEditorTestApp, FastNoiseEditorComponentTypes);
+
+template<typename TComponent, typename TConfiguration>
+static void VerifyEditorCreatesDefaultGameComponent(GradientSignal::EditorGradientComponentBase<TComponent, TConfiguration>& editor)
 {
     AZStd::unique_ptr<AZ::Entity> noiseEntity(aznew AZ::Entity("editor_noise_entity"));
-    ASSERT_TRUE(noiseEntity != nullptr);
 
-    FastNoiseGem::EditorFastNoiseGradientComponent editor;
     auto* editorBase = static_cast<AzToolsFramework::Components::EditorComponentBase*>(&editor);
     editorBase->BuildGameEntity(noiseEntity.get());
 
-    // the new game entity's FastNoise component should look like the default one
-    FastNoiseGem::FastNoiseGradientConfig defaultConfig;
-    FastNoiseGem::FastNoiseGradientConfig gameComponentConfig;
-
-    FastNoiseGem::FastNoiseGradientComponent* noiseComp = noiseEntity->FindComponent<FastNoiseGem::FastNoiseGradientComponent>();
+    TComponent* noiseComp = noiseEntity->FindComponent<TComponent>();
     ASSERT_TRUE(noiseComp != nullptr);
 
-    // Change a value in the gameComponentConfig just to verify that it got overwritten instead of simply matching the default.
+    TConfiguration defaultConfig;
+    TConfiguration gameComponentConfig;
     gameComponentConfig.m_seed++;
     noiseComp->WriteOutConfig(&gameComponentConfig);
-    ASSERT_EQ(defaultConfig, gameComponentConfig);
+    EXPECT_EQ(defaultConfig, gameComponentConfig);
+}
+
+TYPED_TEST(FastNoiseEditorTestApp, FastNoise_EditorCreateGameEntity)
+{
+    TypeParam editor;
+    VerifyEditorCreatesDefaultGameComponent(editor);
 }
 
 // This uses custom test / benchmark hooks so that we can load LmbrCentral and GradientSignal Gems.

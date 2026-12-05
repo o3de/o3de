@@ -8,107 +8,286 @@
 
 #include <AzTest/AzTest.h>
 
-#include <AzCore/Component/ComponentApplication.h>
 #include <AzCore/Component/Entity.h>
-#include <AzCore/RTTI/BehaviorContext.h>
-#include <AzCore/UnitTest/TestTypes.h>
-#include <AzCore/Script/ScriptContext.h>
 #include <AzFramework/Components/TransformComponent.h>
-#include <FastNoiseGradientComponent.h>
+#include <FastNoisePerlinGradientComponent.h>
+#include <FastNoiseSimplexGradientComponent.h>
+#include <FastNoiseSuperSimplexGradientComponent.h>
+#include <FastNoiseValueGradientComponent.h>
+#include <FastNoiseWhiteGradientComponent.h>
+#include <FastNoiseCheckerboardGradientComponent.h>
+#include <FastNoiseConstantGradientComponent.h>
+#include <FastNoiseSineWaveGradientComponent.h>
+#include <FastNoiseCellularValueGradientComponent.h>
+#include <FastNoiseCellularDistanceGradientComponent.h>
 #include <FastNoiseTest.h>
 #include <GradientSignalTestHelpers.h>
 #include <GradientSignal/Components/GradientTransformComponent.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
-#include <GradientSignal/Ebuses/GradientTransformModifierRequestBus.h>
-#include <GradientSignal/Ebuses/GradientTransformRequestBus.h>
-#include <GradientSignal/GradientSampler.h>
 #include <LmbrCentral/Shape/BoxShapeComponentBus.h>
 
-class FastNoiseTest : public ::testing::Test
+namespace UnitTest
 {
-};
+    template<typename TComponent, typename TConfig>
+    struct FastNoiseComponentTypes
+    {
+        using Component = TComponent;
+        using Config = TConfig;
+    };
 
-TEST_F(FastNoiseTest, FastNoise_ComponentCreatesSuccessfully)
-{
-    auto noiseEntity = AZStd::make_unique<AZ::Entity>("noise_entity");
-    ASSERT_TRUE(noiseEntity != nullptr);
-    AZStd::unique_ptr<AZ::Component> createdComponent {noiseEntity->CreateComponent<FastNoiseGem::FastNoiseGradientComponent>()};
+    using FastNoiseComponentTypeList = ::testing::Types<
+        FastNoiseComponentTypes<FastNoiseGem::FastNoisePerlinGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseSimplexGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseSuperSimplexGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseValueGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseWhiteGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseCheckerboardGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseConstantGradientComponent, FastNoiseGem::FastNoiseConstantGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseSineWaveGradientComponent, FastNoiseGem::FastNoiseGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularValueGradientComponent, FastNoiseGem::FastNoiseCellularValueGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularDistanceGradientComponent, FastNoiseGem::FastNoiseCellularDistanceGradientConfig>>;
 
-    FastNoiseGem::FastNoiseGradientComponent* noiseComp = noiseEntity->FindComponent<FastNoiseGem::FastNoiseGradientComponent>();
-    ASSERT_EQ(noiseComp, createdComponent.get());
-}
+    template<typename T>
+    class FastNoiseTest : public ::testing::Test
+    {
+    protected:
+        using Component = typename T::Component;
+        using Config = typename T::Config;
 
-TEST_F(FastNoiseTest, FastNoise_ComponentMatchesConfiguration)
-{
-    auto noiseEntity = AZStd::make_unique<AZ::Entity>("noise_entity");
-    ASSERT_TRUE(noiseEntity != nullptr);
+        static constexpr float ShapeHalfBounds = 128.0f;
 
-    FastNoiseGem::FastNoiseGradientConfig cfg;
-    FastNoiseGem::FastNoiseGradientConfig componentConfig;
+        AZStd::unique_ptr<AZ::Entity> CreateNoiseEntity(const Config& config)
+        {
+            auto entity = AZStd::make_unique<AZ::Entity>("noise_entity");
+            entity->CreateComponent<AzFramework::TransformComponent>();
+            entity->CreateComponent<GradientSignal::GradientTransformComponent>();
 
-    AZStd::unique_ptr<AZ::Component> transformComponent {noiseEntity->CreateComponent<AzFramework::TransformComponent>()};
-    AZStd::unique_ptr<AZ::Component> boxShapeComponent {noiseEntity->CreateComponent(LmbrCentral::BoxShapeComponentTypeId)};
-    AZStd::unique_ptr<AZ::Component> gradientTransformComponent {noiseEntity->CreateComponent<GradientSignal::GradientTransformComponent>()};
-    AZStd::unique_ptr<AZ::Component> createdNoiseComponent {noiseEntity->CreateComponent<FastNoiseGem::FastNoiseGradientComponent>(cfg)};
+            LmbrCentral::BoxShapeConfig boxConfig(AZ::Vector3(ShapeHalfBounds * 2.0f));
+            AZ::Component* boxComponent = entity->CreateComponent(LmbrCentral::BoxShapeComponentTypeId);
+            boxComponent->SetConfiguration(boxConfig);
 
-    FastNoiseGem::FastNoiseGradientComponent* noiseComp = noiseEntity->FindComponent<FastNoiseGem::FastNoiseGradientComponent>();
-    ASSERT_EQ(noiseComp, createdNoiseComponent.get());
-    noiseComp->WriteOutConfig(&componentConfig);
-    ASSERT_EQ(cfg, componentConfig);
-}
+            entity->CreateComponent<Component>(config);
+            entity->Init();
+            entity->Activate();
+            return entity;
+        }
 
-TEST_F(FastNoiseTest, FastNoise_ComponentEbusWorksSuccessfully)
-{
-    auto noiseEntity = AZStd::make_unique<AZ::Entity>("noise_entity");
-    ASSERT_TRUE(noiseEntity != nullptr);
-    AZStd::unique_ptr<AZ::Component> transformComponent {noiseEntity->CreateComponent<AzFramework::TransformComponent>()};
-    AZStd::unique_ptr<AZ::Component> boxShapeComponent {noiseEntity->CreateComponent(LmbrCentral::BoxShapeComponentTypeId)};
-    AZStd::unique_ptr<AZ::Component> gradientTransformComponent {noiseEntity->CreateComponent<GradientSignal::GradientTransformComponent>()};
-    AZStd::unique_ptr<AZ::Component> createdNoiseComponent {noiseEntity->CreateComponent<FastNoiseGem::FastNoiseGradientComponent>()};
+        static Config CreateTestConfig()
+        {
+            Config config;
+            config.m_frequency = 0.05f;
+            return config;
+        }
+    };
 
-    noiseEntity->Init();
-    noiseEntity->Activate();
+    TYPED_TEST_CASE(FastNoiseTest, FastNoiseComponentTypeList);
 
-    GradientSignal::GradientSampleParams params;
-    float sample = -1.0f;
+    TYPED_TEST(FastNoiseTest, ComponentCreatesSuccessfully)
+    {
+        using Component = typename TestFixture::Component;
 
-    GradientSignal::GradientRequestBus::EventResult(sample, noiseEntity->GetId(),
-        &GradientSignal::GradientRequestBus::Events::GetValue, params);
-    ASSERT_TRUE(sample >= 0.0f);
-    ASSERT_TRUE(sample <= 1.0f);
+        AZ::Entity entity("noise_entity");
+        Component* createdComponent = entity.CreateComponent<Component>();
+        EXPECT_NE(createdComponent, nullptr);
+        EXPECT_EQ(entity.FindComponent<Component>(), createdComponent);
+    }
 
-    noiseEntity->Deactivate();
-}
+    TYPED_TEST(FastNoiseTest, ComponentMatchesConfiguration)
+    {
+        using Component = typename TestFixture::Component;
+        using Config = typename TestFixture::Config;
 
-TEST_F(FastNoiseTest, FastNoise_VerifyGetValueAndGetValuesMatch)
-{
-    const float shapeHalfBounds = 128.0f;
+        Config config;
+        config.m_seed = 1234;
+        config.m_frequency = 0.25f;
+        config.m_fractalType = FastNoiseGem::FastNoiseFractalType::Ridged;
+        config.m_octaves = 5;
 
-    auto noiseEntity = AZStd::make_unique<AZ::Entity>("noise_entity");
-    ASSERT_TRUE(noiseEntity != nullptr);
-    AZStd::unique_ptr<AZ::Component> transformComponent {noiseEntity->CreateComponent<AzFramework::TransformComponent>()};
-    AZStd::unique_ptr<AZ::Component> gradientTransformComponent {noiseEntity->CreateComponent<GradientSignal::GradientTransformComponent>()};
+        Component component(config);
+        Config componentConfig;
+        EXPECT_TRUE(component.WriteOutConfig(&componentConfig));
+        EXPECT_EQ(config, componentConfig);
 
-    // Create a Box Shape to map our gradient into
-    LmbrCentral::BoxShapeConfig boxConfig(AZ::Vector3(shapeHalfBounds * 2.0f));
-    AZStd::unique_ptr<AZ::Component> boxComponent {noiseEntity->CreateComponent(LmbrCentral::BoxShapeComponentTypeId)};
-    boxComponent->SetConfiguration(boxConfig);
+        Config readConfig;
+        readConfig.m_seed = 42;
+        Component readComponent;
+        EXPECT_TRUE(readComponent.ReadInConfig(&readConfig));
+        EXPECT_TRUE(readComponent.WriteOutConfig(&componentConfig));
+        EXPECT_EQ(readConfig, componentConfig);
+    }
 
-    // Create a Fast Noise component with an adjusted frequency. (The defaults of Perlin noise with frequency=1.0 would cause us
-    // to always get back the same noise value)
-    FastNoiseGem::FastNoiseGradientConfig cfg;
-    cfg.m_frequency = 0.01f;
-    AZStd::unique_ptr<AZ::Component> createdNoiseComponent {noiseEntity->CreateComponent<FastNoiseGem::FastNoiseGradientComponent>(cfg)};
+    TYPED_TEST(FastNoiseTest, ValuesAreInRangeAndVary)
+    {
+        constexpr bool isConstant = AZStd::is_same_v<typename TestFixture::Component, FastNoiseGem::FastNoiseConstantGradientComponent>;
 
-    noiseEntity->Init();
-    noiseEntity->Activate();
+        for (auto fractalType : { FastNoiseGem::FastNoiseFractalType::None, FastNoiseGem::FastNoiseFractalType::FBm,
+                                  FastNoiseGem::FastNoiseFractalType::Ridged })
+        {
+            auto config = TestFixture::CreateTestConfig();
+            config.m_fractalType = fractalType;
+            auto entity = this->CreateNoiseEntity(config);
 
-    // Create a gradient sampler and run through a series of points to see if they match expectations.
-    UnitTest::GradientSignalTestHelpers::CompareGetValueAndGetValues(noiseEntity->GetId(), -shapeHalfBounds, shapeHalfBounds);
+            // The z coordinate is non-zero because SineWave multiplies the sine of every dimension, so it is
+            // zero everywhere on the z=0 plane.
+            constexpr float SampleZ = 3.7f;
 
-    noiseEntity->Deactivate();
-}
+            float minValue = 1.0f;
+            float maxValue = 0.0f;
+            GradientSignal::GradientSampleParams params;
+            for (float y = -TestFixture::ShapeHalfBounds; y < TestFixture::ShapeHalfBounds; y += 7.0f)
+            {
+                for (float x = -TestFixture::ShapeHalfBounds; x < TestFixture::ShapeHalfBounds; x += 7.0f)
+                {
+                    params.m_position = AZ::Vector3(x, y, SampleZ);
+                    float value = -1.0f;
+                    GradientSignal::GradientRequestBus::EventResult(value, entity->GetId(), &GradientSignal::GradientRequestBus::Events::GetValue, params);
+                    EXPECT_GE(value, 0.0f);
+                    EXPECT_LE(value, 1.0f);
+                    minValue = AZStd::min(minValue, value);
+                    maxValue = AZStd::max(maxValue, value);
+                }
+            }
 
-// This uses custom test / benchmark hooks so that we can load LmbrCentral and GradientSignal Gems.
+            if constexpr (isConstant)
+            {
+                // The constant noise output is spatially constant in every fractal mode; without a fractal it is
+                // the configured value remapped from [-1, 1] to [0, 1].
+                EXPECT_EQ(minValue, maxValue);
+                if (fractalType == FastNoiseGem::FastNoiseFractalType::None)
+                {
+                    EXPECT_NEAR((config.m_value + 1.0f) * 0.5f, minValue, 0.0001f);
+                }
+            }
+            else
+            {
+                EXPECT_LT(minValue, maxValue);
+            }
+
+            entity->Deactivate();
+        }
+    }
+
+    TYPED_TEST(FastNoiseTest, VerifyGetValueAndGetValuesMatch)
+    {
+        auto config = TestFixture::CreateTestConfig();
+        config.m_fractalType = FastNoiseGem::FastNoiseFractalType::FBm;
+        auto entity = this->CreateNoiseEntity(config);
+
+        UnitTest::GradientSignalTestHelpers::CompareGetValueAndGetValues(entity->GetId(), -TestFixture::ShapeHalfBounds, TestFixture::ShapeHalfBounds);
+
+        entity->Deactivate();
+    }
+
+    TYPED_TEST(FastNoiseTest, RequestBusChangesOutput)
+    {
+        auto entity = this->CreateNoiseEntity(TestFixture::CreateTestConfig());
+        const AZ::EntityId entityId = entity->GetId();
+
+        const AZStd::vector<AZ::Vector3> positions = { AZ::Vector3(1.5f, 2.5f, 0.0f), AZ::Vector3(13.0f, -7.0f, 0.0f),
+                                                       AZ::Vector3(-40.0f, 21.0f, 0.0f), AZ::Vector3(77.0f, 64.0f, 0.0f) };
+        auto sample = [&]()
+        {
+            AZStd::vector<float> values(positions.size(), -1.0f);
+            GradientSignal::GradientRequestBus::Event(entityId, &GradientSignal::GradientRequestBus::Events::GetValues, positions, values);
+            return values;
+        };
+
+        const auto originalValues = sample();
+
+        FastNoiseGem::FastNoiseGradientRequestBus::Event(entityId, &FastNoiseGem::FastNoiseGradientRequestBus::Events::SetRandomSeed, 9876);
+        int seed = 0;
+        FastNoiseGem::FastNoiseGradientRequestBus::EventResult(seed, entityId, &FastNoiseGem::FastNoiseGradientRequestBus::Events::GetRandomSeed);
+        EXPECT_EQ(seed, 9876);
+
+        // Constant, Checkerboard and SineWave are not seeded, so their output does not change with the seed.
+        constexpr bool isSeedDependent =
+            !AZStd::is_same_v<typename TestFixture::Component, FastNoiseGem::FastNoiseConstantGradientComponent> &&
+            !AZStd::is_same_v<typename TestFixture::Component, FastNoiseGem::FastNoiseCheckerboardGradientComponent> &&
+            !AZStd::is_same_v<typename TestFixture::Component, FastNoiseGem::FastNoiseSineWaveGradientComponent>;
+        if constexpr (isSeedDependent)
+        {
+            EXPECT_NE(originalValues, sample());
+        }
+
+        FastNoiseGem::FastNoiseGradientRequestBus::Event(entityId, &FastNoiseGem::FastNoiseGradientRequestBus::Events::SetOctaves, 0);
+        int octaves = 0;
+        FastNoiseGem::FastNoiseGradientRequestBus::EventResult(octaves, entityId, &FastNoiseGem::FastNoiseGradientRequestBus::Events::GetOctaves);
+        EXPECT_EQ(octaves, 1);
+
+        entity->Deactivate();
+    }
+
+    template<typename T>
+    class FastNoiseCellularTest : public FastNoiseTest<T>
+    {
+    };
+
+    using FastNoiseCellularComponentTypeList = ::testing::Types<
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularValueGradientComponent, FastNoiseGem::FastNoiseCellularValueGradientConfig>,
+        FastNoiseComponentTypes<FastNoiseGem::FastNoiseCellularDistanceGradientComponent, FastNoiseGem::FastNoiseCellularDistanceGradientConfig>>;
+
+    TYPED_TEST_CASE(FastNoiseCellularTest, FastNoiseCellularComponentTypeList);
+
+    TYPED_TEST(FastNoiseCellularTest, CellularRequestBusWorks)
+    {
+        auto entity = this->CreateNoiseEntity(TestFixture::CreateTestConfig());
+        const AZ::EntityId entityId = entity->GetId();
+
+        using Bus = FastNoiseGem::FastNoiseCellularGradientRequestBus;
+        Bus::Event(entityId, &Bus::Events::SetDistanceFunction, FastNoiseGem::FastNoiseDistanceFunction::Manhattan);
+        Bus::Event(entityId, &Bus::Events::SetGridJitter, 0.5f);
+
+        auto distanceFunction = FastNoiseGem::FastNoiseDistanceFunction::Euclidean;
+        float gridJitter = 0.0f;
+        Bus::EventResult(distanceFunction, entityId, &Bus::Events::GetDistanceFunction);
+        Bus::EventResult(gridJitter, entityId, &Bus::Events::GetGridJitter);
+        EXPECT_EQ(distanceFunction, FastNoiseGem::FastNoiseDistanceFunction::Manhattan);
+        EXPECT_FLOAT_EQ(gridJitter, 0.5f);
+
+        UnitTest::GradientSignalTestHelpers::CompareGetValueAndGetValues(entityId, -TestFixture::ShapeHalfBounds, TestFixture::ShapeHalfBounds);
+
+        entity->Deactivate();
+    }
+
+    TYPED_TEST(FastNoiseTest, TilingRepeatsAtTileBorders)
+    {
+        constexpr float TileSize = 64.0f;
+
+        for (auto tilingType : { FastNoiseGem::FastNoiseTilingType::Mirrored, FastNoiseGem::FastNoiseTilingType::Seamless })
+        {
+            auto config = TestFixture::CreateTestConfig();
+            config.m_tilingType = tilingType;
+            config.m_tileSize = TileSize;
+            auto entity = this->CreateNoiseEntity(config);
+
+            auto sampleAt = [&](const AZ::Vector3& position)
+            {
+                GradientSignal::GradientSampleParams params;
+                params.m_position = position;
+                float value = -1.0f;
+                GradientSignal::GradientRequestBus::EventResult(
+                    value, entity->GetId(), &GradientSignal::GradientRequestBus::Events::GetValue, params);
+                return value;
+            };
+
+            // Mirrored folding has period 2 * TileSize (every second tile is a mirror image), while the Seamless
+            // torus repeats every TileSize. Both match within the float precision of the coordinate transforms.
+            constexpr float tolerance = 0.0001f;
+            const float xPeriod = tilingType == FastNoiseGem::FastNoiseTilingType::Mirrored ? TileSize * 2.0f : TileSize;
+            for (float x = -100.0f; x < 100.0f; x += 23.0f)
+            {
+                for (float y = -100.0f; y < 100.0f; y += 31.0f)
+                {
+                    const float value = sampleAt(AZ::Vector3(x, y, 0.0f));
+                    EXPECT_NEAR(value, sampleAt(AZ::Vector3(x + xPeriod, y, 0.0f)), tolerance);
+                    EXPECT_NEAR(value, sampleAt(AZ::Vector3(x, y + xPeriod, 0.0f)), tolerance);
+                }
+            }
+
+            entity->Deactivate();
+        }
+    }
+
+} // namespace UnitTest
+
 AZ_UNIT_TEST_HOOK(new UnitTest::FastNoiseTestEnvironment, UnitTest::FastNoiseBenchmarkEnvironment);
-

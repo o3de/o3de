@@ -85,7 +85,16 @@
 #include <Editor/Nodes/AreaSelectors/AssetWeightSelectorNode.h>
 #include <Editor/Nodes/Gradients/AltitudeGradientNode.h>
 #include <Editor/Nodes/Gradients/ConstantGradientNode.h>
-#include <Editor/Nodes/Gradients/FastNoiseGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseValueGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseWhiteGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCheckerboardGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseConstantGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSineWaveGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCellularValueGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.h>
 #include <Editor/Nodes/Gradients/GradientBakerNode.h>
 #include <Editor/Nodes/Gradients/ImageGradientNode.h>
 #include <Editor/Nodes/Gradients/PerlinNoiseGradientNode.h>
@@ -348,7 +357,16 @@ namespace LandscapeCanvasEditor
         bool fastNoiseGemIsPresent = AzToolsFramework::IsComponentWithServiceRegistered(AZ_CRC_CE("FastNoiseService"));
         if (fastNoiseGemIsPresent)
         {
-            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoisePerlinGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSimplexGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSuperSimplexGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseValueGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseWhiteGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCheckerboardGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseConstantGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSineWaveGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCellularValueGradientNode, editorId);
+            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCellularDistanceGradientNode, editorId);
         }
 
         // Gradient Modifiers
