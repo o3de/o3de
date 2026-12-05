@@ -244,6 +244,7 @@ def test_keystore_install(monkeypatch, signing_project, keytool, tmp_path, java_
 @pytest.mark.parametrize("failure, expected_error", [
     ("keytool", "keytool is missing"),
     ("invalid_settings", "must be a single line"),
+    ("different_passwords", "The key password must match"),
     ("cancelled", None),
 ])
 def test_aborted_replacement_preserves_key_and_settings(signing_project, keytool, failure, expected_error):
@@ -256,6 +257,8 @@ def test_aborted_replacement_preserves_key_and_settings(signing_project, keytool
         keytool.side_effect = FileNotFoundError("keytool is missing")
     elif failure == "invalid_settings":
         config.keystore_settings.key_alias = "invalid\nalias"
+    elif failure == "different_passwords":
+        config.keystore_settings.key_password = "different-password"
     else:
         start_process = keytool.side_effect
 
@@ -269,6 +272,8 @@ def test_aborted_replacement_preserves_key_and_settings(signing_project, keytool
     assert not operation.is_success()
     if expected_error:
         assert expected_error in operation.get_report_msg()
+    if failure == "different_passwords":
+        keytool.assert_not_called()
     assert destination.read_bytes() == b"original key"
     assert settings.read_bytes() == ORIGINAL_SETTINGS
     assert not list(destination.parent.glob(".o3de-keystore-*"))

@@ -46,6 +46,8 @@ class KeystoreGenerator(ThreadedLambda):
                 "-genkey",
                 "-keystore",
                 str(pending),
+                "-storetype",
+                "PKCS12",
                 "-storepass",
                 ks.keystore_password,
                 "-alias",
@@ -73,6 +75,9 @@ class KeystoreGenerator(ThreadedLambda):
             return
 
         ks = config.keystore_settings
+        if ks.key_password != ks.keystore_password:
+            raise ValueError("The key password must match the keystore password for a PKCS12 keystore.")
+
         destination = Path(ks.keystore_file).absolute()
         directory = Path(mkdtemp(dir=destination.parent, prefix=".o3de-keystore-"))
         pending = directory / f"new{destination.suffix}"
