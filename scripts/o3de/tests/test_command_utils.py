@@ -7,6 +7,7 @@
 #
 
 import configparser
+import os
 import pytest
 import pathlib
 
@@ -18,6 +19,40 @@ from o3de import command_utils, manifest
 @pytest.fixture(autouse=True)
 def isolated_o3de_home(monkeypatch, tmp_path):
     monkeypatch.setattr(manifest, "get_home_folder", lambda: tmp_path / "profile")
+
+
+@pytest.mark.parametrize("failure", ["read", "write_access", "replace"])
+def test_failed_project_settings_update_keeps_current_values(monkeypatch, tmp_path, failure):
+    settings_path = tmp_path / ".command_settings"
+    settings_path.write_text("[android]\nsdk.root = original SDK\n")
+    monkeypatch.setattr(command_utils, "resolve_project_name_and_path", lambda path: (path.name, path))
+    config = command_utils.O3DEConfig(tmp_path, settings_path.name, "android", [
+        command_utils.SettingsDescription("sdk.root", "SDK path"),
+    ])
+    original = settings_path.read_bytes()
+
+    if failure == "replace":
+        def deny_replace(source, target):
+            assert target == settings_path
+            raise PermissionError("settings access denied")
+
+        monkeypatch.setattr(os, "replace", deny_replace)
+    else:
+        original_open = pathlib.Path.open
+        denied_mode = "r" if failure == "read" else "r+"
+
+        def deny_open(path, mode="r", *args, **kwargs):
+            if path == settings_path and mode == denied_mode:
+                raise PermissionError("settings access denied")
+            return original_open(path, mode, *args, **kwargs)
+
+        monkeypatch.setattr(pathlib.Path, "open", deny_open)
+
+    with pytest.raises(PermissionError, match="settings access denied"):
+        config.set_config_value("sdk.root", "new SDK")
+    assert settings_path.read_bytes() == original
+    assert config.get_value("sdk.root") == "original SDK"
+    assert not list(settings_path.parent.glob(".o3de-settings-*"))
 
 
 def test_apply_default_values_create_new_settings_file(tmpdir):
