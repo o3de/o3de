@@ -14,7 +14,6 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PUBLIC
             Source
-            .       # To give acess to External/FastNoise
             Include
     BUILD_DEPENDENCIES
         PUBLIC

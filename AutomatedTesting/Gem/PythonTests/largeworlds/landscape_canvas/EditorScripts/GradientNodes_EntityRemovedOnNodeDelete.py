@@ -98,7 +98,7 @@ def GradientNodes_EntityRemovedOnNodeDelete():
     gradients = [
         'AltitudeGradientNode',
         'ConstantGradientNode',
-        'FastNoiseGradientNode',
+        'FastNoisePerlinGradientNode',
         'ImageGradientNode',
         'PerlinNoiseGradientNode',
         'RandomNoiseGradientNode',

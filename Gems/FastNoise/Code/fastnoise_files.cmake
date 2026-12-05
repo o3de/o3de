@@ -11,8 +11,27 @@ set(FILES
     Include/FastNoise/Ebuses/FastNoiseGradientRequestBus.h
     Source/FastNoiseSystemComponent.cpp
     Source/FastNoiseSystemComponent.h
-    Source/FastNoiseGradientComponent.cpp
-    Source/FastNoiseGradientComponent.h
-    External/FastNoise/FastNoise.h
-    External/FastNoise/FastNoise.cpp
+    Source/FastNoiseGradientComponentBase.cpp
+    Source/FastNoiseGradientComponentBase.h
+    Source/FastNoiseComponentUtils.h
+    Source/FastNoisePerlinGradientComponent.cpp
+    Source/FastNoisePerlinGradientComponent.h
+    Source/FastNoiseSimplexGradientComponent.cpp
+    Source/FastNoiseSimplexGradientComponent.h
+    Source/FastNoiseSuperSimplexGradientComponent.cpp
+    Source/FastNoiseSuperSimplexGradientComponent.h
+    Source/FastNoiseValueGradientComponent.cpp
+    Source/FastNoiseValueGradientComponent.h
+    Source/FastNoiseWhiteGradientComponent.cpp
+    Source/FastNoiseWhiteGradientComponent.h
+    Source/FastNoiseCheckerboardGradientComponent.cpp
+    Source/FastNoiseConstantGradientComponent.cpp
+    Source/FastNoiseCheckerboardGradientComponent.h
+    Source/FastNoiseConstantGradientComponent.h
+    Source/FastNoiseSineWaveGradientComponent.cpp
+    Source/FastNoiseSineWaveGradientComponent.h
+    Source/FastNoiseCellularValueGradientComponent.cpp
+    Source/FastNoiseCellularValueGradientComponent.h
+    Source/FastNoiseCellularDistanceGradientComponent.cpp
+    Source/FastNoiseCellularDistanceGradientComponent.h
 )

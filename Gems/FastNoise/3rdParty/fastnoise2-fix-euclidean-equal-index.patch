@@ -1,0 +1,16 @@
+diff --git a/include/FastNoise/Generators/Cellular.inl b/include/FastNoise/Generators/Cellular.inl
+index 1b7c6b9..2a4f8d2 100644
+--- a/include/FastNoise/Generators/Cellular.inl
++++ b/include/FastNoise/Generators/Cellular.inl
+@@ -533,7 +533,10 @@ class FastSIMD::DispatchClass<CellularDistance, SIMD> final : public virtual Cel
+         if( mDistanceFunction == FastNoise::DistanceFunction::Euclidean )
+         {
+             distance[mDistanceIndex0] *= FS::InvSqrt( distance[mDistanceIndex0] );
+-            distance[mDistanceIndex1] *= FS::InvSqrt( distance[mDistanceIndex1] );
++            if( mDistanceIndex1 != mDistanceIndex0 )
++            {
++                distance[mDistanceIndex1] *= FS::InvSqrt( distance[mDistanceIndex1] );
++            }
+         }
+ 
+         maxDist *= maxDist;

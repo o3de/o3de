@@ -8,7 +8,16 @@
 
 #include <FastNoiseModule.h>
 #include <FastNoiseSystemComponent.h>
-#include <FastNoiseGradientComponent.h>
+#include <FastNoisePerlinGradientComponent.h>
+#include <FastNoiseSimplexGradientComponent.h>
+#include <FastNoiseSuperSimplexGradientComponent.h>
+#include <FastNoiseValueGradientComponent.h>
+#include <FastNoiseWhiteGradientComponent.h>
+#include <FastNoiseCheckerboardGradientComponent.h>
+#include <FastNoiseSineWaveGradientComponent.h>
+#include <FastNoiseCellularValueGradientComponent.h>
+#include <FastNoiseConstantGradientComponent.h>
+#include <FastNoiseCellularDistanceGradientComponent.h>
 
 namespace FastNoiseGem
 {
@@ -16,7 +25,16 @@ namespace FastNoiseGem
     {
         m_descriptors.insert(m_descriptors.end(), {
             FastNoiseSystemComponent::CreateDescriptor(),
-            FastNoiseGradientComponent::CreateDescriptor(),
+            FastNoisePerlinGradientComponent::CreateDescriptor(),
+            FastNoiseSimplexGradientComponent::CreateDescriptor(),
+            FastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            FastNoiseValueGradientComponent::CreateDescriptor(),
+            FastNoiseWhiteGradientComponent::CreateDescriptor(),
+            FastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            FastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            FastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            FastNoiseConstantGradientComponent::CreateDescriptor(),
+            FastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
         });
     }
 

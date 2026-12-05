@@ -9,7 +9,16 @@
 
 #include <AzFramework/Components/TransformComponent.h>
 #include <AzTest/GemTestEnvironment.h>
-#include <FastNoiseGradientComponent.h>
+#include <FastNoisePerlinGradientComponent.h>
+#include <FastNoiseSimplexGradientComponent.h>
+#include <FastNoiseSuperSimplexGradientComponent.h>
+#include <FastNoiseValueGradientComponent.h>
+#include <FastNoiseWhiteGradientComponent.h>
+#include <FastNoiseCheckerboardGradientComponent.h>
+#include <FastNoiseConstantGradientComponent.h>
+#include <FastNoiseSineWaveGradientComponent.h>
+#include <FastNoiseCellularValueGradientComponent.h>
+#include <FastNoiseCellularDistanceGradientComponent.h>
 #include <FastNoiseSystemComponent.h>
 
 namespace UnitTest
@@ -27,7 +36,16 @@ namespace UnitTest
             AddComponentDescriptors({
                 AzFramework::TransformComponent::CreateDescriptor(),
                 FastNoiseGem::FastNoiseSystemComponent::CreateDescriptor(),
-                FastNoiseGem::FastNoiseGradientComponent::CreateDescriptor()
+                FastNoiseGem::FastNoisePerlinGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseSimplexGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseValueGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseWhiteGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseConstantGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseSineWaveGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseCellularValueGradientComponent::CreateDescriptor(),
+                FastNoiseGem::FastNoiseCellularDistanceGradientComponent::CreateDescriptor()
             });
 
             AddRequiredComponents({ FastNoiseGem::FastNoiseSystemComponent::TYPEINFO_Uuid() });

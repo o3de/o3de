@@ -21,7 +21,7 @@ block()
         URL_HASH "e460592c32e9b1a2cf6e6f6aea5e16c9fe23c68bd185adb315202a5a993656b9"
         GIT "https://github.com/Auburn/FastNoise2.git"
         GIT_HASH "903c1f2d2f9d53ddce94cd223f32727d9ab3aeaa"
-        PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/fastnoise2-fix-target-name.patch"
+        PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/fastnoise2-fix-target-name.patch" "${CMAKE_CURRENT_LIST_DIR}/fastnoise2-fix-euclidean-equal-index.patch"
         EXCLUDE_FROM_ALL
     )
 
