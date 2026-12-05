@@ -32,6 +32,9 @@ block()
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
     set(FASTNOISE2_TOOLS OFF)
 
+    # O3DE's global /weNNNN options (e.g. /we4437) override target-level /W0 on MSVC.
+    o3de_disable_warnings()
+
     FetchContent_MakeAvailable(FastNoise2)
 
     # restore state
@@ -40,10 +43,6 @@ block()
 
     get_property(this_gem_root GLOBAL PROPERTY "@GEMROOT:${gem_name}@")
     ly_get_engine_relative_source_dir(${this_gem_root} relative_this_gem_root)
-
-    target_compile_options(FastSIMD ${O3DE_COMPILE_OPTION_DISABLE_WARNINGS})
-    target_compile_options(FastNoise2 ${O3DE_COMPILE_OPTION_DISABLE_WARNINGS})
-    target_compile_options(FastSIMD_FastNoise ${O3DE_COMPILE_OPTION_DISABLE_WARNINGS})
 
     # standardize the IDE folder name, warnings-as-errors, and install the targets.
     o3de_fixup_fetchcontent_targets(
