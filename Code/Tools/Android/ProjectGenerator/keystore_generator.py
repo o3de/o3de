@@ -48,12 +48,12 @@ class KeystoreGenerator(ThreadedLambda):
                 str(pending),
                 "-storetype",
                 "PKCS12",
-                "-storepass",
-                ks.keystore_password,
+                "-storepass:env",
+                "O3DE_KEYSTORE_PASSWORD",
                 "-alias",
                 ks.key_alias,
-                "-keypass",
-                ks.key_password,
+                "-keypass:env",
+                "O3DE_KEYSTORE_PASSWORD",
                 "-keyalg",
                 "RSA",
                 "-keysize",
@@ -64,6 +64,7 @@ class KeystoreGenerator(ThreadedLambda):
                 ks.get_distinguished_name(),
             ],
             timeOutSeconds=10,
+            env=dict(os.environ, O3DE_KEYSTORE_PASSWORD=ks.keystore_password),
         )
         success = command.run()
         self._report_msg += f"Command:\n{command.get_command_str()}\nCompleted with status code {command.get_error_code()}.\n"

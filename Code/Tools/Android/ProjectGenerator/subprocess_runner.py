@@ -17,7 +17,7 @@ class SubprocessRunner:
     and capture the errorCode, stdout and stderr
     """
 
-    def __init__(self, argList: list[str], timeOutSeconds: int, cwd: str = "."):
+    def __init__(self, argList: list[str], timeOutSeconds: int, cwd: str = ".", *, env=None):
         self._argList = argList
         self._arg_list_str = ""  # Becomes the command string when executed.
         self._timeOut = timeOutSeconds
@@ -25,6 +25,7 @@ class SubprocessRunner:
         self._error_message = ""
         self._success_message = ""
         self._cwd = cwd
+        self._env = env
 
 
     def run(self) -> bool:
@@ -36,7 +37,7 @@ class SubprocessRunner:
         try:
             self._subprocess = subprocess.Popen(
                 self._argList, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self._cwd,
-                start_new_session=os.name != "nt",
+                env=self._env, start_new_session=os.name != "nt",
             )
         except OSError as error:
             self._error_code = -1

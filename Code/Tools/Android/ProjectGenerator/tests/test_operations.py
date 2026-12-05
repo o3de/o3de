@@ -210,7 +210,7 @@ def run_keystore(config, confirmed_version=None):
 
 
 @pytest.mark.parametrize("java_home, replace_existing", [(None, False), ("jdk with spaces", True)])
-def test_keystore_install(monkeypatch, signing_project, keytool, tmp_path, java_home, replace_existing):
+def test_keystore_install(monkeypatch, signing_project, keytool, tmp_path, java_home, replace_existing, capsys):
     from keystore_generator import file_version
 
     config, destination, settings = signing_project
@@ -228,6 +228,13 @@ def test_keystore_install(monkeypatch, signing_project, keytool, tmp_path, java_
     keytool.assert_called_once()
     args = keytool.call_args.args[0]
     assert args[0] == expected
+    for option in ("-storepass:env", "-keypass:env"):
+        assert args[args.index(option) + 1] == "O3DE_KEYSTORE_PASSWORD"
+    password = config.keystore_settings.keystore_password
+    assert keytool.call_args.kwargs["env"]["O3DE_KEYSTORE_PASSWORD"] == password
+    assert password not in " ".join(args)
+    assert password not in operation.get_report_msg()
+    assert password not in capsys.readouterr().out
     assert destination.read_bytes() == b"new key"
     parsed = configparser.ConfigParser()
     parsed.read(settings)
