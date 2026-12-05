@@ -113,20 +113,6 @@ namespace AZ::IO::Platform
         return aznumeric_cast<AZ::u64>(statResult.st_mtime);
     }
 
-    SystemFile::SizeType Length(const char* fileName)
-    {
-        SizeType len = 0;
-
-        SystemFile f;
-        if (f.Open(fileName, SystemFile::SF_OPEN_READ_ONLY))
-        {
-            len = f.Length();
-            f.Close();
-        }
-
-        return len;
-    }
-
     bool Delete(const char* fileName)
     {
         int result = remove(fileName);
