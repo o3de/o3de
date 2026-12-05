@@ -75,6 +75,7 @@ set(FILES
     Tests/BlendTreeSimulatedObjectNodeTests.cpp
     Tests/BlendTreeTransformNodeTests.cpp
     Tests/BlendTreeTwoLinkIKNodeTests.cpp
+    Tests/GoalSpaceTests.cpp
     Tests/BoolLogicNodeTests.cpp
     Tests/ColliderCommandTests.cpp
     Tests/EMotionFXTest.cpp
