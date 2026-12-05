@@ -14,8 +14,9 @@ internet connection for the engine files.
 
   3. Run @BOOTSTRAPPER@ and follow the steps.
 
-The first time you start O3DE, it still downloads its Python runtime and
-packages into %USERPROFILE%\.o3de, so that step needs internet access.
+The installer attempts to set up Python during installation.
+If that step fails, Project Manager tries again on launch.
+On a clean machine, Python setup and project builds still need internet access to download dependencies.
 
 To use O3DE without installing it, download the portable zip
 (@PACKAGE_NAME@_windows_portable.zip) instead.
