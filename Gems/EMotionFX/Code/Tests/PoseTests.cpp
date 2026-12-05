@@ -1056,6 +1056,31 @@ namespace EMotionFX
 
     ///////////////////////////////////////////////////////////////////////////
 
+#ifndef EMFX_SCALE_DISABLED
+    TEST_F(PoseTests, MakeAdditiveUsesNeutralScaleForZeroReferenceAxis)
+    {
+        Pose basePose;
+        basePose.LinkToActor(m_actor.get());
+        basePose.InitFromBindPose(m_actor.get());
+        Transform baseTransform = Transform::CreateIdentity();
+        baseTransform.m_scale = AZ::Vector3(0.0f, -2.0f, 4.0f);
+        basePose.SetLocalSpaceTransform(0, baseTransform);
+
+        Pose targetPose;
+        targetPose.LinkToActor(m_actor.get());
+        targetPose.InitFromPose(&basePose);
+        Transform targetTransform = Transform::CreateIdentity();
+        targetTransform.m_scale = AZ::Vector3(3.0f, 6.0f, 2.0f);
+        targetPose.SetLocalSpaceTransform(0, targetTransform);
+
+        targetPose.MakeAdditive(basePose);
+        EXPECT_THAT(targetPose.GetLocalSpaceTransform(0).m_scale, IsClose(AZ::Vector3(1.0f, -3.0f, 0.5f)));
+
+        basePose.ApplyAdditive(targetPose);
+        EXPECT_THAT(basePose.GetLocalSpaceTransform(0).m_scale, IsClose(AZ::Vector3(0.0f, 6.0f, 2.0f)));
+    }
+#endif
+
     enum PoseTestAdditiveFunction
     {
         MakeAdditive,
@@ -1118,9 +1143,11 @@ namespace EMotionFX
         {
             const float floatI = static_cast<float>(i);
             const Transform transformA(AZ::Vector3(floatI, 0.0f, 0.0f),
-                AZ::Quaternion::CreateFromAxisAngle(AZ::Vector3(1.0f, 0.0f, 0.0f), floatI));
+                AZ::Quaternion::CreateFromAxisAngle(AZ::Vector3(1.0f, 0.0f, 0.0f), floatI),
+                AZ::Vector3(4.0f, 6.0f, 8.0f));
             const Transform transformB(AZ::Vector3(floatI, floatI, 0.0f),
-                AZ::Quaternion::CreateFromAxisAngle(AZ::Vector3(0.0f, 1.0f, 0.0f), floatI));
+                AZ::Quaternion::CreateFromAxisAngle(AZ::Vector3(0.0f, 1.0f, 0.0f), floatI),
+                AZ::Vector3(2.0f, 3.0f, 0.5f));
             poseA.SetLocalSpaceTransform(i, transformA);
             poseB.SetLocalSpaceTransform(i, transformB);
         }

@@ -1040,20 +1040,27 @@ namespace EMotionFX
     Pose& Pose::MakeAdditive(const Pose& refPose)
     {
         AZ_Assert(m_localSpaceTransforms.size() == refPose.m_localSpaceTransforms.size(), "Poses must be of the same size");
+
+        const auto makeJointAdditive = [this, &refPose](size_t jointIndex)
+        {
+            Transform& transform = const_cast<Transform&>(GetLocalSpaceTransform(jointIndex));
+            const Transform& refTransform = refPose.GetLocalSpaceTransform(jointIndex);
+            transform.m_position -= refTransform.m_position;
+            transform.m_rotation = (refTransform.m_rotation.GetConjugate() * transform.m_rotation).GetNormalized();
+#ifndef EMFX_SCALE_DISABLED
+            const AZ::Vector3& refScale = refTransform.m_scale;
+            const AZ::Vector3 divisor = AZ::Vector3::CreateSelectCmpEqual(refScale, AZ::Vector3::CreateZero(), AZ::Vector3::CreateOne(), refScale);
+            // A multiplicative delta cannot restore a zero reference axis, so use the neutral factor.
+            transform.m_scale = AZ::Vector3::CreateSelectCmpEqual(refScale, AZ::Vector3::CreateZero(), AZ::Vector3::CreateOne(), transform.m_scale / divisor);
+#endif
+        };
+
         if (m_actorInstance)
         {
             const size_t numNodes = m_actorInstance->GetNumEnabledNodes();
             for (size_t i = 0; i < numNodes; ++i)
             {
-                uint16 nodeNr = m_actorInstance->GetEnabledNode(i);
-                Transform& transform = const_cast<Transform&>(GetLocalSpaceTransform(nodeNr));
-                const Transform& refTransform = refPose.GetLocalSpaceTransform(nodeNr);
-                transform.m_position = transform.m_position - refTransform.m_position;
-                transform.m_rotation = refTransform.m_rotation.GetConjugate() * transform.m_rotation;
-                EMFX_SCALECODE
-                (
-                    transform.m_scale /= refTransform.m_scale;
-                )
+                makeJointAdditive(m_actorInstance->GetEnabledNode(i));
             }
         }
         else
@@ -1061,14 +1068,7 @@ namespace EMotionFX
             const size_t numNodes = m_localSpaceTransforms.size();
             for (size_t i = 0; i < numNodes; ++i)
             {
-                Transform& transform = const_cast<Transform&>(GetLocalSpaceTransform(i));
-                const Transform& refTransform = refPose.GetLocalSpaceTransform(i);
-                transform.m_position = transform.m_position - refTransform.m_position;
-                transform.m_rotation = refTransform.m_rotation.GetConjugate() * transform.m_rotation;
-                EMFX_SCALECODE
-                (
-                    transform.m_scale /= refTransform.m_scale;
-                )
+                makeJointAdditive(i);
             }
         }
 
