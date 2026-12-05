@@ -11,7 +11,8 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
-from unittest.mock import Mock
+import time
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -52,30 +53,43 @@ def test_subprocess_missing_executable(tmp_path):
     assert runner.get_stderr()
 
 
-def test_subprocess_timeout_preserves_non_utf8_output(monkeypatch):
+@pytest.mark.parametrize("drain_times_out", [False, True])
+def test_subprocess_timeout_keeps_output_and_bounds_the_drain(monkeypatch, drain_times_out):
     from subprocess_runner import SubprocessRunner
 
     process = Mock()
-    process.communicate.side_effect = [
-        subprocess.TimeoutExpired("keytool", 1), (b"output\xa0", b"error\xa0")]
+    output, error = b"output\xa0", b"error\xa0"
+    drain = subprocess.TimeoutExpired("keytool", 1, output=output, stderr=error) if drain_times_out else (output, error)
+    process.communicate.side_effect = [subprocess.TimeoutExpired("keytool", 0.1), drain]
     monkeypatch.setattr(subprocess, "Popen", Mock(return_value=process))
     monkeypatch.setattr("locale.getpreferredencoding", lambda _: "cp1251")
 
-    runner = SubprocessRunner(["keytool"], 1)
+    runner = SubprocessRunner(["keytool"], 0.1)
+    terminate = Mock()
+    monkeypatch.setattr(runner, "_terminate_process_tree", terminate)
     assert not runner.run()
-    process.kill.assert_called_once_with()
+    terminate.assert_called_once_with()
+    assert process.communicate.call_args_list == [call(timeout=0.1), call(timeout=1)]
     assert runner.get_error_code() == -1
     assert runner.get_stdout() == "output\u00a0"
-    assert runner.get_stderr() == "error\u00a0"
+    assert runner.get_stderr() == "error\u00a0\nCommand timed out after 0.1s."
 
 
-def test_subprocess_real_timeout():
+def test_subprocess_timeout_returns_when_child_inherits_pipes():
     from subprocess_runner import SubprocessRunner
 
-    runner = SubprocessRunner([sys.executable, "-c", "import time; time.sleep(30)"], 0.1)
+    runner = SubprocessRunner([
+        sys.executable, "-c",
+        "import subprocess, sys; "
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(8)']); "
+        "print(child.pid, flush=True); child.wait()",
+    ], 1)
+    start = time.monotonic()
     assert not runner.run()
     assert runner.get_error_code() == -1
+    assert runner.get_stdout().strip().isdigit()
     assert runner._subprocess.poll() is not None
+    assert time.monotonic() - start < 5
 
 
 def test_worker_exception_finishes_operation():
