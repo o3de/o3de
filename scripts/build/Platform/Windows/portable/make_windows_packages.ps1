@@ -115,16 +115,13 @@ try {
         $Cabinets = @(Get-MsiExternalCabinets $Msi.FullName)
     }
     catch {
-        $Cabinets = $null
-        Write-Warning "Could not read the .cab list from $($Msi.Name), skipping the completeness check: $_"
+        throw "Could not read the .cab list from $($Msi.Name): $_"
     }
-    if ($null -ne $Cabinets) {
-        $Missing = @($Cabinets | Where-Object { -not (Test-Path (Join-Path $Layout $_)) })
-        if ($Missing.Count -gt 0) {
-            throw "The layout is missing $($Missing.Count) of $($Cabinets.Count) .cab files: $($Missing -join ', ')"
-        }
-        Write-Step "Layout complete: $($Msi.Name) and $($Cabinets.Count) .cab files"
+    $Missing = @($Cabinets | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Layout $_) -PathType Leaf) })
+    if ($Missing.Count -gt 0) {
+        throw "The layout is missing $($Missing.Count) of $($Cabinets.Count) .cab files: $($Missing -join ', ')"
     }
+    Write-Step "Layout complete: $($Msi.Name) and $($Cabinets.Count) .cab files"
 
     # 3. Offline installer zip
     if (-not $SkipOffline) {
