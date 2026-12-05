@@ -302,6 +302,17 @@ namespace AZ::IO::Platform
         return 0;
     }
 
+    SystemFile::SizeType Length(const char* fileName)
+    {
+        struct stat statResult;
+        if (stat(fileName, &statResult) != 0)
+        {
+            return 0;
+        }
+
+        return aznumeric_cast<SystemFile::SizeType>(statResult.st_size);
+    }
+
     bool Exists(const char* fileName)
     {
         return access(fileName, F_OK) == 0;
