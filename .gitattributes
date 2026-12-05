@@ -125,3 +125,7 @@ Gems/AtomLyIntegration/CommonFeatures/Assets/Objects/Lucy/Lucy_low.fbx filter=lf
 Gems/AtomLyIntegration/CommonFeatures/Assets/Objects/Lucy/.wip/marmoset_bake.tbscene filter=lfs diff=lfs merge=lfs -text
 Gems/AtomLyIntegration/CommonFeatures/Assets/Objects/Lucy/.wip/Brass/brass_bake.spp filter=lfs diff=lfs merge=lfs -text
 Gems/AtomLyIntegration/CommonFeatures/Assets/Objects/Lucy/.wip/stone/stone_bake.spp filter=lfs diff=lfs merge=lfs -text
+
+# The OpenXR controller templates are XML source assets.
+Gems/OpenXR/Assets/Devices/Generic/Animations/*.animgraph !filter !diff !merge text
+Gems/OpenXR/Assets/Devices/Generic/Animations/*.motionset !filter !diff !merge text
