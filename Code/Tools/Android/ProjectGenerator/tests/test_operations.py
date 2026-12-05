@@ -5,6 +5,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 
+import argparse
+import configparser
 import io
 import os
 from pathlib import Path
@@ -15,6 +17,9 @@ import time
 from unittest.mock import Mock, call
 
 import pytest
+
+
+ORIGINAL_SETTINGS = b"[android]\nsdk.root = sdk path\nsignconfig.key.alias = original\n"
 
 
 @pytest.fixture(autouse=True)
@@ -135,81 +140,210 @@ def test_finished_waits_for_final_result_and_report():
     assert operation.get_report_msg() == "Complete report"
 
 
-@pytest.mark.parametrize("generator_name, command_count", [("keystore_generator", 5), ("project_generator", 6)])
-@pytest.mark.parametrize("failure_index", [0, 2, -1])
-def test_generators_stop_on_command_failure(monkeypatch, generator_name, command_count, failure_index):
+@pytest.mark.parametrize("failure_index", [0, 2, 5])
+def test_project_generator_stops_on_command_failure(monkeypatch, failure_index):
     from config_data import ConfigData
-    from keystore_generator import KeystoreGenerator
     from project_generator import ProjectGenerator
 
-    generator = KeystoreGenerator if generator_name == "keystore_generator" else ProjectGenerator
-    operation = generator(ConfigData())
-    success = Mock(returncode=0)
-    success.communicate.return_value = (b"", b"")
+    operation = ProjectGenerator(ConfigData())
+    process = Mock(returncode=0)
+    process.communicate.return_value = (b"", b"")
     failure = Mock(returncode=7)
     failure.communicate.return_value = (b"", b"command failed")
-    processes = [success] * command_count
-    processes[failure_index] = failure
-    popen = Mock(side_effect=processes)
+    popen = Mock(side_effect=[process] * failure_index + [failure])
     monkeypatch.setattr(subprocess, "Popen", popen)
 
     operation.start()
     operation._thread.join(timeout=5)
     assert operation.is_finished()
     assert not operation.is_success()
-    assert popen.call_count == (failure_index % command_count) + 1
+    assert popen.call_count == failure_index + 1
     assert "Completed with status code 7" in operation.get_report_msg()
     assert "command failed" in operation.get_report_msg()
     assert "Next Steps" not in operation.get_report_msg()
 
 
-@pytest.mark.parametrize("java_home", [None, "jdk with spaces"])
-def test_keystore_selects_java_home_before_path(monkeypatch, tmp_path, java_home):
+@pytest.fixture
+def signing_project(tmp_path, monkeypatch):
     from config_data import ConfigData
+    from o3de import android_support, command_utils, manifest
+
+    destination = tmp_path / "app signing.keystore"
+    settings = tmp_path / android_support.ANDROID_SETTINGS_FILE
+    settings.write_bytes(ORIGINAL_SETTINGS)
+    config = ConfigData()
+    config.project_path = str(tmp_path)
+    config.keystore_settings.keystore_file = str(destination)
+    config.keystore_settings.key_alias = "replacement"
+    config.keystore_settings.keystore_password = "test%password"
+    config.keystore_settings.key_password = "test%password"
+    monkeypatch.setattr(command_utils, "resolve_project_name_and_path", lambda path: (path.name, path))
+    monkeypatch.setattr(manifest, "get_home_folder", lambda: tmp_path / "profile")
+    return config, destination, settings
+
+
+@pytest.fixture
+def keytool(monkeypatch):
+    def start_process(args, **_):
+        Path(args[args.index("-keystore") + 1]).write_bytes(b"new key")
+        process = Mock(returncode=0)
+        process.communicate.return_value = (b"", b"")
+        return process
+
+    popen = Mock(side_effect=start_process)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    return popen
+
+
+def finish_operation(operation):
+    operation.start()
+    operation._thread.join(timeout=5)
+    assert operation.is_finished()
+    return operation
+
+
+def run_keystore(config, confirmed_version=None):
     from keystore_generator import KeystoreGenerator
 
-    if java_home is None:
+    return finish_operation(KeystoreGenerator(config, confirmed_version))
+
+
+@pytest.mark.parametrize("java_home, replace_existing", [(None, False), ("jdk with spaces", True)])
+def test_keystore_install(monkeypatch, signing_project, keytool, tmp_path, java_home, replace_existing):
+    from keystore_generator import file_version
+
+    config, destination, settings = signing_project
+    if replace_existing:
+        destination.write_bytes(b"original key")
+    if java_home:
+        monkeypatch.setenv("JAVA_HOME", str(tmp_path / java_home))
+        expected = str(tmp_path / java_home / "bin" / ("keytool.exe" if os.name == "nt" else "keytool"))
+    else:
         monkeypatch.delenv("JAVA_HOME", raising=False)
         expected = "keytool"
+
+    operation = run_keystore(config, file_version(destination))
+    assert operation.is_success(), operation.get_report_msg()
+    keytool.assert_called_once()
+    args = keytool.call_args.args[0]
+    assert args[0] == expected
+    assert destination.read_bytes() == b"new key"
+    parsed = configparser.ConfigParser()
+    parsed.read(settings)
+    assert dict(parsed["android"]) == {
+        "sdk.root": "sdk path",
+        "signconfig.store.file": str(destination),
+        "signconfig.key.alias": "replacement",
+        "signconfig.store.password": "test%password",
+        "signconfig.key.password": "test%password",
+    }
+    assert not list(destination.parent.glob(".o3de-keystore-*"))
+
+
+@pytest.mark.parametrize("failure, expected_error", [
+    ("keytool", "keytool is missing"),
+    ("invalid_settings", "must be a single line"),
+    ("cancelled", None),
+])
+def test_aborted_replacement_preserves_key_and_settings(signing_project, keytool, failure, expected_error):
+    from keystore_generator import KeystoreGenerator, file_version
+
+    config, destination, settings = signing_project
+    destination.write_bytes(b"original key")
+    operation = KeystoreGenerator(config, file_version(destination))
+    if failure == "keytool":
+        keytool.side_effect = FileNotFoundError("keytool is missing")
+    elif failure == "invalid_settings":
+        config.keystore_settings.key_alias = "invalid\nalias"
     else:
-        java_home = str(tmp_path / java_home)
-        monkeypatch.setenv("JAVA_HOME", java_home)
-        expected = str(Path(java_home) / "bin" / ("keytool.exe" if os.name == "nt" else "keytool"))
-    operation = KeystoreGenerator(ConfigData())
-    process = Mock(returncode=0)
-    process.communicate.return_value = (b"", b"")
-    popen = Mock(return_value=process)
-    monkeypatch.setattr(subprocess, "Popen", popen)
+        start_process = keytool.side_effect
 
-    operation.start()
-    operation._thread.join(timeout=5)
-    assert operation.is_finished()
-    assert operation.is_success()
-    assert popen.call_count == 5
-    assert popen.call_args.args[0][0] == expected
+        def cancel_after_launch(args, **kwargs):
+            operation._is_cancelled = True
+            return start_process(args, **kwargs)
+
+        keytool.side_effect = cancel_after_launch
+
+    finish_operation(operation)
+    assert not operation.is_success()
+    if expected_error:
+        assert expected_error in operation.get_report_msg()
+    assert destination.read_bytes() == b"original key"
+    assert settings.read_bytes() == ORIGINAL_SETTINGS
+    assert not list(destination.parent.glob(".o3de-keystore-*"))
 
 
-@pytest.mark.parametrize("failure", ["missing_keytool", "localized_output"])
-def test_keystore_operation_finishes_after_keytool(monkeypatch, failure):
-    from config_data import ConfigData
-    from keystore_generator import KeystoreGenerator
+@pytest.mark.parametrize("initially_exists", [False, True])
+def test_keystore_that_changes_after_confirmation_is_preserved(signing_project, keytool, initially_exists):
+    from keystore_generator import file_version
 
-    operation = KeystoreGenerator(ConfigData())
-    configure = Mock(returncode=0)
-    configure.communicate.return_value = (b"", b"")
-    keytool = Mock(returncode=0)
-    keytool.communicate.return_value = (b"", b"Generating 2\xa0048 bit RSA key pair")
-    result = FileNotFoundError("keytool is missing") if failure == "missing_keytool" else keytool
-    popen = Mock(side_effect=[configure] * 4 + [result])
-    monkeypatch.setattr(subprocess, "Popen", popen)
-    monkeypatch.setattr("locale.getpreferredencoding", lambda _: "cp1251")
+    config, destination, settings = signing_project
+    if initially_exists:
+        destination.write_bytes(b"original key")
+    confirmed_version = file_version(destination)
 
-    operation.start()
-    operation._thread.join(timeout=5)
-    assert not operation._thread.is_alive()
-    assert operation.is_finished()
-    assert operation.is_success() == (failure == "localized_output")
-    if failure == "missing_keytool":
-        assert "keytool is missing" in operation.get_report_msg()
+    start_process = keytool.side_effect
+
+    def create_another_key(args, **kwargs):
+        destination.write_bytes(b"another writer's key")
+        return start_process(args, **kwargs)
+
+    keytool.side_effect = create_another_key
+    operation = run_keystore(config, confirmed_version)
+    assert not operation.is_success()
+    assert "FileExistsError" in operation.get_report_msg()
+    assert destination.read_bytes() == b"another writer's key"
+    assert settings.read_bytes() == ORIGINAL_SETTINGS
+
+
+@pytest.mark.parametrize("existing_key, restore_fails", [(False, False), (True, False), (True, True)])
+def test_settings_write_failure_rolls_back_key_or_retains_backup(
+    monkeypatch, signing_project, keytool, existing_key, restore_fails,
+):
+    from keystore_generator import file_version
+
+    config, destination, settings = signing_project
+    if existing_key:
+        destination.write_bytes(b"original key")
+    replace = os.replace
+
+    def fail_install(source, target):
+        if target == settings or (restore_fails and Path(source).name == "original"):
+            raise PermissionError("settings installation denied")
+        return replace(source, target)
+
+    monkeypatch.setattr(os, "replace", fail_install)
+    operation = run_keystore(config, file_version(destination))
+    assert not operation.is_success()
+    assert "settings installation denied" in operation.get_report_msg()
+    assert settings.read_bytes() == ORIGINAL_SETTINGS
+    if restore_fails:
+        backup, = destination.parent.glob(".o3de-keystore-*/original")
+        assert backup.read_bytes() == b"original key"
+        assert str(backup) in operation.get_report_msg()
+        return
+    if existing_key:
+        assert destination.read_bytes() == b"original key"
     else:
-        assert "Generating 2\u00a0048 bit RSA key pair" in operation.get_report_msg()
+        assert not destination.exists()
+    assert not list(destination.parent.glob(".o3de-keystore-*"))
+
+
+def test_android_configure_shares_signing_settings_lock(signing_project, keytool):
+    from o3de import android, command_utils
+
+    config, destination, settings = signing_project
+    args = argparse.Namespace(project=config.project_path, debug=False, list=False, validate=False,
+                              set_value="sdk.root=updated sdk", set_password=None, clear_value=None)
+    with command_utils.lock_file(settings):
+        operation = run_keystore(config)
+        assert not operation.is_success()
+        assert "Could not lock" in operation.get_report_msg()
+        assert not destination.exists()
+        assert android.configure_android_options(args) == 1
+        assert settings.read_bytes() == ORIGINAL_SETTINGS
+
+    assert android.configure_android_options(args) == 0
+    operation = run_keystore(config)
+    assert operation.is_success(), operation.get_report_msg()
+    assert "sdk.root = updated sdk" in settings.read_text()
