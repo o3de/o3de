@@ -41,4 +41,6 @@ From an installed `.deb`:
 ./make_portable_tarball.sh -o dist /opt/O3DE/26.10.0
 ```
 
+When packaging an installed engine directory, choose an output directory outside it. If you run the script from the engine directory, set `--output` explicitly.
+
 Run `./make_portable_tarball.sh --help` for all options.

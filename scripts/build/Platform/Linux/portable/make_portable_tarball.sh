@@ -26,6 +26,7 @@ Usage: $(basename "$0") [options] <source>
 
 Options:
   -o, --output DIR  Directory to write the tarball to (default: ./dist)
+                    Must be outside the engine directory when packaging an installed engine
   -n, --name NAME   Base name of the tarball (default: o3de_<version>_linux_<arch>)
   -z, --gzip        Compress with gzip (.tar.gz) instead of xz (.tar.xz)
   -s, --sign KEYID  Create a detached, armored GPG signature (.asc) with KEYID
@@ -64,8 +65,17 @@ if [[ -z "$SOURCE" ]]; then
     exit 1
 fi
 
+OUTPUT_DIR=$(realpath -m -- "$OUTPUT_DIR")
+ENGINE_SOURCE=
+if [[ -d "$SOURCE" ]]; then
+    ENGINE_SOURCE=$(realpath -e -- "$SOURCE")
+    if [[ "${OUTPUT_DIR%/}/" == "${ENGINE_SOURCE%/}/"* ]]; then
+        echo "[portable] Error: choose an output directory outside the engine directory: $ENGINE_SOURCE" >&2
+        exit 1
+    fi
+fi
+
 mkdir -p "$OUTPUT_DIR"
-OUTPUT_DIR=$(cd "$OUTPUT_DIR" && pwd)
 STAGING_ROOT=$(mktemp -d "$OUTPUT_DIR/.staging.XXXXXX")
 cleanup() {
     if [[ "$KEEP_STAGING" != true ]]; then
@@ -75,8 +85,7 @@ cleanup() {
 trap cleanup EXIT
 
 # 1. Get the engine files into the staging directory
-if [[ -d "$SOURCE" ]]; then
-    ENGINE_SOURCE=$(cd "$SOURCE" && pwd)
+if [[ -n "$ENGINE_SOURCE" ]]; then
     echo "[portable] Copying installed engine from $ENGINE_SOURCE"
 elif [[ -f "$SOURCE" && "$SOURCE" == *.deb ]]; then
     echo "[portable] Extracting $SOURCE"
