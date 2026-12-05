@@ -7,6 +7,7 @@
 
 import argparse
 import configparser
+from copy import deepcopy
 import io
 import os
 from pathlib import Path
@@ -347,3 +348,31 @@ def test_android_configure_shares_signing_settings_lock(signing_project, keytool
     operation = run_keystore(config)
     assert operation.is_success(), operation.get_report_msg()
     assert "sdk.root = updated sdk" in settings.read_text()
+
+
+def test_two_projects_cannot_replace_the_same_confirmed_key(monkeypatch, signing_project, keytool):
+    from keystore_generator import KeystoreGenerator, file_version
+
+    config, destination, settings = signing_project
+    destination.write_bytes(b"original key")
+    confirmed = file_version(destination)
+    second_config = deepcopy(config)
+    second_project = settings.parent / "second project"
+    second_project.mkdir()
+    second_config.project_path = str(second_project)
+    second_config.keystore_settings.key_alias = "second replacement"
+    first = KeystoreGenerator(config, confirmed)
+    replace = os.replace
+
+    def check_contender_before_replace(source, target):
+        if target == destination and threading.current_thread() is first._thread:
+            second = run_keystore(second_config, confirmed)
+            assert not second.is_success()
+            assert f"Could not lock {destination}" in second.get_report_msg()
+            assert not (second_project / settings.name).exists()
+        return replace(source, target)
+
+    monkeypatch.setattr(os, "replace", check_contender_before_replace)
+    finish_operation(first)
+    assert first.is_success(), first.get_report_msg()
+    assert destination.read_bytes() == b"new key"

@@ -99,7 +99,7 @@ class KeystoreGenerator(ThreadedLambda):
         if settings_path == destination.resolve():
             raise ValueError("Choose a keystore path different from the Android settings file.")
 
-        with command_utils.lock_file(settings_path), TemporaryDirectory(
+        with command_utils.lock_file(destination), command_utils.lock_file(settings_path), TemporaryDirectory(
             dir=settings_path.parent, prefix=".o3de-signing-", ignore_cleanup_errors=True
         ) as settings_directory:
             settings_version = file_version(settings_path)
