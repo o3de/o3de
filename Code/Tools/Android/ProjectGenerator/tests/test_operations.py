@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -33,6 +34,7 @@ def test_subprocess_output(monkeypatch, returncode, output, encoding, expected):
     process.communicate.return_value = (output, output)
     monkeypatch.setattr(subprocess, "Popen", Mock(return_value=process))
     monkeypatch.setattr("locale.getpreferredencoding", lambda _: encoding)
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="ascii"))
 
     runner = SubprocessRunner(["keytool"], 10)
     assert runner.run() == (returncode == 0)

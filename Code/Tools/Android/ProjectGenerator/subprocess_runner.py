@@ -16,7 +16,6 @@ class SubprocessRunner:
     """
 
     def __init__(self, argList: list[str], timeOutSeconds: int, cwd: str = ".") :
-        self._name = self.__class__.__name__
         self._argList = argList
         self._arg_list_str = ""  # Becomes the command string when executed.
         self._timeOut = timeOutSeconds
@@ -32,7 +31,6 @@ class SubprocessRunner:
         @returns True if the system error code is 0 (success).
         """
         self._arg_list_str = " ".join(self._argList)
-        print(f"{self._name} will run command:\n{self._arg_list_str}\n")
         try:
             self._subprocess = subprocess.Popen(
                 self._argList, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self._cwd
@@ -45,7 +43,6 @@ class SubprocessRunner:
             outs, errs = self._subprocess.communicate(timeout=self._timeOut)
             self._success_message = SubprocessRunner._decode_output(outs)
             self._error_message = SubprocessRunner._decode_output(errs)
-            print(f"ok:<{self._success_message}>, err:<{self._error_message}>")
             self._error_code = self._subprocess.returncode
             return self._subprocess.returncode == 0
         except subprocess.TimeoutExpired:
@@ -53,7 +50,6 @@ class SubprocessRunner:
             outs, errs = self._subprocess.communicate()
             self._success_message = self._decode_output(outs)
             self._error_message = self._decode_output(errs)
-            print(f"ok:<{self._success_message}>, err:<{self._error_message}>")
             self._error_code = -1
             return False
 
