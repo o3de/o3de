@@ -84,6 +84,8 @@ void FileWatcher::PlatformStop()
 
     FSEventStreamStop(m_platformImpl->m_stream);
     FSEventStreamInvalidate(m_platformImpl->m_stream);
+    // Invalidation can return while a callback is still using the watcher.
+    dispatch_sync_f(m_platformImpl->m_dispatchQueue, nullptr, [](void*) {});
     FSEventStreamRelease(m_platformImpl->m_stream);
     m_platformImpl->m_stream = nullptr;
 
