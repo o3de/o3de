@@ -123,6 +123,14 @@ namespace AZ::RHI
         //! Initialized all the images.
         ResultCode InitImages();
 
+        //! Update the native dimensions stored in the descriptor.
+        //! This is necessary on some platforms, when swap chain is recreated outside
+        //! the "Resize" function for example during ProcessRecreation resulting from
+        //! moving the window to another monitor with a different scale.  In that case,
+        //! ProcessRecreation will be the one destroying and creating resources, not Resize,
+        //! but this field still needs to be updated.
+        void SetNativeDimensions(const SwapChainDimensions& nativeDimensions);
+
         //! Return the xr system interface
         RHI::XRRenderingInterface* GetXRSystem() const;
 

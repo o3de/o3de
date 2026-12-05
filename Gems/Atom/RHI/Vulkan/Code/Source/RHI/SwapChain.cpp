@@ -83,6 +83,9 @@ namespace AZ
                 CreateSwapchain();
                 // Destroy the old swapchain AFTER creating the new one (because it's used for building the new one)
                 InvalidateNativeSwapChain(oldSwapchain);
+                // Make sure the dimensions of the descriptor match the native dimensions
+                // (Same rules as Resize() here, so for example, disallow 0x0 size).
+                SetNativeDimensions(GetNativeDimensions());
                 InitImages();
 
                 return true;
@@ -217,19 +220,25 @@ namespace AZ
 
             if (nativeDimensions)
             {
-                *nativeDimensions = m_dimensions;
-                // [ATOM-4840] This is a workaround when the windows is minimized (0x0 size).
-                // Add proper support to handle this case.
-                nativeDimensions->m_imageHeight = AZStd::max(m_dimensions.m_imageHeight, 1u);
-                nativeDimensions->m_imageWidth = AZStd::max(m_dimensions.m_imageWidth, 1u);
-
-                nativeDimensions->m_imageFormat = ConvertFormat(m_surfaceFormat.format);
+                *nativeDimensions = GetNativeDimensions();
             }
 
             // Destroy the old swapchain AFTER creating the new one (because it's used for building the new one)
             InvalidateNativeSwapChain(oldSwapchain);
 
             return RHI::ResultCode::Success;
+        }
+
+        RHI::SwapChainDimensions SwapChain::GetNativeDimensions() const
+        {
+            RHI::SwapChainDimensions nativeDimensions = m_dimensions;
+            // [ATOM-4840] This is a workaround when the windows is minimized (0x0 size).
+            // Add proper support to handle this case.
+            nativeDimensions.m_imageHeight = AZStd::max(m_dimensions.m_imageHeight, 1u);
+            nativeDimensions.m_imageWidth = AZStd::max(m_dimensions.m_imageWidth, 1u);
+
+            nativeDimensions.m_imageFormat = ConvertFormat(m_surfaceFormat.format);
+            return nativeDimensions;
         }
 
         uint32_t SwapChain::PresentInternal()
