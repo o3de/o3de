@@ -113,17 +113,6 @@ namespace AZ::IO::Platform
         return aznumeric_cast<AZ::u64>(statResult.st_mtime);
     }
 
-    SystemFile::SizeType Length(const char* fileName)
-    {
-        struct stat statResult;
-        if (stat(fileName, &statResult) != 0)
-        {
-            return 0;
-        }
-
-        return aznumeric_cast<SystemFile::SizeType>(statResult.st_size);
-    }
-
     bool Delete(const char* fileName)
     {
         int result = remove(fileName);
