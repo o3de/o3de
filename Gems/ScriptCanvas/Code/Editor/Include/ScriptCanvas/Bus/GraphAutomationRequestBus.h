@@ -30,9 +30,10 @@ namespace ScriptCanvasEditor
 
     //! Edits Script Canvas graphs through the Script Canvas editor without opening any dialog.
     //!
-    //! Requests drive the same editor document, GraphCanvas scene and undo stack as the editor UI, so every edit
-    //! can be undone in the editor. Requests must be made on the editor's main thread, and they fail while the
-    //! editor is in game mode or while a save started by Save has not been consumed by PollSave or CancelSave.
+    //! Requests drive the same editor document, GraphCanvas scene and undo stack as the editor UI, so graph edits
+    //! can be undone in the editor. Requests must be made on the editor's main thread.
+    //! All requests except PollSave and CancelSave fail in game mode, while Script Canvas is initializing,
+    //! or while a save is running or its result is waiting to be consumed.
     //!
     //! Graph, node and connection IDs are the decimal text of native Script Canvas entity IDs, not editor entity
     //! references. Requests that take a graph ID only accept the graph of the active editor tab.
@@ -48,15 +49,16 @@ namespace ScriptCanvasEditor
 
         // Documents
 
-        //! Creates a new graph that will be saved at path, and opens it in a new tab.
-        //! Fails if a file already exists at path. Returns the identity of the new graph.
+        //! Creates a new, unsaved graph and opens it in a new tab.
+        //! Fails if a file already exists at path. Returns the identity of the new graph and its suggested save path.
         virtual AutomationResult Create(const AZStd::string& path) = 0;
 
         //! Opens the graph source at path, which Asset Processor must have registered. Returns its identity.
         virtual AutomationResult Open(const AZStd::string& path) = 0;
 
-        //! Closes the graph and opens its saved source again. Fails if the graph has unsaved changes unless
-        //! discard is true, in which case those changes are lost.
+        //! Loads the saved source before replacing the graph in its current tab.
+        //! Fails if the graph has unsaved changes unless discard is true.
+        //! A failed load leaves the current graph open. A successful reload discards any unsaved changes.
         virtual AutomationResult Reload(const AZStd::string& graph, bool discard) = 0;
 
         //! Returns the identity of the graph together with its nodes, connections and variables.
@@ -105,7 +107,8 @@ namespace ScriptCanvasEditor
         // Saving
 
         //! Starts the editor's own save of the graph to path and returns at once with pending set.
-        //! Fails if path holds a different graph. Only one save can be observed at a time.
+        //! When the request starts, it rejects an existing destination unless it is the graph's current source path.
+        //! Only one save can be observed at a time.
         virtual AutomationResult Save(const AZStd::string& graph, const AZStd::string& path) = 0;
 
         //! Returns pending while the save started by Save runs. Once it finishes, returns its result, which ends

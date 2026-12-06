@@ -33,8 +33,7 @@ namespace ScriptCanvasEditor
     //! Handles GraphAutomationRequestBus by driving the Script Canvas editor window.
     //!
     //! The Script Canvas editor SystemComponent owns one instance, and creates it only in the Editor application.
-    //! Every request runs on the editor's main thread and edits the graph of the active editor tab through the
-    //! same MainWindow operations the editor UI uses, so edits share the editor's undo stack.
+    //! Graph edits use the same MainWindow operations as the editor UI, so they share the editor's undo stack.
     class GraphAutomation final
         : private GraphAutomationRequestBus::Handler
         , private GraphAutomationNotificationBus::Handler
@@ -93,8 +92,9 @@ namespace ScriptCanvasEditor
 
         // Editor access
 
-        //! Returns the Script Canvas editor window, opening its view pane if needed. Fails off the main thread,
-        //! in game mode, and while a save is in progress.
+        //! Returns the Script Canvas editor window, opening its view pane if needed.
+        //! Fails off the main thread, in game mode, during initialization, or while a save is running
+        //! or its result is waiting to be consumed.
         WindowResult Window();
 
         //! Returns the editor window as Window does, and also fails unless graph is the graph of the active tab.
