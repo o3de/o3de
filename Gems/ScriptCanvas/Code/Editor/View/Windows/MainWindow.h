@@ -663,6 +663,8 @@ namespace ScriptCanvasEditor
         void EnableOpenDocumentActions(bool enable);
         void EnableAlignmentActions(bool enable);
 
+        bool m_isInitialized = false;
+
         QWidget* m_host = nullptr;
 
         ScriptCanvasAssetBrowserModel*      m_scriptEventsAssetModel;

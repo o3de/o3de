@@ -16,6 +16,7 @@
 #include <AzCore/Utils/Utils.h>
 #include <AzToolsFramework/API/EditorAssetSystemAPI.h>
 #include <AzToolsFramework/API/ToolsApplicationAPI.h>
+#include <AzToolsFramework/AssetBrowser/AssetBrowserBus.h>
 #include <AzToolsFramework/Entity/EditorEntityContextBus.h>
 #include <Editor/Assets/ScriptCanvasAssetHelpers.h>
 #include <Editor/LyViewPaneNames.h>
@@ -100,6 +101,14 @@ namespace ScriptCanvasEditor
         auto* window = AzToolsFramework::GetViewPaneWidget<MainWindow>(LyViewPane::ScriptCanvas);
         if (!window)
         {
+            bool assetBrowserReady = false;
+            AzToolsFramework::AssetBrowser::AssetBrowserComponentRequestBus::BroadcastResult(
+                assetBrowserReady, &AzToolsFramework::AssetBrowser::AssetBrowserComponentRequests::AreEntriesReady);
+            if (!assetBrowserReady)
+            {
+                return AZ::Failure(AZStd::string("ScriptCanvas editor is still initializing"));
+            }
+
             AzToolsFramework::OpenViewPane(LyViewPane::ScriptCanvas);
             window = AzToolsFramework::GetViewPaneWidget<MainWindow>(LyViewPane::ScriptCanvas);
         }
@@ -107,6 +116,11 @@ namespace ScriptCanvasEditor
         if (!window)
         {
             return AZ::Failure(AZStd::string("ScriptCanvas editor view is unavailable"));
+        }
+
+        if (!window->m_isInitialized)
+        {
+            return AZ::Failure(AZStd::string("ScriptCanvas editor is still initializing"));
         }
 
         if (window->m_fileSaver)

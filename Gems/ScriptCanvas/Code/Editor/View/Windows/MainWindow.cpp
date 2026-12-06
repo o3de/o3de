@@ -706,7 +706,7 @@ namespace ScriptCanvasEditor
         m_autoSaveTimer.setSingleShot(true);
         connect(&m_autoSaveTimer, &QTimer::timeout, this, &MainWindow::OnAutoSave);
         UpdateMenuState(false);
-
+        m_isInitialized = true;
     }
 
     MainWindow::~MainWindow()
