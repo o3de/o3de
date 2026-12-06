@@ -29,7 +29,7 @@ namespace LandscapeCanvas
         }
     }
 
-    const char* FastNoiseCellularDistanceGradientNode::TITLE = "FastNoise Cellular Distance";
+    const char* FastNoiseCellularDistanceGradientNode::TITLE = "Cellular Distance";
 
     FastNoiseCellularDistanceGradientNode::FastNoiseCellularDistanceGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)

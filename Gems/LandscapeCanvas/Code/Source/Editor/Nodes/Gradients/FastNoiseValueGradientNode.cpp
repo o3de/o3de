@@ -29,7 +29,7 @@ namespace LandscapeCanvas
         }
     }
 
-    const char* FastNoiseValueGradientNode::TITLE = "FastNoise Value";
+    const char* FastNoiseValueGradientNode::TITLE = "Value";
 
     FastNoiseValueGradientNode::FastNoiseValueGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)

@@ -29,7 +29,7 @@ namespace LandscapeCanvas
         }
     }
 
-    const char* FastNoiseSineWaveGradientNode::TITLE = "FastNoise Sine Wave";
+    const char* FastNoiseSineWaveGradientNode::TITLE = "Sine Wave";
 
     FastNoiseSineWaveGradientNode::FastNoiseSineWaveGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)

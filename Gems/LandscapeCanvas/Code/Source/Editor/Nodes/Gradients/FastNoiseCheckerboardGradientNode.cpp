@@ -29,7 +29,7 @@ namespace LandscapeCanvas
         }
     }
 
-    const char* FastNoiseCheckerboardGradientNode::TITLE = "FastNoise Checkerboard";
+    const char* FastNoiseCheckerboardGradientNode::TITLE = "Checkerboard";
 
     FastNoiseCheckerboardGradientNode::FastNoiseCheckerboardGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)

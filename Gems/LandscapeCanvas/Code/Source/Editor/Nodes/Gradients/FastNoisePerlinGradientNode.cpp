@@ -29,7 +29,7 @@ namespace LandscapeCanvas
         }
     }
 
-    const char* FastNoisePerlinGradientNode::TITLE = "FastNoise Perlin";
+    const char* FastNoisePerlinGradientNode::TITLE = "Perlin";
 
     FastNoisePerlinGradientNode::FastNoisePerlinGradientNode(GraphModel::GraphPtr graph)
         : BaseGradientNode(graph)
