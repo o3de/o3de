@@ -32,7 +32,6 @@ set(O3DE_COMPILE_OPTION_DISABLE_DEPRECATED_ENUM_ENUM_CONVERSION PRIVATE -Wno-dep
 # so this flag is provided to use them in a platform independent manner
 set(O3DE_COMPILE_OPTION_ENABLE_FAST_MATH -ffast-math)
 set(O3DE_COMPILE_OPTION_DISABLE_FAST_MATH -fno-fast-math)
-set(O3DE_COMPILE_OPTION_STRICT_MATH ${O3DE_COMPILE_OPTION_DISABLE_FAST_MATH} -ffp-contract=off -frounding-math)
 
 # Same as above, but to use inside set_target_properties for specific targets
 set(O3DE_TARGET_COMPILE_OPTION_ENABLE_FAST_MATH PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_FAST_MATH})
