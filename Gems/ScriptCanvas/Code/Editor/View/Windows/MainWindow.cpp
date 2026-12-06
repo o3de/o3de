@@ -1591,8 +1591,6 @@ namespace ScriptCanvasEditor
         {
             AZ_Warning("Script Canvas", createOutcome, "%s", createOutcome.GetError().data());
         }
-
-        EnableOpenDocumentActions(true);
     }
 
     int MainWindow::InsertTabForAsset(AZStd::string_view assetPath, SourceHandle assetId, int tabIndex)
@@ -1683,6 +1681,7 @@ namespace ScriptCanvasEditor
         GraphCanvas::AssetEditorNotificationBus::Event(ScriptCanvasEditor::AssetEditorId
             , &GraphCanvas::AssetEditorNotifications::OnGraphLoaded, graphCanvasGraphId);
 
+        EnableOpenDocumentActions(true);
         return AZ::Success(outTabIndex);
     }
 
