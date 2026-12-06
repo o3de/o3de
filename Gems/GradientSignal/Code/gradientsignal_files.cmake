@@ -40,6 +40,7 @@ set(FILES
     Include/GradientSignal/Ebuses/PerlinGradientRequestBus.h
     Include/GradientSignal/Ebuses/DitherGradientRequestBus.h
     Include/GradientSignal/Ebuses/GradientTransformModifierRequestBus.h
+    Include/GradientSignal/Ebuses/FastNoiseGradientRequestBus.h
     Include/GradientSignal/Ebuses/InvertGradientRequestBus.h
     Include/GradientSignal/Ebuses/LevelsGradientRequestBus.h
     Include/GradientSignal/Ebuses/PosterizeGradientRequestBus.h
@@ -81,4 +82,27 @@ set(FILES
     Source/GradientTransform.cpp
     Source/SmoothStep.cpp
     Source/PerlinImprovedNoise.cpp
+    Source/Components/FastNoiseCellularDistanceGradientComponent.cpp
+    Source/Components/FastNoiseCellularDistanceGradientComponent.h
+    Source/Components/FastNoiseCellularValueGradientComponent.cpp
+    Source/Components/FastNoiseCellularValueGradientComponent.h
+    Source/Components/FastNoiseCheckerboardGradientComponent.cpp
+    Source/Components/FastNoiseCheckerboardGradientComponent.h
+    Source/Components/FastNoiseComponentUtils.h
+    Source/Components/FastNoiseConstantGradientComponent.cpp
+    Source/Components/FastNoiseConstantGradientComponent.h
+    Source/Components/FastNoiseGradientComponentBase.cpp
+    Source/Components/FastNoiseGradientComponentBase.h
+    Source/Components/FastNoisePerlinGradientComponent.cpp
+    Source/Components/FastNoisePerlinGradientComponent.h
+    Source/Components/FastNoiseSimplexGradientComponent.cpp
+    Source/Components/FastNoiseSimplexGradientComponent.h
+    Source/Components/FastNoiseSineWaveGradientComponent.cpp
+    Source/Components/FastNoiseSineWaveGradientComponent.h
+    Source/Components/FastNoiseSuperSimplexGradientComponent.cpp
+    Source/Components/FastNoiseSuperSimplexGradientComponent.h
+    Source/Components/FastNoiseValueGradientComponent.cpp
+    Source/Components/FastNoiseValueGradientComponent.h
+    Source/Components/FastNoiseWhiteGradientComponent.cpp
+    Source/Components/FastNoiseWhiteGradientComponent.h
 )

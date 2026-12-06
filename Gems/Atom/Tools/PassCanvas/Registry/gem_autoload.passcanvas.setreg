@@ -87,13 +87,6 @@
                     }
                 }
             },
-            "FastNoise": {
-                "Targets": {
-                    "FastNoise.Editor": {
-                        "AutoLoad": false
-                    }
-                }
-            },
             "GradientSignal": {
                 "Targets": {
                     "GradientSignal.Editor": {

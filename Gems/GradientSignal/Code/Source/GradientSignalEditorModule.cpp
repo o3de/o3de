@@ -26,6 +26,16 @@
 #include <Editor/EditorStreamingImageAssetCtrl.h>
 #include <Editor/EditorSurfaceMaskGradientComponent.h>
 #include <Editor/EditorGradientSurfaceDataComponent.h>
+#include <Editor/EditorFastNoiseCellularDistanceGradientComponent.h>
+#include <Editor/EditorFastNoiseCellularValueGradientComponent.h>
+#include <Editor/EditorFastNoiseCheckerboardGradientComponent.h>
+#include <Editor/EditorFastNoiseConstantGradientComponent.h>
+#include <Editor/EditorFastNoisePerlinGradientComponent.h>
+#include <Editor/EditorFastNoiseSimplexGradientComponent.h>
+#include <Editor/EditorFastNoiseSineWaveGradientComponent.h>
+#include <Editor/EditorFastNoiseSuperSimplexGradientComponent.h>
+#include <Editor/EditorFastNoiseValueGradientComponent.h>
+#include <Editor/EditorFastNoiseWhiteGradientComponent.h>
 #include <GradientSignal/Editor/GradientPreviewer.h>
 #include <GradientSignal/Editor/EditorGradientBakerComponent.h>
 #include <GradientSignal/Editor/EditorGradientComponentBase.h>
@@ -59,6 +69,16 @@ namespace GradientSignal
             EditorGradientTransformComponent::CreateDescriptor(),
             EditorSurfaceMaskGradientComponent::CreateDescriptor(),
             EditorGradientSurfaceDataComponent::CreateDescriptor(),
+            EditorFastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            EditorFastNoiseConstantGradientComponent::CreateDescriptor(),
+            EditorFastNoisePerlinGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseWhiteGradientComponent::CreateDescriptor(),
         });
     }
 
