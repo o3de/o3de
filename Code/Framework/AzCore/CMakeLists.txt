@@ -99,6 +99,16 @@ cmake_language(DEFER CALL target_sources AzCore INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Common/VisualStudio/AzCore/Natvis/AzCore.natvis")
 ]])
 
+# The determinant error bounds depend on operation order and the active rounding mode.
+ly_add_source_properties(
+    SOURCES
+        AzCore/Math/Internal/ExactDeterminant.cpp
+        AzCore/Math/IntersectSegmentTriangle.cpp
+        AzCore/Math/Matrix3x4Inverse.cpp
+    PROPERTY COMPILE_OPTIONS
+    VALUES ${O3DE_COMPILE_OPTION_STRICT_MATH}
+)
+
 ly_add_source_properties(
     SOURCES
         AzCore/Script/ScriptSystemComponent.cpp
