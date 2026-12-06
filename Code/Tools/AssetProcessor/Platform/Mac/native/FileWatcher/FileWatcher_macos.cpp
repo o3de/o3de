@@ -91,6 +91,10 @@ void FileWatcher::PlatformStop()
 
     dispatch_release(m_platformImpl->m_dispatchQueue);
     m_platformImpl->m_dispatchQueue = nullptr;
+
+    m_platformImpl->m_sentCreateAlready.clear();
+    m_platformImpl->m_lastSeenEventId = 0;
+    m_startedSignal = false;
 }
 
 void FileWatcher::WatchFolderLoop()
