@@ -100,6 +100,9 @@ namespace AZ
             RHI::ResultCode CreateSwapchain();
             //! Build underlying Vulkan swapchain.
             RHI::ResultCode BuildNativeSwapChain(const RHI::SwapChainDimensions& dimensions);
+            //! Computes the native dimensions of the swap chain.
+            //! Note that this also tries to avoid erronous dimensions like 0x0
+            RHI::SwapChainDimensions GetNativeDimensions() const;
             //! Retrieve the index of the next available presentable image.
             RHI::ResultCode AcquireNewImage(uint32_t* acquiredImageIndex);
 
