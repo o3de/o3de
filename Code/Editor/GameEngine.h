@@ -39,6 +39,13 @@ private:
     ISystemUserCallback* m_userCallback;
 };
 
+//! Requested presentation of the game viewport when entering game mode.
+enum class GamePreviewMode
+{
+    Viewport,
+    Fullscreen
+};
+
 //! This class serves as a high-level wrapper for CryEngine game.
 class SANDBOX_API CGameEngine
     : public IEditorNotifyListener
@@ -68,6 +75,11 @@ public:
     //! The switch will happen when no sub systems are currently being updated.
     //! @param inGame When true editor switch to game mode.
     void RequestSetGameMode(bool inGame);
+    //! Request game mode with an explicit viewport presentation. The mode is ignored when leaving game mode.
+    void RequestSetGameMode(bool inGame, GamePreviewMode previewMode);
+    //! The requested presentation for the current game mode transition/session.
+    //! The viewport may fall back to its normal layout if fullscreen is not supported.
+    GamePreviewMode GetGamePreviewMode() const { return m_gamePreviewMode; }
     //! Switch In/Out of AI and Physics simulation mode.
     //! @param enabled When true editor switch to simulation mode.
     void SetSimulationMode(bool enabled, bool bOnlyPhysics = false);
@@ -119,8 +131,8 @@ public:
     }
 
 private:
-    void SetGameMode(bool inGame);
-    void SwitchToInGame();
+    void SetGameMode(bool inGame, GamePreviewMode previewMode = GamePreviewMode::Viewport);
+    void SwitchToInGame(GamePreviewMode previewMode);
     void SwitchToInEditor();
     static void HandleQuitRequest(IConsoleCmdArgs*);
 
@@ -143,9 +155,11 @@ private:
     {
         ePGM_NotPending,
         ePGM_SwitchToInGame,
+        ePGM_SwitchToInGameFullscreen,
         ePGM_SwitchToInEditor,
     };
     EPendingGameMode m_ePendingGameMode;
+    GamePreviewMode m_gamePreviewMode = GamePreviewMode::Viewport;
     AZStd::unique_ptr<class ModalWindowDismisser> m_modalWindowDismisser;
 };
 

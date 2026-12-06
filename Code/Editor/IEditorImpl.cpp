@@ -567,6 +567,11 @@ bool CEditorImpl::SelectColor(QColor& color, QWidget* parent)
 
 void CEditorImpl::SetInGameMode(bool inGame)
 {
+    SetInGameMode(inGame, GamePreviewMode::Viewport);
+}
+
+void CEditorImpl::SetInGameMode(bool inGame, GamePreviewMode previewMode)
+{
     if (IsInSimulationMode())
     {
         return;
@@ -574,7 +579,7 @@ void CEditorImpl::SetInGameMode(bool inGame)
 
     if (m_pGameEngine)
     {
-        m_pGameEngine->RequestSetGameMode(inGame);
+        m_pGameEngine->RequestSetGameMode(inGame, previewMode);
     }
 }
 
