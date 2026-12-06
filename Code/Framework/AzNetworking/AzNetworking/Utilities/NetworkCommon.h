@@ -70,6 +70,13 @@ namespace AzNetworking
     //! @return boolean true on success
     bool SetSocketNonBlocking(SocketFd socketFd);
 
+    //! Controls whether UDP sockets report ICMP port-unreachable errors as WSAECONNRESET on Windows (SIO_UDP_CONNRESET).
+    //! No-op returning true on platforms without SIO_UDP_CONNRESET.
+    //! @param socketFd identifier of the UDP socket to configure
+    //! @param enable   true to enable ICMP port-unreachable reporting, false to suppress it
+    //! @return boolean true on success
+    bool SetSocketUdpConnReset(SocketFd socketFd, bool enable);
+
     //! Disables Tcp flow control for the provided socket.
     //! @param socketFd identifier of the socket to disable flow control for
     //! @return boolean true on success

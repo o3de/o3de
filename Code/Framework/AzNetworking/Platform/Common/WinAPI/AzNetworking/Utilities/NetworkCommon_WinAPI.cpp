@@ -8,8 +8,13 @@
 
 #include <AzNetworking/Utilities/NetworkCommon.h>
 #include <AzCore/PlatformIncl.h>
+#include <mstcpip.h>
 #include <AzCore/Console/IConsole.h>
 #include <AzCore/Console/ILogger.h>
+
+#ifndef SIO_UDP_CONNRESET
+#define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR, 12)
+#endif
 
 namespace AzNetworking
 {
@@ -50,6 +55,28 @@ namespace AzNetworking
                 return false;
             }
 
+            return true;
+        }
+
+        bool SetSocketUdpConnReset(SocketFd socketFd, bool enable)
+        {
+            BOOL newBehavior = enable ? TRUE : FALSE;
+            DWORD bytesReturned = 0;
+            if (WSAIoctl(
+                    static_cast<SOCKET>(int32_t(socketFd)),
+                    SIO_UDP_CONNRESET,
+                    &newBehavior,
+                    sizeof(newBehavior),
+                    nullptr,
+                    0,
+                    &bytesReturned,
+                    nullptr,
+                    nullptr) == SOCKET_ERROR)
+            {
+                const int32_t error = GetLastNetworkError();
+                AZLOG_WARN("Failed to set SIO_UDP_CONNRESET (%d) for UDP socket (%d:%s)", enable ? 1 : 0, error, GetNetworkErrorDesc(error));
+                return false;
+            }
             return true;
         }
 
