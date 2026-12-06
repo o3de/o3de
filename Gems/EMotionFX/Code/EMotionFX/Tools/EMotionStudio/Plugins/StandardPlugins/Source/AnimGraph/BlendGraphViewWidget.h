@@ -9,7 +9,6 @@
 #pragma once
 
 #include <AzCore/std/containers/unordered_map.h>
-#include <Editor/ActorEditorBus.h>
 #include <EMotionFX/Source/AnimGraphNode.h>
 #include <EMotionStudio/Plugins/StandardPlugins/Source/StandardPluginsConfig.h>
 
@@ -40,7 +39,6 @@ namespace EMStudio
 
     class BlendGraphViewWidget
         : public QWidget
-        , public EMotionFX::ActorEditorRequestBus::Handler
     {
         MCORE_MEMORYOBJECTCATEGORY(BlendGraphViewWidget, EMFX_DEFAULT_ALIGNMENT, MEMCATEGORY_STANDARDPLUGINS_ANIMGRAPH);
         Q_OBJECT // AUTOMOC
