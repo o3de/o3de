@@ -6,7 +6,7 @@
  *
  */
 
-#include "FastNoiseSuperSimplexGradientComponent.h"
+#include <GradientSignal/Components/FastNoiseSuperSimplexGradientComponent.h>
 #include "FastNoiseComponentUtils.h"
 
 namespace GradientSignal

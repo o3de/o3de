@@ -8,22 +8,22 @@
 
 #pragma once
 
-#include "FastNoiseGradientComponentBase.h"
+#include <GradientSignal/Components/FastNoiseGradientComponentBase.h>
 
 namespace GradientSignal
 {
-    inline constexpr AZ::TypeId FastNoiseSuperSimplexGradientComponentTypeId{ "{83133722-B044-4100-ACE4-A3C855A10898}" };
+    inline constexpr AZ::TypeId FastNoiseWhiteGradientComponentTypeId{ "{F87F72C7-B982-490D-9D2A-424E52E10140}" };
 
-    class FastNoiseSuperSimplexGradientComponent
+    class FastNoiseWhiteGradientComponent
         : public FastNoiseGradientComponentBase
     {
     public:
         template<typename, typename> friend class LmbrCentral::EditorWrappedComponentBase;
-        AZ_COMPONENT(FastNoiseSuperSimplexGradientComponent, FastNoiseSuperSimplexGradientComponentTypeId, FastNoiseGradientComponentBase);
+        AZ_COMPONENT(FastNoiseWhiteGradientComponent, FastNoiseWhiteGradientComponentTypeId, FastNoiseGradientComponentBase);
         static void Reflect(AZ::ReflectContext* context);
 
-        explicit FastNoiseSuperSimplexGradientComponent(const FastNoiseGradientConfig& configuration);
-        FastNoiseSuperSimplexGradientComponent() = default;
+        explicit FastNoiseWhiteGradientComponent(const FastNoiseGradientConfig& configuration);
+        FastNoiseWhiteGradientComponent() = default;
 
         // AZ::Component overrides...
         bool ReadInConfig(const AZ::ComponentConfig* baseConfig) override;

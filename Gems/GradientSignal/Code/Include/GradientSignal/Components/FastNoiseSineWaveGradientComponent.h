@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "FastNoiseGradientComponentBase.h"
+#include <GradientSignal/Components/FastNoiseGradientComponentBase.h>
 
 namespace GradientSignal
 {

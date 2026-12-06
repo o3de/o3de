@@ -9,7 +9,7 @@
 #pragma once
 
 #include <Editor/EditorFastNoiseGradientComponentBase.h>
-#include <Components/FastNoiseCellularValueGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCellularValueGradientComponent.h>
 
 namespace GradientSignal
 {
@@ -18,7 +18,7 @@ namespace GradientSignal
     {
     public:
         using BaseClassType = GradientSignal::EditorGradientComponentBase<FastNoiseCellularValueGradientComponent, FastNoiseCellularValueGradientConfig>;
-        AZ_EDITOR_COMPONENT(EditorFastNoiseCellularValueGradientComponent, "{5D320EDA-1078-484F-8A88-98A6D4B49260}", BaseClassType);
+        AZ_EDITOR_COMPONENT(EditorFastNoiseCellularValueGradientComponent, EditorFastNoiseCellularValueGradientComponentTypeId, BaseClassType);
         static void Reflect(AZ::ReflectContext* context);
 
         static constexpr const char* const s_categoryName = "Gradients";

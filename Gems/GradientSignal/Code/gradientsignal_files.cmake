@@ -83,26 +83,26 @@ set(FILES
     Source/SmoothStep.cpp
     Source/PerlinImprovedNoise.cpp
     Source/Components/FastNoiseCellularDistanceGradientComponent.cpp
-    Source/Components/FastNoiseCellularDistanceGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseCellularDistanceGradientComponent.h
     Source/Components/FastNoiseCellularValueGradientComponent.cpp
-    Source/Components/FastNoiseCellularValueGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseCellularValueGradientComponent.h
     Source/Components/FastNoiseCheckerboardGradientComponent.cpp
-    Source/Components/FastNoiseCheckerboardGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseCheckerboardGradientComponent.h
     Source/Components/FastNoiseComponentUtils.h
     Source/Components/FastNoiseConstantGradientComponent.cpp
-    Source/Components/FastNoiseConstantGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseConstantGradientComponent.h
     Source/Components/FastNoiseGradientComponentBase.cpp
-    Source/Components/FastNoiseGradientComponentBase.h
+    Include/GradientSignal/Components/FastNoiseGradientComponentBase.h
     Source/Components/FastNoisePerlinGradientComponent.cpp
-    Source/Components/FastNoisePerlinGradientComponent.h
+    Include/GradientSignal/Components/FastNoisePerlinGradientComponent.h
     Source/Components/FastNoiseSimplexGradientComponent.cpp
-    Source/Components/FastNoiseSimplexGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseSimplexGradientComponent.h
     Source/Components/FastNoiseSineWaveGradientComponent.cpp
-    Source/Components/FastNoiseSineWaveGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseSineWaveGradientComponent.h
     Source/Components/FastNoiseSuperSimplexGradientComponent.cpp
-    Source/Components/FastNoiseSuperSimplexGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseSuperSimplexGradientComponent.h
     Source/Components/FastNoiseValueGradientComponent.cpp
-    Source/Components/FastNoiseValueGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseValueGradientComponent.h
     Source/Components/FastNoiseWhiteGradientComponent.cpp
-    Source/Components/FastNoiseWhiteGradientComponent.h
+    Include/GradientSignal/Components/FastNoiseWhiteGradientComponent.h
 )

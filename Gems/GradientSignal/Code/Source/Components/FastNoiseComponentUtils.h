@@ -11,7 +11,7 @@
 // Internal helpers for the FastNoise component implementations. This includes the FastNoise headers, so it must not be
 // included alongside the legacy FastNoise library header.
 
-#include "FastNoiseGradientComponentBase.h"
+#include <GradientSignal/Components/FastNoiseGradientComponentBase.h>
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
