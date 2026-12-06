@@ -27,6 +27,16 @@
 #include <GradientSignal/Components/GradientTransformComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
+#include <Components/FastNoiseCellularDistanceGradientComponent.h>
+#include <Components/FastNoiseCellularValueGradientComponent.h>
+#include <Components/FastNoiseCheckerboardGradientComponent.h>
+#include <Components/FastNoiseConstantGradientComponent.h>
+#include <Components/FastNoisePerlinGradientComponent.h>
+#include <Components/FastNoiseSimplexGradientComponent.h>
+#include <Components/FastNoiseSineWaveGradientComponent.h>
+#include <Components/FastNoiseSuperSimplexGradientComponent.h>
+#include <Components/FastNoiseValueGradientComponent.h>
+#include <Components/FastNoiseWhiteGradientComponent.h>
 
 namespace GradientSignal
 {
@@ -53,6 +63,16 @@ namespace GradientSignal
             GradientTransformComponent::CreateDescriptor(),
             SurfaceMaskGradientComponent::CreateDescriptor(),
             GradientSurfaceDataComponent::CreateDescriptor(),
+            FastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
+            FastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            FastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            FastNoiseConstantGradientComponent::CreateDescriptor(),
+            FastNoisePerlinGradientComponent::CreateDescriptor(),
+            FastNoiseSimplexGradientComponent::CreateDescriptor(),
+            FastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            FastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            FastNoiseValueGradientComponent::CreateDescriptor(),
+            FastNoiseWhiteGradientComponent::CreateDescriptor(),
         });
     }
 

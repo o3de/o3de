@@ -101,8 +101,8 @@ namespace LandscapeCanvas
 {
     namespace Internal
     {
-        // The FastNoise gem is optional, so we need to keep track of its component type IDs
-        // ourselves since we can't rely on the headers being there.
+        // The FastNoise editor component headers are private to the GradientSignal gem, so we need to keep track of
+        // their component type IDs ourselves.
         static constexpr AZ::TypeId EditorFastNoisePerlinGradientComponentTypeId{ "{C1EADC44-6327-4B3C-ADA7-35A9362FA8A4}" };
         static constexpr AZ::TypeId EditorFastNoiseSimplexGradientComponentTypeId{ "{EA99B4A4-1350-4BE9-A3D2-3EBD846DA61B}" };
         static constexpr AZ::TypeId EditorFastNoiseSuperSimplexGradientComponentTypeId{ "{F0B5D9C2-5E11-4853-A7E1-3AF51F4C312B}" };
