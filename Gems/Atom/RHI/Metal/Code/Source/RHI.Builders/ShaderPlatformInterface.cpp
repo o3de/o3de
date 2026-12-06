@@ -15,6 +15,7 @@
 #include <Atom/RHI.Reflect/Metal/ShaderStageFunction.h>
 #include <Atom/RHI.Reflect/Limits.h>
 #include <Atom/RHI/RHIUtils.h>
+#include <AzCore/IO/Path/Path.h>
 #include <AzCore/std/string/regex.h>
 #include <AzFramework/StringFunc/StringFunc.h>
 
@@ -31,15 +32,6 @@ namespace AZ
         ShaderPlatformInterface::ShaderPlatformInterface(uint32_t apiUniqueIndex)
             : RHI::ShaderPlatformInterface(apiUniqueIndex)
         {
-            // Initialize to nullptr so we can detect whether BuildPipelineLayoutDescriptor
-            // was called before CompilePlatformInternal or not.
-            // BuildPipelineLayoutDescriptor should be called at least once
-            // before CompilePlatformInternal.
-            auto it = m_srgLayouts.begin();
-            while (it != m_srgLayouts.end())
-            {
-                *it = nullptr;
-            }
         }
 
         RHI::APIType ShaderPlatformInterface::GetAPIType() const
@@ -74,9 +66,6 @@ namespace AZ
             AZ::Metal::IndexToSlotTable indexToSlotTable;
             slotToIndexTable.fill(static_cast<uint8_t>(RHI::Limits::Pipeline::ShaderResourceGroupCountMax));
             indexToSlotTable.resize(groupLayoutCount);
-            m_srgLayouts.clear(); // In case we are building pipeline layout descriptor for multiple shaders.
-            m_srgLayouts.resize(groupLayoutCount);
-
             RHI::ShaderPlatformInterface::ShaderResourceGroupInfoList sortedSrgInfos = srgInfoList;
             //Sort the SRGs to ensure the ones with lowest bindingSlot/SpaceId go at the lowest index in order to honor the frequencyId.
             AZStd::sort(sortedSrgInfos.begin(), sortedSrgInfos.end(),
@@ -102,9 +91,6 @@ namespace AZ
                 }
                 srgVisibility.m_constantDataStageMask = srgInfo.m_bindingInfo.m_constantDataBindingInfo.m_shaderStageMask;
                 metalDescriptor->AddShaderResourceGroupVisibility(srgVisibility);
-
-                //cache the layout in order to fill out unused variables
-                m_srgLayouts[groupLayoutIndex] = srgInfo.m_layout;
             }
 
             if (rootConstantsInfo.m_totalSizeInBytes > 0)
@@ -156,6 +142,15 @@ namespace AZ
             return (shaderStageType == RHI::ShaderHardwareStage::RayTracing);
         }
 
+        RHI::ShaderPlatformInterface::HlslHeader ShaderPlatformInterface::GetHlslHeader(const AssetBuilderSDK::PlatformInfo& platform) const
+        {
+            if (platform.HasTag("mobile"))
+            {
+                return { IosPlatformShaderHeader };
+            }
+            return { MacPlatformShaderHeader };
+        }
+
         const char* ShaderPlatformInterface::GetAzslHeader(const AssetBuilderSDK::PlatformInfo& platform) const
         {
             if(platform.HasTag("mobile"))
@@ -168,64 +163,57 @@ namespace AZ
             }
         }
 
-       bool ShaderPlatformInterface::CompilePlatformInternal(
-           const AssetBuilderSDK::PlatformInfo& platform,
-           const AZStd::string& shaderSourcePath,
-           const AZStd::string& functionName,
-           RHI::ShaderHardwareStage shaderStage,
-           const AZStd::string& tempFolderPath,
-           StageDescriptor& outputDescriptor,
-           const RHI::ShaderBuildArguments& shaderBuildArguments,
-           [[maybe_unused]] const bool useSpecializationConstants) const
+        bool ShaderPlatformInterface::CompilePlatformInternal(
+            const AssetBuilderSDK::PlatformInfo&,
+            const ShaderCompileContext& compileContext,
+            const AZStd::string& entryPoint,
+            RHI::ShaderHardwareStage shaderStage,
+            const AZ::IO::Path& stageTempFolder,
+            StageDescriptor& outputDescriptor,
+            const RHI::ShaderBuildArguments& shaderBuildArguments,
+            [[maybe_unused]] const bool useSpecializationConstants) const
         {
-            for ([[maybe_unused]] auto srgLayout : m_srgLayouts)
+            if (!compileContext.m_pipelineLayout)
             {
-                AZ_Assert(srgLayout != nullptr, "Most likely BuildPipelineLayoutDescriptor() was not called!");
+                AZ_Error(MetalShaderPlatformName, false, "Metal shader compilation requires a pipeline layout.");
+                return false;
             }
 
             AZStd::vector<char> shaderSourceCode;
             AZStd::vector<uint8_t> shaderByteCode;
 
-            bool isGraphicsDevModeEnabled = RHI::IsGraphicsDevModeEnabled();
-            isGraphicsDevModeEnabled |= BuildHasDebugInfo(shaderBuildArguments);
-                
-            // Compile HLSL shader to METAL source code
-            bool compiledSucessfully = CompileHLSLShader(
-                shaderSourcePath,                // shader source filename
-                tempFolderPath,                  // AP temp folder for the job
-                functionName,                    // name of function that is the entry point
-                shaderStage,                     // shader stage (vertex shader, pixel shader, ...)
-                shaderBuildArguments,
-                shaderSourceCode,                // cross-compiled shader output
-                shaderByteCode,                  // compiled byte code
-                platform,                        // target platform
-                isGraphicsDevModeEnabled,        //Embed debug symbols
-                outputDescriptor.m_byProducts);  // debug objects
+            const bool includeDebugInfo = RHI::IsGraphicsDevModeEnabled() || BuildHasDebugInfo(shaderBuildArguments);
 
-            if (!compiledSucessfully)
+            const bool compiledSuccessfully = CompileHLSLShader(
+                compileContext,
+                stageTempFolder,
+                entryPoint,
+                shaderStage,
+                shaderBuildArguments,
+                shaderSourceCode,
+                shaderByteCode,
+                includeDebugInfo,
+                outputDescriptor.m_byProducts);
+
+            if (!compiledSuccessfully)
             {
                 AZ_Error(MetalShaderPlatformName, false, "Failed to cross-compile HLSL shader to Metal");
                 return false;
             }
 
-            if (shaderSourceCode.size() > 0)
+            if (shaderByteCode.empty() || shaderSourceCode.empty())
             {
-                outputDescriptor.m_stageType = shaderStage;
-                outputDescriptor.m_byteCode = AZStd::move(shaderByteCode);
-                outputDescriptor.m_entryFunctionName = AZStd::move(functionName);
-
-                if (isGraphicsDevModeEnabled)
-                {
-                    //Metal sourceCode is great for debugging at runtime but it is not needed as we are also packing the bytecode.
-                    outputDescriptor.m_sourceCode = AZStd::move(shaderSourceCode);
-                }
-            }
-            else
-            {
-                AZ_Error(MetalShaderPlatformName, false, "Compiled shader for %s is invalid", shaderSourcePath.c_str());
+                AZ_Error(MetalShaderPlatformName, false, "Compiled shader for %s is invalid", compileContext.m_generatedHlslPath.c_str());
                 return false;
             }
 
+            outputDescriptor.m_stageType = shaderStage;
+            outputDescriptor.m_byteCode = AZStd::move(shaderByteCode);
+            outputDescriptor.m_entryFunctionName = entryPoint;
+            if (includeDebugInfo)
+            {
+                outputDescriptor.m_sourceCode = AZStd::move(shaderSourceCode);
+            }
             return true;
         }
 
@@ -233,34 +221,23 @@ namespace AZ
          *  DXC(HLSL)-->SPIR-V Cross(SPIR-V)-->MSL
          */
         bool ShaderPlatformInterface::CompileHLSLShader(
-            const AZStd::string& shaderSourceFile,
-            const AZStd::string& tempFolder,
+            const ShaderCompileContext& compileContext,
+            const AZ::IO::Path& stageTempFolder,
             const AZStd::string& entryPoint,
-            const RHI::ShaderHardwareStage shaderType,
+            const RHI::ShaderHardwareStage shaderStage,
             const RHI::ShaderBuildArguments& shaderBuildArguments,
             AZStd::vector<char>& sourceMetalShader,
             AZStd::vector<uint8_t>& compiledByteCode,
-            const AssetBuilderSDK::PlatformInfo& platform,
-            const bool isGraphicsDevModeEnabled,
+            const bool includeDebugInfo,
             ByProducts& byProducts) const
         {
+            const auto& shaderSourceFile = compileContext.m_generatedHlslPath.Native();
+            const auto& dxcInputFile = compileContext.m_compilerInputPath;
             // Shader compiler executable
             const auto dxcRelativePath = RHI::GetDirectXShaderCompilerPath("Builders/DirectXShaderCompiler/bin/dxc");
 
-            // Output file
-            AZStd::string shaderMSLOutputFile = RHI::BuildFileNameWithExtension(shaderSourceFile, tempFolder, "metal");
-
-            // Stage profile name parameter
-            const AZStd::string shaderModelVersion = "6_2";
-
-            const AZStd::unordered_map<RHI::ShaderHardwareStage, AZStd::string> stageToProfileName =
-            {
-                {RHI::ShaderHardwareStage::Vertex,   "vs_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::Fragment, "ps_" + shaderModelVersion},
-                {RHI::ShaderHardwareStage::Compute,  "cs_" + shaderModelVersion}
-            };
-            auto profileIt = stageToProfileName.find(shaderType);
-            if (profileIt == stageToProfileName.end())
+            const char* profile = RHI::GetDxcTargetProfile(shaderStage);
+            if (!IsShaderStageForRaster(shaderStage) && !IsShaderStageForCompute(shaderStage))
             {
                 AZ_Error(MetalShaderPlatformName, false, "Unsupported shader stage");
                 return false;
@@ -268,28 +245,16 @@ namespace AZ
 
             // For this approach we will be doing hlsl->spirv(through dxc) and spirv->metalSL(through spirv cross)
             // Output spirv file
-            AZStd::string shaderSpirvOutputFile = RHI::BuildFileNameWithExtension(shaderSourceFile, tempFolder, "spirv");
+            AZ::IO::Path outputPath(stageTempFolder);
+            outputPath /= compileContext.GetStageProductStem(profile, entryPoint);
+            const AZStd::string& outputPrefix = outputPath.Native();
+            AZStd::string shaderMSLOutputFile = outputPrefix + ".metal";
+            AZStd::string shaderSpirvOutputFile = outputPrefix + ".spirv";
 
-            AZStd::string prependFile;
-            if(platform.HasTag("mobile"))
-            {
-                prependFile = IosPlatformShaderHeader;
-            }
-            else
-            {
-                prependFile = MacPlatformShaderHeader;
-            }
-
-            RHI::PrependArguments args;
-            args.m_sourceFile = shaderSourceFile.c_str();
-            args.m_prependFile = prependFile.c_str();
-            args.m_destinationFolder = tempFolder.c_str();
-
-            const auto dxcInputFile = RHI::PrependFile(args);
             if (BuildHasDebugInfo(shaderBuildArguments))
             {
                 // dump intermediate "true final HLSL" file (shadername.metal.shadersource.prepend)
-                byProducts.m_intermediatePaths.insert(dxcInputFile);
+                byProducts.AddFile(dxcInputFile.Native());
             }
             const auto params = RHI::ShaderBuildArguments::ListAsString(shaderBuildArguments.m_dxcArguments);
             //                                                      1.entry   3.config       5.hlsl-in
@@ -297,34 +262,20 @@ namespace AZ
             //                                                          |     |   |       |      |
             AZStd::string dxcCommandOptions = AZStd::string::format("-E %s -T %s %s -Fo \"%s\" \"%s\"",
                                                                     entryPoint.c_str(),            // 1
-                                                                    profileIt->second.c_str(),     // 2
+                                                                    profile,     // 2
                                                                     params.c_str(),                // 3
                                                                     shaderSpirvOutputFile.c_str(), // 4
                                                                     dxcInputFile.c_str());         // 5
 
             // Run dxc Compiler
-            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, tempFolder, "DXC"))
+            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, stageTempFolder.Native(), "DXC"))
             {
                 AZ_Error(MetalShaderPlatformName, false, "DXC failed to create the spirv file");
                 return false;
             }
             if (BuildHasDebugInfo(shaderBuildArguments))
             {
-                byProducts.m_intermediatePaths.insert(shaderSpirvOutputFile);   // the spirv spit by DXC
-            }
-
-            IO::FileIOStream spirvOutFileStream(shaderSpirvOutputFile.data(), AZ::IO::OpenMode::ModeRead | AZ::IO::OpenMode::ModeBinary);
-
-            if (!spirvOutFileStream.IsOpen())
-            {
-                AZ_Error(MetalShaderPlatformName, false, "Failed because the shader file \"%s\" could not be opened", shaderSpirvOutputFile.data());
-                return false;
-            }
-            if (!spirvOutFileStream.CanRead())
-            {
-                AZ_Error(MetalShaderPlatformName, false, "Failed because the shader file \"%s\" could not be read", shaderSpirvOutputFile.data());
-                spirvOutFileStream.Close();
-                return false;
+                byProducts.AddFile(shaderSpirvOutputFile);   // the spirv spit by DXC
             }
 
             // spirv cross compiler executable
@@ -334,34 +285,42 @@ namespace AZ
             AZStd::string spirvCrossCommandOptions = AZStd::string::format("%s --output \"%s\" \"%s\"", userDefinedSpirvCrossAgs.c_str(), shaderMSLOutputFile.c_str(), shaderSpirvOutputFile.c_str());
 
             // Run spirv cross
-            if (!RHI::ExecuteShaderCompiler(spirvCrossRelativePath, spirvCrossCommandOptions, shaderSpirvOutputFile, tempFolder, "SpirvCross"))
+            if (!RHI::ExecuteShaderCompiler(spirvCrossRelativePath, spirvCrossCommandOptions, shaderSpirvOutputFile, stageTempFolder.Native(), "SpirvCross"))
             {
                 AZ_Error(MetalShaderPlatformName, false, "SPIRV-Cross failed to cross compile to metal source.");
-                spirvOutFileStream.Close();
                 return false;
             }
-            spirvOutFileStream.Close();
 
             IO::FileIOStream outFileStream(shaderMSLOutputFile.data(), IO::OpenMode::ModeRead);
-            bool finalizeShaderResult = UpdateCompiledShader(outFileStream, MetalShaderPlatformName, shaderMSLOutputFile.data(), sourceMetalShader);
-            AZ_Assert(finalizeShaderResult, "Final compiled shader was not created. Check if %s was created", shaderMSLOutputFile.c_str());
+            if (!UpdateCompiledShader(
+                    outFileStream, MetalShaderPlatformName, shaderMSLOutputFile.c_str(), sourceMetalShader,
+                    static_cast<const PipelineLayoutDescriptor&>(*compileContext.m_pipelineLayout)))
+            {
+                return false;
+            }
 
             if (BuildHasDebugInfo(shaderBuildArguments))
             {
-                byProducts.m_intermediatePaths.emplace(AZStd::move(shaderMSLOutputFile));   // .msl metal out of sv-cross
+                byProducts.AddFile(AZStd::move(shaderMSLOutputFile));   // .msl metal out of sv-cross
             }
 
-            bool compileMetalSL = CreateMetalLib(MetalShaderPlatformName, shaderSourceFile, tempFolder, compiledByteCode, sourceMetalShader, platform, shaderBuildArguments, isGraphicsDevModeEnabled, shaderType);
-            if (!compileMetalSL)
+            if (!CreateMetalLib(
+                    MetalShaderPlatformName, outputPrefix, stageTempFolder.Native(), compiledByteCode, sourceMetalShader,
+                    shaderBuildArguments, includeDebugInfo, shaderStage))
             {
                 AZ_Error(MetalShaderPlatformName, false, "Failed to create bytecode");
                 return false;
             }
 
-            return finalizeShaderResult;
+            return true;
         }
 
-        bool ShaderPlatformInterface::UpdateCompiledShader(AZ::IO::FileIOStream& fileStream, const char* platformName, const char* fileName, AZStd::vector<char>& compiledShader) const
+        bool ShaderPlatformInterface::UpdateCompiledShader(
+            AZ::IO::FileIOStream& fileStream,
+            const char* platformName,
+            const char* fileName,
+            AZStd::vector<char>& compiledShader,
+            const PipelineLayoutDescriptor& pipelineLayout) const
         {
             if (!fileStream.IsOpen())
             {
@@ -381,20 +340,20 @@ namespace AZ
             fileStream.Close();
 
             //Ensure that the argument buffer declaration in the shader matches the srg layout
-            return AddUnusedResources(compiledShader);
+            return AddUnusedResources(compiledShader, pipelineLayout);
         }
 
-        bool ShaderPlatformInterface::CreateMetalLib(const char* platformName,
-                                                     const AZStd::string& shaderSourceFile,
-                                                     const AZStd::string& tempFolder,
-                                                     AZStd::vector<uint8_t>& compiledByteCode,
-                                                     AZStd::vector<char>& sourceMetalShader,
-                                                     const AssetBuilderSDK::PlatformInfo& platform,
-                                                     const RHI::ShaderBuildArguments& shaderBuildArguments,
-                                                     const bool isGraphicsDevModeEnabled,
-                                                     RHI::ShaderHardwareStage shaderStageType) const
+        bool ShaderPlatformInterface::CreateMetalLib(
+            const char* platformName,
+            const AZStd::string& outputPrefix,
+            const AZStd::string& tempFolder,
+            AZStd::vector<uint8_t>& compiledByteCode,
+            AZStd::vector<char>& sourceMetalShader,
+            const RHI::ShaderBuildArguments& shaderBuildArguments,
+            const bool includeDebugInfo,
+            RHI::ShaderHardwareStage shaderStageType) const
         {
-            AZStd::string inputMetalFile = RHI::BuildFileNameWithExtension(shaderSourceFile, tempFolder, "metal");
+            AZStd::string inputMetalFile = outputPrefix + ".metal";
 
             AZ::IO::FileIOStream sourceMtlfileStream(inputMetalFile.c_str(), AZ::IO::OpenMode::ModeWrite | AZ::IO::OpenMode::ModeBinary);
             if (!sourceMtlfileStream.IsOpen())
@@ -408,12 +367,12 @@ namespace AZ
             sourceMtlfileStream.Write(mtlSource.size(), mtlSource.data());
             sourceMtlfileStream.Close();
 
-            AZStd::string outputAirFile = RHI::BuildFileNameWithExtension(shaderSourceFile, tempFolder, "air");
-            AZStd::string outMetalLibFile = RHI::BuildFileNameWithExtension(shaderSourceFile, tempFolder, "metallib");
+            AZStd::string outputAirFile = outputPrefix + ".air";
+            AZStd::string outMetalLibFile = outputPrefix + ".metallib";
 
             //Convert to air file
             auto metalAirArguments = shaderBuildArguments.m_metalAirArguments;
-            if (isGraphicsDevModeEnabled)
+            if (includeDebugInfo)
             {
                 //Embed debug symbols into the bytecode
                 RHI::ShaderBuildArguments::AppendArguments(metalAirArguments, { "-gline-tables-only", "-MO" });
@@ -436,11 +395,13 @@ namespace AZ
                 return false;
             }
 
-            AZ::IO::FileIOStream fileStream(outMetalLibFile.data(), AZ::IO::OpenMode::ModeRead);
-            compiledByteCode.resize(fileStream.GetLength());
-            memset(compiledByteCode.data(), 0, fileStream.GetLength() );
-            fileStream.Read(fileStream.GetLength(), compiledByteCode.data());
-            fileStream.Close();
+            auto byteCode = RHI::LoadFileBytes(outMetalLibFile.c_str());
+            if (!byteCode)
+            {
+                AZ_Error(MetalShaderPlatformName, false, "%s", byteCode.GetError().c_str());
+                return false;
+            }
+            compiledByteCode = byteCode.TakeValue();
 
             return true;
         }
@@ -536,18 +497,20 @@ namespace AZ
             }
         }
 
-        bool ShaderPlatformInterface::AddUnusedResources(AZStd::vector<char>& compiledShader) const
+        bool ShaderPlatformInterface::AddUnusedResources(AZStd::vector<char>& compiledShader, const PipelineLayoutDescriptor& pipelineLayout) const
         {
             AZStd::string finalMetalSLStr = AZStd::string(compiledShader.begin(), compiledShader.end());
 
-            const uint32_t groupLayoutCount = static_cast<uint32_t>(m_srgLayouts.size());
+            const uint32_t groupLayoutCount = static_cast<uint32_t>(pipelineLayout.GetShaderResourceGroupLayoutCount());
             AZStd::string constantBufferTempStructs = "\n";
             AZStd::string structuredBufferTempStructs = "\n";
 
             for (uint32_t groupLayoutIndex = 0; groupLayoutIndex < groupLayoutCount; ++groupLayoutIndex)
             {
-                //const auto& srgInfo = m_srgInfoList[groupLayoutIndex];
-                const RHI::ShaderResourceGroupLayout& groupLayout = *m_srgLayouts[groupLayoutIndex];
+                const auto slot = pipelineLayout.GetIndexToSlotTable()[groupLayoutIndex];
+                const auto layoutIndex = pipelineLayout.GetShaderResourceGroupIndexFromBindingSlot(slot);
+                const auto& groupLayout = *pipelineLayout.GetShaderResourceGroupLayout(layoutIndex);
+                ArgBufferEntries entries;
 
                 //Check if an argument buffer declaration exists for this srg layout.
                 AZStd::string srgBuffer = AZStd::string::format("spvDescriptorSetBuffer%i", groupLayoutIndex);
@@ -560,31 +523,26 @@ namespace AZ
                 size_t endOfArgBufferPos = finalMetalSLStr.find("}", startOfArgBufferPos);
                 AZStd::string fullArgBufferDeclarationStr = finalMetalSLStr.substr(startOfArgBufferPos,endOfArgBufferPos - startOfArgBufferPos + 1);
 
-                //Add all the existing or dummy entries into m_argBufferEntries which is a set. The reason for using a set
-                //is because we need the entries to be sorted based on the register and we do not want duplicates.
-                bool result = AddConstantBufferEntries(groupLayout, constantBufferTempStructs, fullArgBufferDeclarationStr, groupLayoutIndex);
-                if(!result)
+                // Keep one entry per register in binding order.
+                if (!AddConstantBufferEntries(entries, groupLayout, constantBufferTempStructs, fullArgBufferDeclarationStr, groupLayoutIndex))
                 {
-                     AZ_Error(MetalShaderPlatformName, false, "Failed because adding constant buffer entries within AddUnusedResources failed");
+                    AZ_Error(MetalShaderPlatformName, false, "Failed because adding constant buffer entries within AddUnusedResources failed");
                     return false;
                 }
 
-                result = AddImageEntries(groupLayout, fullArgBufferDeclarationStr);
-                if(!result)
+                if (!AddImageEntries(entries, groupLayout, fullArgBufferDeclarationStr))
                 {
                     AZ_Error(MetalShaderPlatformName, false, "Failed because adding image entries within AddUnusedResources failed");
                     return false;
                 }
 
-                result = AddSamplerEntries(groupLayout, fullArgBufferDeclarationStr);
-                if(!result)
+                if (!AddSamplerEntries(entries, groupLayout, fullArgBufferDeclarationStr))
                 {
                     AZ_Error(MetalShaderPlatformName, false, "Failed because adding static sampler entries within AddUnusedResources failed");
                     return false;
                 }
 
-                result = AddBufferEntries(groupLayout, structuredBufferTempStructs, fullArgBufferDeclarationStr, groupLayoutIndex);
-                if(!result)
+                if (!AddBufferEntries(entries, groupLayout, structuredBufferTempStructs, fullArgBufferDeclarationStr, groupLayoutIndex))
                 {
                     AZ_Error(MetalShaderPlatformName, false, "Failed because adding buffer entries within AddUnusedResources failed");
                     return false;
@@ -592,9 +550,9 @@ namespace AZ
 
                 //Create a new spvDescriptorSetBuffer which matches the layout.
                 AZStd::string newArgBufferLayoutStr = "\n";
-                for (const ArgBufferEntries &entry : m_argBufferEntries )
+                for (const auto& [registerId, declaration] : entries)
                 {
-                    newArgBufferLayoutStr += "    " + entry.first + "\n";
+                    newArgBufferLayoutStr.append("    ").append(declaration).push_back('\n');
                 }
 
                 //Replace the existing declaration with the new one just generated.
@@ -602,8 +560,6 @@ namespace AZ
                 size_t startOfArgBufferBracketPos = finalMetalSLStr.find("{", startOfArgBufferPos) + 1;
                 size_t endOfArgBufferBracketPos = finalMetalSLStr.find("}", startOfArgBufferBracketPos) - 1;
                 finalMetalSLStr.replace(startOfArgBufferBracketPos, endOfArgBufferBracketPos - startOfArgBufferBracketPos, newArgBufferLayoutStr);
-
-                m_argBufferEntries.clear();
             }
 
             //Add dummy definitions of constant buffer and structured buffer types to the top of the file
@@ -625,10 +581,12 @@ namespace AZ
             return true;
         }
 
-        bool ShaderPlatformInterface::AddConstantBufferEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                                               AZStd::string& constantBufferTempStructs,
-                                                               AZStd::string& argBufferStr,
-                                                               uint32_t groupLayoutIndex) const
+        bool ShaderPlatformInterface::AddConstantBufferEntries(
+            ArgBufferEntries& entries,
+            const RHI::ShaderResourceGroupLayout& groupLayout,
+            AZStd::string& constantBufferTempStructs,
+            AZStd::string& argBufferStr,
+            uint32_t groupLayoutIndex) const
         {
             AZStd::span<const RHI::ShaderInputConstantDescriptor> shaderInputConstantList = groupLayout.GetShaderInputListForConstants();
             if (shaderInputConstantList.empty())
@@ -661,18 +619,20 @@ namespace AZ
 
                  //Create the final resource entry to be added to the set
                 AZStd::string dummyResource = AZStd::string::format("constant type_DummyStruct%i_DescSet%i* dummyConstantBuffer%i [[id(%i)]];", regId, groupLayoutIndex, regId, regId);
-                m_argBufferEntries.insert(AZStd::make_pair(dummyResource, regId));
+                entries.try_emplace(regId, AZStd::move(dummyResource));
                 return true;
             }
             else
             {
                 //Constant buffer should always be in the constant address space
-                return AddExistingResourceEntry("constant type_ConstantBuffer", resourceStartPos, regId, argBufferStr);
+                return AddExistingResourceEntry(entries, "constant type_ConstantBuffer", resourceStartPos, regId, argBufferStr);
             }
         }
 
-        bool ShaderPlatformInterface::AddImageEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                                      AZStd::string& argBufferStr) const
+        bool ShaderPlatformInterface::AddImageEntries(
+            ArgBufferEntries& entries,
+            const RHI::ShaderResourceGroupLayout& groupLayout,
+            AZStd::string& argBufferStr) const
         {
             bool result = true;
             for (const RHI::ShaderInputImageDescriptor& shaderInputImage : groupLayout.GetShaderInputListForImages())
@@ -746,15 +706,15 @@ namespace AZ
                     {
                         dummyResource = AZStd::string::format("%s<float> dummyImage%i [[id(%i)]];", textureType.c_str(), regId, regId);
                     }
-                    m_argBufferEntries.insert(AZStd::make_pair(dummyResource, regId));
+                    entries.try_emplace(regId, AZStd::move(dummyResource));
                 }
                 else
                 {
-                    bool isAdditionSuccessfull = AddExistingResourceEntry("texture", resourceStartPos, regId, argBufferStr);
+                    bool isAdditionSuccessfull = AddExistingResourceEntry(entries, "texture", resourceStartPos, regId, argBufferStr);
                     if(!isAdditionSuccessfull)
                     {
                         //In metal depth textures use keyword depth2d/depth2d_array/depthcube/depthcube_array/depth2d_ms/depth2d_ms_array
-                        isAdditionSuccessfull |= AddExistingResourceEntry("depth", resourceStartPos, regId, argBufferStr);
+                        isAdditionSuccessfull |= AddExistingResourceEntry(entries, "depth", resourceStartPos, regId, argBufferStr);
                     }
                     result &= isAdditionSuccessfull;
                 }
@@ -762,7 +722,11 @@ namespace AZ
             return result;
         }
 
-        bool ShaderPlatformInterface::ProcessSamplerEntry(uint32_t regId, AZStd::string& argBufferStr, uint32_t samplercount) const
+        bool ShaderPlatformInterface::ProcessSamplerEntry(
+            ArgBufferEntries& entries,
+            uint32_t regId,
+            AZStd::string& argBufferStr,
+            uint32_t samplercount) const
         {
             AZStd::string srgResource = AZStd::string::format("id(%i)", regId);
 
@@ -780,36 +744,40 @@ namespace AZ
                 {
                     dummyResource = AZStd::string::format("sampler dummySampler%i [[id(%i)]];", regId, regId);
                 }
-                m_argBufferEntries.insert(AZStd::make_pair(dummyResource, regId));
+                entries.try_emplace(regId, AZStd::move(dummyResource));
                 return true;
             }
             else
             {
-                return AddExistingResourceEntry("sampler", resourceStartPos, regId, argBufferStr);
+                return AddExistingResourceEntry(entries, "sampler", resourceStartPos, regId, argBufferStr);
             }
         }
 
-        bool ShaderPlatformInterface::AddSamplerEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                                        AZStd::string& argBufferStr) const
+        bool ShaderPlatformInterface::AddSamplerEntries(
+            ArgBufferEntries& entries,
+            const RHI::ShaderResourceGroupLayout& groupLayout,
+            AZStd::string& argBufferStr) const
         {
             bool result = true;
             for (const RHI::ShaderInputStaticSamplerDescriptor& staticSampler : groupLayout.GetStaticSamplers())
             {
-                result &= ProcessSamplerEntry(staticSampler.m_registerId, argBufferStr, 0);
+                result &= ProcessSamplerEntry(entries, staticSampler.m_registerId, argBufferStr, 0);
             }
 
             for (const RHI::ShaderInputSamplerDescriptor& dynamicSampler : groupLayout.GetShaderInputListForSamplers())
             {
-                result &= ProcessSamplerEntry(dynamicSampler.m_registerId, argBufferStr, dynamicSampler.m_count);
+                result &= ProcessSamplerEntry(entries, dynamicSampler.m_registerId, argBufferStr, dynamicSampler.m_count);
             }
 
             return result;
         }
 
-        bool ShaderPlatformInterface::AddBufferEntries(const RHI::ShaderResourceGroupLayout& groupLayout,
-                                                                 AZStd::string& structuredBufferTempStructs,
-                                                                 AZStd::string& argBufferStr,
-                                                                 uint32_t groupLayoutIndex) const
+        bool ShaderPlatformInterface::AddBufferEntries(
+            ArgBufferEntries& entries,
+            const RHI::ShaderResourceGroupLayout& groupLayout,
+            AZStd::string& structuredBufferTempStructs,
+            AZStd::string& argBufferStr,
+            uint32_t groupLayoutIndex) const
         {
             bool result = true;
             for (const RHI::ShaderInputBufferDescriptor& shaderInputBuffer : groupLayout.GetShaderInputListForBuffers())
@@ -854,7 +822,7 @@ namespace AZ
                             break;
                         }
                     }
-                    m_argBufferEntries.insert(AZStd::make_pair(dummyResource, regId));
+                    entries.try_emplace(regId, AZStd::move(dummyResource));
                 }
                 else
                 {
@@ -867,12 +835,12 @@ namespace AZ
                             {
                                 case  RHI::ShaderInputBufferAccess::Read:
                                 {
-                                    entryAddedSuccessfully = AddExistingResourceEntry("device type_StructuredBuffer", resourceStartPos, regId, argBufferStr);
+                                    entryAddedSuccessfully = AddExistingResourceEntry(entries, "device type_StructuredBuffer", resourceStartPos, regId, argBufferStr);
                                     break;
                                 }
                                 case RHI::ShaderInputBufferAccess::ReadWrite:
                                 {
-                                    entryAddedSuccessfully = AddExistingResourceEntry("device type_RWStructuredBuffer", resourceStartPos, regId, argBufferStr);
+                                    entryAddedSuccessfully = AddExistingResourceEntry(entries, "device type_RWStructuredBuffer", resourceStartPos, regId, argBufferStr);
                                     break;
                                 }
                             }
@@ -885,7 +853,7 @@ namespace AZ
                                 case RHI::ShaderInputBufferAccess::Read:
                                 case RHI::ShaderInputBufferAccess::ReadWrite:
                                 {
-                                    entryAddedSuccessfully = AddExistingResourceEntry("texture_buffer", resourceStartPos, regId, argBufferStr);
+                                    entryAddedSuccessfully = AddExistingResourceEntry(entries, "texture_buffer", resourceStartPos, regId, argBufferStr);
                                     break;
                                 }
                             }
@@ -897,12 +865,12 @@ namespace AZ
                             {
                                 case  RHI::ShaderInputBufferAccess::Read:
                                 {
-                                    entryAddedSuccessfully = AddExistingResourceEntry("device type_ByteAddressBuffer", resourceStartPos, regId, argBufferStr);
+                                    entryAddedSuccessfully = AddExistingResourceEntry(entries, "device type_ByteAddressBuffer", resourceStartPos, regId, argBufferStr);
                                     break;
                                 }
                                 case RHI::ShaderInputBufferAccess::ReadWrite:
                                 {
-                                    entryAddedSuccessfully = AddExistingResourceEntry("device type_RWByteAddressBuffer", resourceStartPos, regId, argBufferStr);
+                                    entryAddedSuccessfully = AddExistingResourceEntry(entries, "device type_RWByteAddressBuffer", resourceStartPos, regId, argBufferStr);
                                     break;
                                 }
                             }
@@ -910,7 +878,7 @@ namespace AZ
                         }
                         case RHI::ShaderInputBufferType::Constant:
                         {
-                            entryAddedSuccessfully = AddExistingResourceEntry("constant type_ConstantBuffer", resourceStartPos, regId, argBufferStr);
+                            entryAddedSuccessfully = AddExistingResourceEntry(entries, "constant type_ConstantBuffer", resourceStartPos, regId, argBufferStr);
                             break;
                         }
                     }
@@ -920,10 +888,12 @@ namespace AZ
             return result;
         }
 
-        bool ShaderPlatformInterface::AddExistingResourceEntry(const char* resourceStr,
-                                                               size_t resourceStartPos,
-                                                               uint32_t regId,
-                                                               AZStd::string& argBufferStr) const
+        bool ShaderPlatformInterface::AddExistingResourceEntry(
+            ArgBufferEntries& entries,
+            const char* resourceStr,
+            size_t resourceStartPos,
+            uint32_t regId,
+            AZStd::string& argBufferStr) const
         {
             size_t prevEndOfLine = argBufferStr.rfind("\n", resourceStartPos);
             size_t nextEndOfLine = argBufferStr.find("\n", resourceStartPos);
@@ -940,8 +910,7 @@ namespace AZ
                 size_t endOfEntryPos = argBufferStr.find("\n", startOfEntryPos);
                 AZ_Assert(endOfEntryPos != AZStd::string::npos, "Resource entry missing");
 
-                AZStd::string existingEntry = argBufferStr.substr(prevEndOfLine,endOfEntryPos - prevEndOfLine);
-                m_argBufferEntries.insert(AZStd::make_pair(existingEntry, regId));
+                entries.try_emplace(regId, argBufferStr, prevEndOfLine, endOfEntryPos - prevEndOfLine);
                 return true;
             }
         }
