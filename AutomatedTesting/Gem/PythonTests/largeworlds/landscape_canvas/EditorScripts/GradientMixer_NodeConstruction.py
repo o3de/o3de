@@ -20,11 +20,11 @@ class Tests:
         "Failed to register graph"
     )
     preview_entity_set = (
-        "FastNoise Perlin Gradient component Preview Entity property set to Box Shape EntityId",
-        "Unexpected entity set in FastNoise Perlin Gradient Preview Entity property"
+        "Perlin Noise Gradient component Preview Entity property set to Box Shape EntityId",
+        "Unexpected entity set in Perlin Noise Gradient Preview Entity property"
     )
     mixer_inbound_gradient_set_a = (
-        "Gradient Mixer component Inbound Gradient extendable property set to FastNoise Perlin Gradient EntityId",
+        "Gradient Mixer component Inbound Gradient extendable property set to Perlin Noise Gradient EntityId",
         "Unexpected entity set in Gradient Mixer's Inbound Gradient property"
     )
     mixer_inbound_gradient_set_b = (
@@ -120,7 +120,7 @@ def GradientMixer_NodeConstruction():
     positionX += offsetX
     positionY += offsetY
 
-    # Add a FastNoise Perlin Gradient node to the graph
+    # Add a Perlin Noise Gradient node to the graph
     perlinNoiseNode = landscapecanvas.LandscapeCanvasNodeFactoryRequestBus(bus.Broadcast, 'CreateNodeForTypeName', newGraph,
                                                                            'FastNoisePerlinGradientNode')
     graph.GraphControllerRequestBus(bus.Event, 'AddNode', newGraphId, perlinNoiseNode, math.Vector2(positionX, positionY))
@@ -168,7 +168,7 @@ def GradientMixer_NodeConstruction():
 
     # Get component info
     gradientMixerTypeId = hydra.get_component_type_id("Gradient Mixer")
-    perlinNoiseTypeId = hydra.get_component_type_id("FastNoise Perlin Gradient")
+    perlinNoiseTypeId = hydra.get_component_type_id("Perlin Noise Gradient")
     gradientMixerOutcome = editor.EditorComponentAPIBus(bus.Broadcast, 'GetComponentOfType', gradientMixerEntityId,
                                                         gradientMixerTypeId)
     gradientMixerComponent = gradientMixerOutcome.GetValue()
@@ -176,7 +176,7 @@ def GradientMixer_NodeConstruction():
                                                       perlinNoiseTypeId)
     perlinNoiseComponent = perlinNoiseOutcome.GetValue()
 
-    # Verify the Preview EntityId property on our FastNoise Perlin Gradient component has been set to our Box Shape's EntityId
+    # Verify the Preview EntityId property on our Perlin Noise Gradient component has been set to our Box Shape's EntityId
     previewEntityId = hydra.get_component_property_value(perlinNoiseComponent, 'Previewer|Preview Settings|Pin Preview to Shape')
     Report.result(Tests.preview_entity_set, previewEntityId and boxShapeEntityId.invoke("Equal", previewEntityId))
 

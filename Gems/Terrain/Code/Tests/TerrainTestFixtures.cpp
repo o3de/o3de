@@ -153,7 +153,7 @@ namespace UnitTest
     AZStd::unique_ptr<AZ::Entity> TerrainBaseFixture::CreateAndActivateTestRandomGradient(
         const AZ::Aabb& spawnerBox, uint32_t randomSeed) const
     {
-        // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
+        // Create a White Noise Gradient Component with arbitrary parameters.
         auto entity = CreateTestBoxEntity(spawnerBox);
         GradientSignal::FastNoiseGradientConfig config;
         config.m_seed = static_cast<int>(randomSeed);
@@ -269,7 +269,7 @@ namespace UnitTest
         // - Height: This comes from an Altitude Gradient looking for an "altitude" tag, and a giant sphere that emits "altitude".
         // The Altitude Gradient is constrained to a box that only contains the top part of the sphere.
         // 
-        // - Surfaces: This comes from a Surface Mask Gradient looking for a "surface" tag, and a combination of a FastNoise White Noise Gradient
+        // - Surfaces: This comes from a Surface Mask Gradient looking for a "surface" tag, and a combination of a White Noise Gradient
         // for weight values, and a Gradient Surface Tag Emitter broadcasting "surface" with those weights for any surface points contained
         // in its bounds. It is bound to the same box as the Altitude Gradient, so only the top part of the sphere will get the "surface"
         // tag.
@@ -339,7 +339,7 @@ namespace UnitTest
                 worldBounds.GetCenter().GetX() + halfBox, worldBounds.GetCenter().GetY() + halfBox, belowTerrainZ + halfBox);
             auto surfaceModifierEntity = CreateTestBoxEntity(gradientBox);
 
-            // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
+            // Create a White Noise Gradient Component with arbitrary parameters.
             GradientSignal::FastNoiseGradientConfig config;
             config.m_seed = 12345;
             surfaceModifierEntity->CreateComponent<GradientSignal::FastNoiseWhiteGradientComponent>(config);

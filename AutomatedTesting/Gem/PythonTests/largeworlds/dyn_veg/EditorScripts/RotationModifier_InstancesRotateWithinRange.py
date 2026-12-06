@@ -59,9 +59,9 @@ def RotationModifier_InstancesRotateWithinRange():
     Child Entity: Child to Vegetation Entity has the following components:
         Box Shape (size: <10, 10, 10>)
         Gradient Transform Modifier
-        FastNoise Constant Gradient
+        Constant Gradient
 
-    Expected Behavior: The vegetation area adjusts rotation based on the FastNoise Constant Gradient component
+    Expected Behavior: The vegetation area adjusts rotation based on the Constant Gradient component
         and the min and max values for each component. Min max of each axis is checked
 
     Test Steps:
@@ -142,7 +142,7 @@ def RotationModifier_InstancesRotateWithinRange():
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(
         LEVEL_CENTER,
-        ["FastNoise Constant Gradient"],
+        ["Constant Gradient"],
         parent_id=spawner_entity.id
     )
     Report.critical_result(Tests.gradient_entity_created, gradient_entity.id.IsValid())

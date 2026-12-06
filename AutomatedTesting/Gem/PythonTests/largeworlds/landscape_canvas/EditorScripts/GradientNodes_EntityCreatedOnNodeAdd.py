@@ -90,10 +90,10 @@ def GradientNodes_EntityCreatedOnNodeAdd():
     # expected Component that should be added to the Entity created for the node
     gradients = {
         'AltitudeGradientNode': 'Altitude Gradient',
-        'FastNoiseConstantGradientNode': 'FastNoise Constant Gradient',
-        'FastNoisePerlinGradientNode': 'FastNoise Perlin Gradient',
+        'FastNoiseConstantGradientNode': 'Constant Gradient',
+        'FastNoisePerlinGradientNode': 'Perlin Noise Gradient',
         'ImageGradientNode': 'Image Gradient',
-        'FastNoiseWhiteGradientNode': 'FastNoise White Noise Gradient',
+        'FastNoiseWhiteGradientNode': 'White Noise Gradient',
         'ShapeAreaFalloffGradientNode': 'Shape Falloff Gradient',
         'SlopeGradientNode': 'Slope Gradient',
         'SurfaceMaskGradientNode': 'Surface Mask Gradient',

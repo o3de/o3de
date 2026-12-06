@@ -96,15 +96,15 @@ def SlopeAlignmentModifier_InstanceSurfaceAlignment():
     spawner_entity.get_set_test(3, "Configuration|Alignment Coefficient Min", 1.0)
     spawner_entity.get_set_test(3, "Configuration|Alignment Coefficient Max", 1.0)
 
-    # Create new child entity with a FastNoise Constant Gradient
+    # Create new child entity with a Constant Gradient
     child_vegetation_id = editor.ToolsApplicationRequestBus(bus.Broadcast, "CreateNewEntity", spawner_entity.id)
     child_vegetation = hydra.Entity("Child Vegetation Entity", child_vegetation_id)
-    components_to_add = ["FastNoise Constant Gradient"]
+    components_to_add = ["Constant Gradient"]
     child_vegetation.components = []
     for component in components_to_add:
         child_vegetation.components.append(hydra.add_component(component, child_vegetation_id))
 
-    # Reference the FastNoise Constant Gradient on the Slope Alignment Modifier component
+    # Reference the Constant Gradient on the Slope Alignment Modifier component
     spawner_entity.get_set_test(3, "Configuration|Gradient|Gradient Entity Id", child_vegetation_id)
 
     # Verify instances are have planted and are aligned to slope as expected

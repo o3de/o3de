@@ -92,9 +92,9 @@ def GradientNodes_DependentComponentsAdded():
     # Gradient mapping with the key being the node name and the value is the
     # expected Component that should be added to the Entity created for the node
     gradients = {
-        'FastNoisePerlinGradientNode': 'FastNoise Perlin Gradient',
+        'FastNoisePerlinGradientNode': 'Perlin Noise Gradient',
         'ImageGradientNode': 'Image Gradient',
-        'FastNoiseWhiteGradientNode': 'FastNoise White Noise Gradient'
+        'FastNoiseWhiteGradientNode': 'White Noise Gradient'
     }
 
     # Retrieve a mapping of the TypeIds for all the components

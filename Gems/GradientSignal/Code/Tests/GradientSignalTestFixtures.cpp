@@ -191,7 +191,7 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestConstantGradient(float shapeHalfBounds, float value)
     {
-        // Create a FastNoise Constant Gradient Component with arbitrary parameters.
+        // Create a Constant Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
         // FastNoise constant values are in the range [-1, 1].
         GradientSignal::FastNoiseConstantGradientConfig config;
@@ -224,7 +224,7 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestPerlinGradient(float shapeHalfBounds)
     {
-        // Create a FastNoise Perlin Gradient Component with arbitrary parameters.
+        // Create a Perlin Noise Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
         GradientSignal::FastNoiseGradientConfig config;
         config.m_frequency = 1.1f;
@@ -244,7 +244,7 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestRandomGradient(float shapeHalfBounds)
     {
-        // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
+        // Create a White Noise Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
         GradientSignal::FastNoiseGradientConfig config;
         config.m_seed = 12345;

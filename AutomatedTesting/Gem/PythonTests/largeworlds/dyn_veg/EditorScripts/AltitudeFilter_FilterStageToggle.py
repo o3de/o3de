@@ -67,10 +67,10 @@ def AltitudeFilter_FilterStageToggle():
     vegetation.get_set_test(3, "Configuration|Altitude Min", 38.0)
     vegetation.get_set_test(3, "Configuration|Altitude Max", 40.0)
 
-    # Create a new entity as a child of the vegetation area entity with FastNoise White Noise Gradient Generator, Gradient
+    # Create a new entity as a child of the vegetation area entity with White Noise Gradient Generator, Gradient
     # Transform Modifier, and Box Shape component
     random_noise = hydra.Entity("random_noise")
-    random_noise.create_entity(position, ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"])
+    random_noise.create_entity(position, ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"])
     random_noise.set_test_parent_entity(vegetation)
 
     # Add a Vegetation Position Modifier to the vegetation area entity.

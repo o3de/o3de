@@ -78,7 +78,7 @@ def Terrain_ExistingSetups_GraphSuccessfully():
     terrain_spawner_component = terrain_spawner_entity.get_components_of_type(["Terrain Layer Spawner"])[0]
     aabb_component = terrain_spawner_entity.get_components_of_type(["Axis Aligned Box Shape"])[0]
     shape_ref_component = heightmap_entity.get_components_of_type(["Shape Reference"])[0]
-    gradient_component = heightmap_entity.get_components_of_type(["FastNoise Perlin Gradient"])[0]
+    gradient_component = heightmap_entity.get_components_of_type(["Perlin Noise Gradient"])[0]
     surf_grad_list_component = terrain_spawner_entity.get_components_of_type(["Terrain Surface Gradient List"])[0]
     height_grad_list_component = terrain_spawner_entity.get_components_of_type(["Terrain Height Gradient List"])[0]
 

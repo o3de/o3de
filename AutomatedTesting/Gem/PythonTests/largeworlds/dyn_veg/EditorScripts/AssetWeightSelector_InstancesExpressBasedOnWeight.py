@@ -31,7 +31,7 @@ def AssetWeightSelector_InstancesExpressBasedOnWeight():
      1) Open a simple level
      2) Create instance spawner with 2 descriptors, one with an Empty Asset
      3) Create a planting surface
-     4) Create a child entity of the instance spawner with a FastNoise Constant Gradient component with default values (1.0)
+     4) Create a child entity of the instance spawner with a Constant Gradient component with default values (1.0)
      5) Pin the child entity to Vegetation Asset Weight Selector of the instance spawner entity
      6) Set first descriptor to a higher weight, and toggle off Allow Empty Assets
      7) Validate instance count with initial setup/sort values
@@ -81,12 +81,12 @@ def AssetWeightSelector_InstancesExpressBasedOnWeight():
     # 3) Create a planting surface
     dynveg.create_surface_entity("Planting Surface", spawner_center_point, 32.0, 32.0, 1.0)
 
-    # 4) Create a child entity of the spawner entity with a FastNoise Constant Gradient component
-    components_to_add = ["FastNoise Constant Gradient"]
+    # 4) Create a child entity of the spawner entity with a Constant Gradient component
+    components_to_add = ["Constant Gradient"]
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(spawner_center_point, components_to_add, parent_id=spawner_entity.id)
 
-    # 5) Pin the FastNoise Constant Gradient to the Vegetation Asset Weight Selector
+    # 5) Pin the Constant Gradient to the Vegetation Asset Weight Selector
     spawner_entity.get_set_test(3, 'Configuration|Gradient|Gradient Entity Id', gradient_entity.id)
 
     # 6) Set the first descriptor weight to a higher value and toggle off Allow Empty Assets on the Layer Spawner

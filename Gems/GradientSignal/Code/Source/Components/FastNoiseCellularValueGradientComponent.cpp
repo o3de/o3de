@@ -22,7 +22,7 @@ namespace GradientSignal
 
             if (auto editContext = serializeContext->GetEditContext())
             {
-                editContext->Class<FastNoiseCellularValueGradientConfig>("FastNoise Cellular Value Gradient", "")
+                editContext->Class<FastNoiseCellularValueGradientConfig>("Cellular Value Gradient", "")
                     ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                     ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, true)

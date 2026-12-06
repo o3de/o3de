@@ -19,7 +19,7 @@ def GradientPreviewSettings_ClearingPinnedEntitySetsPreviewToOrigin():
 
     Test Steps:
      1) Open level
-     2) Create entity with FastNoise White Noise Gradient and verify gradient position after clearing pinned entity
+     2) Create entity with White Noise Gradient and verify gradient position after clearing pinned entity
      3) Create entity with Levels Gradient Modifier and verify gradient position after clearing pinned entity
      4) Create entity with Posterize Gradient Modifier and verify gradient position after clearing pinned entity
      5) Create entity with Smooth-Step Gradient Modifier and verify gradient position after clearing pinned entity
@@ -87,9 +87,9 @@ def GradientPreviewSettings_ClearingPinnedEntitySetsPreviewToOrigin():
     # 1) Open an existing simple level
     hydra.open_base_level()
 
-    # 2) Create entity with FastNoise White Noise Gradient and verify gradient position after clearing pinned entity
+    # 2) Create entity with White Noise Gradient and verify gradient position after clearing pinned entity
     clear_entityid_check_position(
-        "FastNoise White Noise Gradient", ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"], True
+        "White Noise Gradient", ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"], True
     )
 
     # 3) Create entity with Levels Gradient Modifier and verify gradient position after clearing pinned entity
@@ -106,7 +106,7 @@ def GradientPreviewSettings_ClearingPinnedEntitySetsPreviewToOrigin():
 
     # 7) Create entity with FastNoise Gradient and verify gradient position after clearing pinned entity
     clear_entityid_check_position(
-        "FastNoise Perlin Gradient", ["FastNoise Perlin Gradient", "Gradient Transform Modifier", "Box Shape"], True
+        "Perlin Noise Gradient", ["Perlin Noise Gradient", "Gradient Transform Modifier", "Box Shape"], True
     )
 
     # 8) Create entity with Dither Gradient Modifier and verify gradient position after clearing pinned entity

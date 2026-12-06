@@ -10,7 +10,7 @@ def GradientTransform_ComponentIncompatibleWithExpectedGradients():
     """
     Summary:
     A New level is created. A New entity is created with components Gradient Transform Modifier and Box Shape.
-    Adding components FastNoise Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
+    Adding components Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
     Falloff Gradient, Slope Gradient and Surface Mask Gradient to the same entity.
 
     Expected Behavior:
@@ -21,7 +21,7 @@ def GradientTransform_ComponentIncompatibleWithExpectedGradients():
      1) Create level
      2) Create a new entity with components Gradient Transform Modifier and Box Shape
      3) Make sure all components are enabled in Entity
-     4) Add FastNoise Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
+     4) Add Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
         Falloff Gradient, Slope Gradient and Surface Mask Gradient to the same entity
      5) Make sure all newly added components are disabled
 
@@ -76,10 +76,10 @@ def GradientTransform_ComponentIncompatibleWithExpectedGradients():
         Report.critical_result(components_enabled, is_enabled(gradient.components[index]))
         index += 1
 
-    # 4) Add FastNoise Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
+    # 4) Add Constant Gradient, Altitude Gradient, Gradient Mixer, Reference Gradient, Shape
     #    Falloff Gradient, Slope Gradient and Surface Mask Gradient to the same entity
     new_components_to_add = [
-        "FastNoise Constant Gradient",
+        "Constant Gradient",
         "Altitude Gradient",
         "Gradient Mixer",
         "Reference Gradient",

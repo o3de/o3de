@@ -216,7 +216,7 @@ namespace UnitTest
 
         float shapeHalfBounds = 20.0f;
 
-        // Create an Editor FastNoise Constant Gradient Component with arbitrary parameters. We need the Editor version so that it has
+        // Create an Editor Constant Gradient Component with arbitrary parameters. We need the Editor version so that it has
         // a gradient previewer.
         auto entity = CreateTestEntity(shapeHalfBounds);
         entity->CreateComponent<GradientSignal::EditorFastNoiseConstantGradientComponent>();

@@ -22,7 +22,7 @@ namespace GradientSignal
         static void Reflect(AZ::ReflectContext* context);
 
         static constexpr const char* const s_categoryName = "Gradients";
-        static constexpr const char* const s_componentName = "FastNoise Cellular Value Gradient";
+        static constexpr const char* const s_componentName = "Cellular Value Gradient";
         static constexpr const char* const s_componentDescription = "Generates a gradient from the value of the closest cells using FastNoise Cellular noise";
         static constexpr const char* const s_icon = "Editor/Icons/Components/Gradient.svg";
         static constexpr const char* const s_viewportIcon = "Editor/Icons/Components/Viewport/Gradient.svg";

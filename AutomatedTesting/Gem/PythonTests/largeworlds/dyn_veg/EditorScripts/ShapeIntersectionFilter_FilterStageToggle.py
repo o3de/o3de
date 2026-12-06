@@ -87,10 +87,10 @@ def ShapeIntersectionFilter_FilterStageToggle():
     result = helper.wait_for_condition(lambda: dynveg.validate_instance_count(position, 5.0, 121), 2.0)
     Report.result(Tests.instance_count_in_cylinder_shape, result)
 
-    # Create a new entity as a child of the area entity with FastNoise White Noise Gradient, Gradient Transform Modifier,
+    # Create a new entity as a child of the area entity with White Noise Gradient, Gradient Transform Modifier,
     # and Box Shape component
     random_noise = hydra.Entity("random_noise")
-    random_noise.create_entity(position, ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"])
+    random_noise.create_entity(position, ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"])
     random_noise.set_test_parent_entity(vegetation)
 
     # Add a Vegetation Position Modifier to the vegetation area entity

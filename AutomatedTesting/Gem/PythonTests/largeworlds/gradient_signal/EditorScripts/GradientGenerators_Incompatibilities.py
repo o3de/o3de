@@ -38,10 +38,10 @@ def GradientGenerators_Incompatibilities():
 
     gradient_generators = [
         'Altitude Gradient',
-        'FastNoise Constant Gradient',
-        'FastNoise Perlin Gradient',
+        'Constant Gradient',
+        'Perlin Noise Gradient',
         'Image Gradient',
-        'FastNoise White Noise Gradient',
+        'White Noise Gradient',
         'Shape Falloff Gradient',
         'Slope Gradient',
         'Surface Mask Gradient'

@@ -49,9 +49,9 @@ def Terrain_NodeConstruction():
      2) Open Landscape Canvas and create a new graph
      3) Add required Terrain Level components.
      4) Add a Terrain Layer Spawner and configure its Axis Aligned Box Shape.
-     5) Add a new FastNoise Constant Gradient node and configure.
+     5) Add a new Constant Gradient node and configure.
      6) Add Terrain Height Gradient List/Terrain Surface Gradient List wrapped nodes to the Spawner node.
-     7) Connect the Gradient List wrapped nodes to the configured FastNoise Constant Gradient node.
+     7) Connect the Gradient List wrapped nodes to the configured Constant Gradient node.
      8) Validate terrain exists as constructed via nodes.
     """
 
@@ -113,7 +113,7 @@ def Terrain_NodeConstruction():
 
     # Get component type Ids for all expected Terrain components
     component_names = ["Terrain Layer Spawner", "Axis Aligned Box Shape", "Terrain Height Gradient List",
-                       "Terrain Surface Gradient List", "FastNoise Constant Gradient"]
+                       "Terrain Surface Gradient List", "Constant Gradient"]
     component_type_ids = hydra.get_component_type_id_map(component_names)
 
     # Get Axis Aligned Box Shape component info
@@ -131,7 +131,7 @@ def Terrain_NodeConstruction():
     Report.result(Tests.aabb_configured, aabb_outcome.IsSuccess())
     PrefabWaiter.wait_for_propagation()
 
-    # Add a FastNoise Constant Gradient node to the graph
+    # Add a Constant Gradient node to the graph
     node_position = math.Vector2(110.0, 110.0)
     constant_gradient_node = landscapecanvas.LandscapeCanvasNodeFactoryRequestBus(bus.Broadcast,
                                                                                   "CreateNodeForTypeName", new_graph,
@@ -148,7 +148,7 @@ def Terrain_NodeConstruction():
     graph.GraphControllerRequestBus(bus.Event, "WrapNode", new_graph_id, layer_spawner_node, height_grad_list_node)
     graph.GraphControllerRequestBus(bus.Event, "WrapNode", new_graph_id, layer_spawner_node, surface_grad_list_node)
 
-    # Connect the FastNoise Constant Gradient node to the Height and Surface Gradient Lists
+    # Connect the Constant Gradient node to the Height and Surface Gradient Lists
     inbound_grad_slot = graph.GraphModelSlotId("InboundGradient")
     outbound_grad_slot = graph.GraphModelSlotId("OutboundGradient")
 

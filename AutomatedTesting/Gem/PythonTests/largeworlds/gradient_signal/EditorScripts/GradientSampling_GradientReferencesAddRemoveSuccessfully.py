@@ -17,7 +17,7 @@ def GradientSampling_GradientReferencesAddRemoveSuccessfully():
 
     Test Steps:
      1) Open level
-     2) Create a new entity with components "FastNoise White Noise Gradient", "Gradient Transform Modifier" and "Box Shape"
+     2) Create a new entity with components "White Noise Gradient", "Gradient Transform Modifier" and "Box Shape"
      3) Create a new entity with Gradient Modifier's, pin and clear the random noise entity id to the Gradient Id
         field in Gradient Modifier
 
@@ -63,9 +63,9 @@ def GradientSampling_GradientReferencesAddRemoveSuccessfully():
     # 1) Open an existing simple level
     hydra.open_base_level()
 
-    # 2) Create a new entity with components "FastNoise White Noise Gradient", "Gradient Transform Modifier" and "Box Shape"
+    # 2) Create a new entity with components "White Noise Gradient", "Gradient Transform Modifier" and "Box Shape"
     entity_position = math.Vector3(125.0, 136.0, 32.0)
-    components_to_add = ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
+    components_to_add = ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
     random_noise = hydra.Entity("Random_Noise")
     random_noise.create_entity(entity_position, components_to_add)
 

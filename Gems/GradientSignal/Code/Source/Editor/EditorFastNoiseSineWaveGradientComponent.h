@@ -22,7 +22,7 @@ namespace GradientSignal
         static void Reflect(AZ::ReflectContext* context);
 
         static constexpr const char* const s_categoryName = "Gradients";
-        static constexpr const char* const s_componentName = "FastNoise Sine Wave Gradient";
+        static constexpr const char* const s_componentName = "Sine Wave Gradient";
         static constexpr const char* const s_componentDescription = "Generates a sine wave pattern gradient using FastNoise";
         static constexpr const char* const s_icon = "Editor/Icons/Components/Gradient.svg";
         static constexpr const char* const s_viewportIcon = "Editor/Icons/Components/Viewport/Gradient.svg";

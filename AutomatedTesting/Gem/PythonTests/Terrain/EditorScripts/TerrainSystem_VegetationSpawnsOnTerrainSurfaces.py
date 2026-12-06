@@ -108,10 +108,10 @@ def TerrainSystem_VegetationSpawnsOnTerrainSurfaces():
     gradient_value_1 = 0.25
     gradient_value_2 = 0.5
 
-    gradient_entity_1 = create_entity_at("Gradient1", ["FastNoise Constant Gradient"], 0.0, 0.0, 0.0)
+    gradient_entity_1 = create_entity_at("Gradient1", ["Constant Gradient"], 0.0, 0.0, 0.0)
     gradient_entity_1.get_set_test(0, "Configuration|Value", gradient_value_1 * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
 
-    gradient_entity_2 = create_entity_at("Gradient2", ["FastNoise Constant Gradient"], 0.0, 0.0, 0.0)
+    gradient_entity_2 = create_entity_at("Gradient2", ["Constant Gradient"], 0.0, 0.0, 0.0)
     gradient_entity_2.get_set_test(0, "Configuration|Value", gradient_value_2 * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
 
     mapping = terrain.TerrainSurfaceGradientMapping()

@@ -25,7 +25,7 @@ def ScaleModifier_InstancesProperlyScale():
     """
     Summary:
     A New level is created. A New entity is created with components Vegetation Layer Spawner, Vegetation Asset List,
-    Box Shape and Vegetation Scale Modifier. A New child entity is created with components FastNoise White Noise Gradient,
+    Box Shape and Vegetation Scale Modifier. A New child entity is created with components White Noise Gradient,
     Gradient Transform Modifier, and Box Shape. Pin the White Noise entity to the Gradient Entity Id field for
     the Gradient group. Range Min and Range Max are set to few values and values are validated. Range Min and Range
     Max are set to few other values and values are validated.
@@ -37,7 +37,7 @@ def ScaleModifier_InstancesProperlyScale():
      1) Open an existing level
      2) Create a new entity with components Vegetation Layer Spawner, Vegetation Asset List, Box Shape and
         Vegetation Scale Modifier
-     3) Create child entity with components FastNoise White Noise Gradient, Gradient Transform Modifier and Box Shape
+     3) Create child entity with components White Noise Gradient, Gradient Transform Modifier and Box Shape
      4) Pin the White Noise entity to the Gradient Entity Id field for the Gradient group.
      5) Range Min/Max is set to few different values on the Vegetation Scale Modifier component and
         scale of instances is validated
@@ -102,11 +102,11 @@ def ScaleModifier_InstancesProperlyScale():
     dynveg.create_surface_entity("Surface Entity", entity_position, 20.0, 20.0, 1.0)
     hydra.add_level_component("Vegetation Debugger")
 
-    # 3) Create child entity with components FastNoise White Noise Gradient, Gradient Transform Modifier and Box Shape
+    # 3) Create child entity with components White Noise Gradient, Gradient Transform Modifier and Box Shape
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(
         entity_position,
-        ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"],
+        ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"],
         parent_id=spawner_entity.id
     )
     Report.critical_result(Tests.gradient_entity_created, gradient_entity.id.IsValid())
