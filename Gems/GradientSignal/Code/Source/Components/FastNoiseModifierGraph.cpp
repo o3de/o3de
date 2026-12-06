@@ -71,12 +71,14 @@ namespace GradientSignal
             return Op<FastNoise::Subtract>(Node(rounded), Step(Op<FastNoise::Subtract>(Node(rounded), value)));
         }
 
-        //! Bit 'bit' of an integer-valued node (which may be negative), as 0 or 1: floor(2 * fract(value / 2^(bit + 1))).
-        Node Bit(const Node& integerValue, int bit)
+        //! Bit 'bit' of floor(value), as 0 or 1: floor(value / 2^bit) - 2 * floor(value / 2^(bit + 1)).
+        //! FastNoise2 re-evaluates a node for every reference to it, so this reads the position directly instead of reusing
+        //! a floored node.
+        Node Bit(const Node& value, int bit)
         {
-            const Node shifted = Op<FastNoise::Multiply>(integerValue, 1.0f / static_cast<float>(2 << bit));
-            const Node fraction = Op<FastNoise::Subtract>(shifted, Floor(shifted));
-            return Floor(Op<FastNoise::Multiply>(fraction, 2.0f));
+            const Node scaled = (bit == 0) ? value : Op<FastNoise::Multiply>(value, 1.0f / static_cast<float>(1 << bit));
+            const Node halfScaled = Op<FastNoise::Multiply>(value, 1.0f / static_cast<float>(2 << bit));
+            return Op<FastNoise::Subtract>(Floor(scaled), Op<FastNoise::Multiply>(Floor(halfScaled), 2.0f));
         }
 
         //! The 2x2 Bayer matrix { 0, 2, 3, 1 } indexed by bits: 2x + 3y - 4xy.
@@ -252,8 +254,8 @@ namespace GradientSignal
         const int bitCount = (patternSize >= 8) ? 3 : 2;
         const float cellCount = static_cast<float>(1 << (2 * bitCount));
 
-        const Node x = Floor(Axis<FastNoise::Dim::X>());
-        const Node y = Floor(Axis<FastNoise::Dim::Y>());
+        const Node x = Axis<FastNoise::Dim::X>();
+        const Node y = Axis<FastNoise::Dim::Y>();
 
         Node bayer;
         for (int bit = 0; bit < bitCount; ++bit)
