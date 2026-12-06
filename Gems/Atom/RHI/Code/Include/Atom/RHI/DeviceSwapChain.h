@@ -123,6 +123,9 @@ namespace AZ::RHI
         //! Initialized all the images.
         ResultCode InitImages();
 
+        //! Stores the native swap-chain dimensions used by InitImages().
+        void SetNativeDimensions(const SwapChainDimensions& nativeDimensions);
+
         //! Return the xr system interface
         RHI::XRRenderingInterface* GetXRSystem() const;
 
