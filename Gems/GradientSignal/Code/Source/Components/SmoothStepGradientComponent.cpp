@@ -7,6 +7,7 @@
  */
 
 #include <GradientSignal/Components/SmoothStepGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Component/Entity.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
@@ -131,6 +132,7 @@ namespace GradientSignal
 
     void SmoothStepGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -139,6 +141,13 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void SmoothStepGradientComponent::UpdateGraph()
+    {
+        const SmoothStep& smoothStep = m_configuration.m_smoothStep;
+        m_graph.reset(FastNoiseModifierGraph::CreateSmoothStep(
+            smoothStep.m_falloffMidpoint, smoothStep.m_falloffRange, smoothStep.m_falloffStrength).release());
     }
 
     void SmoothStepGradientComponent::Deactivate()
@@ -176,7 +185,7 @@ namespace GradientSignal
         AZStd::shared_lock lock(m_queryMutex);
 
         const float value = m_configuration.m_gradientSampler.GetValue(sampleParams);
-        return m_configuration.m_smoothStep.GetSmoothedValue(value);
+        return m_graph->GetValue(value);
     }
 
     void SmoothStepGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -190,7 +199,7 @@ namespace GradientSignal
         AZStd::shared_lock lock(m_queryMutex);
 
         m_configuration.m_gradientSampler.GetValues(positions, outValues);
-        m_configuration.m_smoothStep.GetSmoothedValues(outValues);
+        m_graph->GetValues(outValues.data(), outValues.size());
     }
 
     bool SmoothStepGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const
@@ -210,6 +219,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_smoothStep.m_falloffRange = range;
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
@@ -227,6 +237,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_smoothStep.m_falloffStrength = strength;
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
@@ -244,6 +255,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_smoothStep.m_falloffMidpoint = midpoint;
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);

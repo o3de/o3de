@@ -51,6 +51,8 @@ set(FILES
     Include/GradientSignal/Ebuses/GradientSurfaceDataRequestBus.h
     Include/GradientSignal/Ebuses/SmoothStepRequestBus.h
     Source/Components/DitherGradientComponent.cpp
+    Source/Components/FastNoiseModifierGraph.cpp
+    Source/Components/FastNoiseModifierGraph.h
     Source/Components/GradientSurfaceDataComponent.cpp
     Source/Components/GradientTransformComponent.cpp
     Source/Components/ImageGradientComponent.cpp

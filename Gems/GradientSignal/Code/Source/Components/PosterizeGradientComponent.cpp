@@ -7,6 +7,7 @@
  */
 
 #include <GradientSignal/Components/PosterizeGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
@@ -115,6 +116,7 @@ namespace GradientSignal
 
     void PosterizeGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -122,6 +124,27 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void PosterizeGradientComponent::UpdateGraph()
+    {
+        FastNoiseModifierGraph::PosterizeMode mode = FastNoiseModifierGraph::PosterizeMode::Ps;
+        switch (m_configuration.m_mode)
+        {
+        case PosterizeGradientConfig::ModeType::Ceiling:
+            mode = FastNoiseModifierGraph::PosterizeMode::Ceiling;
+            break;
+        case PosterizeGradientConfig::ModeType::Floor:
+            mode = FastNoiseModifierGraph::PosterizeMode::Floor;
+            break;
+        case PosterizeGradientConfig::ModeType::Round:
+            mode = FastNoiseModifierGraph::PosterizeMode::Round;
+            break;
+        case PosterizeGradientConfig::ModeType::Ps:
+            mode = FastNoiseModifierGraph::PosterizeMode::Ps;
+            break;
+        }
+        m_graph.reset(FastNoiseModifierGraph::CreatePosterize(m_configuration.m_bands, mode).release());
     }
 
     void PosterizeGradientComponent::Deactivate()
@@ -157,9 +180,7 @@ namespace GradientSignal
     {
         AZStd::shared_lock lock(m_queryMutex);
 
-        const float bands = AZ::GetMax(static_cast<float>(m_configuration.m_bands), 2.0f);
-        const float input = m_configuration.m_gradientSampler.GetValue(sampleParams);
-        return PosterizeValue(input, bands, m_configuration.m_mode);
+        return m_graph->GetValue(m_configuration.m_gradientSampler.GetValue(sampleParams));
     }
 
     void PosterizeGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -172,16 +193,11 @@ namespace GradientSignal
 
         AZStd::shared_lock lock(m_queryMutex);
 
-        const float bands = AZ::GetMax(static_cast<float>(m_configuration.m_bands), 2.0f);
-
         // Fill in the outValues with all of the generated inupt gradient values.
         m_configuration.m_gradientSampler.GetValues(positions, outValues);
 
-        // Run through all the input values and posterize them.
-        for (auto& outValue : outValues)
-        {
-            outValue = PosterizeValue(outValue, bands, m_configuration.m_mode);
-        }
+        // Posterize all of the input values.
+        m_graph->GetValues(outValues.data(), outValues.size());
     }
 
     bool PosterizeGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const
@@ -201,6 +217,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_bands = bands;
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
@@ -218,6 +235,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_mode = static_cast<PosterizeGradientConfig::ModeType>(modeType);
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);

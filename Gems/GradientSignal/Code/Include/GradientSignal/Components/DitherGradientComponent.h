@@ -11,6 +11,7 @@
 #include <AzCore/Component/Component.h>
 #include <AzCore/Component/ComponentBus.h>
 #include <AzCore/std/parallel/shared_mutex.h>
+#include <AzCore/std/smart_ptr/shared_ptr.h>
 #include <GradientSignal/GradientSampler.h>
 #include <GradientSignal/Ebuses/DitherGradientRequestBus.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
@@ -25,6 +26,8 @@ namespace LmbrCentral
 
 namespace GradientSignal
 {
+    class FastNoiseModifierGraph;
+
     class DitherGradientConfig
         : public AZ::ComponentConfig
     {
@@ -104,15 +107,14 @@ namespace GradientSignal
         GradientSampler& GetGradientSampler() override;
 
     private:
-        static int ScaledPositionToPatternIndex(const AZ::Vector3& scaledPosition, int patternSize);
-        static float GetDitherValue4x4(const AZ::Vector3& scaledPosition);
-        static float GetDitherValue8x8(const AZ::Vector3& scaledPosition);
 
         float GetCalculatedPointsPerUnit() const;
-        float GetDitherValue(const AZ::Vector3& scaledPosition, float value) const;
+
+        void UpdateGraph();
 
         DitherGradientConfig m_configuration;
         LmbrCentral::DependencyMonitor m_dependencyMonitor;
+        AZStd::shared_ptr<const FastNoiseModifierGraph> m_graph;
         mutable AZStd::shared_mutex m_queryMutex;
     };
 }
