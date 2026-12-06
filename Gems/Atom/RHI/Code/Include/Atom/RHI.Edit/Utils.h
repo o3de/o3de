@@ -74,6 +74,9 @@ namespace AZ::RHI
         return result;
     }
 
+    //! Returns the DXC target profile for the hardware stage, or nullptr for an unsupported stage.
+    const char* GetDxcTargetProfile(ShaderHardwareStage stage);
+
     //! Returns the path to the DirectXShaderCompiler (also known as DXC) executable.
     //! If the user has not provided a customized executable path
     //! in the Settings Registry, then @defaultPathToDxc is returned.

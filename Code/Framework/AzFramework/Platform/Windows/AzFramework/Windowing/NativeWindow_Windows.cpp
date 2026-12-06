@@ -380,6 +380,7 @@ namespace AzFramework
                 }
             }
             // Send all other WM_SYSKEYDOWN messages to the default WndProc.
+            shouldBubbleEventUp = true;
             break;
         }
         case WM_DPICHANGED:
