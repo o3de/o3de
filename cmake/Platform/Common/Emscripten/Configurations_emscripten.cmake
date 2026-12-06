@@ -23,6 +23,9 @@ set(O3DE_COMPILE_OPTION_EXPORT_SYMBOLS PRIVATE -fvisibility=default)
 # those 3rd Party targets ONLY.
 set(O3DE_COMPILE_OPTION_DISABLE_WARNINGS PRIVATE -w)
 
+# WebAssembly uses a fixed rounding mode.
+set(O3DE_COMPILE_OPTION_STRICT_MATH -fno-fast-math -ffp-contract=off)
+
 ly_append_configurations_options(
     DEFINES_PROFILE
         _FORTIFY_SOURCE=2
