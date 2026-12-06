@@ -171,7 +171,10 @@ namespace AZ
                     case SkyBoxMode::Cubemap:
                     {
                         // set texture
-                        m_sceneSrg->SetImage(m_cubemapIndex, m_cubemapTexture);
+                        if (m_cubemapTexture)
+                        {
+                            m_sceneSrg->SetImage(m_cubemapIndex, m_cubemapTexture);
+                        }
                         // set cubemap rotation matrix
                         m_sceneSrg->SetConstant(m_cubemapRotationMatrixIndex, m_cubemapRotationMatrix);
                         // set exposure

@@ -111,8 +111,12 @@ namespace AZ
                 Data::AssetBus::MultiHandler::BusDisconnect();
                 m_configuration.m_cubemapAsset.Release();
 
-                m_featureProcessorInterface->Enable(false);
-                m_featureProcessorInterface = nullptr;
+                if (m_featureProcessorInterface)
+                {
+                    m_featureProcessorInterface->SetCubemap(nullptr);
+                    m_featureProcessorInterface->Enable(false);
+                    m_featureProcessorInterface = nullptr;
+                }
 
                 m_transformInterface = nullptr;
 
@@ -147,7 +151,10 @@ namespace AZ
 
         void HDRiSkyboxComponentController::OnTransformChanged([[maybe_unused]] const AZ::Transform& local, const AZ::Transform& world)
         {
-            m_featureProcessorInterface->SetCubemapRotationMatrix(GetInverseTransform(world));
+            if (m_featureProcessorInterface)
+            {
+                m_featureProcessorInterface->SetCubemapRotationMatrix(GetInverseTransform(world));
+            }
         }
 
 
@@ -190,7 +197,10 @@ namespace AZ
         void HDRiSkyboxComponentController::SetExposure(float exposure)
         {
             m_configuration.m_exposure = exposure;
-            m_featureProcessorInterface->SetCubemapExposure(exposure);
+            if (m_featureProcessorInterface)
+            {
+                m_featureProcessorInterface->SetCubemapExposure(exposure);
+            }
         }
 
         float HDRiSkyboxComponentController::GetExposure() const
@@ -221,20 +231,23 @@ namespace AZ
             {
                 m_configuration.m_cubemapAsset = updatedAsset;
 
-                if (IsAssetValid(m_configuration.m_cubemapAsset))
+                if (m_featureProcessorInterface)
                 {
-                    m_featureProcessorInterface->SetCubemap(RPI::StreamingImage::FindOrCreate(m_configuration.m_cubemapAsset));
-                }
-                else
-                {
-                    m_featureProcessorInterface->SetCubemap(nullptr);
+                    if (IsAssetValid(m_configuration.m_cubemapAsset))
+                    {
+                        m_featureProcessorInterface->SetCubemap(RPI::StreamingImage::FindOrCreate(m_configuration.m_cubemapAsset));
+                    }
+                    else
+                    {
+                        m_featureProcessorInterface->SetCubemap(nullptr);
+                    }
                 }
             }
         }
 
         bool HDRiSkyboxComponentController::IsAssetValid(Data::Asset<RPI::StreamingImageAsset>& asset)
         {
-            if (asset.GetId().IsValid() && asset->IsReady())
+            if (asset.GetId().IsValid() && asset.IsReady())
             {
                 auto& descriptor = asset->GetImageDescriptor();
                 bool isCubemap = descriptor.m_isCubemap || descriptor.m_arraySize == 6;
