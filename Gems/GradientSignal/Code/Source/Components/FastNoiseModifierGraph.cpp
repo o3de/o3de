@@ -87,7 +87,8 @@ namespace GradientSignal
         }
 
         //! pow() for non-negative values. Whole-number powers use repeated multiplication. Other powers use PowFloat, whose
-        //! Exp/Log approximations differ from powf() by up to about 1%.
+        //! Exp/Log approximations differ from powf() by up to about 1%. PowFloat raises FLT_MIN instead of 0, so zero is
+        //! masked back to 0.
         Node Power(const Node& value, float power)
         {
             if (power == 1.0f)
@@ -104,7 +105,7 @@ namespace GradientSignal
             auto floatPower = FastNoise::New<FastNoise::PowFloat>();
             floatPower->SetValue(value);
             floatPower->SetPow(power);
-            return floatPower;
+            return Op<FastNoise::Multiply>(Node(floatPower), Step(value));
         }
 
         //! GetRatio() from GradientSignal/Util.h: clamp((t - a) / (b - a), 0, 1), or a step at 'a' when a == b.

@@ -86,6 +86,19 @@ namespace UnitTest
         }
     }
 
+    TEST_F(FastNoiseModifierGraphTest, Levels_FractionalPowers_InputsAtOrBelowMinAreOutputMin)
+    {
+        // PowFloat raises FLT_MIN instead of 0, which would leave a small nonzero floor without masking.
+        for (float mid : { 2.0f, 10.0f, 1.5f })
+        {
+            auto graph = GradientSignal::FastNoiseModifierGraph::CreateLevels(mid, 0.25f, 0.75f, 0.0f, 1.0f);
+            for (float input : { -1.0f, 0.0f, 0.1f, 0.25f })
+            {
+                EXPECT_EQ(graph->GetValue(input), 0.0f);
+            }
+        }
+    }
+
     TEST_F(FastNoiseModifierGraphTest, Posterize_MatchesReference)
     {
         using Mode = GradientSignal::FastNoiseModifierGraph::PosterizeMode;
