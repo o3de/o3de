@@ -10,6 +10,7 @@
 #include <AzCore/Component/Component.h>
 #include <AzCore/Asset/AssetCommon.h>
 #include <AzCore/Asset/AssetManager.h>
+#include <AzCore/std/smart_ptr/unique_ptr.h>
 #include <AssetBuilderSDK/AssetBuilderBusses.h>
 
 #include <Assets/HairAsset.h>
@@ -44,7 +45,7 @@ namespace AZ
                 ////////////////////////////////////////////////////////////////////////
 
                 HairAssetBuilder m_hairAssetBuilder;
-                HairAssetHandler m_hairAssetHandler;
+                AZStd::unique_ptr<HairAssetHandler> m_hairAssetHandler;
             };
         } // namespace Hair
     } // End Render namespace

@@ -6,6 +6,7 @@
  *
  */
 
+#include <AzCore/Asset/AssetManager.h>
 #include <AzCore/Serialization/SerializeContext.h>
 
 #include <Atom/RPI.Public/Pass/PassSystemInterface.h>
@@ -68,6 +69,12 @@ namespace AZ
 
             void HairSystemComponent::Activate()
             {
+                if (Data::AssetManager::IsReady() && !Data::AssetManager::Instance().GetHandler(azrtti_typeid<HairAsset>()))
+                {
+                    m_hairAssetHandler = AZStd::make_unique<HairAssetHandler>();
+                    m_hairAssetHandler->Register();
+                }
+
                 // Feature processor
                 AZ::RPI::FeatureProcessorFactory::Get()->RegisterFeatureProcessor<Hair::HairFeatureProcessor>();
 
@@ -94,6 +101,12 @@ namespace AZ
             {
                 AZ::RPI::FeatureProcessorFactory::Get()->UnregisterFeatureProcessor<Hair::HairFeatureProcessor>();
                 m_loadTemplatesHandler.Disconnect();
+
+                if (m_hairAssetHandler)
+                {
+                    m_hairAssetHandler->Unregister();
+                    m_hairAssetHandler.reset();
+                }
             }
         } // namespace Hair
     } // End Render namespace

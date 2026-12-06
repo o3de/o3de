@@ -45,13 +45,21 @@ namespace AZ
             void HairBuilderComponent::Activate()
             {
                 m_hairAssetBuilder.RegisterBuilder();
-                m_hairAssetHandler.Register();
+                if (Data::AssetManager::IsReady() && !Data::AssetManager::Instance().GetHandler(azrtti_typeid<HairAsset>()))
+                {
+                    m_hairAssetHandler = AZStd::make_unique<HairAssetHandler>();
+                    m_hairAssetHandler->Register();
+                }
             }
 
             void HairBuilderComponent::Deactivate()
             {
                 m_hairAssetBuilder.BusDisconnect();
-                m_hairAssetHandler.Unregister();
+                if (m_hairAssetHandler)
+                {
+                    m_hairAssetHandler->Unregister();
+                    m_hairAssetHandler.reset();
+                }
             }
         } // namespace Hair
     } // End Render namespace

@@ -9,8 +9,10 @@
 
 #include <AzCore/Component/Component.h>
 #include <AzCore/Asset/AssetCommon.h>
+#include <AzCore/std/smart_ptr/unique_ptr.h>
 
 #include <Atom/RPI.Public/Pass/PassSystemInterface.h>
+#include <Assets/HairAsset.h>
 
 namespace AZ
 {
@@ -48,6 +50,9 @@ namespace AZ
 
                 //! Used for loading the pass templates of the hair gem.
                 RPI::PassSystemInterface::OnReadyLoadTemplatesEvent::Handler m_loadTemplatesHandler;
+
+                //! Runtime asset handler for .tfxhair assets.
+                AZStd::unique_ptr<HairAssetHandler> m_hairAssetHandler;
             };
         } // namespace Hair
     } // End Render namespace
