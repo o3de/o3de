@@ -584,6 +584,9 @@ namespace ScriptCanvasEditor
             return AZ::Failure(AZStd::string("Provide at least one node"));
         }
 
+        AZStd::sort(canvasIds.begin(), canvasIds.end());
+        canvasIds.erase(AZStd::unique(canvasIds.begin(), canvasIds.end()), canvasIds.end());
+
         GraphEdit edit(*window.GetValue(), "ScriptCanvas automation: remove nodes");
         window.GetValue()->DeleteNodes(window.GetValue()->GetActiveGraphCanvasGraphId(), canvasIds);
 
@@ -625,6 +628,9 @@ namespace ScriptCanvasEditor
         {
             return AZ::Failure(AZStd::string("Provide at least one connection"));
         }
+
+        AZStd::sort(canvasIds.begin(), canvasIds.end());
+        canvasIds.erase(AZStd::unique(canvasIds.begin(), canvasIds.end()), canvasIds.end());
 
         GraphEdit edit(*window.GetValue(), "ScriptCanvas automation: remove connections");
         window.GetValue()->DeleteConnections(window.GetValue()->GetActiveGraphCanvasGraphId(), canvasIds);
