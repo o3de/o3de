@@ -101,19 +101,6 @@ namespace LandscapeCanvas
 {
     namespace Internal
     {
-        // The FastNoise editor component headers are private to the GradientSignal gem, so we need to keep track of
-        // their component type IDs ourselves.
-        static constexpr AZ::TypeId EditorFastNoisePerlinGradientComponentTypeId{ "{C1EADC44-6327-4B3C-ADA7-35A9362FA8A4}" };
-        static constexpr AZ::TypeId EditorFastNoiseSimplexGradientComponentTypeId{ "{EA99B4A4-1350-4BE9-A3D2-3EBD846DA61B}" };
-        static constexpr AZ::TypeId EditorFastNoiseSuperSimplexGradientComponentTypeId{ "{F0B5D9C2-5E11-4853-A7E1-3AF51F4C312B}" };
-        static constexpr AZ::TypeId EditorFastNoiseValueGradientComponentTypeId{ "{C103F581-E8CE-4FF0-9CA8-D532C4267098}" };
-        static constexpr AZ::TypeId EditorFastNoiseWhiteGradientComponentTypeId{ "{A34FEF5F-6134-42FE-BD10-76C434EB5769}" };
-        static constexpr AZ::TypeId EditorFastNoiseCheckerboardGradientComponentTypeId{ "{761F8317-75F3-44BD-BFF0-E10B91447579}" };
-        static constexpr AZ::TypeId EditorFastNoiseConstantGradientComponentTypeId{ "{B9F9F070-7B0D-4F89-9A16-B8CCB7709E56}" };
-        static constexpr AZ::TypeId EditorFastNoiseSineWaveGradientComponentTypeId{ "{7BBC0BE2-09F9-49BA-A892-306EB72F6D15}" };
-        static constexpr AZ::TypeId EditorFastNoiseCellularValueGradientComponentTypeId{ "{5D320EDA-1078-484F-8A88-98A6D4B49260}" };
-        static constexpr AZ::TypeId EditorFastNoiseCellularDistanceGradientComponentTypeId{ "{8410D42B-5920-4025-B019-F09C5F48F7B1}" };
-
         // The Terrain gem is optional, so we need to keep track of the component type IDs
         // ourselves since we can't rely on the headers being there.
         namespace Terrain
@@ -193,16 +180,16 @@ namespace LandscapeCanvas
     VISITOR_FUNCTION<TerrainSurfaceGradientListNode>(Internal::Terrain::EditorTerrainSurfaceGradientListComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<TerrainSurfaceMaterialsListNode>(Internal::Terrain::EditorTerrainSurfaceMaterialsListComponentTypeId, ##__VA_ARGS__);     \
     /* Gradient generator nodes */    \
-    VISITOR_FUNCTION<FastNoisePerlinGradientNode>(Internal::EditorFastNoisePerlinGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseSimplexGradientNode>(Internal::EditorFastNoiseSimplexGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseSuperSimplexGradientNode>(Internal::EditorFastNoiseSuperSimplexGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseValueGradientNode>(Internal::EditorFastNoiseValueGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseWhiteGradientNode>(Internal::EditorFastNoiseWhiteGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseCheckerboardGradientNode>(Internal::EditorFastNoiseCheckerboardGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseConstantGradientNode>(Internal::EditorFastNoiseConstantGradientComponentTypeId, ##__VA_ARGS__);       \
-    VISITOR_FUNCTION<FastNoiseSineWaveGradientNode>(Internal::EditorFastNoiseSineWaveGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseCellularValueGradientNode>(Internal::EditorFastNoiseCellularValueGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<FastNoiseCellularDistanceGradientNode>(Internal::EditorFastNoiseCellularDistanceGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoisePerlinGradientNode>(GradientSignal::EditorFastNoisePerlinGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseSimplexGradientNode>(GradientSignal::EditorFastNoiseSimplexGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseSuperSimplexGradientNode>(GradientSignal::EditorFastNoiseSuperSimplexGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseValueGradientNode>(GradientSignal::EditorFastNoiseValueGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseWhiteGradientNode>(GradientSignal::EditorFastNoiseWhiteGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseCheckerboardGradientNode>(GradientSignal::EditorFastNoiseCheckerboardGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseConstantGradientNode>(GradientSignal::EditorFastNoiseConstantGradientComponentTypeId, ##__VA_ARGS__);       \
+    VISITOR_FUNCTION<FastNoiseSineWaveGradientNode>(GradientSignal::EditorFastNoiseSineWaveGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseCellularValueGradientNode>(GradientSignal::EditorFastNoiseCellularValueGradientComponentTypeId, ##__VA_ARGS__);     \
+    VISITOR_FUNCTION<FastNoiseCellularDistanceGradientNode>(GradientSignal::EditorFastNoiseCellularDistanceGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<PerlinNoiseGradientNode>(GradientSignal::EditorPerlinGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<RandomNoiseGradientNode>(GradientSignal::EditorRandomGradientComponentTypeId, ##__VA_ARGS__);     \
     /* Gradient nodes */    \

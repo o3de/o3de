@@ -9,7 +9,7 @@
 #pragma once
 
 #include <Editor/EditorFastNoiseGradientComponentBase.h>
-#include <Components/FastNoiseSuperSimplexGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSuperSimplexGradientComponent.h>
 
 namespace GradientSignal
 {
@@ -18,7 +18,7 @@ namespace GradientSignal
     {
     public:
         using BaseClassType = GradientSignal::EditorGradientComponentBase<FastNoiseSuperSimplexGradientComponent, FastNoiseGradientConfig>;
-        AZ_EDITOR_COMPONENT(EditorFastNoiseSuperSimplexGradientComponent, "{F0B5D9C2-5E11-4853-A7E1-3AF51F4C312B}", BaseClassType);
+        AZ_EDITOR_COMPONENT(EditorFastNoiseSuperSimplexGradientComponent, EditorFastNoiseSuperSimplexGradientComponentTypeId, BaseClassType);
         static void Reflect(AZ::ReflectContext* context);
 
         static constexpr const char* const s_categoryName = "Gradients";

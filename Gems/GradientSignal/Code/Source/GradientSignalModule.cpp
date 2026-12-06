@@ -27,16 +27,16 @@
 #include <GradientSignal/Components/GradientTransformComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
-#include <Components/FastNoiseCellularDistanceGradientComponent.h>
-#include <Components/FastNoiseCellularValueGradientComponent.h>
-#include <Components/FastNoiseCheckerboardGradientComponent.h>
-#include <Components/FastNoiseConstantGradientComponent.h>
-#include <Components/FastNoisePerlinGradientComponent.h>
-#include <Components/FastNoiseSimplexGradientComponent.h>
-#include <Components/FastNoiseSineWaveGradientComponent.h>
-#include <Components/FastNoiseSuperSimplexGradientComponent.h>
-#include <Components/FastNoiseValueGradientComponent.h>
-#include <Components/FastNoiseWhiteGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCellularDistanceGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCellularValueGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCheckerboardGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
+#include <GradientSignal/Components/FastNoisePerlinGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSimplexGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSineWaveGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSuperSimplexGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseValueGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseWhiteGradientComponent.h>
 
 namespace GradientSignal
 {
