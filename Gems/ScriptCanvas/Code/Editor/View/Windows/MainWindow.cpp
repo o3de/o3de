@@ -1165,6 +1165,24 @@ namespace ScriptCanvasEditor
         m_tabBar->UpdateFileState(assetId, fileState);
     }
 
+    static AZ::Outcome<SourceHandle, AZStd::string> LoadGraphSource(const AZ::IO::Path& path)
+    {
+        auto result = LoadFromFile(path.Native());
+        if (!result)
+        {
+            return AZ::Failure(AZStd::string::format("Failed to load graph at %s", path.c_str()));
+        }
+
+        AZ_Warning(
+            "ScriptCanvas",
+            result.m_deserializeResult.m_jsonResults.empty(),
+            "Graph loaded with skippable errors: %s",
+            result.m_deserializeResult.m_jsonResults.c_str());
+
+        CompleteDescriptionInPlace(result.m_handle);
+        return AZ::Success(AZStd::move(result.m_handle));
+    }
+
     AZ::Outcome<int, AZStd::string> MainWindow::OpenScriptCanvasAssetId(const SourceHandle& fileAssetId, Tracker::ScriptCanvasFileState fileState)
     {
         if (fileAssetId.Id().IsNull())
@@ -1180,17 +1198,13 @@ namespace ScriptCanvasEditor
             return AZ::Success(outTabIndex);
         }
 
-        auto result = LoadFromFile(fileAssetId.AbsolutePath().c_str());
-        if (!result)
+        const auto loaded = LoadGraphSource(fileAssetId.AbsolutePath());
+        if (!loaded)
         {
-            return AZ::Failure(AZStd::string::format("Failed to load graph at %s", fileAssetId.AbsolutePath().c_str()));
+            return AZ::Failure(loaded.GetError());
         }
 
-        AZ_Warning("ScriptCanvas", result.m_deserializeResult.m_jsonResults.empty()
-            , "ScriptCanvas graph loaded with skippable errors: %s", result.m_deserializeResult.m_jsonResults.c_str());
-
-        auto loadedGraph = result.m_handle;
-        CompleteDescriptionInPlace(loadedGraph);
+        const SourceHandle& loadedGraph = loaded.GetValue();
         outTabIndex = CreateAssetTab(loadedGraph, fileState);
 
         if (outTabIndex >= 0)
@@ -1283,6 +1297,19 @@ namespace ScriptCanvasEditor
         {
             return OpenScriptCanvasAssetId(scriptCanvasAssetId, fileState);
         }
+    }
+
+    AZ::Outcome<int, AZStd::string> MainWindow::ReloadActiveAsset(const AZ::IO::Path& path)
+    {
+        const auto replacement = LoadGraphSource(path);
+        if (!replacement)
+        {
+            return AZ::Failure(replacement.GetError());
+        }
+
+        const int tabIndex = m_tabBar->currentIndex();
+        ForceCloseActiveAsset();
+        return OpenScriptCanvasAsset(replacement.GetValue(), Tracker::ScriptCanvasFileState::UNMODIFIED, tabIndex);
     }
 
     int MainWindow::CreateAssetTab(const SourceHandle& assetId, Tracker::ScriptCanvasFileState fileState, int tabIndex)

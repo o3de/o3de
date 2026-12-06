@@ -616,6 +616,7 @@ namespace ScriptCanvasEditor
 
         void CreateFunctionDefinitionNode(int positionOffset);
 
+        AZ::Outcome<int, AZStd::string> ReloadActiveAsset(const AZ::IO::Path& path);
         int CreateAssetTab(const SourceHandle& assetId, Tracker::ScriptCanvasFileState fileState, int tabIndex = -1);
 
         //! \param asset The AssetId of the ScriptCanvas Asset.

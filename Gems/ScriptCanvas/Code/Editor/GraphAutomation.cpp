@@ -320,8 +320,25 @@ namespace ScriptCanvasEditor
             return AZ::Failure(AZStd::string("Graph has no saved source to reload"));
         }
 
-        owner.ForceCloseActiveAsset();
-        return Open(path);
+        const auto validatedPath = SourcePath(path);
+        if (!validatedPath)
+        {
+            return AZ::Failure(validatedPath.GetError());
+        }
+
+        const auto source = CreateFromAnyPath(SourceHandle(), validatedPath.GetValue());
+        if (!source)
+        {
+            return AZ::Failure(AZStd::string("Asset Processor has not registered the ScriptCanvas source"));
+        }
+
+        const auto opened = owner.ReloadActiveAsset(source->AbsolutePath());
+        if (!opened)
+        {
+            return AZ::Failure(opened.GetError());
+        }
+
+        return AZ::Success(Identity(owner));
     }
 
     AutomationResult GraphAutomation::Save(const AZStd::string& graph, const AZStd::string& text)
