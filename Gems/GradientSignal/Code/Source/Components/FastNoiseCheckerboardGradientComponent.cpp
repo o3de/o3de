@@ -34,6 +34,6 @@ namespace GradientSignal
 
     void FastNoiseCheckerboardGradientComponent::CreateSourceNode(FastNoiseGenerator& generator) const
     {
-        generator.m_source = FastNoiseUtils::CreateScaledNode<FastNoise::Checkerboard>(m_configuration);
+        generator.m_node = FastNoiseUtils::CreateScaledNode<FastNoise::Checkerboard>(m_configuration);
     }
 } // namespace GradientSignal

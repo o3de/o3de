@@ -65,6 +65,6 @@ namespace GradientSignal
     {
         auto node = FastNoise::New<FastNoise::Constant>();
         node->SetValue(m_configuration.m_value);
-        generator.m_source = node;
+        generator.m_node = node;
     }
 } // namespace GradientSignal

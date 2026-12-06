@@ -65,6 +65,6 @@ namespace GradientSignal
     {
         auto node = FastNoiseUtils::CreateCellularNode<FastNoise::CellularValue>(m_configuration);
         node->SetValueIndex(AZ::GetClamp(m_configuration.m_valueIndex, 0, FastNoiseUtils::MaxCellularIndex));
-        generator.m_source = node;
+        generator.m_node = node;
     }
 } // namespace GradientSignal

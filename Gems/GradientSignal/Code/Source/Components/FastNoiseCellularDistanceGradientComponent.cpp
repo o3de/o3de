@@ -108,6 +108,6 @@ namespace GradientSignal
             node->SetDistanceIndex1(index1);
         }
         node->SetReturnType(static_cast<FastNoise::CellularDistance::ReturnType>(m_configuration.m_returnType));
-        generator.m_source = node;
+        generator.m_node = node;
     }
 } // namespace GradientSignal

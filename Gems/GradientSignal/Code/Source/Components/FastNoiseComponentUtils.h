@@ -24,8 +24,7 @@ namespace GradientSignal
 {
     struct FastNoiseGenerator
     {
-        FastNoise::SmartNode<> m_source;
-        FastNoise::SmartNode<> m_root;
+        FastNoise::SmartNode<> m_node;
     };
 
     namespace FastNoiseUtils

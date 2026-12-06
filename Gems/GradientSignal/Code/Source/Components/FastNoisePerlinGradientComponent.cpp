@@ -34,6 +34,6 @@ namespace GradientSignal
 
     void FastNoisePerlinGradientComponent::CreateSourceNode(FastNoiseGenerator& generator) const
     {
-        generator.m_source = FastNoiseUtils::CreateScaledNode<FastNoise::Perlin>(m_configuration);
+        generator.m_node = FastNoiseUtils::CreateScaledNode<FastNoise::Perlin>(m_configuration);
     }
 } // namespace GradientSignal

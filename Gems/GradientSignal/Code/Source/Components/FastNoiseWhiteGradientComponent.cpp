@@ -35,6 +35,6 @@ namespace GradientSignal
     void FastNoiseWhiteGradientComponent::CreateSourceNode(FastNoiseGenerator& generator) const
     {
         // FastNoise White noise has no feature scale, so apply the frequency through a DomainScale node.
-        generator.m_source = FastNoiseUtils::CreateDomainScaledNode(m_configuration, FastNoise::New<FastNoise::White>());
+        generator.m_node = FastNoiseUtils::CreateDomainScaledNode(m_configuration, FastNoise::New<FastNoise::White>());
     }
 } // namespace GradientSignal

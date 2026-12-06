@@ -374,8 +374,7 @@ namespace GradientSignal
         GradientSignal::GradientTransformNotificationBus::Handler::BusDisconnect();
 
         AZStd::unique_lock lock(m_queryMutex);
-        m_generator->m_root = {};
-        m_generator->m_source = {};
+        m_generator->m_node = {};
     }
 
     void FastNoiseGradientComponentBase::RebuildGenerator()
@@ -387,13 +386,12 @@ namespace GradientSignal
         switch (config.m_fractalType)
         {
         case FastNoiseFractalType::FBm:
-            m_generator->m_root = CreateFractalNode<FastNoise::FractalFBm>(config, m_generator->m_source);
+            m_generator->m_node = CreateFractalNode<FastNoise::FractalFBm>(config, m_generator->m_node);
             break;
         case FastNoiseFractalType::Ridged:
-            m_generator->m_root = CreateFractalNode<FastNoise::FractalRidged>(config, m_generator->m_source);
+            m_generator->m_node = CreateFractalNode<FastNoise::FractalRidged>(config, m_generator->m_node);
             break;
         default:
-            m_generator->m_root = m_generator->m_source;
             break;
         }
     }
@@ -427,7 +425,7 @@ namespace GradientSignal
 
         m_gradientTransform.TransformPositionToUVW(sampleParams.m_position, uvw, wasPointRejected);
 
-        if (wasPointRejected || !m_generator->m_root)
+        if (wasPointRejected || !m_generator->m_node)
         {
             return 0.0f;
         }
@@ -438,7 +436,7 @@ namespace GradientSignal
         switch (config.m_tilingType)
         {
         case FastNoiseTilingType::Mirrored:
-            return RemapNoiseValue(m_generator->m_root->GenSingle3D(
+            return RemapNoiseValue(m_generator->m_node->GenSingle3D(
                 MirrorTileCoordinate(uvw.GetX(), tileSize),
                 MirrorTileCoordinate(uvw.GetY(), tileSize),
                 MirrorTileCoordinate(uvw.GetZ(), tileSize),
@@ -447,10 +445,10 @@ namespace GradientSignal
         {
             float torusX, torusY, torusZ, torusW;
             PositionToTorus4D(uvw.GetX(), uvw.GetY(), tileSize, torusX, torusY, torusZ, torusW);
-            return RemapNoiseValue(m_generator->m_root->GenSingle4D(torusX, torusY, torusZ, torusW, config.m_seed));
+            return RemapNoiseValue(m_generator->m_node->GenSingle4D(torusX, torusY, torusZ, torusW, config.m_seed));
         }
         default:
-            return RemapNoiseValue(m_generator->m_root->GenSingle3D(uvw.GetX(), uvw.GetY(), uvw.GetZ(), config.m_seed));
+            return RemapNoiseValue(m_generator->m_node->GenSingle3D(uvw.GetX(), uvw.GetY(), uvw.GetZ(), config.m_seed));
         }
     }
 
@@ -464,7 +462,7 @@ namespace GradientSignal
 
         AZStd::shared_lock lock(m_queryMutex);
 
-        if (!m_generator->m_root)
+        if (!m_generator->m_node)
         {
             AZStd::fill(outValues.begin(), outValues.end(), 0.0f);
             return;
@@ -527,12 +525,12 @@ namespace GradientSignal
 
             if (config.m_tilingType == FastNoiseTilingType::Seamless)
             {
-                m_generator->m_root->GenPositionArray4D(
+                m_generator->m_node->GenPositionArray4D(
                     noiseValues, static_cast<int>(batchCount), xPositions, yPositions, zPositions, wPositions, 0.0f, 0.0f, 0.0f, 0.0f, seed);
             }
             else
             {
-                m_generator->m_root->GenPositionArray3D(
+                m_generator->m_node->GenPositionArray3D(
                     noiseValues, static_cast<int>(batchCount), xPositions, yPositions, zPositions, 0.0f, 0.0f, 0.0f, seed);
             }
 
