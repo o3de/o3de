@@ -1076,6 +1076,13 @@ namespace UnitTest
         EXPECT_TRUE(VectorType::CmpAllGtEq(sourceVector1, sourceVector1));
         EXPECT_TRUE(VectorType::CmpAllLtEq(sourceVector2, sourceVector2));
         EXPECT_TRUE(VectorType::CmpAllGtEq(sourceVector2, sourceVector2));
+
+        for (int32_t lane = 0; lane < 4; ++lane)
+        {
+            float values[4] = {};
+            values[lane] = 1.0f;
+            EXPECT_EQ(VectorType::CmpAllEq(VectorType::ZeroFloat(), VectorType::LoadUnaligned(values)), lane >= VectorType::ElementCount);
+        }
     }
 
     template <typename VectorType>
@@ -1173,6 +1180,13 @@ namespace UnitTest
         EXPECT_FALSE(VectorType::CmpAllEq(sourceVector1, sourceVector2));
         EXPECT_TRUE(VectorType::CmpAllEq(sourceVector1, sourceVector1));
         EXPECT_TRUE(VectorType::CmpAllEq(sourceVector2, sourceVector2));
+
+        for (int32_t lane = 0; lane < 4; ++lane)
+        {
+            int32_t values[4] = {};
+            values[lane] = 1;
+            EXPECT_EQ(VectorType::CmpAllEq(VectorType::ZeroInt(), VectorType::LoadUnaligned(values)), lane >= VectorType::ElementCount);
+        }
     }
 
     template <typename VectorType>
@@ -2439,6 +2453,14 @@ namespace UnitTest
     TEST(MATH_SimdMath, TestCompareAllFloatVec1)
     {
         TestCompareAllFloat<Simd::Vec1>();
+
+        using V = Simd::Vec1;
+        const auto one = V::LoadImmediate(1.0f);
+        const auto two = V::LoadImmediate(2.0f);
+        EXPECT_TRUE(V::CmpAllLt(one, two));
+        EXPECT_TRUE(V::CmpAllGt(two, one));
+        EXPECT_TRUE(V::CmpAllLtEq(V::Splat(1.0f), two));
+        EXPECT_TRUE(V::CmpAllGtEq(two, V::Splat(1.0f)));
     }
 
     TEST(MATH_SimdMath, TestCompareAllFloatVec2)
