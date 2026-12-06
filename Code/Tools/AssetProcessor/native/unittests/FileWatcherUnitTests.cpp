@@ -237,6 +237,29 @@ namespace FileWatcherTests
         EXPECT_TRUE(m_filesModified.contains(testFileName));
     }
     
+#if defined(AZ_PLATFORM_MAC)
+    TEST_F(FileWatcherUnitTest, RestartWatching_ReportsRecreatedFile)
+    {
+        const QString path = QDir(m_assetRootPath).filePath("restart.tif");
+        QFile file(path);
+        ASSERT_TRUE(file.open(QFile::WriteOnly));
+        file.close();
+        WatchUntilNoMoreEvents(1, 0, 0);
+        ASSERT_TRUE(m_filesAdded.contains(path));
+
+        m_fileWatcher->StopWatching();
+        ASSERT_TRUE(file.remove());
+        m_fileWatcher->StartWatching();
+        Flush();
+        ASSERT_TRUE(m_fenceFileFound);
+
+        ASSERT_TRUE(file.open(QFile::WriteOnly));
+        file.close();
+        WatchUntilNoMoreEvents(1, 0, 0);
+        EXPECT_TRUE(m_filesAdded.contains(path));
+    }
+#endif
+
     TEST_F(FileWatcherUnitTest, WatchFileDeletion_RemoveTestAsset_FileChangeFound)
     {
         QString fileName = QDir::toNativeSeparators(QDir(m_assetRootPath).absoluteFilePath("test.tif"));
