@@ -91,7 +91,7 @@ def GradientNodes_EntityCreatedOnNodeAdd():
     gradients = {
         'AltitudeGradientNode': 'Altitude Gradient',
         'ConstantGradientNode': 'Constant Gradient',
-        'FastNoiseGradientNode': 'FastNoise Gradient',
+        'FastNoisePerlinGradientNode': 'FastNoise Perlin Gradient',
         'ImageGradientNode': 'Image Gradient',
         'PerlinNoiseGradientNode': 'Perlin Noise Gradient',
         'RandomNoiseGradientNode': 'Random Noise Gradient',

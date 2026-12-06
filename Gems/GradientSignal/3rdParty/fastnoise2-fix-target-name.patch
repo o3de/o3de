@@ -1,0 +1,56 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 9a5938d..658d2e0 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -6,7 +6,7 @@ CPMAddPackage(
+ )
+ 
+ set(install_targets ${install_targets}
+-    FastNoise
++    FastNoise2
+     FastSIMD
+     FastSIMD_FastNoise  
+     PARENT_SCOPE)
+@@ -41,24 +41,22 @@ source_group("FastNoise" FILES ${FastNoise_source})
+ source_group("FastNoise/Generators" FILES ${FastNoise_generators})
+ source_group("FastNoise/Utility" FILES ${FastNoise_utility})
+ 
+-add_library(FastNoise
++add_library(FastNoise2
+     ${FastNoise_headers}
+     ${FastNoise_source}
+     ${FastNoise_generators}
+     ${FastNoise_utility}
+ )
+ 
+-add_library(FastNoise2 ALIAS FastNoise)
+-
+-target_include_directories(FastNoise PUBLIC 
++target_include_directories(FastNoise2 PUBLIC
+     $<BUILD_INTERFACE:${FastNoise2_SOURCE_DIR}/include>
+     $<INSTALL_INTERFACE:include>
+ )
+    
+-target_compile_definitions(FastNoise PRIVATE FASTNOISE_EXPORT)
+-target_compile_definitions(FastNoise PUBLIC FASTNOISE2_VERSION="${FastNoise2_VERSION}")
++target_compile_definitions(FastNoise2 PRIVATE FASTNOISE_EXPORT)
++target_compile_definitions(FastNoise2 PUBLIC FASTNOISE2_VERSION="${FastNoise2_VERSION}")
+ 
+-set_target_properties(FastNoise PROPERTIES
++set_target_properties(FastNoise2 PROPERTIES
+     DEBUG_POSTFIX D
+     COMPILE_PDB_NAME_DEBUG FastNoiseD)
+ 
+@@ -71,10 +69,10 @@ fastsimd_create_dispatch_library(FastSIMD_FastNoise ${FASTSIMD_RELAXED} SOURCES
+ target_include_directories(FastSIMD_FastNoise PRIVATE "../include/")
+ 
+ if(NOT BUILD_SHARED_LIBS)
+-    target_compile_definitions(FastNoise PUBLIC FASTNOISE_STATIC_LIB)
++    target_compile_definitions(FastNoise2 PUBLIC FASTNOISE_STATIC_LIB)
+ endif()
+ 
+-target_link_libraries(FastNoise PUBLIC FastSIMD FastSIMD_FastNoise)
++target_link_libraries(FastNoise2 PUBLIC FastSIMD FastSIMD_FastNoise)
+ 
+ if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
+     target_compile_options(FastSIMD_FastNoise PRIVATE /GL- /GS- /wd4251 /permissive- /d2vzeroupper-)

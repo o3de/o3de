@@ -43,6 +43,17 @@
 #include <GradientSignal/Components/SmoothStepGradientComponent.h>
 #include <GradientSignal/Components/ThresholdGradientComponent.h>
 
+#include <GradientSignal/Components/FastNoiseCellularDistanceGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCellularValueGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseCheckerboardGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
+#include <GradientSignal/Components/FastNoisePerlinGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSimplexGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSineWaveGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseSuperSimplexGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseValueGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseWhiteGradientComponent.h>
+
 // Gradient surface data components
 #include <GradientSignal/Components/SurfaceAltitudeGradientComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
@@ -75,6 +86,17 @@ namespace UnitTest
             GradientSignal::SurfaceMaskGradientComponent::CreateDescriptor(),
             GradientSignal::SurfaceSlopeGradientComponent::CreateDescriptor(),
             GradientSignal::ThresholdGradientComponent::CreateDescriptor(),
+
+            GradientSignal::FastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseConstantGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoisePerlinGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseSimplexGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseValueGradientComponent::CreateDescriptor(),
+            GradientSignal::FastNoiseWhiteGradientComponent::CreateDescriptor(),
 
             MockShapeComponent::CreateDescriptor(),
             MockSurfaceProviderComponent::CreateDescriptor(),

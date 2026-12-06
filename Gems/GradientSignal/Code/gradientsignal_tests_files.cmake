@@ -16,4 +16,6 @@ set(FILES
     Tests/GradientSignalSurfaceTests.cpp
     Tests/GradientSignalTransformTests.cpp
     Tests/GradientSignalTest.cpp
+    Tests/FastNoiseBenchmarks.cpp
+    Tests/FastNoiseTest.cpp
 )
