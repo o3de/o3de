@@ -110,19 +110,42 @@ namespace AZ
             return m_swapChainsData[swapChainIndex].m_scissor;  
         }
         
-        void WindowContext::OnWindowResized([[maybe_unused]]uint32_t width, [[maybe_unused]]uint32_t height)
+        void WindowContext::OnWindowResized(uint32_t width, uint32_t height)
         {
+            if (width == 0 || height == 0)
+            {
+                return;
+            }
             CheckResizeSwapChain();
         }
 
-        void WindowContext::OnResolutionChanged([[maybe_unused]]uint32_t width, [[maybe_unused]]uint32_t height)
+        void WindowContext::OnResolutionChanged(uint32_t width, uint32_t height)
         {
+            if (width == 0 || height == 0)
+            {
+                return;
+            }
             CheckResizeSwapChain();
         }
 
         bool WindowContext::CheckResizeSwapChain()
         {
             RHI::Ptr<RHI::SwapChain> defaultSwapChain = GetSwapChain(ViewType::Default);
+            if (!defaultSwapChain)
+            {
+                return false;
+            }
+
+            AzFramework::WindowSize windowSize;
+            AzFramework::WindowRequestBus::EventResult(
+                windowSize,
+                m_windowHandle,
+                &AzFramework::WindowRequestBus::Events::GetClientAreaSize);
+            if (windowSize.m_width == 0 || windowSize.m_height == 0)
+            {
+                return false;
+            }
+
             const AZ::RHI::SwapChainDimensions& currentDimensions = defaultSwapChain->GetDescriptor().m_dimensions;
             AzFramework::WindowSize renderSize = ResolveSwapchainSize();
             if (renderSize.m_width != currentDimensions.m_imageWidth || renderSize.m_height != currentDimensions.m_imageHeight)

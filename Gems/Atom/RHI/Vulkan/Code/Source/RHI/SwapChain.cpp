@@ -703,6 +703,15 @@ namespace AZ
             m_presentMode = GetSupportedPresentMode(GetDescriptor().m_verticalSyncInterval);
             m_compositeAlphaFlagBits = GetSupportedCompositeAlpha();
 
+            if (m_surfaceCapabilities.maxImageExtent.width == 0 || m_surfaceCapabilities.maxImageExtent.height == 0)
+            {
+                // The surface is minimized (0x0 max extent); defer swapchain creation until it is restored
+                // without overwriting m_dimensions width/height.
+                m_dimensions.m_imageCount = 0;
+                m_pendingRecreation = true;
+                return RHI::ResultCode::Success;
+            }
+
             if (!ValidateSurfaceDimensions(m_dimensions))
             {
                 uint32_t oldHeight = m_dimensions.m_imageHeight;
@@ -717,6 +726,13 @@ namespace AZ
                     m_surfaceCapabilities.maxImageExtent.width);
                 AZLOG_DEBUG("Resizing swapchain from (%u, %u) to (%u, %u).",
                     oldWidth, oldHeight, m_dimensions.m_imageWidth, m_dimensions.m_imageHeight);
+            }
+
+            if (m_dimensions.m_imageWidth == 0 || m_dimensions.m_imageHeight == 0)
+            {
+                m_dimensions.m_imageCount = 0;
+                m_pendingRecreation = true;
+                return RHI::ResultCode::Success;
             }
 
             RHI::ResultCode result = BuildNativeSwapChain(m_dimensions);
