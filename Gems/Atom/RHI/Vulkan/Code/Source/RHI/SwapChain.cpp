@@ -83,8 +83,8 @@ namespace AZ
                 CreateSwapchain();
                 // Destroy the old swapchain AFTER creating the new one (because it's used for building the new one)
                 InvalidateNativeSwapChain(oldSwapchain);
-                // Make sure the dimensions of the descriptor match the native dimensions
-                // (Same rules as Resize() here, so for example, disallow 0x0 size).
+                // Moving between monitors with different DPI scales can change the native swap-chain size.
+                // Refresh the descriptor before InitImages() wraps the new swap-chain images.
                 SetNativeDimensions(GetNativeDimensions());
                 InitImages();
 
