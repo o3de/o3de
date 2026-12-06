@@ -73,12 +73,12 @@ gradient_modifier_components = [
 
 gradient_components = [
     "Altitude Gradient",
-    "Constant Gradient",
+    "FastNoise Constant Gradient",
     "FastNoise Gradient",
     "Gradient Baker",
     "Image Gradient",
-    "Perlin Noise Gradient",
-    "Random Noise Gradient",
+    "FastNoise Perlin Gradient",
+    "FastNoise White Noise Gradient",
     "Reference Gradient",
     "Shape Falloff Gradient",
     "Slope Gradient",

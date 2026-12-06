@@ -36,7 +36,7 @@ def PositionModifier_AutoSnapToSurfaceWorks():
      2) Create a new entity with required vegetation area components and a Position Modifier
      3) Create a spherical planting surface
      4) Verify initial instance counts pre-filter
-     5) Create a child entity of the spawner entity with a Constant Gradient component and pin to spawner
+     5) Create a child entity of the spawner entity with a FastNoise Constant Gradient component and pin to spawner
      6) Set the Position Modifier offset to 5 on the x-axis
      7) Validate instance counts on top of and inside the sphere mesh with Auto Snap to Surface enabled
      8) Validate instance counts on top of and inside the sphere mesh with Auto Snap to Surface disabled
@@ -91,12 +91,12 @@ def PositionModifier_AutoSnapToSurfaceWorks():
         lambda: dynveg.validate_instance_count_in_entity_shape(spawner_entity.id, num_expected), 5.0)
     Report.result(Tests.initial_instance_count, spawner_success)
 
-    # 5) Create a child entity of the spawner entity with a Constant Gradient component and pin to spawner
-    components_to_add = ["Constant Gradient"]
+    # 5) Create a child entity of the spawner entity with a FastNoise Constant Gradient component and pin to spawner
+    components_to_add = ["FastNoise Constant Gradient"]
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(spawner_center_point, components_to_add, parent_id=spawner_entity.id)
 
-    # Pin the Constant Gradient to the X axis of the spawner's Position Modifier component
+    # Pin the FastNoise Constant Gradient to the X axis of the spawner's Position Modifier component
     spawner_entity.get_set_test(3, 'Configuration|Position X|Gradient|Gradient Entity Id', gradient_entity.id)
 
     # 6) Set the Position Modifier offset to 2.5 on the x-axis

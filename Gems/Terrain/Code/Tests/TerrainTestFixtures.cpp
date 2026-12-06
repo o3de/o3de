@@ -15,7 +15,7 @@
 #include <AzFramework/Scene/SceneSystemComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
 #include <GradientSignal/Components/GradientTransformComponent.h>
-#include <GradientSignal/Components/RandomGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseWhiteGradientComponent.h>
 #include <GradientSignal/Components/SurfaceAltitudeGradientComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
 #include <LmbrCentral/Shape/BoxShapeComponentBus.h>
@@ -153,11 +153,11 @@ namespace UnitTest
     AZStd::unique_ptr<AZ::Entity> TerrainBaseFixture::CreateAndActivateTestRandomGradient(
         const AZ::Aabb& spawnerBox, uint32_t randomSeed) const
     {
-        // Create a Random Gradient Component with arbitrary parameters.
+        // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
         auto entity = CreateTestBoxEntity(spawnerBox);
-        GradientSignal::RandomGradientConfig config;
-        config.m_randomSeed = randomSeed;
-        entity->CreateComponent<GradientSignal::RandomGradientComponent>(config);
+        GradientSignal::FastNoiseGradientConfig config;
+        config.m_seed = static_cast<int>(randomSeed);
+        entity->CreateComponent<GradientSignal::FastNoiseWhiteGradientComponent>(config);
 
         // Create a Gradient Transform Component with arbitrary parameters.
         GradientSignal::GradientTransformConfig gradientTransformConfig;
@@ -269,7 +269,7 @@ namespace UnitTest
         // - Height: This comes from an Altitude Gradient looking for an "altitude" tag, and a giant sphere that emits "altitude".
         // The Altitude Gradient is constrained to a box that only contains the top part of the sphere.
         // 
-        // - Surfaces: This comes from a Surface Mask Gradient looking for a "surface" tag, and a combination of a Random Noise Gradient
+        // - Surfaces: This comes from a Surface Mask Gradient looking for a "surface" tag, and a combination of a FastNoise White Noise Gradient
         // for weight values, and a Gradient Surface Tag Emitter broadcasting "surface" with those weights for any surface points contained
         // in its bounds. It is bound to the same box as the Altitude Gradient, so only the top part of the sphere will get the "surface"
         // tag.
@@ -339,10 +339,10 @@ namespace UnitTest
                 worldBounds.GetCenter().GetX() + halfBox, worldBounds.GetCenter().GetY() + halfBox, belowTerrainZ + halfBox);
             auto surfaceModifierEntity = CreateTestBoxEntity(gradientBox);
 
-            // Create a Random Gradient Component with arbitrary parameters.
-            GradientSignal::RandomGradientConfig config;
-            config.m_randomSeed = 12345;
-            surfaceModifierEntity->CreateComponent<GradientSignal::RandomGradientComponent>(config);
+            // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
+            GradientSignal::FastNoiseGradientConfig config;
+            config.m_seed = 12345;
+            surfaceModifierEntity->CreateComponent<GradientSignal::FastNoiseWhiteGradientComponent>(config);
 
             // Create a Gradient Transform Component with arbitrary parameters.
             GradientSignal::GradientTransformConfig gradientTransformConfig;

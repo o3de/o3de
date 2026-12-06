@@ -66,8 +66,6 @@ set(FILES
     Source/Editor/Nodes/Gradients/AltitudeGradientNode.h
     Source/Editor/Nodes/Gradients/BaseGradientNode.cpp
     Source/Editor/Nodes/Gradients/BaseGradientNode.h
-    Source/Editor/Nodes/Gradients/ConstantGradientNode.cpp
-    Source/Editor/Nodes/Gradients/ConstantGradientNode.h
     Source/Editor/Nodes/Gradients/FastNoisePerlinGradientNode.cpp
     Source/Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h
     Source/Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.cpp
@@ -92,10 +90,6 @@ set(FILES
     Source/Editor/Nodes/Gradients/GradientBakerNode.h
     Source/Editor/Nodes/Gradients/ImageGradientNode.cpp
     Source/Editor/Nodes/Gradients/ImageGradientNode.h
-    Source/Editor/Nodes/Gradients/PerlinNoiseGradientNode.cpp
-    Source/Editor/Nodes/Gradients/PerlinNoiseGradientNode.h
-    Source/Editor/Nodes/Gradients/RandomNoiseGradientNode.cpp
-    Source/Editor/Nodes/Gradients/RandomNoiseGradientNode.h
     Source/Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.cpp
     Source/Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.h
     Source/Editor/Nodes/Gradients/SlopeGradientNode.cpp

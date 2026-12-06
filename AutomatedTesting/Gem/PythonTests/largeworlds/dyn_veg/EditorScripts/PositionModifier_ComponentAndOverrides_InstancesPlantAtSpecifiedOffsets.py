@@ -33,7 +33,7 @@ def PositionModifier_ComponentAndOverrides_InstancesPlantAtSpecifiedOffsets():
     2) Spawner area is setup with all necessary components
     3) Surface for planting is created
     4) Initial instance count validation pre-filter is performed
-    5) An entity with a Constant Gradient of 1 is added as a child to the spawner entity, and pinned to the Position
+    5) An entity with a FastNoise Constant Gradient of 1 is added as a child to the spawner entity, and pinned to the Position
     Modifier Gradient Entity Id fields
     6) Sector size is adjusted on a Vegetation System Settings component to allow for offset instances to not fall
     outside of the queried sector
@@ -128,12 +128,12 @@ def PositionModifier_ComponentAndOverrides_InstancesPlantAtSpecifiedOffsets():
         lambda: dynveg.validate_instance_count_in_entity_shape(spawner_entity.id, num_expected), 5.0)
     Report.result(Tests.initial_instance_count, spawner_success)
 
-    # 5) Create a child entity of the spawner entity with a Constant Gradient component
-    components_to_add = ["Constant Gradient"]
+    # 5) Create a child entity of the spawner entity with a FastNoise Constant Gradient component
+    components_to_add = ["FastNoise Constant Gradient"]
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(spawner_center_point, components_to_add, parent_id=spawner_entity.id)
 
-    # Pin the Constant Gradient to each axis of the Position Modifier
+    # Pin the FastNoise Constant Gradient to each axis of the Position Modifier
     position_modifier_gradient_paths = ['Configuration|Position X|Gradient|Gradient Entity Id',
                                         'Configuration|Position Y|Gradient|Gradient Entity Id',
                                         'Configuration|Position Z|Gradient|Gradient Entity Id']

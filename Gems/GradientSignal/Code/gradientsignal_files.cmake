@@ -10,9 +10,7 @@ set(FILES
     Include/GradientSignal/GradientSampler.h
     Include/GradientSignal/GradientTransform.h
     Include/GradientSignal/SmoothStep.h
-    Include/GradientSignal/PerlinImprovedNoise.h
     Include/GradientSignal/Util.h
-    Include/GradientSignal/Components/ConstantGradientComponent.h
     Include/GradientSignal/Components/DitherGradientComponent.h
     Include/GradientSignal/Components/GradientSurfaceDataComponent.h
     Include/GradientSignal/Components/GradientTransformComponent.h
@@ -21,9 +19,7 @@ set(FILES
     Include/GradientSignal/Components/InvertGradientComponent.h
     Include/GradientSignal/Components/LevelsGradientComponent.h
     Include/GradientSignal/Components/MixedGradientComponent.h
-    Include/GradientSignal/Components/PerlinGradientComponent.h
     Include/GradientSignal/Components/PosterizeGradientComponent.h
-    Include/GradientSignal/Components/RandomGradientComponent.h
     Include/GradientSignal/Components/ReferenceGradientComponent.h
     Include/GradientSignal/Components/ShapeAreaFalloffGradientComponent.h
     Include/GradientSignal/Components/SmoothStepGradientComponent.h
@@ -36,8 +32,6 @@ set(FILES
     Include/GradientSignal/Ebuses/GradientPreviewRequestBus.h
     Include/GradientSignal/Ebuses/GradientPreviewContextRequestBus.h
     Include/GradientSignal/Ebuses/SectorDataRequestBus.h
-    Include/GradientSignal/Ebuses/RandomGradientRequestBus.h
-    Include/GradientSignal/Ebuses/PerlinGradientRequestBus.h
     Include/GradientSignal/Ebuses/DitherGradientRequestBus.h
     Include/GradientSignal/Ebuses/GradientTransformModifierRequestBus.h
     Include/GradientSignal/Ebuses/FastNoiseGradientRequestBus.h
@@ -46,7 +40,6 @@ set(FILES
     Include/GradientSignal/Ebuses/PosterizeGradientRequestBus.h
     Include/GradientSignal/Ebuses/SmoothStepGradientRequestBus.h
     Include/GradientSignal/Ebuses/ThresholdGradientRequestBus.h
-    Include/GradientSignal/Ebuses/ConstantGradientRequestBus.h
     Include/GradientSignal/Ebuses/ImageGradientModificationBus.h
     Include/GradientSignal/Ebuses/ImageGradientRequestBus.h
     Include/GradientSignal/Ebuses/MixedGradientRequestBus.h
@@ -57,7 +50,6 @@ set(FILES
     Include/GradientSignal/Ebuses/SurfaceSlopeGradientRequestBus.h
     Include/GradientSignal/Ebuses/GradientSurfaceDataRequestBus.h
     Include/GradientSignal/Ebuses/SmoothStepRequestBus.h
-    Source/Components/ConstantGradientComponent.cpp
     Source/Components/DitherGradientComponent.cpp
     Source/Components/GradientSurfaceDataComponent.cpp
     Source/Components/GradientTransformComponent.cpp
@@ -66,9 +58,7 @@ set(FILES
     Source/Components/InvertGradientComponent.cpp
     Source/Components/LevelsGradientComponent.cpp
     Source/Components/MixedGradientComponent.cpp
-    Source/Components/PerlinGradientComponent.cpp
     Source/Components/PosterizeGradientComponent.cpp
-    Source/Components/RandomGradientComponent.cpp
     Source/Components/ReferenceGradientComponent.cpp
     Source/Components/ShapeAreaFalloffGradientComponent.cpp
     Source/Components/SmoothStepGradientComponent.cpp
@@ -81,7 +71,6 @@ set(FILES
     Source/GradientSignalSystemComponent.h
     Source/GradientTransform.cpp
     Source/SmoothStep.cpp
-    Source/PerlinImprovedNoise.cpp
     Source/Components/FastNoiseCellularDistanceGradientComponent.cpp
     Include/GradientSignal/Components/FastNoiseCellularDistanceGradientComponent.h
     Source/Components/FastNoiseCellularValueGradientComponent.cpp

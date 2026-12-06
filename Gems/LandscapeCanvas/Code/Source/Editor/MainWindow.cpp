@@ -84,7 +84,6 @@
 #include <Editor/Nodes/AreaModifiers/SlopeAlignmentModifierNode.h>
 #include <Editor/Nodes/AreaSelectors/AssetWeightSelectorNode.h>
 #include <Editor/Nodes/Gradients/AltitudeGradientNode.h>
-#include <Editor/Nodes/Gradients/ConstantGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.h>
@@ -97,8 +96,6 @@
 #include <Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.h>
 #include <Editor/Nodes/Gradients/GradientBakerNode.h>
 #include <Editor/Nodes/Gradients/ImageGradientNode.h>
-#include <Editor/Nodes/Gradients/PerlinNoiseGradientNode.h>
-#include <Editor/Nodes/Gradients/RandomNoiseGradientNode.h>
 #include <Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.h>
 #include <Editor/Nodes/Gradients/SlopeGradientNode.h>
 #include <Editor/Nodes/Gradients/SurfaceMaskGradientNode.h>
@@ -344,11 +341,8 @@ namespace LandscapeCanvasEditor
         GraphCanvas::IconDecoratedNodePaletteTreeItem* gradientCategory = rootItem->CreateChildNode<GraphCanvas::IconDecoratedNodePaletteTreeItem>("Gradients", editorId);
         gradientCategory->SetTitlePalette("GradientNodeTitlePalette");
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, AltitudeGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, ConstantGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, GradientBakerNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, ImageGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, PerlinNoiseGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, RandomNoiseGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, ShapeAreaFalloffGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, SlopeGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, SurfaceMaskGradientNode, editorId);

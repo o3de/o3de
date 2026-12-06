@@ -38,8 +38,8 @@ def AssetListCombiner_CombinedDescriptorsExpressInConfiguredArea():
      4) Create a spawner using a Vegetation Asset List Combiner component and a Weight Selector, and disallow
         spawning empty assets
      5) Add 2 of the Asset List entities to the Vegetation Asset List Combiner component (PinkFlower and Empty)
-     6) Create a Constant Gradient entity as a child of the spawner entity, and a Dither Gradient Modifier entity
-        as a child of the Constant Gradient entity, and configure for a checkerboard pattern
+     6) Create a FastNoise Constant Gradient entity as a child of the spawner entity, and a Dither Gradient Modifier entity
+        as a child of the FastNoise Constant Gradient entity, and configure for a checkerboard pattern
      7) Pin the Dither Gradient Entity to the Asset Weight Selector of the spawner entity
      8) Validate instance count with configured Asset List Combiner
      9) Replace the reference to the 2nd asset list on the Vegetation Asset List Combiner component and validate
@@ -141,12 +141,12 @@ def AssetListCombiner_CombinedDescriptorsExpressInConfiguredArea():
     asset_list_entities = [asset_list_entity.id, asset_list_entity2.id]
     spawner_entity.get_set_test(2, "Configuration|Descriptor Providers", asset_list_entities)
 
-    # 6) Create a Constant Gradient entity as a child of the spawner entity, and a Dither Gradient Modifier entity
-    # as a child of the Constant Gradient entity, and configure for a checkerboard pattern
-    components_to_add = ["Constant Gradient"]
-    constant_gradient_entity = hydra.Entity("Constant Gradient Entity")
+    # 6) Create a FastNoise Constant Gradient entity as a child of the spawner entity, and a Dither Gradient Modifier entity
+    # as a child of the FastNoise Constant Gradient entity, and configure for a checkerboard pattern
+    components_to_add = ["FastNoise Constant Gradient"]
+    constant_gradient_entity = hydra.Entity("FastNoise Constant Gradient Entity")
     constant_gradient_entity.create_entity(center_point, components_to_add, parent_id=spawner_entity.id)
-    constant_gradient_entity.get_set_test(0, "Configuration|Value", 0.5)
+    constant_gradient_entity.get_set_test(0, "Configuration|Value", 0.5 * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
 
     components_to_add = ["Dither Gradient Modifier"]
     dither_gradient_entity = hydra.Entity("Dither Gradient Entity")

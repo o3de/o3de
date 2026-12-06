@@ -97,11 +97,10 @@ def GradientNodes_EntityRemovedOnNodeDelete():
     # expected Component that should be added to the Entity created for the node
     gradients = [
         'AltitudeGradientNode',
-        'ConstantGradientNode',
+        'FastNoiseConstantGradientNode',
         'FastNoisePerlinGradientNode',
         'ImageGradientNode',
-        'PerlinNoiseGradientNode',
-        'RandomNoiseGradientNode',
+        'FastNoiseWhiteGradientNode',
         'ShapeAreaFalloffGradientNode',
         'SlopeGradientNode',
         'SurfaceMaskGradientNode',

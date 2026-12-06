@@ -67,18 +67,17 @@ def GradientSurfaceTagEmitter_ComponentDependencies():
         "Smooth-Step Gradient Modifier",
         "Threshold Gradient Modifier",
         "Altitude Gradient",
-        "Constant Gradient",
+        "FastNoise Constant Gradient",
         "FastNoise Perlin Gradient",
         "Image Gradient",
-        "Perlin Noise Gradient",
-        "Random Noise Gradient",
+        "FastNoise White Noise Gradient",
         "Reference Gradient",
         "Shape Falloff Gradient",
         "Slope Gradient",
         "Surface Mask Gradient",
     ]
     for component in new_components_to_add:
-        component_list = ["FastNoise Perlin Gradient", "Image Gradient", "Perlin Noise Gradient", "Random Noise Gradient"]
+        component_list = ["FastNoise Perlin Gradient", "Image Gradient", "FastNoise White Noise Gradient"]
         if component in component_list:
             for Component in ["Gradient Transform Modifier", "Box Shape"]:
                 hydra.add_component(Component, gradient.id)

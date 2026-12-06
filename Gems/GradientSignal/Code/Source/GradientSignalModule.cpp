@@ -14,7 +14,6 @@
 #include <GradientSignal/Components/SurfaceSlopeGradientComponent.h>
 #include <GradientSignal/Components/MixedGradientComponent.h>
 #include <GradientSignal/Components/ImageGradientComponent.h>
-#include <GradientSignal/Components/ConstantGradientComponent.h>
 #include <GradientSignal/Components/ThresholdGradientComponent.h>
 #include <GradientSignal/Components/LevelsGradientComponent.h>
 #include <GradientSignal/Components/ReferenceGradientComponent.h>
@@ -22,8 +21,6 @@
 #include <GradientSignal/Components/DitherGradientComponent.h>
 #include <GradientSignal/Components/PosterizeGradientComponent.h>
 #include <GradientSignal/Components/ShapeAreaFalloffGradientComponent.h>
-#include <GradientSignal/Components/PerlinGradientComponent.h>
-#include <GradientSignal/Components/RandomGradientComponent.h>
 #include <GradientSignal/Components/GradientTransformComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
@@ -50,7 +47,6 @@ namespace GradientSignal
             SurfaceSlopeGradientComponent::CreateDescriptor(),
             MixedGradientComponent::CreateDescriptor(),
             ImageGradientComponent::CreateDescriptor(),
-            ConstantGradientComponent::CreateDescriptor(),
             ThresholdGradientComponent::CreateDescriptor(),
             LevelsGradientComponent::CreateDescriptor(),
             ReferenceGradientComponent::CreateDescriptor(),
@@ -58,8 +54,6 @@ namespace GradientSignal
             DitherGradientComponent::CreateDescriptor(),
             PosterizeGradientComponent::CreateDescriptor(),
             ShapeAreaFalloffGradientComponent::CreateDescriptor(),
-            PerlinGradientComponent::CreateDescriptor(),
-            RandomGradientComponent::CreateDescriptor(),
             GradientTransformComponent::CreateDescriptor(),
             SurfaceMaskGradientComponent::CreateDescriptor(),
             GradientSurfaceDataComponent::CreateDescriptor(),

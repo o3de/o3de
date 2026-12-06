@@ -98,18 +98,18 @@ def TerrainHeightGradientList_AddRemoveGradientWorks():
     main_entity = create_entity_at("entity2", [layerspawner_component_name, gradientlist_component_name, aabb_component_name], 0.0, 0.0, aabb_height/2.0)
 
     # Create three gradient entities.
-    gradient_entity1 = create_entity_at("Constant Gradient1", ["Constant Gradient"], 0.0, 0.0, 0.0);
-    gradient_entity2 = create_entity_at("Constant Gradient2", ["Constant Gradient"], 0.0, 0.0, 0.0);
-    gradient_entity3 = create_entity_at("Constant Gradient3", ["Constant Gradient"], 0.0, 0.0, 0.0);
+    gradient_entity1 = create_entity_at("FastNoise Constant Gradient1", ["FastNoise Constant Gradient"], 0.0, 0.0, 0.0);
+    gradient_entity2 = create_entity_at("FastNoise Constant Gradient2", ["FastNoise Constant Gradient"], 0.0, 0.0, 0.0);
+    gradient_entity3 = create_entity_at("FastNoise Constant Gradient3", ["FastNoise Constant Gradient"], 0.0, 0.0, 0.0);
 
     # Give everything a chance to finish initializing.
     general.idle_wait_frames(1)
 
     # Set the gradients to different values.
     gradient_values = [0.5, 0.8, 0.3]
-    set_component_path_val(gradient_entity1, 0, gradient_value_path, gradient_values[0])
-    set_component_path_val(gradient_entity2, 0, gradient_value_path, gradient_values[1])
-    set_component_path_val(gradient_entity3, 0, gradient_value_path, gradient_values[2])
+    set_component_path_val(gradient_entity1, 0, gradient_value_path, gradient_values[0] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    set_component_path_val(gradient_entity2, 0, gradient_value_path, gradient_values[1] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    set_component_path_val(gradient_entity3, 0, gradient_value_path, gradient_values[2] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
 
     # Give the TerrainSystem time to tick.
     general.idle_wait_frames(1)

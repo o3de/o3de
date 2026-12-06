@@ -64,7 +64,7 @@ def GradientTransform_FrequencyZoomCanBeSetBeyondSliderRange():
     Report.critical_result(Tests.entity_created, entity_id.IsValid())
 
     # 3) Add components to the entity
-    components_to_add = ["Random Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
+    components_to_add = ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
     entity = hydra.Entity("entity", entity_id)
     entity.components = []
     for component in components_to_add:

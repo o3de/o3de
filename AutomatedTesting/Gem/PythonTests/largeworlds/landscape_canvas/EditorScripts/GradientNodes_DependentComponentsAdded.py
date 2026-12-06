@@ -94,8 +94,7 @@ def GradientNodes_DependentComponentsAdded():
     gradients = {
         'FastNoisePerlinGradientNode': 'FastNoise Perlin Gradient',
         'ImageGradientNode': 'Image Gradient',
-        'PerlinNoiseGradientNode': 'Perlin Noise Gradient',
-        'RandomNoiseGradientNode': 'Random Noise Gradient'
+        'FastNoiseWhiteGradientNode': 'FastNoise White Noise Gradient'
     }
 
     # Retrieve a mapping of the TypeIds for all the components

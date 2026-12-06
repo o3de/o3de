@@ -27,10 +27,7 @@
 #include <SurfaceData/Components/SurfaceDataSystemComponent.h>
 
 // Base gradient components
-#include <GradientSignal/Components/ConstantGradientComponent.h>
 #include <GradientSignal/Components/ImageGradientComponent.h>
-#include <GradientSignal/Components/PerlinGradientComponent.h>
-#include <GradientSignal/Components/RandomGradientComponent.h>
 #include <GradientSignal/Components/ShapeAreaFalloffGradientComponent.h>
 
 // Gradient modifier components
@@ -68,7 +65,6 @@ namespace UnitTest
         AddComponentDescriptors({
             AzFramework::TransformComponent::CreateDescriptor(),
 
-            GradientSignal::ConstantGradientComponent::CreateDescriptor(),
             GradientSignal::DitherGradientComponent::CreateDescriptor(),
             GradientSignal::GradientSurfaceDataComponent::CreateDescriptor(),
             GradientSignal::GradientTransformComponent::CreateDescriptor(),
@@ -76,9 +72,7 @@ namespace UnitTest
             GradientSignal::InvertGradientComponent::CreateDescriptor(),
             GradientSignal::LevelsGradientComponent::CreateDescriptor(),
             GradientSignal::MixedGradientComponent::CreateDescriptor(),
-            GradientSignal::PerlinGradientComponent::CreateDescriptor(),
             GradientSignal::PosterizeGradientComponent::CreateDescriptor(),
-            GradientSignal::RandomGradientComponent::CreateDescriptor(),
             GradientSignal::ReferenceGradientComponent::CreateDescriptor(),
             GradientSignal::ShapeAreaFalloffGradientComponent::CreateDescriptor(),
             GradientSignal::SmoothStepGradientComponent::CreateDescriptor(),
@@ -99,8 +93,7 @@ namespace UnitTest
             GradientSignal::FastNoiseWhiteGradientComponent::CreateDescriptor(),
 
             MockShapeComponent::CreateDescriptor(),
-            MockSurfaceProviderComponent::CreateDescriptor(),
-            MockGradientSignal::CreateDescriptor()
+            MockSurfaceProviderComponent::CreateDescriptor()
         });
     }
 
@@ -198,11 +191,12 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestConstantGradient(float shapeHalfBounds, float value)
     {
-        // Create a Constant Gradient Component with arbitrary parameters.
+        // Create a FastNoise Constant Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
-        GradientSignal::ConstantGradientConfig config;
-        config.m_value = value;
-        entity->CreateComponent<GradientSignal::ConstantGradientComponent>(config);
+        // FastNoise constant values are in the range [-1, 1].
+        GradientSignal::FastNoiseConstantGradientConfig config;
+        config.m_value = (value * 2.0f) - 1.0f;
+        entity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(config);
 
         ActivateEntity(entity.get());
         return entity;
@@ -230,14 +224,14 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestPerlinGradient(float shapeHalfBounds)
     {
-        // Create a Perlin Gradient Component with arbitrary parameters.
+        // Create a FastNoise Perlin Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
-        GradientSignal::PerlinGradientConfig config;
-        config.m_amplitude = 1.0f;
+        GradientSignal::FastNoiseGradientConfig config;
         config.m_frequency = 1.1f;
-        config.m_octave = 4;
-        config.m_randomSeed = 12345;
-        entity->CreateComponent<GradientSignal::PerlinGradientComponent>(config);
+        config.m_fractalType = GradientSignal::FastNoiseFractalType::FBm;
+        config.m_octaves = 4;
+        config.m_seed = 12345;
+        entity->CreateComponent<GradientSignal::FastNoisePerlinGradientComponent>(config);
 
         // Create a Gradient Transform Component with arbitrary parameters.
         GradientSignal::GradientTransformConfig gradientTransformConfig;
@@ -250,11 +244,11 @@ namespace UnitTest
 
     AZStd::unique_ptr<AZ::Entity> GradientSignalBaseFixture::BuildTestRandomGradient(float shapeHalfBounds)
     {
-        // Create a Random Gradient Component with arbitrary parameters.
+        // Create a FastNoise White Noise Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
-        GradientSignal::RandomGradientConfig config;
-        config.m_randomSeed = 12345;
-        entity->CreateComponent<GradientSignal::RandomGradientComponent>(config);
+        GradientSignal::FastNoiseGradientConfig config;
+        config.m_seed = 12345;
+        entity->CreateComponent<GradientSignal::FastNoiseWhiteGradientComponent>(config);
 
         // Create a Gradient Transform Component with arbitrary parameters.
         GradientSignal::GradientTransformConfig gradientTransformConfig;

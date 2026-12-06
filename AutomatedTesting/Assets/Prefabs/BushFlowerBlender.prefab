@@ -218,7 +218,7 @@
             "Name": "RandomNoise",
             "Components": {
                 "Component_[13412023990029767074]": {
-                    "$type": "EditorRandomGradientComponent",
+                    "$type": "EditorFastNoiseWhiteGradientComponent",
                     "Id": 13412023990029767074,
                     "Previewer": {
                         "BoundsEntity": ""
@@ -642,7 +642,7 @@
                     }
                 },
                 "Component_[8967153379180885152]": {
-                    "$type": "EditorRandomGradientComponent",
+                    "$type": "EditorFastNoiseWhiteGradientComponent",
                     "Id": 8967153379180885152,
                     "Previewer": {
                         "BoundsEntity": ""
@@ -655,11 +655,11 @@
             "Name": "PerlinNoise",
             "Components": {
                 "Component_[15798567753940523121]": {
-                    "$type": "EditorPerlinGradientComponent",
+                    "$type": "EditorFastNoisePerlinGradientComponent",
                     "Id": 15798567753940523121,
                     "Configuration": {
-                        "randomSeed": 33,
-                        "frequency": 0.25
+                        "Seed": 33,
+                        "Frequency": 0.25
                     },
                     "Previewer": {
                         "BoundsEntity": ""
@@ -797,7 +797,7 @@
                             {
                                 "Key": 2,
                                 "Value": {
-                                    "$type": "RandomNoiseGradientNode",
+                                    "$type": "FastNoiseWhiteGradientNode",
                                     "m_propertySlots": [
                                         {
                                             "Key": {
@@ -865,7 +865,7 @@
                             {
                                 "Key": 4,
                                 "Value": {
-                                    "$type": "PerlinNoiseGradientNode",
+                                    "$type": "FastNoisePerlinGradientNode",
                                     "m_propertySlots": [
                                         {
                                             "Key": {
@@ -899,7 +899,7 @@
                             {
                                 "Key": 5,
                                 "Value": {
-                                    "$type": "RandomNoiseGradientNode",
+                                    "$type": "FastNoiseWhiteGradientNode",
                                     "m_propertySlots": [
                                         {
                                             "Key": {
@@ -1005,7 +1005,7 @@
                             {
                                 "Key": 8,
                                 "Value": {
-                                    "$type": "PerlinNoiseGradientNode",
+                                    "$type": "FastNoisePerlinGradientNode",
                                     "m_propertySlots": [
                                         {
                                             "Key": {
@@ -2063,11 +2063,11 @@
                     "Id": 10006546776757889020
                 },
                 "Component_[10160640699095155981]": {
-                    "$type": "EditorPerlinGradientComponent",
+                    "$type": "EditorFastNoisePerlinGradientComponent",
                     "Id": 10160640699095155981,
                     "Configuration": {
-                        "randomSeed": 33,
-                        "frequency": 0.25
+                        "Seed": 33,
+                        "Frequency": 0.25
                     },
                     "Previewer": {
                         "BoundsEntity": ""

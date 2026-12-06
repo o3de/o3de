@@ -54,7 +54,6 @@
 #include <Editor/Nodes/AreaModifiers/SlopeAlignmentModifierNode.h>
 #include <Editor/Nodes/AreaSelectors/AssetWeightSelectorNode.h>
 #include <Editor/Nodes/Gradients/AltitudeGradientNode.h>
-#include <Editor/Nodes/Gradients/ConstantGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.h>
 #include <Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.h>
@@ -67,8 +66,6 @@
 #include <Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.h>
 #include <Editor/Nodes/Gradients/GradientBakerNode.h>
 #include <Editor/Nodes/Gradients/ImageGradientNode.h>
-#include <Editor/Nodes/Gradients/PerlinNoiseGradientNode.h>
-#include <Editor/Nodes/Gradients/RandomNoiseGradientNode.h>
 #include <Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.h>
 #include <Editor/Nodes/Gradients/SlopeGradientNode.h>
 #include <Editor/Nodes/Gradients/SurfaceMaskGradientNode.h>
@@ -190,11 +187,8 @@ namespace LandscapeCanvas
     VISITOR_FUNCTION<FastNoiseSineWaveGradientNode>(GradientSignal::EditorFastNoiseSineWaveGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<FastNoiseCellularValueGradientNode>(GradientSignal::EditorFastNoiseCellularValueGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<FastNoiseCellularDistanceGradientNode>(GradientSignal::EditorFastNoiseCellularDistanceGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<PerlinNoiseGradientNode>(GradientSignal::EditorPerlinGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<RandomNoiseGradientNode>(GradientSignal::EditorRandomGradientComponentTypeId, ##__VA_ARGS__);     \
     /* Gradient nodes */    \
     VISITOR_FUNCTION<AltitudeGradientNode>(GradientSignal::EditorSurfaceAltitudeGradientComponentTypeId, ##__VA_ARGS__);     \
-    VISITOR_FUNCTION<ConstantGradientNode>(GradientSignal::EditorConstantGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<GradientBakerNode>(GradientSignal::EditorGradientBakerComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<ImageGradientNode>(GradientSignal::EditorImageGradientComponentTypeId, ##__VA_ARGS__);     \
     VISITOR_FUNCTION<ShapeAreaFalloffGradientNode>(GradientSignal::EditorShapeAreaFalloffGradientComponentTypeId, ##__VA_ARGS__);     \

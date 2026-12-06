@@ -58,7 +58,7 @@ def LayerSpawner_FilterStageToggle():
 
     # Create a child entity under vegetation area
     child_entity = hydra.Entity("child_entity")
-    components_to_add = ["Random Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
+    components_to_add = ["FastNoise White Noise Gradient", "Gradient Transform Modifier", "Box Shape"]
     child_entity.create_entity(position, components_to_add, vegetation_entity.id)
 
     # Set the Gradient Id in X and Y direction

@@ -11,7 +11,7 @@
 #include <AzCore/Math/MathUtils.h>
 #include <Tests/GradientSignalTestFixtures.h>
 
-#include <GradientSignal/Components/ConstantGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
 
 namespace UnitTest
@@ -73,8 +73,9 @@ namespace UnitTest
             ActivateEntity(mockShapeEntity.get());
 
             // For ease of testing, use a constant gradient as our input gradient.
-            GradientSignal::ConstantGradientConfig constantGradientConfig;
-            constantGradientConfig.m_value = gradientValue;
+            // FastNoise constant values are in the range [-1, 1].
+            GradientSignal::FastNoiseConstantGradientConfig constantGradientConfig;
+            constantGradientConfig.m_value = (gradientValue * 2.0f) - 1.0f;
 
             // Create the test configuration for the GradientSignalSurfaceData component
             GradientSignal::GradientSurfaceDataConfig config;
@@ -97,7 +98,7 @@ namespace UnitTest
 
             // Create the test entity with the GradientSurfaceData component and the required gradient dependency
             auto entity = CreateEntity();
-            entity->CreateComponent<GradientSignal::ConstantGradientComponent>(constantGradientConfig);
+            entity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(constantGradientConfig);
             entity->CreateComponent<GradientSignal::GradientSurfaceDataComponent>(config);
             ActivateEntity(entity.get());
 

@@ -21,8 +21,6 @@ set(FILES
     Source/UI/GradientPreviewDataWidget.h
     Source/UI/GradientPreviewWidget.cpp
     Source/UI/GradientPreviewWidget.h
-    Source/Editor/EditorConstantGradientComponent.cpp
-    Source/Editor/EditorConstantGradientComponent.h
     Source/Editor/EditorDitherGradientComponent.cpp
     Source/Editor/EditorDitherGradientComponent.h
     Source/Editor/EditorGradientBakerComponent.cpp
@@ -41,12 +39,8 @@ set(FILES
     Source/Editor/EditorLevelsGradientComponent.h
     Source/Editor/EditorMixedGradientComponent.cpp
     Source/Editor/EditorMixedGradientComponent.h
-    Source/Editor/EditorPerlinGradientComponent.cpp
-    Source/Editor/EditorPerlinGradientComponent.h
     Source/Editor/EditorPosterizeGradientComponent.cpp
     Source/Editor/EditorPosterizeGradientComponent.h
-    Source/Editor/EditorRandomGradientComponent.cpp
-    Source/Editor/EditorRandomGradientComponent.h
     Source/Editor/EditorReferenceGradientComponent.cpp
     Source/Editor/EditorReferenceGradientComponent.h
     Source/Editor/EditorShapeAreaFalloffGradientComponent.cpp

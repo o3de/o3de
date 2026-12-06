@@ -20,11 +20,11 @@ class Tests:
         "Failed to register graph"
     )
     preview_entity_set = (
-        "Random Noise Gradient component Preview Entity property set to Box Shape EntityId",
-        "Unexpected entity set in Random Noise Gradient Preview Entity property"
+        "FastNoise White Noise Gradient component Preview Entity property set to Box Shape EntityId",
+        "Unexpected entity set in FastNoise White Noise Gradient Preview Entity property"
     )
     dither_inbound_gradient_set = (
-        "Dither Gradient Modifier component Inbound Gradient property set to Random Noise Gradient EntityId",
+        "Dither Gradient Modifier component Inbound Gradient property set to FastNoise White Noise Gradient EntityId",
         "Unexpected entity set in Dither Gradient's Inbound Gradient property"
     )
     mixer_inbound_gradient_set = (
@@ -74,7 +74,7 @@ def SlotConnections_UpdateComponentReferences():
 
     # Retrieve the proper component TypeIds per component name
     componentNames = [
-        'Random Noise Gradient',
+        'FastNoise White Noise Gradient',
         'Dither Gradient Modifier',
         'Gradient Mixer'
     ]
@@ -139,7 +139,7 @@ def SlotConnections_UpdateComponentReferences():
 
     # Add a random noise gradient node to the graph
     randomNoiseNode = landscapecanvas.LandscapeCanvasNodeFactoryRequestBus(bus.Broadcast, 'CreateNodeForTypeName',
-                                                                           newGraph, 'RandomNoiseGradientNode')
+                                                                           newGraph, 'FastNoiseWhiteGradientNode')
     graph.GraphControllerRequestBus(bus.Event, 'AddNode', newGraphId, randomNoiseNode, math.Vector2(positionX,
                                                                                                     positionY))
     randomNoiseEntityId = newEntityId
@@ -189,15 +189,15 @@ def SlotConnections_UpdateComponentReferences():
     general.idle_wait(1.0)
 
 
-    # Verify the Preview EntityId property on our Random Noise Gradient component has been set to our Box Shape's
+    # Verify the Preview EntityId property on our FastNoise White Noise Gradient component has been set to our Box Shape's
     # EntityId
-    previewEntityId = getEntityIdFromComponentProperty(randomNoiseEntityId, 'Random Noise Gradient',
+    previewEntityId = getEntityIdFromComponentProperty(randomNoiseEntityId, 'FastNoise White Noise Gradient',
                                                        'Previewer|Preview Settings|Pin Preview to Shape')
     random_gradient_success = previewEntityId and boxShapeEntityId.invoke("Equal", previewEntityId)
     Report.result(Tests.preview_entity_set, random_gradient_success)
 
     # Verify the Inbound Gradient EntityId property on our Dither Gradient Modifier component has been set to our
-    # Random Noise Gradient's EntityId
+    # FastNoise White Noise Gradient's EntityId
     inboundGradientEntityId = getEntityIdFromComponentProperty(ditherEntityId, 'Dither Gradient Modifier',
                                                                'Configuration|Gradient|Gradient Entity Id')
     dither_gradient_success = inboundGradientEntityId and randomNoiseEntityId.invoke("Equal",

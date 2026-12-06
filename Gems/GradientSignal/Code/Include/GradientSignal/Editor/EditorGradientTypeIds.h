@@ -13,11 +13,8 @@
 namespace GradientSignal
 {
     // Gradients
-    inline constexpr AZ::TypeId EditorConstantGradientComponentTypeId{ "{A878736F-39B0-482B-89B8-FD0F083E4D88}" };
     inline constexpr AZ::TypeId EditorGradientBakerComponentTypeId { "{69B2CD98-A503-4CA8-ADA2-05CE53D396CB}" };
     inline constexpr AZ::TypeId EditorImageGradientComponentTypeId { "{4E20A1C2-CEFF-4E9F-BEFF-C18257DFEC38}" };
-    inline constexpr AZ::TypeId EditorPerlinGradientComponentTypeId { "{99C0B5DF-9BB4-44EE-9BDF-1141ECE26D19}" };
-    inline constexpr AZ::TypeId EditorRandomGradientComponentTypeId { "{B590FB2E-33ED-4F7F-AA12-1FE76278D880}" };
     inline constexpr AZ::TypeId EditorShapeAreaFalloffGradientComponentTypeId { "{473AAC7F-990C-4761-866A-6F451C92DB3B}" };
     inline constexpr AZ::TypeId EditorSurfaceAltitudeGradientComponentTypeId { "{41A7009A-53E4-44B3-B23D-7D02266A3D9D}" };
     inline constexpr AZ::TypeId EditorSurfaceMaskGradientComponentTypeId { "{B5395FBC-FC19-4259-8A57-00C92FE1A2A2}" };

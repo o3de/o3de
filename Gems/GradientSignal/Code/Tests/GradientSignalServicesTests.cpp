@@ -12,7 +12,7 @@
 
 #include <AzFramework/Components/TransformComponent.h>
 
-#include <GradientSignal/Components/ConstantGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
 #include <GradientSignal/Components/DitherGradientComponent.h>
 #include <GradientSignal/Components/InvertGradientComponent.h>
 #include <GradientSignal/Ebuses/ShapeAreaFalloffGradientRequestBus.h>
@@ -24,17 +24,18 @@ namespace UnitTest
     {
     };
 
-    TEST_F(GradientSignalServicesTestsFixture, ConstantGradientComponent_KnownValue)
+    TEST_F(GradientSignalServicesTestsFixture, FastNoiseConstantGradientComponent_KnownValue)
     {
         // Given a constant value as input, verify that sampling a set of points all produces that same constant value.
 
         constexpr float dataSize = 8.0f;
-        constexpr float expectedOutput = 0.123f;
-        GradientSignal::ConstantGradientConfig config;
-        config.m_value = expectedOutput;
+        // Use a value that maps exactly between the FastNoise [-1, 1] range and the gradient [0, 1] range.
+        constexpr float expectedOutput = 0.125f;
+        GradientSignal::FastNoiseConstantGradientConfig config;
+        config.m_value = (expectedOutput * 2.0f) - 1.0f;
 
         auto entity = CreateEntity();
-        entity->CreateComponent<GradientSignal::ConstantGradientComponent>(config);
+        entity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(config);
         ActivateEntity(entity.get());
 
         GradientSignal::GradientSampler gradientSampler;
@@ -171,10 +172,10 @@ namespace UnitTest
         };
 
         // Create a 50% constant gradient.
-        GradientSignal::ConstantGradientConfig constantConfig;
-        constantConfig.m_value = 8.0f / 16.0f;
+        GradientSignal::FastNoiseConstantGradientConfig constantConfig;
+        constantConfig.m_value = ((8.0f / 16.0f) * 2.0f) - 1.0f;
         auto constantGradientEntity = CreateEntity();
-        constantGradientEntity->CreateComponent<GradientSignal::ConstantGradientComponent>(constantConfig);
+        constantGradientEntity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(constantConfig);
         ActivateEntity(constantGradientEntity.get());
 
         GradientSignal::DitherGradientConfig config;
