@@ -146,7 +146,7 @@ def AssetListCombiner_CombinedDescriptorsExpressInConfiguredArea():
     components_to_add = ["Constant Gradient"]
     constant_gradient_entity = hydra.Entity("Constant Gradient Entity")
     constant_gradient_entity.create_entity(center_point, components_to_add, parent_id=spawner_entity.id)
-    constant_gradient_entity.get_set_test(0, "Configuration|Value", 0.5 * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    constant_gradient_entity.get_set_test(0, "Configuration|Value", 0.5)
 
     components_to_add = ["Dither Gradient Modifier"]
     dither_gradient_entity = hydra.Entity("Dither Gradient Entity")

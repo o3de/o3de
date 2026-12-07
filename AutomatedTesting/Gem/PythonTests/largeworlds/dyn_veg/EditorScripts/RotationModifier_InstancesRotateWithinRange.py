@@ -146,7 +146,7 @@ def RotationModifier_InstancesRotateWithinRange():
         parent_id=spawner_entity.id
     )
     Report.critical_result(Tests.gradient_entity_created, gradient_entity.id.IsValid())
-    gradient_entity.get_set_test(0, "Configuration|Value", constant_gradient_value * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    gradient_entity.get_set_test(0, "Configuration|Value", constant_gradient_value)
 
     # Vegetation Rotation Modifier
     for axis in ["X", "Y", "Z"]:

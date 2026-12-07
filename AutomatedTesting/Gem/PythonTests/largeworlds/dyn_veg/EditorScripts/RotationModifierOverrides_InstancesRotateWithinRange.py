@@ -115,7 +115,7 @@ def RotationModifierOverrides_InstancesRotateWithinRange():
         parent_id=spawner_entity.id
     )
     Report.critical_result(Tests.gradient_entity_created, gradient_entity.id.IsValid())
-    gradient_entity.get_set_test(0, "Configuration|Value", constant_gradient_value * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    gradient_entity.get_set_test(0, "Configuration|Value", constant_gradient_value)
 
     # 5) Pin the child entity to vegetation entity as gradient entity id
     spawner_entity.get_set_test(3, "Configuration|Rotation Z|Gradient|Gradient Entity Id", gradient_entity.id)

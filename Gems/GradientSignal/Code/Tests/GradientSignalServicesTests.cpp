@@ -29,10 +29,9 @@ namespace UnitTest
         // Given a constant value as input, verify that sampling a set of points all produces that same constant value.
 
         constexpr float dataSize = 8.0f;
-        // Use a value that maps exactly between the FastNoise [-1, 1] range and the gradient [0, 1] range.
         constexpr float expectedOutput = 0.125f;
         GradientSignal::FastNoiseConstantGradientConfig config;
-        config.m_value = (expectedOutput * 2.0f) - 1.0f;
+        config.m_value = expectedOutput;
 
         auto entity = CreateEntity();
         entity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(config);
@@ -173,7 +172,7 @@ namespace UnitTest
 
         // Create a 50% constant gradient.
         GradientSignal::FastNoiseConstantGradientConfig constantConfig;
-        constantConfig.m_value = ((8.0f / 16.0f) * 2.0f) - 1.0f;
+        constantConfig.m_value = 8.0f / 16.0f;
         auto constantGradientEntity = CreateEntity();
         constantGradientEntity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(constantConfig);
         ActivateEntity(constantGradientEntity.get());

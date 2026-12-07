@@ -107,9 +107,9 @@ def TerrainHeightGradientList_AddRemoveGradientWorks():
 
     # Set the gradients to different values.
     gradient_values = [0.5, 0.8, 0.3]
-    set_component_path_val(gradient_entity1, 0, gradient_value_path, gradient_values[0] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
-    set_component_path_val(gradient_entity2, 0, gradient_value_path, gradient_values[1] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
-    set_component_path_val(gradient_entity3, 0, gradient_value_path, gradient_values[2] * 2.0 - 1.0)  # FastNoise Constant values are in [-1, 1]
+    set_component_path_val(gradient_entity1, 0, gradient_value_path, gradient_values[0])
+    set_component_path_val(gradient_entity2, 0, gradient_value_path, gradient_values[1])
+    set_component_path_val(gradient_entity3, 0, gradient_value_path, gradient_values[2])
 
     # Give the TerrainSystem time to tick.
     general.idle_wait_frames(1)

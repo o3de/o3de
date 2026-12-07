@@ -73,9 +73,8 @@ namespace UnitTest
             ActivateEntity(mockShapeEntity.get());
 
             // For ease of testing, use a constant gradient as our input gradient.
-            // FastNoise constant values are in the range [-1, 1].
             GradientSignal::FastNoiseConstantGradientConfig constantGradientConfig;
-            constantGradientConfig.m_value = (gradientValue * 2.0f) - 1.0f;
+            constantGradientConfig.m_value = gradientValue;
 
             // Create the test configuration for the GradientSignalSurfaceData component
             GradientSignal::GradientSurfaceDataConfig config;

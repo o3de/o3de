@@ -26,8 +26,8 @@ namespace GradientSignal
                     ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                     ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, true)
-                    ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseConstantGradientConfig::m_value, QT_TRANSLATE_NOOP("GradientSignal", "Value"), QT_TRANSLATE_NOOP("GradientSignal", "Constant noise output, in the range -1 to 1"))
-                    ->Attribute(AZ::Edit::Attributes::Min, -1.0f)
+                    ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseConstantGradientConfig::m_value, QT_TRANSLATE_NOOP("GradientSignal", "Value"), QT_TRANSLATE_NOOP("GradientSignal", "Constant gradient output, in the range 0 to 1"))
+                    ->Attribute(AZ::Edit::Attributes::Min, 0.0f)
                     ->Attribute(AZ::Edit::Attributes::Max, 1.0f)
                     ;
             }
@@ -64,7 +64,8 @@ namespace GradientSignal
     void FastNoiseConstantGradientComponent::CreateSourceNode(FastNoiseGenerator& generator) const
     {
         auto node = FastNoise::New<FastNoise::Constant>();
-        node->SetValue(m_configuration.m_value);
+        // The value is set in the gradient range [0, 1], and FastNoise nodes output [-1, 1].
+        node->SetValue((m_configuration.m_value * 2.0f) - 1.0f);
         generator.m_node = node;
     }
 } // namespace GradientSignal

@@ -193,9 +193,8 @@ namespace UnitTest
     {
         // Create a Constant Gradient Component with arbitrary parameters.
         auto entity = CreateTestEntity(shapeHalfBounds);
-        // FastNoise constant values are in the range [-1, 1].
         GradientSignal::FastNoiseConstantGradientConfig config;
-        config.m_value = (value * 2.0f) - 1.0f;
+        config.m_value = value;
         entity->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(config);
 
         ActivateEntity(entity.get());

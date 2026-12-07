@@ -222,7 +222,7 @@ namespace UnitTest
                 transform->SetWorldTM(AZ::Transform::CreateTranslation(worldPos));
 
                 GradientSignal::FastNoiseConstantGradientConfig gradientConfig;
-                gradientConfig.m_value = 0.5f; // FastNoise constant 0.5 in [-1, 1] -> 0.75 gradient value
+                gradientConfig.m_value = 0.75f;
                 modifier->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(gradientConfig);
 
                 LmbrCentral::SphereShapeConfig sphereConfig;
