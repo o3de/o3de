@@ -13,15 +13,19 @@
 #include <QTemporaryDir>
 
 #include <AzCore/UnitTest/UnitTest.h>
+#include <AzCore/Utils/ScopedValue.h>
 #include <AzTest/AzTest.h>
 #include <AzQtComponents/Components/DockMainWindow.h>
 #include <AzQtComponents/Components/StyleManager.h>
 
 #include <Lib/Tests/IEditorMock.h>
+#include <Mocks/IConsoleMock.h>
 #include <QtViewPaneManager.h>
 #include <Undo/Undo.h>
 
 #include <Maestro/Cinematics/AnimSequence.h>
+#include <Maestro/Cinematics/Movie.h>
+#include <Maestro/Editor/AnimationContext.h>
 #include <Maestro/Editor/MaestroEditorServices.h>
 #include <Maestro/Editor/MaestroEditorSystemComponent.h>
 #include <Maestro/Editor/TrackView/TrackViewSequenceManager.h>
@@ -130,6 +134,28 @@ TEST_F(MaestroEditorServicesTests, DeactivationDestroysRemainingSequences)
 
     EXPECT_EQ(Maestro::Editor::GetSequenceManager(), nullptr);
     EXPECT_EQ(Maestro::Editor::GetAnimation(), nullptr);
+}
+
+TEST_F(MaestroEditorServicesTests, AttachingGameEngineKeepsPreviewRecordingLocal)
+{
+    auto* lifecycle = AzToolsFramework::IEditorSequenceSystemLifecycle::Get();
+    auto* animationContext = Maestro::Editor::GetAnimation();
+    ASSERT_NE(lifecycle, nullptr);
+    ASSERT_NE(animationContext, nullptr);
+    ASSERT_EQ(AZ::Interface<IMovieSystem>::Get(), nullptr);
+
+    ::testing::NiceMock<ConsoleMock> console;
+    SSystemGlobalEnvironment environment{};
+    environment.pConsole = &console;
+    const AZ::ScopedValue environmentScope(&gEnv, &environment, gEnv);
+    CMovieSystem movieSystem(nullptr);
+
+    lifecycle->OnEditorGameEngineAttached();
+    animationContext->SetRecording(true);
+
+    EXPECT_TRUE(animationContext->IsRecording());
+    EXPECT_FALSE(movieSystem.IsRecording());
+    m_component.Deactivate();
 }
 
 namespace Maestro

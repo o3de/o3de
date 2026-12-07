@@ -140,9 +140,7 @@ CAnimationContext::~CAnimationContext()
 //////////////////////////////////////////////////////////////////////////
 void CAnimationContext::Init()
 {
-    // The Editor exposes IEditor before CrySystem finishes creating the movie system.
-    // Refresh the service here so extracting this context does not make startup ordering observable.
-    m_movieSystem = AZ::Interface<IMovieSystem>::Get();
+    // Keep the movie system captured at construction so the editor preview keeps its own playback state.
     if (m_movieSystem)
     {
         m_movieSystem->SetCallback(&s_movieCallback);
