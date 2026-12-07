@@ -9,7 +9,7 @@
 #pragma once
 
 #ifdef IMGUI_ENABLED
-#include "imgui/imgui.h"
+#include <ImGui.h>
 
 #include <IConsole.h>
 

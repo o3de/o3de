@@ -237,8 +237,8 @@ namespace AZ
             {
                 ImGui::ClearActiveID();
             }
-            if (ImGui::IsWindowFocused() && (io.ConfigMacOSXBehaviors ? io.KeySuper : io.KeyCtrl) &&
-                ImGui::IsKeyPressed(ImGui::GetKeyIndex(ImGuiKey_C), false) && m_logSelection[0] != m_logSelection[1])
+            if (ImGui::IsWindowFocused() && io.KeyCtrl &&
+                ImGui::IsKeyPressed(ImGuiKey_C, false) && m_logSelection[0] != m_logSelection[1])
             {
                 AZStd::string selected;
                 const auto first = AZStd::min(m_logSelection[0], m_logSelection[1]);
@@ -271,7 +271,7 @@ namespace AZ
         // Show a text input field.
         ImGui::Separator();
         const ImGuiInputTextFlags inputTextFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
-        const bool textWasInput = ImGui::InputText("", m_inputBuffer, IM_ARRAYSIZE(m_inputBuffer), inputTextFlags, &InputTextCallback, (void*)this);
+        const bool textWasInput = ImGui::InputText("##ConsoleCommand", m_inputBuffer, IM_ARRAYSIZE(m_inputBuffer), inputTextFlags, &InputTextCallback, (void*)this);
         if (textWasInput)
         {
             OnTextInputEntered(m_inputBuffer);
@@ -333,7 +333,7 @@ namespace AZ
             // TextUnformatted's large-text path counts a trailing CR as another line.
             const auto last = removed.size() > 2000 ? removed.size() - 1 : removed.find_last_not_of('\r');
             const auto lines = std::count(removed.begin(), removed.end(), '\n') + (last == AZStd::string::npos || removed[last] != '\n');
-            const float nextY = IM_FLOOR(m_logOriginY + static_cast<float>(lines) * m_logLineHeight + m_logItemSpacing);
+            const float nextY = IM_TRUNC(m_logOriginY + static_cast<float>(lines) * m_logLineHeight + m_logItemSpacing);
             m_evictedLogHeight += nextY - m_logOriginY;
             m_logOriginY = nextY;
             for (auto& endpoint : m_logSelection)

@@ -14,7 +14,7 @@
 
 #if defined(IMGUI_ENABLED)
 #include <ImGuiBus.h>
-#include <imgui/imgui.h>
+#include <ImGui.h>
 #include <Atom/Utils/ImGuiGpuProfiler.h>
 #include <Atom/Utils/ImGuiMaterialDetails.h>
 #include <Atom/Utils/ImGuiPassTree.h>

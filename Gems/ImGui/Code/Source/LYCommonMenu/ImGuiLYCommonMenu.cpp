@@ -72,7 +72,7 @@ namespace ImGui
         m_entityOutliner.Shutdown();
     }
 
-    static auto SystemCursorStateComboGetter = []([[maybe_unused]] void* contextPtr, int idx, const char** out_text)
+    static auto SystemCursorStateComboGetter = []([[maybe_unused]] void* contextPtr, int idx) -> const char*
     {
         AzFramework::SystemCursorState cursorState = static_cast<AzFramework::SystemCursorState>(idx);
         switch (cursorState)
@@ -81,29 +81,23 @@ namespace ImGui
                 break;
 
             case AzFramework::SystemCursorState::Unknown:
-                *out_text = "*unknown*";
-                return true;
+                return "*unknown*";
 
             case AzFramework::SystemCursorState::ConstrainedAndHidden:
-                *out_text = "ConstrainedAndHidden";
-                return true;
+                return "ConstrainedAndHidden";
 
             case AzFramework::SystemCursorState::ConstrainedAndVisible:
-                *out_text = "ConstrainedAndVisible";
-                return true;
+                return "ConstrainedAndVisible";
 
             case AzFramework::SystemCursorState::UnconstrainedAndHidden:
-                *out_text = "UnconstrainedAndHidden";
-                return true;
+                return "UnconstrainedAndHidden";
 
             case AzFramework::SystemCursorState::UnconstrainedAndVisible:
-                *out_text = "UnconstrainedAndVisible";
-                return true;
+                return "UnconstrainedAndVisible";
 
         }
 
-        *out_text = "*error_unimplemented*";
-        return false;
+        return "*error_unimplemented*";
     };
 
     void ImGuiLYCommonMenu::OnImGuiUpdate()
@@ -123,20 +117,14 @@ namespace ImGui
 
         AzFramework::ViewportBorderPadding viewportBorderPadding = viewportBorderPaddingOpt.value_or(AzFramework::ViewportBorderPadding{});
 
-        auto ctx = ImGui::GetCurrentContext();
-
-        // determine if the window is the drop down and if it is active
-        const auto windowIt = AZStd::find_if(
-            ctx->Windows.begin(),
-            ctx->Windows.end(),
-            [](const ImGuiWindow* window)
-            {
-                // there is a drop down if the BeginOrder is 2 (1 below main menu),
-                // drop down items are called "##Menu_00"
-                return window->BeginOrderWithinContext == 2 && strcmp(window->Name, "##Menu_00") == 0 && window->WasActive;
-            });
-
-        if (windowIt != ctx->Windows.end())
+        const ImGuiContext& context = *ImGui::GetCurrentContext();
+        const ImGuiWindow* mainMenuBar = ImGui::FindWindowByName("##MainMenuBar");
+        const ImGuiWindow* popup = nullptr;
+        if (!context.OpenPopupStack.empty())
+        {
+            popup = context.OpenPopupStack.front().Window;
+        }
+        if (mainMenuBar && popup && (popup->Flags & ImGuiWindowFlags_ChildMenu) && popup->ParentWindowInBeginStack == mainMenuBar)
         {
             m_markedForHiding = false;
             // this conditional stops the notification from repeatedly broadcasting
@@ -811,7 +799,7 @@ namespace ImGui
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Y (Upper Face Button)");
         ImGui::NextColumn();
         ImGui::Bullet();
-        ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Exit text / on-screen keyboard");
+        ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Open context menu");
         ImGui::Separator();
         ImGui::NextColumn();
 
@@ -825,7 +813,7 @@ namespace ImGui
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "A (Lower Face Button)");
         ImGui::NextColumn();
         ImGui::Bullet();
-        ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Activate / Open / Toggle");
+        ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Activate / Open / Toggle / Confirm text");
         ImGui::Bullet();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "Tweak values with D-Pad");
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "   (+ L1/R1 to tweak slower/faster)");

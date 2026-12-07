@@ -19,7 +19,7 @@
 #include <Atom/RPI.Public/ViewportContextBus.h>
 
 #ifdef IMGUI_ENABLED
-#   include <imgui/imgui.h>
+#   include <ImGui.h>
 #   include <ImGuiBus.h>
 #endif
 

@@ -17,7 +17,7 @@
 
 #include <EMotionFX/Source/EMotionFXConfig.h>
 
-#include <imgui/imgui.h>
+#include <ImGui.h>
 #include <ImGuiBus.h>
 #include <ImGuiMonitorBus.h>
 #include <LYImGuiUtils/HistogramGroup.h>

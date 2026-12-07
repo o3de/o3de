@@ -20,7 +20,7 @@
 #include <AzCore/std/containers/unordered_set.h>
 #include <AzCore/Time/ITime.h>
 
-#include <imgui/imgui.h>
+#include <ImGui.h>
 
 namespace Profiler
 {

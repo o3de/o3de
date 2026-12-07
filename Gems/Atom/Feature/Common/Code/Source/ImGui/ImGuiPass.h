@@ -72,11 +72,14 @@ namespace AZ
 
             ~ImGuiPass();
 
+            bool IsEnabled() const override;
+
             //! Gets the underlying ImGui context.
             ImGuiContext* GetContext();
 
             //! Allows draw data from other imgui contexts to be rendered on this context.
-            void RenderImguiDrawData(const ImDrawData& drawData);
+            //! Returns false if the pass is disabled.
+            bool RenderDrawData(const ImDrawData& drawData);
 
             // AzFramework::InputTextEventListener overrides...
             bool OnInputTextEventFiltered(const AZStd::string& textUTF8) override;
@@ -175,25 +178,19 @@ namespace AZ
             BufferedDrawInfos m_drawInfos;
             Data::Instance<RPI::StreamingImage> m_fontAtlas;
 
-            AZStd::vector<ImDrawData> m_drawData;
+            AZStd::vector<const ImDrawList*> m_drawLists;
+            AZ::u64 m_drawListsTick = 0;
             bool m_isDefaultImGuiPass = false;
 
             // Whether the pass data indicated that the pass should be used as the default ImGui pass
             bool m_requestedAsDefaultImguiPass = false;
 
-            // ImGui processes mouse wheel movement on NewFrame(), which could be before input events
-            // happen, so save the value to apply the most recent value right before NewFrame().
-            float m_lastFrameMouseWheel = 0.0;
-            
             uint32_t m_viewportWidth = 0;
             uint32_t m_viewportHeight = 0;
 
             AZStd::unordered_map<Data::Instance<RPI::StreamingImage>, uint32_t> m_userTextures;
             Data::Instance<RPI::Buffer> m_instanceBuffer;
             RHI::StreamBufferView m_instanceBufferView;
-
-            // cache the font text id
-            void* m_imguiFontTexId = nullptr;
 
             // Whether the pass has already initialized it's ImGui related data.
             bool m_imguiInitialized = false;

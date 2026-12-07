@@ -11,25 +11,18 @@
 #include <ScriptCanvas/Core/Node.h>
 #include <ScriptCanvasDeveloper/ScriptCanvasDeveloperComponent.h>
 
-#if defined(IMGUI_ENABLED)
-#include <imgui/imgui.h>
-#endif
+#include <ImGui.h>
 
 namespace ScriptCanvasDeveloperComponentCpp
 {
-    bool GetListEntryFromAZStdStringVector(void* data, int idx, const char** out_text)
+    const char* GetListEntryFromAZStdStringVector(void* data, int index)
     {
-        AZStd::vector<AZStd::string>* vector = reinterpret_cast<AZStd::vector<AZStd::string>*>(data);
-
-        if (idx < vector->size())
+        const auto& entries = *static_cast<const AZStd::vector<AZStd::string>*>(data);
+        if (index < 0 || static_cast<size_t>(index) >= entries.size())
         {
-            *out_text = (*vector)[idx].c_str();
-            return true;
+            return nullptr;
         }
-        else
-        {
-            return false;
-        }
+        return entries[index].c_str();
     }
 }
 

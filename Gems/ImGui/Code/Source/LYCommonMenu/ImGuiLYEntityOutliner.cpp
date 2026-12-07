@@ -260,7 +260,7 @@ namespace ImGui
         
             // Add Search String
             static char searchCharArray[128] = "";
-            ImGui::InputText("", searchCharArray, sizeof(searchCharArray));
+            ImGui::InputText("##ComponentSearch", searchCharArray, sizeof(searchCharArray));
             ImGui::SameLine();
             if (ImGui::Button(AZStd::string::format("Add '%s'", searchCharArray).c_str()))
             {

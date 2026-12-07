@@ -12,7 +12,7 @@
 #include <AzCore/Component/Entity.h>
 
 #ifdef IMGUI_ENABLED
-#   include <imgui/imgui.h>
+#   include <ImGui.h>
 #   include <ImGuiBus.h>
 #   include <LYImGuiUtils/HistogramContainer.h>
 #endif

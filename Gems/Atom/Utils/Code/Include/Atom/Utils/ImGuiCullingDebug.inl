@@ -109,20 +109,19 @@ namespace AZ
                 }                
                 ImGui::EndChild();
 
-                auto vectorGetter = [](void* data, int idx, const char** outText) -> bool
+                auto vectorGetter = [](void* data, int idx) -> const char*
                 {
                     auto& v = *static_cast<AZStd::vector<AZStd::string>*>(data);
                     if (idx < 0 || idx >= aznumeric_cast<int>(v.size()))
                     {
-                        return false;
+                        return nullptr;
                     }
-                    *outText = v[idx].c_str();
-                    return true;
+                    return v[idx].c_str();
                 };
                 int numItems = aznumeric_cast<int>(itemStrings.size());
                 ImGui::Text("Views");
                 ImGui::PushItemWidth(-1); //remove the right-aligned label from the listbox
-                ImGui::ListBox("", &debugCtx.m_currentViewSelection, vectorGetter, &itemStrings, numItems, 15);
+                ImGui::ListBox("##CullViews", &debugCtx.m_currentViewSelection, vectorGetter, &itemStrings, numItems, 15);
                 ImGui::PopItemWidth();
 
                 if (debugCtx.m_currentViewSelection >= 0 && debugCtx.m_currentViewSelection < aznumeric_cast<int>(cullStatsSorted.size()))
