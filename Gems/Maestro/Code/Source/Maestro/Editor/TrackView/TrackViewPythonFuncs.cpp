@@ -11,6 +11,8 @@
 #include "EditorDefs.h"
 
 #include <AzCore/Asset/AssetSerializer.h>
+#include <AzCore/Component/ComponentApplicationBus.h>
+#include <AzCore/Interface/Interface.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/std/containers/set.h>
 #include <AzCore/std/iterator.h>
@@ -22,6 +24,16 @@
 
 namespace
 {
+    bool IsLevelEditor()
+    {
+        AZ::ApplicationTypeQuery applicationType;
+        if (const auto* application = AZ::Interface<AZ::ComponentApplicationRequests>::Get())
+        {
+            application->QueryApplicationType(applicationType);
+        }
+        return applicationType.IsEditor();
+    }
+
     CTrackViewSequence* GetPythonSequenceByEntityIdOrName(const CTrackViewSequenceManager* pSequenceManager, const char* entityIdOrName)
     {
         // the "name" string will be an AZ::EntityId in string form if this was called from
@@ -528,6 +540,11 @@ namespace AzToolsFramework
                 ->Version(0);
         }
 
+        if (!IsLevelEditor())
+        {
+            return;
+        }
+
         if (AZ::BehaviorContext* behaviorContext = azrtti_cast<AZ::BehaviorContext*>(context))
         {
             behaviorContext->EBus<EditorLayerTrackViewRequestBus>("EditorLayerTrackViewRequestBus")
@@ -561,7 +578,10 @@ namespace AzToolsFramework
 
     void TrackViewComponent::Activate()
     {
-        EditorLayerTrackViewRequestBus::Handler::BusConnect(GetEntityId());
+        if (IsLevelEditor())
+        {
+            EditorLayerTrackViewRequestBus::Handler::BusConnect(GetEntityId());
+        }
     }
 
     void TrackViewComponent::Deactivate()
@@ -688,6 +708,11 @@ namespace AzToolsFramework
         {
             serializeContext->Class<TrackViewFuncsHandler, AZ::Component>()
                 ->Version(0);
+        }
+
+        if (!IsLevelEditor())
+        {
+            return;
         }
 
         if (auto behaviorContext = azrtti_cast<AZ::BehaviorContext*>(context))
