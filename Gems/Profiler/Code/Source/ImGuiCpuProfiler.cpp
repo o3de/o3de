@@ -425,19 +425,18 @@ namespace Profiler
                 LoadFile();
             }
 
-            auto getter = [](void* vectorPointer, int idx, const char** out_text) -> bool
+            auto getter = [](void* vectorPointer, int idx) -> const char*
             {
-                const auto& pathVec = *static_cast<AZStd::vector<AZ::IO::Path>*>(vectorPointer);
-                if (idx < 0 || idx >= pathVec.size())
+                const auto& paths = *static_cast<const AZStd::vector<AZ::IO::Path>*>(vectorPointer);
+                if (idx < 0 || static_cast<size_t>(idx) >= paths.size())
                 {
-                    return false;
+                    return nullptr;
                 }
-                *out_text = pathVec[idx].c_str();
-                return true;
+                return paths[idx].c_str();
             };
 
-            ImGui::SetNextItemWidth(ImGui::GetWindowContentRegionWidth());
-            ImGui::ListBox("", &m_currentFileIndex, getter, &m_cachedCapturePaths, aznumeric_cast<int>(m_cachedCapturePaths.size()));
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+            ImGui::ListBox("##CaptureFiles", &m_currentFileIndex, getter, &m_cachedCapturePaths, aznumeric_cast<int>(m_cachedCapturePaths.size()));
         }
         ImGui::End();
     }
@@ -663,7 +662,7 @@ namespace Profiler
 
             // Draw an invisible button to capture inputs and make sure it has a non-zero height
             ImGui::InvisibleButton("Timeline Input",
-                { ImGui::GetWindowContentRegionWidth(), AZ::GetMax(baseRow, decltype(baseRow){1}) * RowHeight });
+                { ImGui::GetContentRegionAvail().x, AZ::GetMax(baseRow, decltype(baseRow){1}) * RowHeight });
 
             // Controls
             ImGuiIO& io = ImGui::GetIO();
@@ -899,10 +898,7 @@ namespace Profiler
             {
                 const ImVec4 clipRect = { startPoint.x, startPoint.y, endPoint.x - maxCharWidth, endPoint.y };
 
-                // NOTE: RenderText calls do not automatically account for the global scale (which is modified at high DPI)
-                // so we must adjust for the scale manually.
-                const float scaleFactor = ImGui::GetIO().FontGlobalScale;
-                const float fontSize = ImGui::GetFont()->FontSize * scaleFactor;
+                const float fontSize = ImGui::GetFontSize();
 
                 ImGui::GetFont()->RenderText(drawList, fontSize, startPoint, IM_COL32_WHITE, clipRect, label.c_str(), nullptr);
             }
@@ -922,11 +918,13 @@ namespace Profiler
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             {
                 m_enableVisualizer = false;
-                m_timedRegionFilter = ImGuiTextFilter(block.m_groupRegionName.m_regionName.GetCStr());
+                auto& filterText = m_timedRegionFilter.InputBuf;
+                const size_t copied = block.m_groupRegionName.m_regionName.GetStringView().copy(filterText, sizeof(filterText) - 1);
+                filterText[copied] = '\0';
                 m_timedRegionFilter.Build();
             }
             // Hovering outline
-            drawList->AddRect(startPoint, endPoint, ImGui::GetColorU32({ 1, 1, 1, 1 }), 0.0f, 0, 1.5f);
+            drawList->AddRect(startPoint, endPoint, ImGui::GetColorU32({ 1, 1, 1, 1 }), 0.0f, 1.5f);
 
             ImGui::BeginTooltip();
             ImGui::Text("%s::%s", block.m_groupRegionName.m_groupName, block.m_groupRegionName.m_regionName.GetCStr());

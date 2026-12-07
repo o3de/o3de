@@ -18,8 +18,7 @@
 #include <AzCore/Jobs/Algorithms.h>
 #include <AzCore/Jobs/JobCompletion.h>
 #include <AzCore/Jobs/JobFunction.h>
-#include <AzCore/Component/ComponentApplicationBus.h>
-#include <AzCore/std/containers/fixed_unordered_map.h>
+#include <ImGuiBackend.h>
 #include <AzCore/Settings/SettingsRegistry.h>
 #include <AzCore/Time/ITime.h>
 #include <AzFramework/Input/Buses/Requests/InputTextEntryRequestBus.h>
@@ -42,11 +41,6 @@ using namespace ImGui;
 // Wheel Delta const value.
 static const constexpr uint32_t IMGUI_WHEEL_DELTA = 120; // From WinUser.h, for Linux
 
-// Typedef and local static map to hold LyInput->ImGui Nav mappings ( filled up in Initialize() )
-using LyButtonImGuiNavIndexPair = AZStd::pair<AzFramework::InputChannelId, ImGuiNavInput_>;
-using LyButtonImGuiNavIndexMap = AZStd::fixed_unordered_map<AzFramework::InputChannelId, ImGuiNavInput_, 11, 32>;
-static LyButtonImGuiNavIndexMap s_lyInputToImGuiNavIndexMap;
-
  constexpr static const char* ImguiConsoleKeyBindingRegPath = "/O3DE/Imgui/ConsoleKey";
 
 AZ_DEFINE_BUDGET(ImGui);
@@ -56,19 +50,6 @@ AZ_DEFINE_BUDGET(ImGui);
  */
 namespace
 {
-    /**
-        Utility function to map an AzFrameworkInput device key to its integer index.
-
-        @param inputChannelId the ID for an AzFrameworkInput device key.
-        @return the index of the indicated key, or -1 if not found.
-     */
-    unsigned int GetAzKeyIndex(const InputChannelId& inputChannelId)
-    {
-        const auto& keys = InputDeviceKeyboard::Key::All;
-        const auto& it = AZStd::find(keys.cbegin(), keys.cend(), inputChannelId);
-        return it != keys.cend() ? static_cast<unsigned int>(it - keys.cbegin()) : UINT_MAX;
-    }
-
     /**
         Utility function to map an AzFrameworkInput mouse device button to its integer index.
 
@@ -80,19 +61,6 @@ namespace
         const auto& buttons = InputDeviceMouse::Button::All;
         const auto& it = AZStd::find(buttons.cbegin(), buttons.cend(), inputChannelId);
         return it != buttons.cend() ? static_cast<unsigned int>(it - buttons.cbegin()) : UINT_MAX;
-    }
-
-    /**
-        Utility function to map an AzFrameworkInput touch input to its integer index.
-
-        @param inputChannelId the ID for an AzFrameworkInput touch input.
-        @return the index of the indicated touch, or -1 if not found.
-     */
-    unsigned int GetAzTouchIndex(const InputChannelId& inputChannelId)
-    {
-        const auto& touches = InputDeviceTouch::Touch::All;
-        const auto& it = AZStd::find(touches.cbegin(), touches.cend(), inputChannelId);
-        return it != touches.cend() ? static_cast<unsigned int>(it - touches.cbegin()) : UINT_MAX;
     }
 
     /**
@@ -114,12 +82,6 @@ namespace
 
         return it != keys.cend() ? &*it : nullptr;
     }
-
-    bool IsAzKeyDown(const ImGuiIO& io, const InputChannelId& inputChannelId)
-    {
-        const unsigned int keyIndex = GetAzKeyIndex(inputChannelId);
-        return keyIndex < AZ_ARRAY_SIZE(io.KeysDown) && io.KeysDown[keyIndex];
-    }
 }
 
 void ImGuiManager::Initialize()
@@ -131,22 +93,6 @@ void ImGuiManager::Initialize()
     InputChannelEventListener::Connect();
     InputTextEventListener::Connect();
 
-    // Dynamically Load ImGui
-#if defined(LOAD_IMGUI_LIB_DYNAMICALLY) && !defined(AZ_MONOLITHIC_BUILD)
-
-    AZ::OSString imgGuiLibPath = "imguilib";
-
-    // Let the application process the path
-    AZ::ComponentApplicationBus::Broadcast(&AZ::ComponentApplicationBus::Events::ResolveModulePath, imgGuiLibPath);
-    m_imgSharedLib = AZ::DynamicModuleHandle::Create(imgGuiLibPath.c_str());
-    if (!m_imgSharedLib->Load())
-    {
-        AZ_Warning("ImGuiManager", false, "%s %s", __func__, "Unable to load " AZ_DYNAMIC_LIBRARY_PREFIX "imguilib" AZ_DYNAMIC_LIBRARY_EXTENSION "-- Skipping ImGui Initialization.");
-        return;
-    }
-
-#endif // defined(LOAD_IMGUI_LIB_DYNAMICALLY)  && !defined(AZ_MONOLITHIC_BUILD)
-
     // Create ImGui Context
     m_imguiContext = ImGui::CreateContext();
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
@@ -157,58 +103,17 @@ void ImGuiManager::Initialize()
     io.IniFilename = nullptr;
 #endif
 
-    // Enable Nav Keyboard by default and allow 
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableSetMousePos;
-
-    // Config Keyboard Mapping keys.
-    io.KeyMap[ImGuiKey_Tab] = GetAzKeyIndex(InputDeviceKeyboard::Key::EditTab);
-    io.KeyMap[ImGuiKey_LeftArrow] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationArrowLeft);
-    io.KeyMap[ImGuiKey_RightArrow] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationArrowRight);
-    io.KeyMap[ImGuiKey_UpArrow] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationArrowUp);
-    io.KeyMap[ImGuiKey_DownArrow] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationArrowDown);
-    io.KeyMap[ImGuiKey_PageUp] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationPageUp);
-    io.KeyMap[ImGuiKey_PageDown] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationPageDown);
-    io.KeyMap[ImGuiKey_Home] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationHome);
-    io.KeyMap[ImGuiKey_End] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationEnd);
-    io.KeyMap[ImGuiKey_Insert] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationInsert);
-    io.KeyMap[ImGuiKey_Delete] = GetAzKeyIndex(InputDeviceKeyboard::Key::NavigationDelete);
-    io.KeyMap[ImGuiKey_Backspace] = GetAzKeyIndex(InputDeviceKeyboard::Key::EditBackspace);
-    io.KeyMap[ImGuiKey_Space] = GetAzKeyIndex(InputDeviceKeyboard::Key::EditSpace);
-    io.KeyMap[ImGuiKey_Enter] = GetAzKeyIndex(InputDeviceKeyboard::Key::EditEnter);
-    io.KeyMap[ImGuiKey_Escape] = GetAzKeyIndex(InputDeviceKeyboard::Key::Escape);
-    io.KeyMap[ImGuiKey_A] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericA);
-    io.KeyMap[ImGuiKey_C] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericC);
-    io.KeyMap[ImGuiKey_V] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericV);
-    io.KeyMap[ImGuiKey_X] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericX);
-    io.KeyMap[ImGuiKey_Y] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericY);
-    io.KeyMap[ImGuiKey_Z] = GetAzKeyIndex(InputDeviceKeyboard::Key::AlphanumericZ);
-
-    // Initialize controller button mapping
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::A, ImGuiNavInput_Activate));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::B, ImGuiNavInput_Cancel));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::X, ImGuiNavInput_Menu));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::Y, ImGuiNavInput_Input));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::DU, ImGuiNavInput_DpadUp));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::DD, ImGuiNavInput_DpadDown));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::DL, ImGuiNavInput_DpadLeft));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::DR, ImGuiNavInput_DpadRight));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::R1, ImGuiNavInput_FocusNext));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Button::L1, ImGuiNavInput_FocusPrev));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Trigger::L2, ImGuiNavInput_TweakSlow));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::Trigger::R2, ImGuiNavInput_TweakFast));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::ThumbStickDirection::LU, ImGuiNavInput_LStickUp));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::ThumbStickDirection::LD, ImGuiNavInput_LStickDown));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::ThumbStickDirection::LL, ImGuiNavInput_LStickLeft));
-    s_lyInputToImGuiNavIndexMap.insert(LyButtonImGuiNavIndexPair(InputDeviceGamepad::ThumbStickDirection::LR, ImGuiNavInput_LStickRight));
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
 
     // Set the initial Display Size (gets updated each frame anyway)
     io.DisplaySize.x = 1920;
     io.DisplaySize.y = 1080;
 
     // Create a default font
-    io.Fonts->AddFontDefault();
+    io.Fonts->AddFontDefaultBitmap();
     io.Fonts->Build();
+    io.Fonts->SetTexID(ImGui::FontTextureId);
 
     // Broadcast ImGui Ready to Listeners
     ImGuiUpdateListenerBus::Broadcast(&IImGuiUpdateListener::OnImGuiInitialize);
@@ -243,13 +148,6 @@ void ImGuiManager::Shutdown()
         AZ_Warning("ImGuiManager", false, "%s %s", __func__, "gEnv Invalid -- Skipping ImGui Shutdown.");
         return;
     }
-#if defined(LOAD_IMGUI_LIB_DYNAMICALLY)  && !defined(AZ_MONOLITHIC_BUILD)
-    if (m_imgSharedLib->IsLoaded())
-    {
-        m_imgSharedLib->Unload();
-    }
-#endif
-
     // Unregister from Buses
     ImGuiManagerBus::Handler::BusDisconnect();
     InputChannelEventListener::Disconnect();
@@ -278,17 +176,13 @@ void ImGui::ImGuiManager::RestoreRenderWindowSizeToDefault()
 void ImGui::ImGuiManager::SetDpiScalingFactor(float dpiScalingFactor)
 {
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
-    ImGuiIO& io = ImGui::GetIO();
-    // Set the global font scale to size our UI to the scaling factor
-    // Note: Currently we use the default, 13px fixed-size IMGUI font, so this can get somewhat blurry
-    io.FontGlobalScale = dpiScalingFactor;
+    ImGui::GetStyle().FontScaleMain = dpiScalingFactor;
 }
 
 float ImGui::ImGuiManager::GetDpiScalingFactor() const
 {
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
-    ImGuiIO& io = ImGui::GetIO();
-    return io.FontGlobalScale;
+    return ImGui::GetStyle().FontScaleMain;
 }
 
 ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
@@ -328,25 +222,29 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
     // Update Display Size
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = m_lastRenderResolution;
+    FlushPendingTextInputEvents(io);
 
     if (m_clientMenuBarState == DisplayState::Visible)
     {
         if (IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse))
         {
-            // Update Mouse Position from Stick Position
-            m_controllerMousePosition[0] = AZ::GetClamp(m_controllerMousePosition[0] + ((io.NavInputs[ImGuiNavInput_LStickRight] - io.NavInputs[ImGuiNavInput_LStickLeft]) * m_controllerMouseSensitivity), 0.0f, m_renderResolution.x);
-            m_controllerMousePosition[1] = AZ::GetClamp(m_controllerMousePosition[1] + ((io.NavInputs[ImGuiNavInput_LStickDown] - io.NavInputs[ImGuiNavInput_LStickUp]) * m_controllerMouseSensitivity), 0.0f, m_renderResolution.y);
-            io.MousePos.x = m_controllerMousePosition[0];
-            io.MousePos.y = m_controllerMousePosition[1];
-            io.MouseDown[0] = (io.NavInputs[ImGuiNavInput_Activate] > 0.1f);
-            io.MouseDown[1] = (io.NavInputs[ImGuiNavInput_Cancel] > 0.1f);
+            const auto controllerValue = [this](ImGuiKey key)
+            {
+                return m_controllerValues[key - ImGuiKey_GamepadStart];
+            };
+            const float horizontal = controllerValue(ImGuiKey_GamepadLStickRight) - controllerValue(ImGuiKey_GamepadLStickLeft);
+            const float vertical = controllerValue(ImGuiKey_GamepadLStickDown) - controllerValue(ImGuiKey_GamepadLStickUp);
+            m_controllerMousePosition[0] = AZ::GetClamp(m_controllerMousePosition[0] + horizontal * m_controllerMouseSensitivity, 0.0f, io.DisplaySize.x);
+            m_controllerMousePosition[1] = AZ::GetClamp(m_controllerMousePosition[1] + vertical * m_controllerMouseSensitivity, 0.0f, io.DisplaySize.y);
+            io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+            io.AddMousePosEvent(m_controllerMousePosition[0], m_controllerMousePosition[1]);
+            io.AddMouseButtonEvent(0, controllerValue(ImGuiKey_GamepadFaceDown) > 0.1f);
+            io.AddMouseButtonEvent(1, controllerValue(ImGuiKey_GamepadFaceRight) > 0.1f);
         }
         else if (m_useLastPrimaryTouchPosition)
         {
-            io.MousePos.x = m_lastPrimaryTouchPosition[0];
-            io.MousePos.y = m_lastPrimaryTouchPosition[1];
-            m_controllerMousePosition[0] = io.MousePos.x;
-            m_controllerMousePosition[1] = io.MousePos.y;
+            m_controllerMousePosition[0] = m_lastPrimaryTouchPosition[0];
+            m_controllerMousePosition[1] = m_lastPrimaryTouchPosition[1];
             m_useLastPrimaryTouchPosition = false;
         }
         else
@@ -356,17 +254,11 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
                 systemCursorPositionNormalized,
                 InputDeviceMouse::Id,
                 &InputSystemCursorRequests::GetSystemCursorPositionNormalized);
-                       
-            io.MousePos.x = systemCursorPositionNormalized.GetX() * m_lastRenderResolution.x;
-            io.MousePos.y = systemCursorPositionNormalized.GetY() * m_lastRenderResolution.y;
-            m_controllerMousePosition[0] = io.MousePos.x;
-            m_controllerMousePosition[1] = io.MousePos.y;
-        }
 
-        // Clear NavInputs if either the mouse is explicitly enabled, or if the contextual controller is explicitly disabled
-        if (IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse) || !IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Contextual))
-        {
-            memset(io.NavInputs, 0, sizeof(io.NavInputs));
+            m_controllerMousePosition[0] = systemCursorPositionNormalized.GetX() * m_lastRenderResolution.x;
+            m_controllerMousePosition[1] = systemCursorPositionNormalized.GetY() * m_lastRenderResolution.y;
+            io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+            io.AddMousePosEvent(m_controllerMousePosition[0], m_controllerMousePosition[1]);
         }
     }
 
@@ -395,17 +287,16 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
     else if (!io.WantTextInput && hasTextEntryStarted)
     {
         AzFramework::InputTextEntryRequestBus::Broadcast(&AzFramework::InputTextEntryRequests::TextEntryStop);
-        io.KeysDown[GetAzKeyIndex(InputDeviceKeyboard::Key::EditEnter)] = false;
     }
 
-    // Start New Frame
-    FlushPendingTextInputEvents();
+    // Feed input and timing before Dear ImGui starts the frame.
+    const float deltaTime = AZ::TimeUsToSeconds(AZ::GetSimulationTickDeltaTimeUs());
+    io.DeltaTime = 1.0f / 60.0f;
+    if (deltaTime > 0.0f)
+    {
+        io.DeltaTime = deltaTime;
+    }
     ImGui::NewFrame();
-
-    // Advance ImGui by Elapsed Frame Time
-    const AZ::TimeUs gameTickTimeUs = AZ::GetSimulationTickDeltaTimeUs();
-    io.DeltaTime = AZ::TimeUsToSeconds(gameTickTimeUs);
-    //// END FROM PREUPDATE
 
     AZ::u32 backBufferWidth = m_windowSize.m_width;
     AZ::u32 backBufferHeight = m_windowSize.m_height;
@@ -470,7 +361,7 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
     // Clear the simulated backspace key
     if (m_simulateBackspaceKeyPressed)
     {
-        io.KeysDown[GetAzKeyIndex(InputDeviceKeyboard::Key::EditBackspace)] = false;
+        io.AddKeyEvent(ImGuiKey_Backspace, false);
         m_simulateBackspaceKeyPressed = false;
     }
 
@@ -482,63 +373,55 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
  */
 bool ImGuiManager::OnInputChannelEventFiltered(const InputChannel& inputChannel)
 {
+    if (!m_imguiContext)
+    {
+        return false;
+    }
+
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
 
     ImGuiIO& io = ImGui::GetIO();
     const InputChannelId& inputChannelId = inputChannel.GetInputChannelId();
     const InputDeviceId& inputDeviceId = inputChannel.GetInputDevice().GetInputDeviceId();
 
+    // Preserve input order when text is followed by a key or pointer event.
+    FlushPendingTextInputEvents(io);
+
     bool consumeEvent = false;
 
     // Handle Keyboard Inputs
     if (InputDeviceKeyboard::IsKeyboardDevice(inputDeviceId))
     {
-        // Handle Keyboard Hotkeys
-        if (inputChannel.IsStateBegan())
+        if (inputChannelId == m_consoleKeyInputChannelId)
         {
-            // Cycle through ImGui Menu Bar States on the console key button press
-            if (inputChannelId == m_consoleKeyInputChannelId)
+            m_consoleKeyDown = inputChannel.IsActive();
+            if (inputChannel.IsStateBegan())
             {
                 ToggleThroughImGuiVisibleState();
             }
         }
 
-        // Handle Keyboard Modifier Keys
-        if (inputChannelId == InputDeviceKeyboard::Key::ModifierShiftL
-            || inputChannelId == InputDeviceKeyboard::Key::ModifierShiftR)
+        const ImGuiKey key = ImGui::FindKeyboardKey(inputChannelId);
+        if (m_clientMenuBarState == DisplayState::Visible && key != ImGuiKey_None)
         {
-            io.KeyShift = inputChannel.IsActive();
-        }
-        else if (inputChannelId == InputDeviceKeyboard::Key::ModifierAltL
-                 || inputChannelId == InputDeviceKeyboard::Key::ModifierAltR)
-        {
-            io.KeyAlt = inputChannel.IsActive();
-        }
-        else if (inputChannelId == InputDeviceKeyboard::Key::ModifierCtrlL
-                 || inputChannelId == InputDeviceKeyboard::Key::ModifierCtrlR)
-        {
-            io.KeyCtrl = inputChannel.IsActive();
-        }
-
-        // Set Keydown Flag in ImGui Keys Array
-        const int keyIndex = GetAzKeyIndex(inputChannelId);
-        if (0 <= keyIndex  && keyIndex < AZ_ARRAY_SIZE(io.KeysDown))
-        {
-            io.KeysDown[keyIndex] = inputChannel.IsActive();
+            if (key == ImGuiKey_Backspace && inputChannel.IsActive())
+            {
+                // A physical press takes over from any backspace synthesized from text earlier in the tick.
+                m_simulateBackspaceKeyPressed = false;
+            }
+            ImGui::QueueKeyboardEvent(io, inputChannel, key);
         }
     }
-
-    // Handle Controller Inputs
     else if (InputDeviceGamepad::IsGamepadDevice(inputDeviceId))
     {
-        // Only pipe in Controller Nav Inputs when at least 1 of the two controller modes are enabled.
-        if (m_controllerModeFlags)
+        const ImGuiKey key = ImGui::FindGamepadKey(inputChannelId);
+        if (key != ImGuiKey_None)
         {
-            const auto lyButtonToImGuiNav = s_lyInputToImGuiNavIndexMap.find(inputChannelId);
-            if (lyButtonToImGuiNav != s_lyInputToImGuiNavIndexMap.end())
+            const float value = inputChannel.GetValue();
+            m_controllerValues[key - ImGuiKey_GamepadStart] = value;
+            if (m_clientMenuBarState == DisplayState::Visible && (io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad))
             {
-                const ImGuiNavInput_ imGuiNavInput = lyButtonToImGuiNav->second;
-                io.NavInputs[imGuiNavInput] = inputChannel.GetValue();
+                io.AddKeyAnalogEvent(key, inputChannel.IsActive(), value);
             }
         }
 
@@ -574,19 +457,29 @@ bool ImGuiManager::OnInputChannelEventFiltered(const InputChannel& inputChannel)
     }
 
     // Handle Mouse Inputs
-    else if (InputDeviceMouse::IsMouseDevice(inputDeviceId))
+    else if (m_clientMenuBarState == DisplayState::Visible && InputDeviceMouse::IsMouseDevice(inputDeviceId))
     {
         const int mouseButtonIndex = GetAzMouseButtonIndex(inputChannelId);
         if (0 <= mouseButtonIndex && mouseButtonIndex < AZ_ARRAY_SIZE(io.MouseDown))
         {
-            io.MouseDown[mouseButtonIndex] = inputChannel.IsActive();
+            if (!IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse))
+            {
+                io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+                ImGui::QueuePointerPosition(io, inputChannel, m_lastRenderResolution);
+                io.AddMouseButtonEvent(mouseButtonIndex, inputChannel.IsActive());
+            }
 
             // only consume the event during edit mode in the editor so the viewport doesn't also respond to it
             consumeEvent = gEnv->IsEditing() && io.WantCaptureMouse;
         }
         else if (inputChannelId == InputDeviceMouse::Movement::Z)
         {
-            io.MouseWheel = inputChannel.GetValue() / static_cast<float>(IMGUI_WHEEL_DELTA);
+            io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+            if (!IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse))
+            {
+                ImGui::QueuePointerPosition(io, inputChannel, m_lastRenderResolution);
+            }
+            io.AddMouseWheelEvent(0.0f, inputChannel.GetValue() / static_cast<float>(IMGUI_WHEEL_DELTA));
 
             // only consume the event during edit mode in the editor so the viewport doesn't also respond to it
             consumeEvent = gEnv->IsEditing() && io.WantCaptureMouse;
@@ -594,33 +487,38 @@ bool ImGuiManager::OnInputChannelEventFiltered(const InputChannel& inputChannel)
     }
 
     // Handle Touch Inputs
-    else if (InputDeviceTouch::IsTouchDevice(inputDeviceId))
+    else if (m_clientMenuBarState == DisplayState::Visible && InputDeviceTouch::IsTouchDevice(inputDeviceId))
     {
-        const int touchIndex = GetAzTouchIndex(inputChannelId);
-        if (0 <= touchIndex && touchIndex < AZ_ARRAY_SIZE(io.MouseDown))
+        const auto& touches = InputDeviceTouch::Touch::All;
+        const auto touch = AZStd::find(touches.begin(), touches.end(), inputChannelId);
+        const auto button = static_cast<ImGuiMouseButton>(touch - touches.begin());
+        if (touch != touches.end() && button < ImGuiMouseButton_COUNT
+            && (button > ImGuiMouseButton_Right || !IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse)))
         {
-            io.MouseDown[touchIndex] = inputChannel.IsActive();
-        }
-
-        if (touchIndex == 0)
-        {
-            const AzFramework::InputChannel::PositionData2D* positionData2D = inputChannel.GetCustomData<AzFramework::InputChannel::PositionData2D>();
-            if (positionData2D)
+            io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+            if (button == ImGuiMouseButton_Left)
             {
-                m_lastPrimaryTouchPosition[0] = positionData2D->m_normalizedPosition.GetX() * m_lastRenderResolution.x;
-                m_lastPrimaryTouchPosition[1] = positionData2D->m_normalizedPosition.GetY() * m_lastRenderResolution.y;
-                m_useLastPrimaryTouchPosition = true;
+                if (const auto* positionData2D = inputChannel.GetCustomData<InputChannel::PositionData2D>())
+                {
+                    m_lastPrimaryTouchPosition[0] = positionData2D->m_normalizedPosition.GetX() * m_lastRenderResolution.x;
+                    m_lastPrimaryTouchPosition[1] = positionData2D->m_normalizedPosition.GetY() * m_lastRenderResolution.y;
+                    m_useLastPrimaryTouchPosition = true;
+                    io.AddMousePosEvent(m_lastPrimaryTouchPosition[0], m_lastPrimaryTouchPosition[1]);
+                }
             }
+            io.AddMouseButtonEvent(button, inputChannel.IsActive());
         }
     }
 
     // Handle Virtual Keyboard Inputs
-    else if (InputDeviceVirtualKeyboard::IsVirtualKeyboardDevice(inputDeviceId))
+    else if (m_clientMenuBarState == DisplayState::Visible
+        && InputDeviceVirtualKeyboard::IsVirtualKeyboardDevice(inputDeviceId))
     {
-        if (inputChannelId == AzFramework::InputDeviceVirtualKeyboard::Command::EditEnter)
+        if (inputChannelId == InputDeviceVirtualKeyboard::Command::EditEnter)
         {
-            // Simulate the enter key being pressed
-            io.KeysDown[GetAzKeyIndex(InputDeviceKeyboard::Key::EditEnter)] = true;
+            // Earlier text has already been queued. Keep Enter ahead of any text that follows it.
+            io.AddKeyEvent(ImGuiKey_Enter, true);
+            io.AddKeyEvent(ImGuiKey_Enter, false);
         }
     }
 
@@ -648,36 +546,52 @@ void ImGuiManager::EnableControllerSupportMode(ImGuiControllerModeFlags::FlagTyp
 {
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
 
+    ImGuiIO& io = ImGui::GetIO();
+    const bool wasControllerMouseEnabled = IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse);
     if (enable)
     {
-        // Enable - Add flag by or'ing in.
         m_controllerModeFlags |= controllerMode;
     }
     else
     {
-        // Disable - Remove flag by and'ing the flag inverse
         m_controllerModeFlags &= ~controllerMode;
     }
 
     const bool controllerMouseEnabled = IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse);
-
-    // Draw the ImGui Mouse cursor if either the hardware mouse is connected, or the controller mouse is enabled.
-    ImGui::GetIO().MouseDrawCursor = m_hardwardeMouseConnected || controllerMouseEnabled;
-
-    // Set or unset ImGui Config flags based on which modes are enabled. 
-    if (controllerMouseEnabled)
+    const bool controllerNavigationEnabled = !controllerMouseEnabled && IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Contextual);
+    io.MouseDrawCursor = m_hardwardeMouseConnected || controllerMouseEnabled;
+    io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NavEnableKeyboard);
+    io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
+    if (!controllerMouseEnabled)
     {
-        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     }
-    else if (IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Contextual))
+    if (controllerNavigationEnabled)
     {
-        ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-        ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+        io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+    }
+
+    if (m_clientMenuBarState == DisplayState::Visible)
+    {
+        if (wasControllerMouseEnabled != controllerMouseEnabled)
+        {
+            io.AddMouseButtonEvent(0, false);
+            io.AddMouseButtonEvent(1, false);
+        }
+        for (const auto& mapping : ImGui::GamepadKeys)
+        {
+            float value = 0.0f;
+            if (controllerNavigationEnabled)
+            {
+                value = m_controllerValues[mapping.m_key - ImGuiKey_GamepadStart];
+            }
+            io.AddKeyAnalogEvent(mapping.m_key, value > 0.0f, value);
+        }
     }
 }
 
-bool ImGuiManager::OnInputTextEventFiltered(const AZStd::string& textUTF8)
+bool ImGuiManager::OnInputTextEventFiltered(const AZStd::string& textUtf8)
 {
     if (m_clientMenuBarState != DisplayState::Visible)
     {
@@ -687,43 +601,55 @@ bool ImGuiManager::OnInputTextEventFiltered(const AZStd::string& textUTF8)
     ImGui::ImGuiContextScope contextScope(m_imguiContext);
 
     ImGuiIO& io = ImGui::GetIO();
-    if (IsAzKeyDown(io, m_consoleKeyInputChannelId))
+    if (m_consoleKeyDown)
     {
         return io.WantTextInput && m_clientMenuBarState == DisplayState::Visible;
     }
 
-    m_pendingTextInputEvents.push_back(textUTF8);
+    m_pendingTextInputEvents.push_back(textUtf8);
 
-    return io.WantTextInput && m_clientMenuBarState == DisplayState::Visible;;
+    return io.WantTextInput;
 }
 
-void ImGuiManager::FlushPendingTextInputEvents()
+void ImGuiManager::FlushPendingTextInputEvents(ImGuiIO& io)
 {
-    if (m_pendingTextInputEvents.empty())
+    for (const AZStd::string& textUtf8 : m_pendingTextInputEvents)
     {
-        return;
-    }
-
-    if (m_clientMenuBarState != DisplayState::Visible)
-    {
-        m_pendingTextInputEvents.clear();
-        return;
-    }
-
-    ImGuiIO& io = ImGui::GetIO();
-    for (const AZStd::string& textUTF8 : m_pendingTextInputEvents)
-    {
-        io.AddInputCharactersUTF8(textUTF8.c_str());
-
-        if (textUTF8 == "\b" && !io.KeysDown[GetAzKeyIndex(InputDeviceKeyboard::Key::EditBackspace)])
+        if (textUtf8 == "\b")
         {
-            // Simulate the backspace key being pressed
-            io.KeysDown[GetAzKeyIndex(InputDeviceKeyboard::Key::EditBackspace)] = true;
-            m_simulateBackspaceKeyPressed = true;
+            const auto* physicalBackspace = InputChannelRequests::FindInputChannel(InputDeviceKeyboard::Key::EditBackspace);
+            if (!physicalBackspace || !physicalBackspace->IsActive())
+            {
+                io.AddKeyEvent(ImGuiKey_Backspace, true);
+                m_simulateBackspaceKeyPressed = true;
+            }
+        }
+        else
+        {
+            io.AddInputCharactersUTF8(textUtf8.c_str());
         }
     }
 
     m_pendingTextInputEvents.clear();
+}
+
+void ImGuiManager::SetDisplayState(DisplayState state)
+{
+    m_clientMenuBarState = state;
+    if (state == DisplayState::Hidden)
+    {
+        if (m_imguiContext)
+        {
+            ImGui::ImGuiContextScope contextScope(m_imguiContext);
+            ImGuiIO& io = ImGui::GetIO();
+            io.ClearEventsQueue();
+            io.ClearInputKeys();
+            io.ClearInputMouse();
+        }
+        m_pendingTextInputEvents.clear();
+        m_useLastPrimaryTouchPosition = false;
+        m_simulateBackspaceKeyPressed = false;
+    }
 }
 
 void ImGuiManager::ToggleToImGuiVisibleState(DisplayState state)
@@ -740,7 +666,7 @@ void ImGuiManager::ToggleToImGuiVisibleState(DisplayState state)
             if (m_clientMenuBarState == initialState)
             {
                 AZ_Warning("ImGuiManager", false, "SetClientMenuBarState failed to naturally enter the reguested state");
-                m_clientMenuBarState = state;
+                SetDisplayState(state);
                 break;
             }
         }
@@ -791,8 +717,7 @@ void ImGuiManager::ToggleThroughImGuiVisibleState()
 
         default:
         case DisplayState::Visible:
-            m_clientMenuBarState = DisplayState::Hidden;
-            m_pendingTextInputEvents.clear();
+            SetDisplayState(DisplayState::Hidden);
 
             // Avoid hiding the cursor when in the Editor and not in game mode
             const bool inGame = !gEnv->IsEditor() || gEnv->IsEditorGameMode(); 

@@ -25,19 +25,14 @@ ly_add_target(
             ${pal_source_dir}
             3rdParty/ACES
             ../Assets/ShaderLib  # allow including .azsli - files from ShaderLib in c++
-    COMPILE_DEFINITIONS
-        PRIVATE
-            IMGUI_DISABLE_OBSOLETE_FUNCTIONS
     BUILD_DEPENDENCIES
         PUBLIC
             AZ::AzCore
             AZ::AzFramework
             Gem::Atom_RPI.Public
             Gem::Atom_Utils.Static
-            Gem::ImGui.imguilib
+            Gem::ImGui.Headers
             3rdParty::TIFF
-    RUNTIME_DEPENDENCIES
-        Gem::ImGui.imguilib
 )
 
 ly_add_target(
@@ -55,7 +50,6 @@ ly_add_target(
     COMPILE_DEFINITIONS
         PRIVATE
             ATOM_FEATURE_COMMON_EXPORTS
-            IMGUI_DISABLE_OBSOLETE_FUNCTIONS
     BUILD_DEPENDENCIES
         PRIVATE
             AZ::AzCore
