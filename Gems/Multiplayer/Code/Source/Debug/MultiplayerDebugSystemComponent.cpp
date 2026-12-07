@@ -22,7 +22,7 @@
 #include <Multiplayer/MultiplayerMetrics.h>
 #include <Atom/Feature/ImGui/SystemBus.h>
 #include <ImGuiContextScope.h>
-#include <ImGui.h>
+#include <imgui/imgui.h>
 
 void OnDebugEntities_ShowBandwidth_Changed(const bool& showBandwidth);
 

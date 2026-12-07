@@ -18,7 +18,9 @@
 #include <AzCore/IO/Streamer/FileRequest.h>
 #include <AzCore/i18n/TranslationMacros.h>
 
-#include <ImGui.h>
+#if defined(IMGUI_ENABLED)
+#include <imgui/imgui.h>
+#endif
 
 namespace Streamer
 {

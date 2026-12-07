@@ -19,7 +19,7 @@
 
 #if defined(IMGUI_ENABLED)
 #include <ImGuiBus.h>
-#include <ImGui.h>
+#include <imgui/imgui.h>
 #endif // defined(IMGUI_ENABLED)
 
 namespace Profiler

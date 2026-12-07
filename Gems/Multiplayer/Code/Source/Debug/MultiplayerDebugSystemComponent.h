@@ -19,7 +19,7 @@
 #include <Multiplayer/IMultiplayerDebug.h>
 
 #ifdef IMGUI_ENABLED
-#   include <ImGui.h>
+#   include <imgui/imgui.h>
 #   include <ImGuiBus.h>
 #   include <LYImGuiUtils/HistogramContainer.h>
 #endif

@@ -28,7 +28,6 @@ file(COPY
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include/imgui"
 )
 
-configure_file(ImGui.h "${CMAKE_CURRENT_BINARY_DIR}/Include/ImGui.h" COPYONLY)
 configure_file(imgui_config.h "${CMAKE_CURRENT_BINARY_DIR}/Include/imgui/imgui_config.h" COPYONLY)
 configure_file(imgui_user.h "${CMAKE_CURRENT_BINARY_DIR}/Include/imgui/imgui_user.h" COPYONLY)
 configure_file(imgui_user.cpp "${CMAKE_CURRENT_BINARY_DIR}/Source/imgui_user.cpp" COPYONLY)
