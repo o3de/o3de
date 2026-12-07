@@ -15,7 +15,9 @@
 #include <Multiplayer/Components/NetBindComponent.h>
 #include <Debug/MultiplayerDebugSystemComponent.h>
 
-#include <ImGui.h>
+#if defined(IMGUI_ENABLED)
+#include <imgui/imgui.h>
+#endif
 
 namespace Multiplayer
 {

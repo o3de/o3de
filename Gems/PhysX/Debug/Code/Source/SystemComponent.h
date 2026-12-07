@@ -21,7 +21,7 @@
 #include <AzFramework/Physics/SystemBus.h>
 
 #ifdef IMGUI_ENABLED
-#include <ImGui.h>
+#include <imgui/imgui.h>
 #include <ImGuiBus.h>
 #endif // #ifdef IMGUI_ENABLED
 

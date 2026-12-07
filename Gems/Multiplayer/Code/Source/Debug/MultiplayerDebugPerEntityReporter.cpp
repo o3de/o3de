@@ -12,7 +12,9 @@
 #include <AzFramework/Entity/EntityDebugDisplayBus.h>
 #include <Multiplayer/IMultiplayer.h>
 
-#include <ImGui.h>
+#if defined(IMGUI_ENABLED)
+#include <imgui/imgui.h>
+#endif
 
 AZ_CVAR(float, net_DebugEntities_ShowAboveKbps, 1.f, nullptr, AZ::ConsoleFunctorFlags::Null,
     "Prints bandwidth on network entities with higher kpbs than this value");

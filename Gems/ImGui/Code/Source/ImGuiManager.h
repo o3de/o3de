@@ -18,7 +18,7 @@
 #include <AzFramework/Input/Events/InputTextEventListener.h>
 #include <AzFramework/Windowing/WindowBus.h>
 #include <ISystem.h>
-#include <ImGui.h>
+#include <imgui/imgui.h>
 #include <ImGuiBus.h>
 
 namespace AZ { class JobCompletion; }

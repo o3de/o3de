@@ -14,7 +14,7 @@
 #include <AzCore/std/containers/vector.h>
 #include <AzCore/std/containers/unordered_map.h>
 
-#include <ImGui.h>
+#include <imgui/imgui.h>
 #include <LYImGuiUtils/HistogramContainer.h>
 
 namespace ImGui::LYImGuiUtils

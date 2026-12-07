@@ -11,7 +11,9 @@
 #include <ScriptCanvas/Core/Node.h>
 #include <ScriptCanvasDeveloper/ScriptCanvasDeveloperComponent.h>
 
-#include <ImGui.h>
+#if defined(IMGUI_ENABLED)
+#include <imgui/imgui.h>
+#endif
 
 namespace ScriptCanvasDeveloperComponentCpp
 {

@@ -11,7 +11,7 @@
 #ifdef IMGUI_ENABLED
 #include <AzCore/std/containers/deque.h>
 #include <AzCore/std/string/string.h>
-#include <ImGui.h>
+#include "imgui/imgui.h"
 
 namespace ImGui
 {
