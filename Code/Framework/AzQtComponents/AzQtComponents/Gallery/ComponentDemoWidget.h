@@ -24,25 +24,15 @@ public:
     explicit ComponentDemoWidget(QWidget* parent = nullptr);
     ~ComponentDemoWidget() override;
 
-    //! Rasterizes every gallery page into outputDirPath as numbered PNGs
-    //! (whole window, including the custom title bar chrome), plus secondary
-    //! interaction states per page: expanded trees/cards, open combo popups,
-    //! modal dialogs (grabbed and closed via watchdog), floated dock widgets.
-    //! Used by the --screenshot-dir command line mode for parity evaluation.
-    void captureAllPages(const QString& outputDirPath);
-
+    bool captureAllPages(const QString& outputDirPath);
     void selectPage(const QString& pageNameOrIndex);
-
-private:
-    void capturePageInteractions(const QString& outputDirPath, int pageIndex, const QString& pageName);
-
-public:
 
 Q_SIGNALS:
     void styleChanged(bool enableLegacyUI);
     void refreshStyle();
 
 private:
+    bool capturePageInteractions(const QString& captureBasePath);
     void saveSelectedPage() const;
     void addPage(QWidget* widget, const QString& title);
     void setupMenuBar();

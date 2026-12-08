@@ -45,6 +45,7 @@
 #include <AzQtComponents/Components/Widgets/Card.h>
 
 #include <QAction>
+#include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
@@ -54,13 +55,38 @@
 #include <QMenuBar>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSettings>
 #include <QTimer>
 #include <QTreeView>
 
-#include <cctype>
+#include <iostream>
 
 const QString g_pageIndexSettingKey = QStringLiteral("ComponentDemoWidgetPage");
+
+static void processCaptureEvents()
+{
+    // A second pass handles events posted during the first.
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+}
+
+static bool saveScreenshot(QWidget* widget, const QString& filePath)
+{
+    if (!widget)
+    {
+        return false;
+    }
+
+    QSaveFile file(filePath);
+    if (file.open(QIODevice::WriteOnly) && widget->grab().save(&file, "PNG") && file.commit())
+    {
+        return true;
+    }
+
+    std::cerr << "Could not save screenshot to " << filePath.toStdString() << '\n';
+    return false;
+}
 
 ComponentDemoWidget::ComponentDemoWidget(QWidget* parent)
 : QMainWindow(parent)
@@ -159,35 +185,42 @@ void ComponentDemoWidget::addPage(QWidget* widget, const QString& title)
     ui->demoWidgetStack->addWidget(widget);
 }
 
-void ComponentDemoWidget::captureAllPages(const QString& outputDirPath)
+bool ComponentDemoWidget::captureAllPages(const QString& outputDirPath)
 {
-    QDir().mkpath(outputDirPath);
+    if (!QDir().mkpath(outputDirPath))
+    {
+        std::cerr << "Could not create screenshot directory " << outputDirPath.toStdString() << '\n';
+        return false;
+    }
 
+    const QDir outputDir(outputDirPath);
     for (int pageIndex = 0; pageIndex < ui->demoSelector->count(); ++pageIndex)
     {
         ui->demoSelector->setCurrentIndex(pageIndex);
-
-        // let polish, layout and paint settle before grabbing
-        QCoreApplication::processEvents();
-        QCoreApplication::processEvents();
+        processCaptureEvents();
+        if (!window()->isVisible() || ui->demoSelector->currentIndex() != pageIndex)
+        {
+            std::cerr << "Screenshot export was interrupted.\n";
+            return false;
+        }
 
         QString pageName = ui->demoSelector->itemText(pageIndex).toLower();
-        for (int charIndex = 0; charIndex < pageName.size(); ++charIndex)
+        for (QChar& character : pageName)
         {
-            if (!pageName.at(charIndex).isLetterOrNumber())
+            if (!character.isLetterOrNumber())
             {
-                pageName[charIndex] = QLatin1Char('-');
+                character = QLatin1Char('-');
             }
         }
 
-        const QPixmap pageGrab = window()->grab();
-        pageGrab.save(QStringLiteral("%1/%2_%3.png")
-                          .arg(outputDirPath)
-                          .arg(pageIndex, 2, 10, QLatin1Char('0'))
-                          .arg(pageName));
-
-        capturePageInteractions(outputDirPath, pageIndex, pageName);
+        const QString pageNumber = QString::number(pageIndex).rightJustified(2, QLatin1Char('0'));
+        const QString captureBasePath = outputDir.filePath(QStringLiteral("%1_%2").arg(pageNumber, pageName));
+        if (!saveScreenshot(window(), QStringLiteral("%1.png").arg(captureBasePath)) || !capturePageInteractions(captureBasePath))
+        {
+            return false;
+        }
     }
+    return true;
 }
 
 void ComponentDemoWidget::selectPage(const QString& pageNameOrIndex)
@@ -217,29 +250,22 @@ void ComponentDemoWidget::saveSelectedPage() const
     settings.setValue(g_pageIndexSettingKey, ui->demoSelector->currentText());
 }
 
-void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, int pageIndex, const QString& pageName)
+bool ComponentDemoWidget::capturePageInteractions(const QString& captureBasePath)
 {
     QWidget* page = ui->demoWidgetStack->currentWidget();
     if (!page)
     {
-        return;
+        return true;
     }
 
-    const auto settle = []()
+    bool allSaved = true;
+    const auto captureInteraction = [&captureBasePath, &allSaved](QWidget* widget, const QString& suffix)
     {
-        QCoreApplication::processEvents();
-        QCoreApplication::processEvents();
-    };
-    const auto capturePath = [outputDirPath, pageIndex, pageName](const QString& suffix)
-    {
-        return QStringLiteral("%1/%2_%3__%4.png")
-            .arg(outputDirPath)
-            .arg(pageIndex, 2, 10, QLatin1Char('0'))
-            .arg(pageName)
-            .arg(suffix);
+        const QString filePath = QStringLiteral("%1__%2.png").arg(captureBasePath, suffix);
+        const bool saved = saveScreenshot(widget, filePath);
+        allSaved = allSaved && saved;
     };
 
-    // Expanded state: open every tree and card so collapsed-only content is captured
     bool expandedAnything = false;
     for (QTreeView* treeView : page->findChildren<QTreeView*>())
     {
@@ -253,11 +279,10 @@ void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, 
     }
     if (expandedAnything)
     {
-        settle();
-        window()->grab().save(capturePath(QStringLiteral("expanded")));
+        processCaptureEvents();
+        captureInteraction(window(), QStringLiteral("expanded"));
     }
 
-    // Combo popups: open each visible combo on the page and grab the popup window
     int comboIndex = 0;
     for (QComboBox* combo : page->findChildren<QComboBox*>())
     {
@@ -266,21 +291,19 @@ void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, 
             continue;
         }
         combo->showPopup();
-        settle();
+        processCaptureEvents();
         if (QWidget* popup = QApplication::activePopupWidget())
         {
-            popup->grab().save(capturePath(QStringLiteral("combo%1-popup").arg(comboIndex)));
+            captureInteraction(popup, QStringLiteral("combo%1-popup").arg(comboIndex));
         }
         combo->hidePopup();
-        settle();
+        processCaptureEvents();
         if (++comboIndex >= 3)
         {
             break;
         }
     }
 
-    // Modal dialog launchers (color picker etc.): a watchdog grabs and closes the
-    // dialog while the button's exec() blocks
     int dialogIndex = 0;
     for (QPushButton* button : page->findChildren<QPushButton*>())
     {
@@ -295,24 +318,27 @@ void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, 
             continue;
         }
 
-        const QString dialogCapturePath = capturePath(QStringLiteral("dialog%1").arg(dialogIndex));
-        QTimer::singleShot(900, this, [dialogCapturePath]()
+        // Capture and close the dialog while its modal event loop is running.
+        QTimer dialogCaptureTimer;
+        dialogCaptureTimer.setSingleShot(true);
+        connect(&dialogCaptureTimer, &QTimer::timeout, this, [&captureInteraction, dialogIndex]()
         {
             if (QWidget* modal = QApplication::activeModalWidget())
             {
-                modal->grab().save(dialogCapturePath);
+                captureInteraction(modal, QStringLiteral("dialog%1").arg(dialogIndex));
                 modal->close();
             }
         });
+        dialogCaptureTimer.start(900);
         button->click();
-        settle();
+        dialogCaptureTimer.stop();
+        processCaptureEvents();
         if (++dialogIndex >= 3)
         {
             break;
         }
     }
 
-    // Dock widgets: float each one and grab its window, then re-dock
     int dockIndex = 0;
     for (QDockWidget* dockWidget : page->findChildren<QDockWidget*>())
     {
@@ -321,15 +347,16 @@ void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, 
             continue;
         }
         dockWidget->setFloating(true);
-        settle();
-        dockWidget->window()->grab().save(capturePath(QStringLiteral("dock%1-floating").arg(dockIndex)));
+        processCaptureEvents();
+        captureInteraction(dockWidget->window(), QStringLiteral("dock%1-floating").arg(dockIndex));
         dockWidget->setFloating(false);
-        settle();
+        processCaptureEvents();
         if (++dockIndex >= 3)
         {
             break;
         }
     }
+    return allSaved;
 }
 
 void ComponentDemoWidget::setupMenuBar()
@@ -362,4 +389,3 @@ void ComponentDemoWidget::createEditMenuPlaceholders()
     redo->setDisabled(true);
     redo->setShortcut(QKeySequence::Redo);
 }
-
