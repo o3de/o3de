@@ -70,25 +70,21 @@ function(ly_append_configurations_options)
         endforeach()
     endforeach()
 
-    cmake_parse_arguments(ly_append_configurations_options "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    cmake_parse_arguments(PARSE_ARGV 0 ly_append_configurations_options "${options}" "${oneValueArgs}" "${multiValueArgs}")
 
     if(ly_append_configurations_options_DEFINES)
         add_compile_definitions(${ly_append_configurations_options_DEFINES})
     endif()
 
-    if(ly_append_configurations_options_COMPILATION)
-        string(REPLACE ";" " " COMPILATION_STR "${ly_append_configurations_options_COMPILATION}")
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${COMPILATION_STR}" PARENT_SCOPE)
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${COMPILATION_STR}" PARENT_SCOPE)
-    endif()
-    if(ly_append_configurations_options_COMPILATION_C)
-        string(REPLACE ";" " " COMPILATION_STR "${ly_append_configurations_options_COMPILATION_C}")
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${COMPILATION_STR}" PARENT_SCOPE)
-    endif()
-    if(ly_append_configurations_options_COMPILATION_CXX)
-        string(REPLACE ";" " " COMPILATION_STR "${ly_append_configurations_options_COMPILATION_CXX}")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${COMPILATION_STR}" PARENT_SCOPE)        
-    endif()
+    foreach(option IN LISTS ly_append_configurations_options_COMPILATION)
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${option}>")
+    endforeach()
+
+    foreach(language IN ITEMS C CXX)
+        foreach(option IN LISTS ly_append_configurations_options_COMPILATION_${language})
+            add_compile_options("$<$<COMPILE_LANGUAGE:${language}>:${option}>")
+        endforeach()
+    endforeach()
 
     if(ly_append_configurations_options_LINK)
         string(REPLACE ";" " " LINK_STR "${ly_append_configurations_options_LINK}")
@@ -135,11 +131,9 @@ function(ly_append_configurations_options)
                 OUTPUT_VARIABLE DEFINES_${UCONF}_GENEX)
             add_compile_definitions(${DEFINES_${UCONF}_GENEX})
         endif()
-        if(ly_append_configurations_options_COMPILATION_${UCONF})
-            string(REPLACE ";" " " COMPILATION_STR "${ly_append_configurations_options_COMPILATION_${UCONF}}")
-            set(CMAKE_C_FLAGS_${UCONF} "${CMAKE_C_FLAGS_${UCONF}} ${COMPILATION_STR}" PARENT_SCOPE)
-            set(CMAKE_CXX_FLAGS_${UCONF} "${CMAKE_CXX_FLAGS_${UCONF}} ${COMPILATION_STR}" PARENT_SCOPE)
-        endif()
+        foreach(option IN LISTS ly_append_configurations_options_COMPILATION_${UCONF})
+            add_compile_options("$<$<AND:$<CONFIG:${conf}>,$<COMPILE_LANGUAGE:C,CXX>>:${option}>")
+        endforeach()
         if(ly_append_configurations_options_LINK_${UCONF})
             string(REPLACE ";" " " LINK_STR "${ly_append_configurations_options_LINK_${UCONF}}")
             set(CMAKE_STATIC_LINKER_FLAGS_${UCONF} "${CMAKE_STATIC_LINKER_FLAGS_${UCONF}} ${LINK_STR}" PARENT_SCOPE)
@@ -228,9 +222,8 @@ foreach(def ${O3DE_REQUIRED_DEFINITIONS})
     endif()
 endforeach()
 
-#! o3de_disable_warnings: Disables warnings in the current CMake variable scope
+#! o3de_disable_warnings: Disables warnings for targets created in this directory scope
 #
-# O3DE's warning policy is stored in CMAKE_C_FLAGS and CMAKE_CXX_FLAGS.
 # The Visual Studio generator maps /we and /wd options to separate project properties and gives /we precedence,
 # so adding target-level /wd options cannot reliably override the inherited policy.
 # Remove the explicit warning options before creating targets,
@@ -252,6 +245,10 @@ function(o3de_disable_warnings)
     endforeach()
 
     if(MSVC)
+        get_directory_property(compile_options COMPILE_OPTIONS)
+        list(FILTER compile_options EXCLUDE REGEX "(^|:)/([Ww][Ee][0-9]+|W[0-4]|WX-?)(>|$)")
+        set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${compile_options}")
+
         foreach(flag_variable IN LISTS flag_variables)
             string(REGEX REPLACE "/we[0-9]+" "" ${flag_variable} "${${flag_variable}}")
             string(REGEX REPLACE "/W[0-4]" "" ${flag_variable} "${${flag_variable}}")
