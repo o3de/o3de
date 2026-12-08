@@ -7,21 +7,20 @@
 #
 
 
-if (TARGET 3rdParty::FastNoise2)
+if (TARGET 3rdParty::FastNoise)
     return()
 endif()
 
 
 block()
     # Part 1:  Where do you get the library from?  Make sure to inform the user of the source of the library and any patches applied.
-    o3de_fetch_content(FastNoise2
+    o3de_fetch_content(FastNoise
         VERSION "v1.1.1"
         LICENSE "MIT"
         URL "https://github.com/Auburn/FastNoise2/archive/refs/tags/v1.1.1.tar.gz"
         URL_HASH "e460592c32e9b1a2cf6e6f6aea5e16c9fe23c68bd185adb315202a5a993656b9"
         GIT "https://github.com/Auburn/FastNoise2.git"
         GIT_HASH "903c1f2d2f9d53ddce94cd223f32727d9ab3aeaa"
-        PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/fastnoise2-fix-target-name.patch" "${CMAKE_CURRENT_LIST_DIR}/fastnoise2-fix-euclidean-equal-index.patch"
         EXCLUDE_FROM_ALL
     )
 
@@ -35,7 +34,7 @@ block()
     # O3DE's global /weNNNN options (e.g. /we4437) override target-level /W0 on MSVC.
     o3de_disable_warnings()
 
-    FetchContent_MakeAvailable(FastNoise2)
+    FetchContent_MakeAvailable(FastNoise)
 
     # restore state
     set(CMAKE_MESSAGE_LOG_LEVEL ${OLD_LOG_LEVEL})
@@ -49,16 +48,16 @@ block()
         IDE_FOLDER
             "${relative_this_gem_root}/External"
         TARGETS
-            FastNoise2)
+            FastNoise)
 
-    ly_install(FILES ${CMAKE_CURRENT_LIST_DIR}/Installer/FindFastNoise2.cmake DESTINATION cmake/3rdParty)
+    ly_install(FILES ${CMAKE_CURRENT_LIST_DIR}/Installer/FindFastNoise.cmake DESTINATION cmake/3rdParty)
 
-    FetchContent_GetProperties(FastNoise2 SOURCE_DIR fastnoise2_source_dir)
+    FetchContent_GetProperties(FastNoise SOURCE_DIR fastnoise_source_dir)
 
     # install header files
-    ly_install(DIRECTORY ${fastnoise2_source_dir}/include DESTINATION Include/FastNoise2 COMPONENT CORE)
-    ly_install(FILES ${fastnoise2_source_dir}/LICENSE DESTINATION Include/FastNoise2 COMPONENT CORE)
+    ly_install(DIRECTORY ${fastnoise_source_dir}/include DESTINATION Include/FastNoise COMPONENT CORE)
+    ly_install(FILES ${fastnoise_source_dir}/LICENSE DESTINATION Include/FastNoise COMPONENT CORE)
 
-    set(FastNoise2_FOUND TRUE PARENT_SCOPE)
+    set(FastNoise_FOUND TRUE PARENT_SCOPE)
     set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS ${ORIGINAL_CMAKE_SUPPRESS_DEVELOPER_WARNINGS} CACHE BOOL "" FORCE)
 endblock()
