@@ -24,7 +24,7 @@ ly_add_target(
             3rdParty::jsoncpp
 )
 
-target_compile_options(ShaderCompiler PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(ShaderCompiler PUBLIC)
 
 add_subdirectory(Source/Grammar)
 target_sources(ShaderCompiler PRIVATE $<TARGET_OBJECTS:AZ::ShaderCompiler.Grammar>)
@@ -47,6 +47,4 @@ ly_add_target(
             3rdParty::jsoncpp
 )
 
-target_compile_options(Azslc PRIVATE
-    ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS}
-)
+o3de_enable_exceptions(Azslc PUBLIC)

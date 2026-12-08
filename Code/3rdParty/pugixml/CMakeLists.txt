@@ -38,7 +38,7 @@ set_target_properties(pugixml PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(pugixml PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(pugixml PUBLIC)
 
 ly_install_files(
     FILES

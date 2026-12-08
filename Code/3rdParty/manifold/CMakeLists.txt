@@ -58,7 +58,7 @@ set_target_properties(manifold PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(manifold PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(manifold PUBLIC)
 
 # Keep the floating-point settings used by upstream's geometric predicates.
 if(MSVC)

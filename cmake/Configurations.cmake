@@ -222,6 +222,28 @@ foreach(def ${O3DE_REQUIRED_DEFINITIONS})
     endif()
 endforeach()
 
+#! Enables exceptions for a target and, with PUBLIC, its consumers.
+function(o3de_enable_exceptions target)
+    if(ARGC GREATER 2 OR (ARGC EQUAL 2 AND NOT ARGV1 STREQUAL "PRIVATE" AND NOT ARGV1 STREQUAL "PUBLIC"))
+        message(FATAL_ERROR "o3de_enable_exceptions expects a target and optional PRIVATE or PUBLIC scope.")
+    endif()
+
+    set_property(TARGET ${target} PROPERTY ENABLE_EXCEPTIONS ON)
+    if(ARGC EQUAL 2 AND ARGV1 STREQUAL "PUBLIC")
+        set_property(TARGET ${target} PROPERTY INTERFACE_ENABLE_EXCEPTIONS ON)
+        set_property(TARGET ${target} APPEND PROPERTY COMPATIBLE_INTERFACE_BOOL ENABLE_EXCEPTIONS)
+    endif()
+endfunction()
+
+# Skip the leading scope used by target_compile_options callers
+set(exception_options ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+list(POP_FRONT exception_options)
+ly_append_configurations_options(
+    COMPILATION
+        "$<$<BOOL:$<TARGET_PROPERTY:ENABLE_EXCEPTIONS>>:${exception_options}>"
+)
+unset(exception_options)
+
 #! o3de_disable_warnings: Disables warnings for targets created in this directory scope
 #
 # The Visual Studio generator maps /we and /wd options to separate project properties and gives /we precedence,

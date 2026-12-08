@@ -291,6 +291,13 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
         list(APPEND TARGET_PROPERTIES_PLACEHOLDER "${PLACEHOLDER_INDENT}LY_PROJECT_NAME ${target_project_association}")
     endif()
 
+    get_target_property(interface_enable_exceptions ${TARGET_NAME} INTERFACE_ENABLE_EXCEPTIONS)
+    if(interface_enable_exceptions)
+        string(APPEND TARGET_PROPERTIES_PLACEHOLDER
+            "\n${PLACEHOLDER_INDENT}INTERFACE_ENABLE_EXCEPTIONS ON"
+            "\n${PLACEHOLDER_INDENT}COMPATIBLE_INTERFACE_BOOL ENABLE_EXCEPTIONS")
+    endif()
+
     # If the target is an executable/application, add a custom target so we can debug the target in project-centric workflow
     if(should_create_helper)
         string(REPLACE ".Imported" "" RUN_TARGET_NAME ${NAME_PLACEHOLDER})

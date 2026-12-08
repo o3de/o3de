@@ -18,4 +18,4 @@ ly_add_target(
             3rdParty::antlr4
 )
 
-target_compile_options(ShaderCompiler.Grammar PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(ShaderCompiler.Grammar)
