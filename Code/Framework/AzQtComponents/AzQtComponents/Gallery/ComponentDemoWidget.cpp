@@ -115,12 +115,10 @@ ComponentDemoWidget::ComponentDemoWidget(QWidget* parent)
         addPage(sortedPages.value(title), title);
     }
 
-    connect(ui->demoSelector, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), ui->demoWidgetStack, [this, spinBoxPage](int newIndex) {
-        QString demoSelectorText = ui->demoSelector->currentText();
+    connect(ui->demoSelector, &QComboBox::activated, this, &ComponentDemoWidget::saveSelectedPage);
+    connect(ui->demoSelector, &QComboBox::currentIndexChanged, ui->demoWidgetStack, [this, spinBoxPage](int newIndex)
+    {
         ui->demoWidgetStack->setCurrentIndex(newIndex);
-
-        QSettings settings;
-        settings.setValue(g_pageIndexSettingKey, demoSelectorText);
 
         m_editMenu->clear();
         if (ui->demoWidgetStack->currentWidget() == spinBoxPage)
@@ -195,21 +193,28 @@ void ComponentDemoWidget::captureAllPages(const QString& outputDirPath)
 void ComponentDemoWidget::selectPage(const QString& pageNameOrIndex)
 {
     bool isNumber = false;
-    const int numericIndex = pageNameOrIndex.toInt(&isNumber);
-    if (isNumber && numericIndex >= 0 && numericIndex < ui->demoSelector->count())
+    int pageIndex = pageNameOrIndex.toInt(&isNumber);
+    if (!isNumber || pageIndex < 0 || pageIndex >= ui->demoSelector->count())
     {
-        ui->demoSelector->setCurrentIndex(numericIndex);
+        pageIndex = ui->demoSelector->findText(pageNameOrIndex, Qt::MatchFixedString);
+        if (pageIndex < 0)
+        {
+            pageIndex = ui->demoSelector->findText(pageNameOrIndex, Qt::MatchContains);
+        }
+    }
+    if (pageIndex < 0 || pageIndex == ui->demoSelector->currentIndex())
+    {
         return;
     }
 
-    for (int pageIndex = 0; pageIndex < ui->demoSelector->count(); ++pageIndex)
-    {
-        if (ui->demoSelector->itemText(pageIndex).contains(pageNameOrIndex, Qt::CaseInsensitive))
-        {
-            ui->demoSelector->setCurrentIndex(pageIndex);
-            return;
-        }
-    }
+    ui->demoSelector->setCurrentIndex(pageIndex);
+    saveSelectedPage();
+}
+
+void ComponentDemoWidget::saveSelectedPage() const
+{
+    QSettings settings;
+    settings.setValue(g_pageIndexSettingKey, ui->demoSelector->currentText());
 }
 
 void ComponentDemoWidget::capturePageInteractions(const QString& outputDirPath, int pageIndex, const QString& pageName)

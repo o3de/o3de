@@ -31,8 +31,6 @@ public:
     //! Used by the --screenshot-dir command line mode for parity evaluation.
     void captureAllPages(const QString& outputDirPath);
 
-    //! Selects a page by (case-insensitive, partial) title match or numeric
-    //! index. Used by the --page command line option.
     void selectPage(const QString& pageNameOrIndex);
 
 private:
@@ -45,6 +43,7 @@ Q_SIGNALS:
     void refreshStyle();
 
 private:
+    void saveSelectedPage() const;
     void addPage(QWidget* widget, const QString& title);
     void setupMenuBar();
     void createEditMenuPlaceholders();
