@@ -53,17 +53,6 @@ set(FILES
     Source/Emitters/VulkanPlatformEmitter.cpp
     Source/Emitters/VulkanPlatformEmitter.h
     Source/GenericUtils.h
-    Source/Grammar/Generate.ps1
-    Source/Grammar/azslLexer.cpp
-    Source/Grammar/azslLexer.g4
-    Source/Grammar/azslLexer.h
-    Source/Grammar/azslParser.cpp
-    Source/Grammar/azslParser.g4
-    Source/Grammar/azslParser.h
-    Source/Grammar/azslParserBaseListener.cpp
-    Source/Grammar/azslParserBaseListener.h
-    Source/Grammar/azslParserListener.cpp
-    Source/Grammar/azslParserListener.h
     Source/MetaUtils.h
     Source/NewLineCounterStream.h
     Source/PadToAttributeMutator.cpp
@@ -78,11 +67,4 @@ set(FILES
     Source/Texture2DMSto2DCodeMutator.cpp
     Source/Texture2DMSto2DCodeMutator.h
     Source/exportKeywords.py
-)
-
-set(SKIP_UNITY_BUILD_INCLUSION_FILES
-    Source/Grammar/azslLexer.cpp
-    Source/Grammar/azslParser.cpp
-    Source/Grammar/azslParserBaseListener.cpp
-    Source/Grammar/azslParserListener.cpp
 )

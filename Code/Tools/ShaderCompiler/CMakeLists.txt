@@ -26,6 +26,9 @@ ly_add_target(
 
 target_compile_options(ShaderCompiler PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
 
+add_subdirectory(Source/Grammar)
+target_sources(ShaderCompiler PRIVATE $<TARGET_OBJECTS:AZ::ShaderCompiler.Grammar>)
+
 ly_add_target(
     NAME Azslc EXECUTABLE
     OUTPUT_NAME azslc
@@ -46,12 +49,4 @@ ly_add_target(
 
 target_compile_options(Azslc PRIVATE
     ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS}
-)
-
-set_source_files_properties(
-    Source/Grammar/azslLexer.cpp
-    Source/Grammar/azslParser.cpp
-    Source/Grammar/azslParserBaseListener.cpp
-    Source/Grammar/azslParserListener.cpp
-    PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>"
 )
