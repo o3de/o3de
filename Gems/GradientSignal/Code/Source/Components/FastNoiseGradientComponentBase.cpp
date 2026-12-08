@@ -131,7 +131,7 @@ namespace GradientSignal
 
             if (auto editContext = serializeContext->GetEditContext())
             {
-                editContext->Class<FastNoiseGradientConfig>("FastNoise Gradient", "")
+                editContext->Class<FastNoiseGradientConfig>("Noise Gradient", "")
                     ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                     ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, true)
@@ -230,7 +230,7 @@ namespace GradientSignal
 
             if (auto editContext = serializeContext->GetEditContext())
             {
-                editContext->Class<FastNoiseCellularGradientConfig>("FastNoise Cellular Gradient", "")
+                editContext->Class<FastNoiseCellularGradientConfig>("Cellular Gradient", "")
                     ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                     ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, true)

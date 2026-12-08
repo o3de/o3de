@@ -73,11 +73,17 @@ gradient_modifier_components = [
 
 gradient_components = [
     "Altitude Gradient",
+    "Cellular Distance Gradient",
+    "Cellular Value Gradient",
+    "Checkerboard Gradient",
     "Constant Gradient",
-    "FastNoise Gradient",
     "Gradient Baker",
     "Image Gradient",
     "Perlin Noise Gradient",
+    "Simplex Noise Gradient",
+    "Sine Wave Gradient",
+    "SuperSimplex Noise Gradient",
+    "Value Noise Gradient",
     "White Noise Gradient",
     "Reference Gradient",
     "Shape Falloff Gradient",
