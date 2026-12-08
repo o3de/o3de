@@ -1012,10 +1012,12 @@ public:
 		#define LEFT_EDGE_BIAS -1
 		#define RIGHT_EDGE_BIAS 1
 		#define UPDATE_TILE_EVENTS_Y(i) \
-				triEventRemainder[i] = _mmw_sub_epi32(triEventRemainder[i], triSlopeTileRemainder[i]); \
-				__mwi overflow##i = _mmw_srai_epi32(triEventRemainder[i], 31); \
-				triEventRemainder[i] = _mmw_add_epi32(triEventRemainder[i], _mmw_and_epi32(overflow##i, triEdgeY[i])); \
-				triEvent[i] = _mmw_add_epi32(triEvent[i], _mmw_add_epi32(triSlopeTileDelta[i], _mmw_and_epi32(overflow##i, triSlopeSign[i])))
+				do { \
+					triEventRemainder[i] = _mmw_sub_epi32(triEventRemainder[i], triSlopeTileRemainder[i]); \
+					__mwi edgeUnderflow = _mmw_srai_epi32(triEventRemainder[i], 31); \
+					triEventRemainder[i] = _mmw_add_epi32(triEventRemainder[i], _mmw_and_epi32(edgeUnderflow, triEdgeY[i])); \
+					triEvent[i] = _mmw_add_epi32(triEvent[i], _mmw_add_epi32(triSlopeTileDelta[i], _mmw_and_epi32(edgeUnderflow, triSlopeSign[i]))); \
+				} while (false)
 
 		__mwi triEvent[3], triSlopeSign[3], triSlopeTileDelta[3], triEdgeY[3], triSlopeTileRemainder[3], triEventRemainder[3];
 		for (int i = 0; i < 3; ++i)

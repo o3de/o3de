@@ -9,6 +9,9 @@
 set(FILES
     External/MaskedOcclusionCulling/MaskedOcclusionCulling.h
     External/MaskedOcclusionCulling/MaskedOcclusionCullingCommon.inl
+)
+
+set(SKIP_UNITY_BUILD_INCLUSION_FILES
     External/MaskedOcclusionCulling/MaskedOcclusionCulling.cpp
     External/MaskedOcclusionCulling/MaskedOcclusionCullingAVX2.cpp
     External/MaskedOcclusionCulling/MaskedOcclusionCullingAVX512.cpp
