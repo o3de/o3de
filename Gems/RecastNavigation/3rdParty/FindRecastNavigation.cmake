@@ -51,6 +51,8 @@ block()
     set(BUILD_SHARED_LIBS OFF)
     set(BUILD_FRAMEWORK OFF)
 
+    o3de_disable_warnings()
+
     FetchContent_MakeAvailable(RecastNavigation)
 
     # restore state
