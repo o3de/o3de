@@ -133,7 +133,6 @@ namespace AZ
         // Add some conversion to from windows
         Uuid(const GUID& guid);
         operator GUID() const;
-        Uuid& operator=(const GUID& guid);
         bool operator==(const GUID& guid) const;
         bool operator!=(const GUID& guid) const;
         friend bool operator==(const GUID& guid, const Uuid& uuid);
