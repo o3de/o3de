@@ -1095,8 +1095,11 @@ public:
 				// Traverse the scanline and update the masked hierarchical z buffer
 				cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, 0, 2, triEvent, zTriMin, zTriMax, z0, zx);
 
-				if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-					return CullingResult::VISIBLE;
+				if constexpr (TEST_Z) // Early out if performing occlusion query
+				{
+					if (cullResult == CullingResult::VISIBLE)
+						return CullingResult::VISIBLE;
+				}
 
 				// move to the next scanline of tiles, update edge events and interpolate z
 				tileRowIdx += mTilesWidth;
@@ -1130,8 +1133,11 @@ public:
 				else
 					cullResult = TraverseScanline<TEST_Z, 1, 2>(start, end, tileRowIdx, 0, 2, triEvent, zTriMin, zTriMax, z0, zx);
 
-				if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-					return CullingResult::VISIBLE;
+				if constexpr (TEST_Z) // Early out if performing occlusion query
+				{
+					if (cullResult == CullingResult::VISIBLE)
+						return CullingResult::VISIBLE;
+				}
 
 				tileRowIdx += mTilesWidth;
 			}
@@ -1160,8 +1166,11 @@ public:
 					// Traverse the scanline and update the masked hierarchical z buffer
 					cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, MID_VTX_RIGHT + 0, MID_VTX_RIGHT + 1, triEvent, zTriMin, zTriMax, z0, zx);
 
-					if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-						return CullingResult::VISIBLE;
+					if constexpr (TEST_Z) // Early out if performing occlusion query
+					{
+						if (cullResult == CullingResult::VISIBLE)
+							return CullingResult::VISIBLE;
+					}
 
 					// move to the next scanline of tiles, update edge events and interpolate z
 					tileRowIdx += mTilesWidth;
@@ -1204,8 +1213,11 @@ public:
 					// Traverse the scanline and update the masked hierarchical z buffer
 					cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, MID_VTX_RIGHT + 0, MID_VTX_RIGHT + 1, triEvent, zTriMin, zTriMax, z0, zx);
 
-					if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-						return CullingResult::VISIBLE;
+					if constexpr (TEST_Z) // Early out if performing occlusion query
+					{
+						if (cullResult == CullingResult::VISIBLE)
+							return CullingResult::VISIBLE;
+					}
 
 					// move to the next scanline of tiles, update edge events and interpolate z
 					tileRowIdx += mTilesWidth;
@@ -1499,8 +1511,11 @@ public:
 #endif
 			}
 
-			if (TEST_Z && cullResult == CullingResult::VISIBLE)
-				return CullingResult::VISIBLE;
+			if constexpr (TEST_Z)
+			{
+				if (cullResult == CullingResult::VISIBLE)
+					return CullingResult::VISIBLE;
+			}
 		}
 
 		return cullResult;
@@ -1579,11 +1594,15 @@ public:
 			cullResult &= RasterizeTriangleBatch<TEST_Z>(pVtxX, pVtxY, pVtxZ, triMask, &mFullscreenScissor);
 #endif
 
-			if (TEST_Z && cullResult == CullingResult::VISIBLE) {
+			if constexpr (TEST_Z)
+			{
+				if (cullResult == CullingResult::VISIBLE)
+				{
 #if PRECISE_COVERAGE != 0
-				_MM_SET_ROUNDING_MODE(originalRoundingMode);
+					_MM_SET_ROUNDING_MODE(originalRoundingMode);
 #endif
-				return CullingResult::VISIBLE;
+					return CullingResult::VISIBLE;
+				}
 			}
 		}
 
