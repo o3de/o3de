@@ -39,6 +39,13 @@ protected:
 
 AZ_UNIT_TEST_HOOK(new AzQtComponentsTestEnvironment);
 
+TEST(AzQtComponents, PaletteLoadRejectsNullMimeData)
+{
+    AzQtComponents::Palette palette;
+    const QMimeData* mimeData = nullptr;
+    EXPECT_FALSE(palette.load(mimeData));
+}
+
 TEST(AzQtComponents, ToStringReturnsTruncatedString)
 {
     double testVal = 1.2399999;
