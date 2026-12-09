@@ -77,14 +77,17 @@ namespace AZ
         {
             if (m_pendingRecreation)
             {
+                m_pendingRecreation = false;
                 VkSwapchainKHR oldSwapchain = m_nativeSwapChain;
                 ShutdownImages();
                 CreateSwapchain();
                 // Destroy the old swapchain AFTER creating the new one (because it's used for building the new one)
                 InvalidateNativeSwapChain(oldSwapchain);
+                // Moving between monitors with different DPI scales can change the native swap-chain size.
+                // Refresh the descriptor before InitImages() wraps the new swap-chain images.
+                SetNativeDimensions(GetNativeDimensions());
                 InitImages();
 
-                m_pendingRecreation = false;
                 return true;
             }
             return false;
@@ -217,19 +220,25 @@ namespace AZ
 
             if (nativeDimensions)
             {
-                *nativeDimensions = m_dimensions;
-                // [ATOM-4840] This is a workaround when the windows is minimized (0x0 size).
-                // Add proper support to handle this case.
-                nativeDimensions->m_imageHeight = AZStd::max(m_dimensions.m_imageHeight, 1u);
-                nativeDimensions->m_imageWidth = AZStd::max(m_dimensions.m_imageWidth, 1u);
-
-                nativeDimensions->m_imageFormat = ConvertFormat(m_surfaceFormat.format);
+                *nativeDimensions = GetNativeDimensions();
             }
 
             // Destroy the old swapchain AFTER creating the new one (because it's used for building the new one)
             InvalidateNativeSwapChain(oldSwapchain);
 
             return RHI::ResultCode::Success;
+        }
+
+        RHI::SwapChainDimensions SwapChain::GetNativeDimensions() const
+        {
+            RHI::SwapChainDimensions nativeDimensions = m_dimensions;
+            // [ATOM-4840] This is a workaround when the windows is minimized (0x0 size).
+            // Add proper support to handle this case.
+            nativeDimensions.m_imageHeight = AZStd::max(m_dimensions.m_imageHeight, 1u);
+            nativeDimensions.m_imageWidth = AZStd::max(m_dimensions.m_imageWidth, 1u);
+
+            nativeDimensions.m_imageFormat = ConvertFormat(m_surfaceFormat.format);
+            return nativeDimensions;
         }
 
         uint32_t SwapChain::PresentInternal()
@@ -744,6 +753,14 @@ namespace AZ
             // Acquire the first image
             uint32_t imageIndex = 0;
             result = AcquireNewImage(&imageIndex);
+            if (result == RHI::ResultCode::Fail)
+            {
+                // Not an error: the surface isn't presentable yet (e.g. window still being laid out), so no image was acquired.
+                // Expose no images until it is, so nothing renders into an unacquired image; SwapChainPass retries the recreation.
+                m_dimensions.m_imageCount = 0;
+                m_pendingRecreation = true;
+                return RHI::ResultCode::Success;
+            }
             RETURN_RESULT_IF_UNSUCCESSFUL(result);
             AZLOG_DEBUG("Acquired the first image.\n");
 

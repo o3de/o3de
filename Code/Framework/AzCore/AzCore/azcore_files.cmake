@@ -9,6 +9,7 @@
 set(FILES
     AzCoreModule.h
     AzCoreModule.cpp
+    ../Platform/Common/VisualStudio/AzCore/Natvis/AzCore.natvis
     Asset/AssetCommon.cpp
     Asset/AssetCommon.h
     Asset/AssetContainer.cpp

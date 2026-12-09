@@ -60,7 +60,7 @@ void SampleMacroTexture(float2 worldPosition, float2 positionDdx, float2 positio
         // To fix, we use the world position scaled by the macro uv scale which should be fairly uniform across macro materials.
         float2 macroUvScale = worldPosition / macroUvSize;
         float2 ddx_macroUv = positionDdx / macroUvSize;
-        float2 ddy_macroUv = positionDdx / macroUvSize;
+        float2 ddy_macroUv = positionDdy / macroUvSize;
 
         if (macroMaterialData.m_colorMapId != InvalidTextureId)
         {

@@ -40,7 +40,6 @@ namespace EMStudio
         : QWidget(parentWidget)
         , m_parentPlugin(plugin)
     {
-        EMotionFX::ActorEditorRequestBus::Handler::BusConnect();
     }
 
     void BlendGraphViewWidget::CreateActions()
