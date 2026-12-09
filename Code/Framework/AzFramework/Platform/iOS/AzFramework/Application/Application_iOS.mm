@@ -42,6 +42,7 @@ namespace AzFramework
 
     private:
         ApplicationLifecycleEvents::Event m_lastEvent;
+        NSAutoreleasePool* m_frameAutoreleasePool = nil;
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -54,6 +55,10 @@ namespace AzFramework
     ////////////////////////////////////////////////////////////////////////////////////////////////
     ApplicationIos::~ApplicationIos()
     {
+        if ([NSThread isMainThread])
+        {
+            [m_frameAutoreleasePool drain];
+        }
         IosLifecycleEvents::Bus::Handler::BusDisconnect();
     }
 
@@ -106,6 +111,13 @@ namespace AzFramework
     ////////////////////////////////////////////////////////////////////////////////////////////////
     void ApplicationIos::PumpSystemEventLoopUntilEmpty()
     {
+        // The main loop never returns to the run loop, so its autorelease pool is never drained.
+        if ([NSThread isMainThread])
+        {
+            [m_frameAutoreleasePool drain];
+            m_frameAutoreleasePool = [[NSAutoreleasePool alloc] init];
+        }
+
         SInt32 result;
         const CFTimeInterval MaxSecondsInRunLoop = 0.001; // One millisecond
         do
