@@ -1,0 +1,12 @@
+{
+    "PackageName": "openmesh",
+    "Version": "11.0.0",
+    "URL": "https://www.openmesh.org/",
+    "License": "BSD-3-Clause",
+    "LicenseFile": "LICENSE.txt",
+    "Source": {
+        "URL": "https://github.com/o3de/openmesh/archive/8078b5bd01b568e61c6b8dd84af8673e7d9e6cae.tar.gz",
+        "Revision": "8078b5bd01b568e61c6b8dd84af8673e7d9e6cae",
+        "SHA256": "116d895f04294acaec75ec96179aab98952467155b2ccf987473339a318be47f"
+    }
+}

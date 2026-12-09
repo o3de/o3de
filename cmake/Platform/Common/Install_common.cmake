@@ -110,6 +110,7 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
                     COMPONENT ${include_directory_component}
                     FILES_MATCHING
                         PATTERN *.h
+                        PATTERN *.hh
                         PATTERN *.hpp
                         PATTERN *.inl
                         PATTERN *.hxx
