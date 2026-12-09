@@ -136,7 +136,7 @@ bool Palette::load(QIODevice* device)
 
 bool Palette::load(const QMimeData* mimeData)
 {
-    if (mimeData->hasFormat(MIME_TYPE_PALETTE))
+    if (mimeData && mimeData->hasFormat(MIME_TYPE_PALETTE))
     {
         QByteArray array = mimeData->data(MIME_TYPE_PALETTE);
         QBuffer buffer(&array);

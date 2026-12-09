@@ -12,9 +12,14 @@ import logging
 import json
 import re
 import os
+import shutil
+import unicodedata
 
+from contextlib import contextmanager, nullcontext, suppress
 from getpass import getpass
+from hashlib import sha256
 from o3de import manifest
+from tempfile import NamedTemporaryFile
 from typing import List, Tuple
 from pathlib import Path
 
@@ -23,6 +28,54 @@ logger = logging.getLogger('o3de')
 
 class O3DEConfigError(Exception):
     pass
+
+
+@contextmanager
+def lock_file(path: Path):
+    """Lock a file's name across O3DE processes for the current OS user."""
+    # Resolve the parent without following the final component, which may be replaced.
+    name = unicodedata.normalize("NFC", str(path.parent.resolve() / path.name)).casefold()
+    lock_directory = manifest.get_o3de_folder() / "file-locks"
+    lock_directory.mkdir(parents=True, exist_ok=True)
+    lock_path = lock_directory / sha256(os.fsencode(name)).hexdigest()
+    # Keep the lock file in place so another writer cannot acquire a different inode.
+    with lock_path.open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise O3DEConfigError(f"Could not lock {path}. Wait for the other operation and retry.") from error
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                with suppress(OSError):
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def _write_config_file(config: configparser.ConfigParser, path: Path):
+    staged = None
+    try:
+        with NamedTemporaryFile(mode="w", dir=path.parent, prefix=".o3de-settings-", delete=False) as stream:
+            staged = Path(stream.name)
+            config.write(stream)
+        if path.exists():
+            # Replacement only requires directory permissions. Honor the existing file's write permissions too.
+            with path.open("r+"):
+                pass
+            shutil.copymode(path, staged)
+        os.replace(staged, path)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
 
 GENERAL_BOOLEAN_REGEX = '(t|f|true|false|0|1|on|off|yes|no)'
 
@@ -173,8 +226,12 @@ class O3DEConfig(object):
         else:
             self._project_name, project_path = resolve_project_name_and_path(project_path)
             self._project_settings_file = project_path / settings_filename
-            if self._project_settings_file and not self._project_settings_file.is_file():
-                self._project_settings_file.write_text(f"[{settings_section_name}]\n")
+            if not self._project_settings_file.is_file():
+                settings_path = self._project_settings_file.resolve()
+                with lock_file(settings_path):
+                    if not settings_path.is_file():
+                        with settings_path.open("x") as stream:
+                            stream.write(f"[{settings_section_name}]\n")
 
             project_config_reader = configparser.ConfigParser()
             project_config_reader.read(self._project_settings_file.absolute())
@@ -283,29 +340,36 @@ class O3DEConfig(object):
             current_settings = self._project_settings
             current_settings_file = self._project_settings_file
 
-        # Read the settings and apply the change if necessary
-        project_config = configparser.ConfigParser()
-        project_config.read(current_settings_file.absolute())
-        if not project_config.has_section(self._settings_section_name):
-            project_config.add_section(self._settings_section_name)
-        project_config_section = project_config[self._settings_section_name]
-        current_value = project_config_section.get(key, None)
-        if current_value != value:
-            try:
+        settings_path = current_settings_file.resolve()
+        with (nullcontext() if self.is_global else lock_file(settings_path)):
+            project_config = configparser.ConfigParser()
+            if self.is_global:
+                project_config.read(settings_path)
+            else:
+                with suppress(FileNotFoundError), settings_path.open() as stream:
+                    project_config.read_file(stream)
+            if not project_config.has_section(self._settings_section_name):
+                project_config.add_section(self._settings_section_name)
+            project_config_section = project_config[self._settings_section_name]
+            current_value = project_config_section.get(key, None)
+            if current_value != value:
+                try:
+                    project_config_section[key] = value
+                except ValueError as e:
+                    raise O3DEConfigError(f"Invalid settings value for setting '{key}': {e}")
+                if self.is_global:
+                    with settings_path.open('w') as stream:
+                        project_config.write(stream)
+                else:
+                    _write_config_file(project_config, settings_path)
                 current_settings[key] = value
-                project_config_section[key] = value
-            except ValueError as e:
-                raise O3DEConfigError(f"Invalid settings value for setting '{key}': {e}")
-            with current_settings_file.open('w') as current_settings_file:
-                project_config.write(current_settings_file)
-            if show_log:
-                logger.info(f"Setting for {key} cleared.")
-        elif is_clear_operation and not self.is_global and len(self._global_settings.get(key)) > 0:
-            # If the was a clear value request, but the key is only set globally and the global flag was not applied,
-            # then present a warning
-            if show_log:
-                logger.warning(f"Operation skipped. The settings value for {key} was requested to be cleared locally, but is only "
-                               "set globally. Run this request again but with the global flag specified.")
+                if show_log:
+                    logger.info(f"Setting for {key} cleared.")
+            elif is_clear_operation and not self.is_global and len(self._global_settings.get(key)) > 0:
+                # If the value is only set globally, warn that the local clear has no effect.
+                if show_log:
+                    logger.warning(f"Operation skipped. The settings value for {key} was requested to be cleared locally, but is only "
+                                   "set globally. Run this request again but with the global flag specified.")
 
         return current_value
 
@@ -534,4 +598,3 @@ class O3DEConfig(object):
         if not settings_description:
             raise O3DEConfigError(f"Unrecognized setting '{key}'")
         return settings_description
-    
