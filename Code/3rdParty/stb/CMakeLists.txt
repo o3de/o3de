@@ -12,7 +12,6 @@ o3de_fetch_content(stb
     URL_HASH "e60706ab084e0cae35ee7282deb4a7f283e4a28be1896d097437205da01a0683"
     GIT "https://github.com/nothings/stb.git"
     GIT_HASH "4e9b368bfc071e97206ea5c6adba68dd0cbf8897"
-    PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/stb.patch"
     NO_ADD_SUBDIR
 )
 FetchContent_MakeAvailable(stb)
