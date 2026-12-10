@@ -9,8 +9,8 @@
 Apply unified diffs while treating already-applied patches as success.
 
 The patches applied to a source directory are recorded in it (RECORD_DIR). When the patch set changes (a patch file
-was edited, added or removed), the recorded patches are reverted in reverse order first, so the current set is always
-applied to the pristine source; a source directory whose recorded patches cannot be reverted was changed by other
+was edited, added or removed, including the last one: the set is then empty), the recorded patches are reverted in
+reverse order first, so the current set is always applied to the pristine source; a source directory whose recorded patches cannot be reverted was changed by other
 means and is reported instead of being patched further.
 """
 
@@ -43,7 +43,8 @@ def recorded_patches(record_dir: Path) -> list:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("patch_files", nargs="+", type=Path, help="Unified diffs to apply in order")
+    parser.add_argument("patch_files", nargs="*", type=Path,
+                        help="Unified diffs to apply in order; none reverts the previously applied ones")
     parser.add_argument("--content-sha256", action="append", default=[],
                         help="SHA256 of each patch file, in order, as computed at configure time")
     args = parser.parse_args()
@@ -95,7 +96,8 @@ def main() -> int:
                 logger.error("Failed to apply patch: %s", patch_file)
                 return 1
 
-        record_dir.mkdir(exist_ok=True)
+        if patch_files:
+            record_dir.mkdir(exist_ok=True)
         for index, patch_file in enumerate(patch_files):
             (record_dir / f"{index:03d}.patch").write_bytes(patch_file.read_bytes())
     except (OSError, UnicodeError) as error:

@@ -822,6 +822,13 @@ function(o3de_fetch_content arg_NAME)
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch_file}")
         endforeach()
         list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${patch_hash_args} ${arg_PATCH_FILES})
+    else()
+        # No patch files: the patch step still runs apply_patch.py, with an empty set, so that a source directory
+        # patched by an earlier configuration (its last patch file since removed) is returned to the pristine source.
+        list(FIND arg_UNPARSED_ARGUMENTS "PATCH_COMMAND" patch_command_index)
+        if(patch_command_index EQUAL -1)
+            list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py")
+        endif()
     endif()
 
     # Set up cache directory for downloads
