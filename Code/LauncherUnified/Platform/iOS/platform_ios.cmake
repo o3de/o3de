@@ -6,6 +6,10 @@
 #
 #
 
+set(LY_COMPILE_OPTIONS
+    PRIVATE
+        -xobjective-c++
+)
 
 set(LY_BUILD_DEPENDENCIES
     PUBLIC

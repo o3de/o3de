@@ -95,6 +95,9 @@ namespace
         // how many things depend on the ITimer interface).
         ISystem* system = gEnv ? gEnv->pSystem : nullptr;
         while (!gameApplication.WasExitMainLoopRequested())
+#if defined(__OBJC__)
+        @autoreleasepool
+#endif
         {
             // Pump the system event loop
             gameApplication.PumpSystemEventLoopUntilEmpty();
