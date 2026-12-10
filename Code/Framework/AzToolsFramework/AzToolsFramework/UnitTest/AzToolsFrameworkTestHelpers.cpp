@@ -179,9 +179,9 @@ namespace UnitTest
             // if we get a match, generate the shortcut for this key combination
             if (actionIt != cachedActions.end())
             {
-                // trigger shortcut
-                QShortcutEvent shortcutEvent(keySequence, 0);
-                QApplication::sendEvent(*actionIt, &shortcutEvent);
+                // trigger the action, as Qt does for a non-ambiguous shortcut (a QShortcutEvent needs the shortcut id
+                // Qt's shortcut map registered for the action; one with id 0 asserts in QAction::event in debug builds)
+                (*actionIt)->trigger();
                 keyEvent->accept();
                 return true;
             }
