@@ -252,6 +252,64 @@ namespace UnitTest
         EXPECT_EQ(testIn, testOut);
     }
 
+    // Re-quantization must be stable: a value decoded from the wire and encoded again must give the same integer,
+    // otherwise a value that is received and sent on (or corrected and re-sent) moves a step each time. Checked for
+    // every integer of the 1- and 2-byte encodings, plus the ends of the range: MIN_VALUE encodes to 0, MAX_VALUE to the
+    // maximum, and the maximum decodes to exactly MAX_VALUE. (3 and 4 bytes have more steps than a float resolves
+    // across the range, so not every step can be decoded to a distinct float.)
+    template <AZStd::size_t NUM_BYTES, int32_t MIN_VALUE, int32_t MAX_VALUE>
+    void CheckRequantizationIsStable()
+    {
+        using Quantized = AzNetworking::QuantizedValues<1, NUM_BYTES, MIN_VALUE, MAX_VALUE>;
+        using WireType = typename AZ::SizeType<NUM_BYTES, false>::Type;
+        constexpr uint32_t maximum = static_cast<uint32_t>(AzNetworking::MaxSerializeValue<NUM_BYTES>::Value);
+
+        uint32_t unstable = 0;
+        uint32_t firstUnstable = 0;
+        for (uint32_t k = 0; k <= maximum; ++k)
+        {
+            AZStd::array<uint8_t, 8> buffer;
+            AzNetworking::NetworkInputSerializer writer(buffer.data(), static_cast<uint32_t>(buffer.size()));
+            WireType wire = static_cast<WireType>(k);
+            // through ISerializer, which declares the default range arguments (as QuantizedValues::Serialize does)
+            static_cast<AzNetworking::ISerializer&>(writer).Serialize(wire, "k");
+
+            AzNetworking::NetworkOutputSerializer reader(buffer.data(), static_cast<uint32_t>(buffer.size()));
+            Quantized received;
+            received.Serialize(reader);
+            ASSERT_EQ(k, received.GetQuantizedIntegralValues()[0]);
+
+            const Quantized reencoded(static_cast<float>(received));
+            if (reencoded.GetQuantizedIntegralValues()[0] != k && unstable++ == 0)
+            {
+                firstUnstable = k;
+            }
+        }
+        EXPECT_EQ(0u, unstable) << "first unstable step: " << firstUnstable;
+
+        EXPECT_EQ(0u, Quantized(static_cast<float>(MIN_VALUE)).GetQuantizedIntegralValues()[0]);
+        EXPECT_EQ(maximum, Quantized(static_cast<float>(MAX_VALUE)).GetQuantizedIntegralValues()[0]);
+        EXPECT_EQ(static_cast<float>(MAX_VALUE), static_cast<float>(Quantized(static_cast<float>(MAX_VALUE))));
+    }
+
+    TEST(QuantizedValues, Requantization1Byte_EveryValueIsStable)
+    {
+        CheckRequantizationIsStable<1, 0, 1>();
+        CheckRequantizationIsStable<1, -1, 1>();
+        CheckRequantizationIsStable<1, 0, 1000>();
+        CheckRequantizationIsStable<1, -1000, 1000>();
+        CheckRequantizationIsStable<1, -4096, 4096>();
+    }
+
+    TEST(QuantizedValues, Requantization2Bytes_EveryValueIsStable)
+    {
+        CheckRequantizationIsStable<2, 0, 1>();
+        CheckRequantizationIsStable<2, -1, 1>();
+        CheckRequantizationIsStable<2, 0, 1000>();
+        CheckRequantizationIsStable<2, -1000, 1000>();
+        CheckRequantizationIsStable<2, -4096, 4096>();
+    }
+
     TEST(QuantizedValues, Test1Elements1Bytes)
     {
         TestQuantizedValuesHelper01<1, 1>();

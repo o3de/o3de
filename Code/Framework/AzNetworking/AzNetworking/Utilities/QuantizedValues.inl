@@ -263,7 +263,9 @@ namespace AzNetworking
             const SimdTypef convertToInt = SimdType::Splat(static_cast<float>(MaxSerializedIntValue) / static_cast<float>(MAX_VALUE - MIN_VALUE));
             const SimdTypef floatData = QuantizedValuesHelper<NUM_ELEMENTS>::ValueToSimd(value);
             const SimdTypef readjusted = SimdType::Mul(convertToInt, SimdType::Sub(floatData, minimumFloat));
-            quantizedValues.m_serializeVector = SimdType::ConvertToInt(SimdType::Clamp(readjusted, SimdType::ZeroFloat(), maximumInt));
+            // Round to the nearest step (half to even, the same on every SIMD implementation). Truncating moved values
+            // down a step: a decoded value encoded again could change, and MAX_VALUE could encode below the maximum.
+            quantizedValues.m_serializeVector = SimdType::ConvertToIntNearest(SimdType::Clamp(readjusted, SimdType::ZeroFloat(), maximumInt));
         }
 
         static inline void DecodeQuantizedValues(SelfType& quantizedValues)
@@ -293,7 +295,8 @@ namespace AzNetworking
             for (int32_t i = 0; i < static_cast<int32_t>(NUM_ELEMENTS); ++i)
             {
                 const double readjusted = convertToInt * (QuantizedValuesHelper<NUM_ELEMENTS>::SelectElement(value, i) - minimumFloat);
-                quantizedValues.m_serializeValues[i] = static_cast<uint32_t>(AZStd::clamp(readjusted, 0.0, maximumInt));
+                // Round to the nearest step (half to even, as the SIMD path); truncating biased values down a step.
+                quantizedValues.m_serializeValues[i] = static_cast<uint32_t>(nearbyint(AZStd::clamp(readjusted, 0.0, maximumInt)));
             }
         }
 
