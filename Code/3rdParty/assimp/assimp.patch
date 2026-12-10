@@ -55,28 +55,6 @@
  
  #include <deque>
  #include <forward_list>
---- a/code/AssetLib/glTF/glTFAsset.inl
-+++ b/code/AssetLib/glTF/glTFAsset.inl
-@@ -50,7 +50,7 @@
- #ifdef ASSIMP_IMPORTER_GLTF_USE_OPEN3DGC
- // Header files, Open3DGC.
--#include <Open3DGC/o3dgcSC3DMCDecoder.h>
-+#include <contrib/Open3DGC/o3dgcSC3DMCDecoder.h>
- #endif
- 
- using namespace Assimp;
- 
---- a/code/AssetLib/glTF/glTFExporter.cpp
-+++ b/code/AssetLib/glTF/glTFExporter.cpp
-@@ -70,7 +70,7 @@
- #ifdef ASSIMP_IMPORTER_GLTF_USE_OPEN3DGC
- 	// Header files, Open3DGC.
--#	include <Open3DGC/o3dgcSC3DMCEncoder.h>
-+#	include <contrib/Open3DGC/o3dgcSC3DMCEncoder.h>
- #endif
- 
- using namespace rapidjson;
- 
 --- a/code/Common/ZipArchiveIOSystem.cpp
 +++ b/code/Common/ZipArchiveIOSystem.cpp
 @@ -54,7 +54,7 @@

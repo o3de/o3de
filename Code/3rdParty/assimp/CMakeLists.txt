@@ -49,6 +49,8 @@ if(UNIX AND NOT APPLE)
     find_library(assimp_rt_library rt)
 endif()
 
+file(COPY "${assimp_SOURCE_DIR}/contrib/Open3DGC" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Open3DGCInclude")
+
 o3de_disable_warnings()
 
 ly_add_target(
@@ -60,6 +62,9 @@ ly_add_target(
         PRIVATE
             "${assimp_SOURCE_DIR}/code"
             "${assimp_SOURCE_DIR}"
+            # only Open3DGC from assimp's contrib (for <Open3DGC/...>); contrib itself would also expose its
+            # bundled stb, which code/Common/StbCommon.h would then include instead of 3rdParty::stb
+            "${CMAKE_CURRENT_BINARY_DIR}/Open3DGCInclude"
         PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include"
     COMPILE_DEFINITIONS
         PRIVATE
