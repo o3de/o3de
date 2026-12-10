@@ -25,29 +25,59 @@ namespace WhiteBox
         {
             const size_t vertexCount = mesh.VertexCount();
             const double invTolerance = 1.0 / tolerance;
+            const double toleranceSquared = tolerance * tolerance;
 
-            // map quantized position -> first (compacted) vertex index found at that position
-            std::map<std::tuple<int64_t, int64_t, int64_t>, uint32_t> grid;
+            // cell (of size tolerance) -> welded vertices in it, in welding order; a vertex within tolerance of another lies
+            // in the same or a neighbouring cell
+            std::map<std::tuple<int64_t, int64_t, int64_t>, std::vector<uint32_t>> grid;
             std::vector<uint32_t> remap(vertexCount, 0);
             std::vector<double> weldedPositions;
             weldedPositions.reserve(mesh.m_positions.size());
 
-            const auto quantize = [invTolerance](const double value)
-            {
-                return static_cast<int64_t>(std::llround(value * invTolerance));
-            };
+            const auto cell = [invTolerance](const double value) { return static_cast<int64_t>(std::floor(value * invTolerance)); };
 
             for (size_t vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex)
             {
                 const double x = mesh.m_positions[vertexIndex * 3 + 0];
                 const double y = mesh.m_positions[vertexIndex * 3 + 1];
                 const double z = mesh.m_positions[vertexIndex * 3 + 2];
+                const int64_t cx = cell(x), cy = cell(y), cz = cell(z);
 
-                const auto key = std::make_tuple(quantize(x), quantize(y), quantize(z));
-                const auto gridIt = grid.find(key);
-                if (gridIt != grid.end())
+                // the earliest welded vertex within tolerance, so the result depends only on the input order
+                uint32_t match = UINT32_MAX;
+                for (int64_t dx = -1; dx <= 1; ++dx)
                 {
-                    remap[vertexIndex] = gridIt->second;
+                    for (int64_t dy = -1; dy <= 1; ++dy)
+                    {
+                        for (int64_t dz = -1; dz <= 1; ++dz)
+                        {
+                            const auto gridIt = grid.find(std::make_tuple(cx + dx, cy + dy, cz + dz));
+                            if (gridIt == grid.end())
+                            {
+                                continue;
+                            }
+                            for (const uint32_t weldedIndex : gridIt->second)
+                            {
+                                if (weldedIndex >= match)
+                                {
+                                    break; // cells hold indices in increasing order
+                                }
+                                const double ex = weldedPositions[weldedIndex * 3 + 0] - x;
+                                const double ey = weldedPositions[weldedIndex * 3 + 1] - y;
+                                const double ez = weldedPositions[weldedIndex * 3 + 2] - z;
+                                if (ex * ex + ey * ey + ez * ez <= toleranceSquared)
+                                {
+                                    match = weldedIndex;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (match != UINT32_MAX)
+                {
+                    remap[vertexIndex] = match;
                 }
                 else
                 {
@@ -55,7 +85,7 @@ namespace WhiteBox
                     weldedPositions.push_back(x);
                     weldedPositions.push_back(y);
                     weldedPositions.push_back(z);
-                    grid.emplace(key, weldedIndex);
+                    grid[std::make_tuple(cx, cy, cz)].push_back(weldedIndex);
                     remap[vertexIndex] = weldedIndex;
                 }
             }

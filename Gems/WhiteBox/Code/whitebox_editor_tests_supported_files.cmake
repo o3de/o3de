@@ -16,5 +16,6 @@ set(FILES
     Tests/WhiteBoxTestUtil.h
     Tests/WhiteBoxTestUtil.cpp
     Tests/WhiteBoxRenderDataTest.cpp
+    Tests/WhiteBoxCsgCoreTest.cpp
     Tests/WhiteBoxTestRailsAutomation.cpp
 )
