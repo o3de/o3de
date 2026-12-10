@@ -7,12 +7,10 @@
  */
 #pragma once
 
-// MaskedOcclusionCulling (Intel) only provides x86 SSE/AVX2/AVX512 kernels and unconditionally
-// includes <immintrin.h>, so it is unavailable on Linux AArch64.
-#if defined(__aarch64__) || defined(_M_ARM64)
-#define AZ_TRAIT_MASKED_OCCLUSION_CULLING_SUPPORTED 0
-#else
+#ifdef __x86_64__
 #define AZ_TRAIT_MASKED_OCCLUSION_CULLING_SUPPORTED 1
+#else
+#define AZ_TRAIT_MASKED_OCCLUSION_CULLING_SUPPORTED 0
 #endif
 
 // size of the sampler array in the SceneMaterialSrg
