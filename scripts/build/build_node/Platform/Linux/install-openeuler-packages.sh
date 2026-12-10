@@ -25,7 +25,8 @@ fi
 
 . /etc/os-release
 
-if [[ "${ID}" != "openeuler" ]]
+# openEuler reports ID="openEuler", so compare case-insensitively
+if [[ "${ID,,}" != "openeuler" ]]
 then
     echo "This script is only supported on openEuler. Detected ID=${ID}"
     exit 1
@@ -57,16 +58,23 @@ do
     PACKAGE="${LINE%%/*}"
     PACKAGE="$(echo "${PACKAGE}" | xargs)"
 
-    if dnf list --installed "${PACKAGE}" >/dev/null 2>&1
+    # Let dnf decide whether the entry is already satisfied. 'rpm -q' and
+    # 'dnf list --installed' cannot match names that are only provided by
+    # another package (g++ -> gcc-c++, pkgconf-pkg-config -> pkgconf) or that
+    # are satisfied through a file Provides (ninja-build -> /usr/bin/ninja from
+    # python3-ninja on x86_64). dnf reports "Nothing to do." in that case and
+    # still exits 0, so the output is used to distinguish the two outcomes.
+    INSTALL_LOG="$(dnf install -y "${PACKAGE}" 2>&1)"
+    INSTALL_RC=$?
+    if [[ ${INSTALL_RC} -ne 0 ]]
+    then
+        echo "Failed to install ${PACKAGE}"
+        MISSING+=("${PACKAGE}")
+    elif [[ "${INSTALL_LOG}" == *"Nothing to do."* ]]
     then
         echo "${PACKAGE} already installed"
     else
-        echo "Installing ${PACKAGE}"
-        if ! dnf install -y "${PACKAGE}"
-        then
-            echo "Failed to install ${PACKAGE}"
-            MISSING+=("${PACKAGE}")
-        fi
+        echo "Installed ${PACKAGE}"
     fi
 done < <(grep -v '^[[:space:]]*$' "${PACKAGE_FILE_LIST}")
 
