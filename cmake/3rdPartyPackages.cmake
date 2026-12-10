@@ -812,7 +812,16 @@ function(o3de_fetch_content arg_NAME)
             message(FATAL_ERROR "PATCH_FILES and PATCH_COMMAND cannot both be specified.")
         endif()
 
-        list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${arg_PATCH_FILES})
+        # The content hash of each patch file is part of the patch command, so that changing a patch changes the
+        # declared details and FetchContent populates (extracts and patches) again; FetchContent compares the
+        # declared details, not the patch files' content. Editing a patch file also triggers a reconfigure.
+        set(patch_hash_args)
+        foreach(patch_file IN LISTS arg_PATCH_FILES)
+            file(SHA256 "${patch_file}" patch_file_hash)
+            list(APPEND patch_hash_args "--content-sha256=${patch_file_hash}")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch_file}")
+        endforeach()
+        list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${patch_hash_args} ${arg_PATCH_FILES})
     endif()
 
     # Set up cache directory for downloads
