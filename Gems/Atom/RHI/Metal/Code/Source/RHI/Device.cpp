@@ -132,6 +132,14 @@ namespace AZ
         RHI::ResultCode Device::BeginFrameInternal()
         {
             TryCreateAutoreleasePool();
+
+#if AZ_TRAIT_ATOM_METAL_HANDLE_GPU_ERRORS
+            if (IsGpuLost() && !WasDeviceRemoved())
+            {
+                SetDeviceRemoved();
+            }
+#endif
+
             m_commandQueueContext.Begin();
             return RHI::ResultCode::Success;
         }

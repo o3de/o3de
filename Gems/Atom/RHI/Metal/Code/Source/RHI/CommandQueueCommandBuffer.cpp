@@ -8,12 +8,22 @@
 
 #include <Atom/RHI/Debug.h>
 #include <Atom/RHI.Reflect/Base.h>
+#include <AzCore/std/parallel/atomic.h>
 #include <RHI/CommandQueue.h>
+#include <RHI/Metal.h>
 
 namespace AZ
 {
     namespace Metal
     {
+        // Process-wide, because a completion handler can run after the device is gone.
+        static AZStd::atomic_bool s_gpuLost{ false };
+
+        bool IsGpuLost()
+        {
+            return s_gpuLost;
+        }
+
         CommandQueueCommandBuffer::~CommandQueueCommandBuffer()
         {
             if (m_mtlParallelEncoder)
@@ -55,6 +65,15 @@ namespace AZ
             // Add a addCompletedHandler which can be used for outputting useful information in case of an error
             [m_mtlCommandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer)
             {
+#if AZ_TRAIT_ATOM_METAL_HANDLE_GPU_ERRORS
+                // Only this error means the GPU is lost. Others lose just this command buffer.
+                if (buffer.status == MTLCommandBufferStatusError && buffer.error.code == MTLCommandBufferErrorAccessRevoked &&
+                    !s_gpuLost.exchange(true))
+                {
+                    AZ_Error("RHI", false, "The GPU no longer runs this application's work: %s", buffer.error.description.UTF8String);
+                }
+#endif
+
                 if(RHI::BuildOptions::IsDebugBuild || RHI::BuildOptions::IsProfileBuild)
                 {
                     // check command buffer's status for errors, print out all of its contents.
