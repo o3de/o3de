@@ -2270,6 +2270,59 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
         };
     }
 
+    TEST_F(Serialization, TextObjectStreamRoundTripsFromCurrentPosition)
+    {
+        constexpr char prefix[] = "header";
+        const AZ::u32 input = 42;
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        {
+            AZStd::vector<char> buffer;
+            IO::ByteContainerStream<AZStd::vector<char>> writer(&buffer);
+            ASSERT_EQ(writer.Write(sizeof(prefix), prefix), sizeof(prefix));
+            ASSERT_TRUE(Utils::SaveObjectToStream(writer, format, &input, m_serializeContext.get()));
+
+            IO::MemoryStream reader(buffer.data(), buffer.size());
+            reader.Seek(sizeof(prefix), IO::GenericStream::ST_SEEK_BEGIN);
+            AZ::u32 output = 0;
+            ASSERT_TRUE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+            EXPECT_EQ(output, input);
+        }
+    }
+
+    TEST_F(Serialization, TextObjectStreamHonorsReportedShortRead)
+    {
+        class ShortReadStream final : public IO::MemoryStream
+        {
+        public:
+            using IO::MemoryStream::MemoryStream;
+
+            IO::SizeType Read(IO::SizeType size, void* data) override
+            {
+                const auto read = IO::MemoryStream::Read(size, data);
+                if (read > 1)
+                {
+                    // The buffer contains a valid document. Only the source's reported count fails.
+                    return read - 1;
+                }
+                return read;
+            }
+        };
+
+        const AZ::u32 value = 42;
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        {
+            AZStd::vector<char> buffer;
+            IO::ByteContainerStream<AZStd::vector<char>> writer(&buffer);
+            ASSERT_TRUE(Utils::SaveObjectToStream(writer, format, &value, m_serializeContext.get()));
+            ShortReadStream reader(buffer.data(), buffer.size());
+            AZ::u32 output = 17;
+            AZ_TEST_START_TRACE_SUPPRESSION;
+            EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+            AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+            EXPECT_EQ(output, 17);
+        }
+    }
+
     TEST_F(Serialization, TestDeprecatedClassAtRootLevel_Succeeds)
     {
         using namespace Deprecation;
