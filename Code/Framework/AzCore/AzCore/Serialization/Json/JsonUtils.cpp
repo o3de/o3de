@@ -279,6 +279,11 @@ namespace AZ::JsonSerializationUtils
     // Helper function to validate the JSON is structured with the standard header for a generic class
     AZ::Outcome<void, AZStd::string> ValidateJsonClassHeader(const rapidjson::Document& jsonDocument)
     {
+        if (!jsonDocument.IsObject())
+        {
+            return AZ::Failure(AZStd::string("Expected a JsonSerialization object"));
+        }
+
         auto typeItr = jsonDocument.FindMember(FileTypeTag);
         if (typeItr == jsonDocument.MemberEnd() || !typeItr->value.IsString() || azstricmp(typeItr->value.GetString(), FileType) != 0)
         {
@@ -291,11 +296,10 @@ namespace AZ::JsonSerializationUtils
             return AZ::Failure(AZStd::string::format("File should contain ClassName"));
         }
 
-        auto dataItr = jsonDocument.FindMember(ClassDataTag);
-        // data can be empty but it should be an object or array
-        if (dataItr != jsonDocument.MemberEnd() && (!dataItr->value.IsObject() && !dataItr->value.IsArray()))
+        // Each class serializer determines the JSON type of its payload.
+        if (!jsonDocument.HasMember(ClassDataTag))
         {
-            return AZ::Failure(AZStd::string::format("ClassData should be an object or array"));
+            return AZ::Failure(AZStd::string("File should contain ClassData"));
         }
 
         return AZ::Success();
@@ -444,9 +448,9 @@ namespace AZ::JsonSerializationUtils
         const rapidjson::Document& jsonDocument = parseResult.GetValue();
 
         auto validateResult = ValidateJsonClassHeader(jsonDocument);
-        if (!parseResult.IsSuccess())
+        if (!validateResult.IsSuccess())
         {
-            return AZ::Failure(parseResult.GetError());
+            return AZ::Failure(validateResult.GetError());
         }
 
         const char* className = jsonDocument.FindMember(ClassNameTag)->value.GetString();
