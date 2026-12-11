@@ -8,6 +8,8 @@
 
 #include <AzNetworking/Serialization/DeltaSerializer.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/std/containers/fixed_vector.h>
+#include <AzCore/std/containers/list.h>
 
 namespace UnitTest
 {
@@ -25,7 +27,7 @@ namespace UnitTest
         AZ::TimeMs m_timeMs = AZ::Time::ZeroTimeMs;
         double m_frequency = 0;
         float m_blendFactor = 0.f;
-        AZStd::vector<int> m_growVector, m_shrinkVector;
+        AZStd::vector<int> m_forwardVector, m_reverseVector;
         AZStd::fixed_string<32> m_name = "DeltaElem";
 
         bool Serialize(AzNetworking::ISerializer& serializer)
@@ -42,8 +44,8 @@ namespace UnitTest
              || !serializer.Serialize(m_timeMs, "TimeMs")
              || !serializer.Serialize(m_frequency, "Frequency")
              || !serializer.Serialize(m_blendFactor, "BlendFactor")
-             || !serializer.Serialize(m_growVector, "GrowVector")
-             || !serializer.Serialize(m_shrinkVector, "ShrinkVector")
+             || !serializer.Serialize(m_forwardVector, "ForwardVector")
+             || !serializer.Serialize(m_reverseVector, "ReverseVector")
              || !serializer.Serialize(m_name, "Name"))
             {
                 return false;
@@ -134,8 +136,9 @@ namespace UnitTest
     DeltaDataContainer TestDeltaContainer()
     {
         DeltaDataContainer testContainer;
-        AZStd::vector<int> growVector, shrinkVector;
-        shrinkVector.resize(testContainer.m_container.size());
+        AZStd::vector<int> forwardVector, reverseVector;
+        forwardVector.resize(testContainer.m_container.size());
+        reverseVector.resize(testContainer.m_container.size());
 
         testContainer.m_containerName = "TestContainer";
         for (uint8_t i = 0; i < testContainer.m_container.size(); ++i)
@@ -151,13 +154,42 @@ namespace UnitTest
             testContainer.m_container[i].m_frequency = i;
             testContainer.m_container[i].m_timeMs = AZ::TimeMs(i * TIME_SCALE);
             testContainer.m_container[i].m_blendFactor = BLEND_FACTOR_SCALE * i;
-            growVector.push_back(i);
-            testContainer.m_container[i].m_growVector = growVector;
-            shrinkVector.resize(testContainer.m_container.size() - i);
-            testContainer.m_container[i].m_shrinkVector = shrinkVector;
+            forwardVector[i] = i;
+            testContainer.m_container[i].m_forwardVector = forwardVector;
+            reverseVector[testContainer.m_container.size() - i - 1] = i;
+            testContainer.m_container[i].m_reverseVector = reverseVector;
         }
 
         return testContainer;
+    }
+
+    TEST_F(DeltaSerializerTests, SameSizeSequencesPreserveUnchangedElements)
+    {
+        auto check = []<class Sequence>()
+        {
+            struct State
+            {
+                Sequence m_values;
+
+                bool Serialize(AzNetworking::ISerializer& serializer)
+                {
+                    return serializer.Serialize(m_values, "Values");
+                }
+            };
+
+            State base{{1, 2, 3}};
+            State current{{1, 4, 3}};
+            AzNetworking::SerializerDelta delta;
+            AzNetworking::DeltaSerializerCreate create(delta);
+            ASSERT_TRUE(create.CreateDelta(base, current));
+
+            AzNetworking::DeltaSerializerApply apply(delta);
+            ASSERT_TRUE(apply.ApplyDelta(base));
+            EXPECT_EQ(base.m_values, current.m_values);
+        };
+
+        check.operator()<AZStd::fixed_vector<int, 3>>();
+        check.operator()<AZStd::list<int>>();
     }
 
     TEST_F(DeltaSerializerTests, DeltaArray)
@@ -174,7 +206,7 @@ namespace UnitTest
 
         EXPECT_TRUE(outContainer.Serialize(outSerializer));
 
-        for (uint32_t i = 0; i > outContainer.m_container.size(); ++i)
+        for (uint32_t i = 0; i < outContainer.m_container.size(); ++i)
         {
             EXPECT_EQ(inContainer.m_container[i].m_isValid, outContainer.m_container[i].m_isValid);
             EXPECT_EQ(inContainer.m_container[i].m_blendFactor, outContainer.m_container[i].m_blendFactor);
@@ -188,9 +220,8 @@ namespace UnitTest
             EXPECT_EQ(inContainer.m_container[i].m_frequency, outContainer.m_container[i].m_frequency);
             EXPECT_EQ(inContainer.m_container[i].m_packetId, outContainer.m_container[i].m_packetId);
             EXPECT_EQ(inContainer.m_container[i].m_timeMs, outContainer.m_container[i].m_timeMs);
-            EXPECT_EQ(inContainer.m_container[i].m_growVector[i], outContainer.m_container[i].m_growVector[i]);
-            EXPECT_EQ(inContainer.m_container[i].m_growVector.size(), outContainer.m_container[i].m_growVector.size());
-            EXPECT_EQ(inContainer.m_container[i].m_shrinkVector.size(), outContainer.m_container[i].m_shrinkVector.size());
+            EXPECT_EQ(inContainer.m_container[i].m_forwardVector, outContainer.m_container[i].m_forwardVector);
+            EXPECT_EQ(inContainer.m_container[i].m_reverseVector, outContainer.m_container[i].m_reverseVector);
             EXPECT_EQ(inContainer.m_container[i].m_name, outContainer.m_container[i].m_name);
         }
     }

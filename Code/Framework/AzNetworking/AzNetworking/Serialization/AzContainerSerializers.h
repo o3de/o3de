@@ -45,8 +45,9 @@ namespace AzNetworking
             uint32_t size = static_cast<uint32_t>(container.size());
             bool success = serializer.Serialize(size, "Size");
 
-            // Dynamic containers require different read/write serialization interfaces
-            if (write)
+            // Delta decoding skips unchanged fields. Reuse existing sequence elements at their original positions.
+            constexpr bool isSequence = requires { container.resize(size); };
+            if (write && (!isSequence || size != container.size()))
             {
                 container.clear();
                 AzNetworking::AzContainerHelper::ReserveContainer<TYPE>(container, size);
