@@ -796,6 +796,7 @@ namespace Maestro
             AnimatedStringValue(const AZStd::string& value)
             {
                 m_value = value;
+                UpdateAssetIdValue();
             }
             AnimatedStringValue() = default;
             ~AnimatedStringValue()
@@ -870,8 +871,7 @@ namespace Maestro
             }
             const AZ::Data::AssetId& GetAssetIdValue() const override
             {
-                static AZ::Data::AssetId assetId = AZ::Data::AssetId::CreateString(m_value);
-                return assetId;
+                return m_assetIdValue;
             }
             AZStd::string GetStringValue() const override
             {
@@ -883,6 +883,7 @@ namespace Maestro
                 char buffer[97] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%f,%f,%f", vector3Value.GetX(), vector3Value.GetY(), vector3Value.GetZ());
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(const AZ::Quaternion& quaternionValue) override
@@ -890,6 +891,7 @@ namespace Maestro
                 char buffer[129] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%f,%f,%f,%f", quaternionValue.GetX(), quaternionValue.GetY(), quaternionValue.GetZ(), quaternionValue.GetW());
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(float floatValue) override
@@ -897,6 +899,7 @@ namespace Maestro
                 char buffer[33] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%f", floatValue);
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(bool boolValue) override
@@ -904,6 +907,7 @@ namespace Maestro
                 char buffer[2] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%d", boolValue ? 1 : 0);
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(AZ::s32 s32Value) override
@@ -911,6 +915,7 @@ namespace Maestro
                 char buffer[33] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%d", s32Value);
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(AZ::u32 u32Value) override
@@ -918,16 +923,20 @@ namespace Maestro
                 char buffer[33] = { 0 };
                 azsnprintf(buffer, AZ_ARRAY_SIZE(buffer), "%u", u32Value);
                 m_value = buffer;
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(const AZ::Data::AssetId& assetIdValue) override
             {
-                assetIdValue.ToString(m_value, AZ::Data::AssetId::SubIdDisplayType::Decimal);
+                // hex sub id: the form AZ::Data::AssetId::CreateString reads, so the asset id reads back unchanged
+                assetIdValue.ToString(m_value);
+                UpdateAssetIdValue();
                 return false;
             }
             bool SetValue(const AZStd::string& stringValue) override
             {
                 m_value = stringValue;
+                UpdateAssetIdValue();
                 return true;
             }
 
@@ -957,7 +966,14 @@ namespace Maestro
             }
 
         private:
+            // keeps the asset id of m_value; updated wherever m_value changes, so each value has its own and const reads are safe
+            void UpdateAssetIdValue()
+            {
+                m_assetIdValue = AZ::Data::AssetId::CreateString(m_value);
+            }
+
             AZStd::string m_value;
+            AZ::Data::AssetId m_assetIdValue;
         };
 
         //////////////////////////////////////////////////////////////////////////

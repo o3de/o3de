@@ -9,6 +9,7 @@
 set(FILES
     Source/Cinematics/Tests/AssetBlendTrackTest.cpp
     Source/Cinematics/Tests/EntityNodeTest.cpp
+    Tests/AnimatedValueTest.cpp
     Tests/MaestroTest.cpp
     Tests/Tracks/BoolTrackTest.cpp
     Tests/Tracks/AnimTrackTest.cpp
