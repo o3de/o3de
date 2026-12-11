@@ -290,9 +290,14 @@ namespace AzToolsFramework::AssetUtils
             bool foundAMatch = false;
             AZ::IO::FileIOBase::GetInstance()->FindFiles(validatedPath.c_str(), "*", [&](const char* file)
             {
-                if (idx != tokens.size() - 1 && !AZ::IO::FileIOBase::GetInstance()->IsDirectory(file))
+                // Compare the entry's own name first, as a view: this runs for every entry listed, and copying and
+                // normalizing each full path only to reject it cost most of this function. An entry whose name is
+                // empty, "." or ".." (LocalFileIO lists none, another FileIOBase might) takes the full computation
+                // below, so the result is the same for every input.
+                const AZStd::string_view entryName = AZ::IO::PathView(file).Filename().Native();
+                const bool plainName = !entryName.empty() && entryName != "." && entryName != "..";
+                if (plainName && !AZ::StringFunc::Equal(entryName, tokens[idx]))
                 {
-                    // only the last token is supposed to be a filename, we can skip filenames before that
                     return true;
                 }
 
@@ -303,7 +308,11 @@ namespace AzToolsFramework::AssetUtils
                 if (found != AZStd::string::npos && absFilePath.size() > startingPos)
                 {
                     AZStd::string componentName = AZStd::string(absFilePath.begin() + startingPos, absFilePath.end());
-                    if (AZ::StringFunc::Equal(componentName.c_str(), tokens[idx].c_str()))
+                    // Compare the name first: only an entry with a matching name can be the path segment, so the
+                    // directory check (a file-system query) is made for that entry only, not for every entry listed.
+                    // Only the last token is supposed to be a file name; a matching file before that is skipped.
+                    if (AZ::StringFunc::Equal(componentName.c_str(), tokens[idx].c_str()) &&
+                        (idx == tokens.size() - 1 || AZ::IO::FileIOBase::GetInstance()->IsDirectory(file)))
                     {
                         tokens[idx] = componentName;
                         foundAMatch = true;

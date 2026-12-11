@@ -169,6 +169,7 @@ set(FILES
     PropertyIntCtrlCommonTests.cpp
     PropertyIntCtrlCommonTests.h
     PropertyCheckBoxCtrlTests.cpp
+    Asset/UpdateFilePathToCorrectCaseTests.cpp
     PropertyIntSliderCtrlTests.cpp
     PropertyIntSpinCtrlTests.cpp
     PropertyTreeEditorTests.cpp
