@@ -42,7 +42,13 @@ namespace AzToolsFramework
         setFocusProxy(m_checkBox);
         setFocusPolicy(m_checkBox->focusPolicy());
 
-        connect(m_checkBox, SIGNAL(stateChanged(int)), this, SLOT(onStateChanged(int)));
+        // Qt 6.7 deprecated QCheckBox::stateChanged(int) in favour of checkStateChanged(Qt::CheckState); a connection to the
+        // deprecated signal makes Qt warn at run time. Typed connections, so a missing signal is a compile error.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+        connect(m_checkBox, &QCheckBox::checkStateChanged, this, &PropertyCheckBoxCtrl::onStateChanged);
+#else
+        connect(m_checkBox, &QCheckBox::stateChanged, this, &PropertyCheckBoxCtrl::onStateChanged);
+#endif
     };
 
     void PropertyCheckBoxCtrl::setValue(bool value)

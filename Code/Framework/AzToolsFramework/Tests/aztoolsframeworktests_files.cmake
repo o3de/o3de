@@ -168,6 +168,7 @@ set(FILES
     Prefab/ProceduralPrefabSystemComponentTests.cpp
     PropertyIntCtrlCommonTests.cpp
     PropertyIntCtrlCommonTests.h
+    PropertyCheckBoxCtrlTests.cpp
     PropertyIntSliderCtrlTests.cpp
     PropertyIntSpinCtrlTests.cpp
     PropertyTreeEditorTests.cpp
