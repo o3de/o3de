@@ -192,6 +192,55 @@ namespace UnitTest
         check.operator()<AZStd::list<int>>();
     }
 
+    TEST_F(DeltaSerializerTests, FailedDeltaCreationClearsPartialOutput)
+    {
+        struct State
+        {
+            uint32_t m_version = 0;
+            AZStd::vector<uint8_t> m_data;
+
+            bool Serialize(AzNetworking::ISerializer& serializer)
+            {
+                uint32_t size = aznumeric_cast<uint32_t>(m_data.size());
+                return serializer.Serialize(m_version, "Version")
+                    && serializer.SerializeBytes(m_data.data(), size, false, size, "Data");
+            }
+        };
+
+        AzNetworking::SerializerDelta delta;
+        const uint32_t size = delta.GetBufferCapacity();
+        State base{1, AZStd::vector<uint8_t>(size, 1)};
+        State current{2, AZStd::vector<uint8_t>(size, 2)};
+        AzNetworking::DeltaSerializerCreate create(delta);
+        EXPECT_FALSE(create.CreateDelta(base, current));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
+        EXPECT_EQ(delta.GetBufferSize(), 0);
+    }
+
+    TEST_F(DeltaSerializerTests, ChangedSequenceLengthRejectsTheDelta)
+    {
+        struct State
+        {
+            AZStd::vector<int> m_values;
+            bool m_enabled = true;
+
+            bool Serialize(AzNetworking::ISerializer& serializer)
+            {
+                return serializer.Serialize(m_values, "Values") && serializer.Serialize(m_enabled, "Enabled");
+            }
+        };
+
+        State shorter{{1}};
+        State longer{{1, 2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate grow(delta);
+        EXPECT_FALSE(grow.CreateDelta(shorter, longer));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
+        AzNetworking::DeltaSerializerCreate shrink(delta);
+        EXPECT_FALSE(shrink.CreateDelta(longer, shorter));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
+    }
+
     TEST_F(DeltaSerializerTests, DeltaArray)
     {
         DeltaDataContainer inContainer = TestDeltaContainer();
