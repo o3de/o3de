@@ -122,35 +122,46 @@ namespace AZ::Utils
             return nullptr;
         }
 
+        const auto destroyRoot = [context](void* root, const Uuid& classId)
+        {
+            const auto* classData = context->FindClassData(classId);
+            if (classData && classData->m_factory)
+            {
+                classData->m_factory->Destroy(root);
+            }
+        };
+
         void* loadedInstance = nullptr;
+        void* allocatedRoot = nullptr;
+        Uuid allocatedType;
         bool success = ObjectStream::LoadBlocking(&stream, *context,
-                [&loadedInstance, targetClassId](void* classPtr, const Uuid& classId, const SerializeContext* serializeContext)
+                [&](void* classPtr, const Uuid& classId, const SerializeContext* serializeContext)
                 {
+                    void* instance = nullptr;
                     if (targetClassId)
                     {
-                        void* instance = serializeContext->DownCast(classPtr, classId, *targetClassId);
-
-                        // Given a valid object
-                        if (instance)
+                        instance = serializeContext->DownCast(classPtr, classId, *targetClassId);
+                        if (instance && loadedInstance)
                         {
-                            AZ_Assert(!loadedInstance, "loadedInstance must be NULL, otherwise we are being invoked with multiple valid objects");
-                            loadedInstance = instance;
-                            return;
+                            AZ_Assert(false, "LoadObjectFromStream received multiple matching root objects");
+                            destroyRoot(allocatedRoot, allocatedType);
                         }
+                    }
+                    else if (!loadedInstance)
+                    {
+                        instance = classPtr;
+                    }
+
+                    if (instance)
+                    {
+                        // The requested base subobject can have a different address from the factory allocation.
+                        loadedInstance = instance;
+                        allocatedRoot = classPtr;
+                        allocatedType = classId;
                     }
                     else
                     {
-                        if (!loadedInstance)
-                        {
-                            loadedInstance = classPtr;
-                            return;
-                        }
-                    }
-
-                    auto classData = serializeContext->FindClassData(classId);
-                    if (classData && classData->m_factory)
-                    {
-                        classData->m_factory->Destroy(classPtr);
+                        destroyRoot(classPtr, classId);
                     }
                 },
                 filterDesc,
@@ -159,6 +170,10 @@ namespace AZ::Utils
 
         if (!success)
         {
+            if (allocatedRoot)
+            {
+                destroyRoot(allocatedRoot, allocatedType);
+            }
             return nullptr;
         }
 

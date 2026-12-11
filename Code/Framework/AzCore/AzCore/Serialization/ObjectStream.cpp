@@ -53,6 +53,7 @@
 #include <AzCore/IO/ByteContainerStream.h>
 #include <AzCore/std/containers/array.h>
 #include <AzCore/std/string/osstring.h>
+#include <AzCore/std/string/string_view.h>
 
 namespace AZ
 {
@@ -208,6 +209,9 @@ namespace AZ
             SerializeContext::ErrorHandler      m_errorLogger;
             AZStd::atomic_int                   m_pending;
 
+            // Stop all nested readers after a malformed text value.
+            bool m_textReadError = false;
+
             // used for xml streams
             rapidxml::xml_document<char>*       m_xmlDoc;
             rapidxml::xml_node<char>*           m_xmlNode;
@@ -345,6 +349,10 @@ namespace AZ
             AZ_Assert(elementNode.m_classData->IsDeprecated() || elementNode.m_element.m_version < elementNode.m_classData->m_version, "Don't call this function if the element is not an old version element!");
 
             PreparseOldVersion(sc, elementNode, stream, elementClass);
+            if (m_textReadError)
+            {
+                return false;
+            }
 
             if (elementNode.m_classData->m_converter)
             {
@@ -443,7 +451,11 @@ namespace AZ
                 {
                     if (!ReadElement(*m_sc, classData, element, parentClassInfo, nextLevel, parentClassInfo == nullptr))
                     {
-                        // we have reached the end of this branch, so exit the loop
+                        // End of branch is normal. Malformed text fails the load even in non-strict mode.
+                        if (m_textReadError)
+                        {
+                            result = false;
+                        }
                         break;
                     }
                     nextLevel = false;
@@ -1049,6 +1061,11 @@ namespace AZ
 
             if (GetType() == ST_XML)
             {
+                if (m_textReadError)
+                {
+                    return false;
+                }
+
                 const char* values = nullptr;
                 AZ_Assert(m_xmlNode, "There are no more nodes to read!");
                 // The current node is the last node read, so
@@ -1097,6 +1114,12 @@ namespace AZ
                     }
                     else if (strcmp(attr->name(), "value") == 0)
                     {
+                        if (AZStd::string_view(attr->value(), attr->value_size()).contains('\0'))
+                        {
+                            m_textReadError = true;
+                            AZ_Error("Serialization", false, "ObjectStream XML values cannot contain embedded NUL characters. Loading aborted.");
+                            return false;
+                        }
                         values = attr->value();
                     }
                     else if (strcmp(attr->name(), "version") == 0)
@@ -1168,6 +1191,11 @@ namespace AZ
             }
             else if (GetType() == ST_JSON)
             {
+                if (m_textReadError)
+                {
+                    return false;
+                }
+
                 const char* values = nullptr;
                 // The current node is the last node read, so
                 // first advance to next node
@@ -1247,7 +1275,19 @@ namespace AZ
                 valueIt = currentElement->FindMember("value");
                 if (valueIt != currentElement->MemberEnd())
                 {
+                    if (!valueIt->value.IsString())
+                    {
+                        m_textReadError = true;
+                        AZ_Error("Serialization", false, "ObjectStream JSON values must be strings. Loading aborted.");
+                        return false;
+                    }
                     values = valueIt->value.GetString();
+                    if (AZStd::string_view(values, valueIt->value.GetStringLength()).contains('\0'))
+                    {
+                        m_textReadError = true;
+                        AZ_Error("Serialization", false, "ObjectStream JSON values cannot contain embedded NUL characters. Loading aborted.");
+                        return false;
+                    }
                 }
 
                 // find the registered class data

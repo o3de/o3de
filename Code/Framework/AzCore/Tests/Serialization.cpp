@@ -2289,6 +2289,103 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
         }
     }
 
+    TEST_F(Serialization, LegacyXmlStringWithNulCharacterReferencePreservesDestination)
+    {
+        m_serializeContext->RegisterGenericType<AZStd::string>();
+        const AZStd::string input{"input"};
+        AZStd::string xml;
+        IO::ByteContainerStream<AZStd::string> writer(&xml);
+        ASSERT_TRUE(Utils::SaveObjectToStream(writer, ObjectStream::ST_XML, &input, m_serializeContext.get()));
+        const size_t valuePosition = xml.find(input);
+        ASSERT_NE(valuePosition, AZStd::string::npos);
+
+        for (const char* value : {"A&#0;B", "A&#x0;B"})
+        {
+            AZStd::string document = xml;
+            document.replace(valuePosition, input.size(), value);
+            IO::MemoryStream reader(document.data(), document.size());
+            AZStd::string output{"original"};
+            AZ_TEST_START_TRACE_SUPPRESSION;
+            EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+            AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+            EXPECT_EQ(output, "original");
+        }
+    }
+
+    TEST_F(Serialization, LegacyJsonStringWithEmbeddedNulPreservesDestination)
+    {
+        m_serializeContext->RegisterGenericType<AZStd::string>();
+        const AZStd::string input("A\0B", 3);
+        AZStd::vector<char> buffer;
+        IO::ByteContainerStream<AZStd::vector<char>> writer(&buffer);
+        ASSERT_TRUE(Utils::SaveObjectToStream(writer, ObjectStream::ST_JSON, &input, m_serializeContext.get()));
+
+        IO::MemoryStream reader(buffer.data(), buffer.size());
+        AZStd::string output{"original"};
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+        EXPECT_EQ(output, "original");
+    }
+
+    TEST_F(Serialization, LegacyJsonRejectsNonStringValues)
+    {
+        m_serializeContext->RegisterGenericType<AZStd::string>();
+        const AZStd::string input{"NonStringValue"};
+        AZStd::string document;
+        IO::ByteContainerStream<AZStd::string> writer(&document);
+        ASSERT_TRUE(Utils::SaveObjectToStream(writer, ObjectStream::ST_JSON, &input, m_serializeContext.get()));
+        const size_t offset = document.find(R"("NonStringValue")");
+        ASSERT_NE(offset, AZStd::string::npos);
+        document.replace(offset, input.size() + 2, "true");
+
+        IO::MemoryStream reader(document.data(), document.size());
+        AZStd::string output{"original"};
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+        EXPECT_EQ(output, "original");
+    }
+
+    TEST_F(Serialization, InvalidTextStopsVersionConversion)
+    {
+        SerializeContext oldContext;
+        oldContext.Class<Generics>()->Field("textData", &Generics::m_textData);
+        SerializeContext newContext;
+        newContext.Class<Generics>()
+            ->Version(1, [](SerializeContext&, SerializeContext::DataElementNode&)
+            {
+                ADD_FAILURE() << "A version converter received a partially read object";
+                return true;
+            })
+            ->Field("textData", &Generics::m_textData);
+
+        Generics input;
+        input.m_textData = "OriginalText";
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        {
+            AZStd::string document;
+            IO::ByteContainerStream<AZStd::string> writer(&document);
+            ASSERT_TRUE(Utils::SaveObjectToStream(writer, format, &input, &oldContext));
+            const size_t offset = document.find(input.m_textData);
+            ASSERT_NE(offset, AZStd::string::npos);
+            if (format == ObjectStream::ST_XML)
+            {
+                document.replace(offset, input.m_textData.size(), "A&#0;B");
+            }
+            else
+            {
+                document.replace(offset, input.m_textData.size(), R"(A\u0000B)");
+            }
+
+            IO::MemoryStream reader(document.data(), document.size());
+            Generics output;
+            AZ_TEST_START_TRACE_SUPPRESSION;
+            EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, &newContext));
+            AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+        }
+    }
+
     TEST_F(Serialization, TextObjectStreamHonorsReportedShortRead)
     {
         class ShortReadStream final : public IO::MemoryStream
@@ -2320,6 +2417,68 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
             EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
             AZ_TEST_STOP_TRACE_SUPPRESSION(1);
             EXPECT_EQ(output, 17);
+        }
+    }
+
+    TEST_F(Serialization, OwningLoadDestroysCompleteObjectWhenLaterTextValueIsRejected)
+    {
+        struct RootFactory final : SerializeContext::IObjectFactory
+        {
+            void* Create(const char*) override
+            {
+                ++m_created;
+                m_instance = AZStd::make_unique<MyClassMix>();
+                return m_instance.get();
+            }
+
+            void Destroy(void* instance) override
+            {
+                EXPECT_EQ(instance, static_cast<void*>(m_instance.get()));
+                m_instance.reset();
+            }
+
+            int m_created = 0;
+            AZStd::unique_ptr<MyClassMix> m_instance;
+        } factory;
+
+        SerializeContext context;
+        MyClassBase1::Reflect(context);
+        MyClassBase2::Reflect(context);
+        MyClassBase3::Reflect(context);
+        context.Class<MyClassMix, MyClassBase1, MyClassBase2, MyClassBase3>(&factory);
+        MyClassMix input;
+        ASSERT_NE(static_cast<void*>(&input), static_cast<void*>(static_cast<MyClassBase2*>(&input)));
+
+        context.RegisterGenericType<AZStd::string>();
+        const AZStd::string secondRoot{"SecondRootValue"};
+
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        {
+            AZStd::string document;
+            IO::ByteContainerStream<AZStd::string> writer(&document);
+            ObjectStream* output = ObjectStream::Create(&writer, context, format);
+            ASSERT_NE(output, nullptr);
+            ASSERT_TRUE(output->WriteClass(&input));
+            ASSERT_TRUE(output->WriteClass(&secondRoot));
+            ASSERT_TRUE(output->Finalize());
+            const size_t offset = document.find(secondRoot);
+            ASSERT_NE(offset, AZStd::string::npos);
+            if (format == ObjectStream::ST_XML)
+            {
+                document.replace(offset, secondRoot.size(), "A&#0;B");
+            }
+            else
+            {
+                document.replace(offset, secondRoot.size(), R"(A\u0000B)");
+            }
+
+            const int previousCreates = factory.m_created;
+            IO::MemoryStream reader(document.data(), document.size());
+            AZ_TEST_START_TRACE_SUPPRESSION;
+            EXPECT_EQ(Utils::LoadObjectFromStream<MyClassBase2>(reader, &context), nullptr);
+            AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+            EXPECT_EQ(factory.m_created, previousCreates + 1);
+            EXPECT_EQ(factory.m_instance.get(), nullptr);
         }
     }
 
