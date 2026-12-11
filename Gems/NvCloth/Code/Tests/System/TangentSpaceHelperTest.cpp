@@ -313,6 +313,27 @@ namespace UnitTest
         EXPECT_THAT(normals, ::testing::Each(IsFinite()));
     }
 
+    // Huge but finite positions: squared edge lengths and dot products overflow to infinity while computing the corner
+    // weights. The result must still be finite normals.
+    TEST(NvClothSystem, TangentSpaceHelper_CalculateNormalsWithHugeVertices_ReturnsFiniteNormals)
+    {
+        const AZStd::vector<NvCloth::SimParticleFormat> vertices = {{
+            NvCloth::SimParticleFormat(0.0f, 0.0f, 0.0f, 1.0f),
+            NvCloth::SimParticleFormat(1.0e30f, 1.0e30f, 0.0f, 1.0f),
+            NvCloth::SimParticleFormat(1.0e30f, 0.0f, 0.0f, 1.0f),
+        }};
+        const AZStd::vector<NvCloth::SimIndexType> indices = {{0, 1, 2}};
+
+        AZStd::vector<AZ::Vector3> normals;
+        bool normalsCalculated = AZ::Interface<NvCloth::ITangentSpaceHelper>::Get()->CalculateNormals(
+            vertices, indices,
+            normals);
+
+        EXPECT_TRUE(normalsCalculated);
+        EXPECT_EQ(normals.size(), vertices.size());
+        EXPECT_THAT(normals, ::testing::Each(IsFinite()));
+    }
+
     TEST(NvClothSystem, TangentSpaceHelper_CalculateTangentsAndBitangentsWithNANVertices_ReturnsFiniteTangentsAndBitangents)
     {
         const AZStd::vector<NvCloth::SimParticleFormat> vertices = {{

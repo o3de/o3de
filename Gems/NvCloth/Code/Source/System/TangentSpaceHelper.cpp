@@ -10,6 +10,8 @@
 
 #include <AzCore/Debug/Profiler.h>
 
+#include <cmath>
+
 namespace NvCloth
 {
     namespace
@@ -389,6 +391,14 @@ namespace NvCloth
         // weight by angle to fix the L-Shape problem
         const AZ::Vector3 edgeA = trianglePositions[(vertexIndexInTriangle + 2) % 3] - trianglePositions[vertexIndexInTriangle];
         const AZ::Vector3 edgeB = trianglePositions[(vertexIndexInTriangle + 1) % 3] - trianglePositions[vertexIndexInTriangle];
+
+        // Simulated particles can reach huge or non-finite positions (the callers replace non-finite results). The angle
+        // needs finite edge lengths and a finite dot product; without them AngleSafe asserts in debug builds and yields
+        // a non-finite angle otherwise, so such a corner contributes no weight.
+        if (!std::isfinite(edgeA.GetLengthSq() * edgeB.GetLengthSq()) || !std::isfinite(edgeA.Dot(edgeB)))
+        {
+            return 0.0f;
+        }
         return edgeA.AngleSafe(edgeB);
     }
 } // namespace NvCloth
