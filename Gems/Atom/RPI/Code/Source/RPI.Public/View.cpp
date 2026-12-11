@@ -176,10 +176,9 @@ namespace AZ
         {
             m_viewToWorldMatrix = viewToWorld;
 
-            //Update view transform
             static const Quaternion yUpToZUp = Quaternion::CreateRotationX(-AZ::Constants::HalfPi);
-            m_viewTransform = AZ::Transform::CreateFromQuaternionAndTranslation(
-                       Quaternion::CreateFromMatrix4x4(m_viewToWorldMatrix) * yUpToZUp, m_viewToWorldMatrix.GetTranslation()).GetOrthogonalized();
+            const Quaternion rotation = Quaternion::CreateFromMatrix4x4(m_viewToWorldMatrix) * yUpToZUp;
+            m_viewTransform = AZ::Transform::CreateFromQuaternionAndTranslation(rotation.GetNormalized(), m_viewToWorldMatrix.GetTranslation());
         }
 
         void View::SetWorldToViewMatrix(const AZ::Matrix4x4& worldToView)
