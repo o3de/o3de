@@ -238,6 +238,18 @@ namespace FileWatcherTests
     }
     
 #if defined(AZ_PLATFORM_MAC)
+    TEST_F(FileWatcherUnitTest, RestartWithoutFolders_CanStartAgainAfterAddingFolder)
+    {
+        m_fileWatcher->StopWatching();
+        m_fileWatcher->ClearFolderWatches();
+        m_fileWatcher->StartWatching();
+
+        m_fileWatcher->AddFolderWatch(m_assetRootPath);
+        m_fileWatcher->StartWatching();
+        Flush();
+        EXPECT_TRUE(m_fenceFileFound);
+    }
+
     TEST_F(FileWatcherUnitTest, RestartWatching_ReportsRecreatedFile)
     {
         const QString path = QDir(m_assetRootPath).filePath("restart.tif");

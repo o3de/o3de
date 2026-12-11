@@ -23,9 +23,11 @@
 
 bool FileWatcher::PlatformStart()
 {
-    // by the time this function exits, we must already have established the watch
-    // and no events may be dropped
-    
+    if (m_folderWatchRoots.empty())
+    {
+        return false;
+    }
+
     CFMutableArrayRef pathsToWatch = CFArrayCreateMutable(nullptr, this->m_folderWatchRoots.size(), nullptr);
     for (const auto& root : this->m_folderWatchRoots)
     {
@@ -58,31 +60,38 @@ bool FileWatcher::PlatformStart()
                                  timeBetweenKernelUpdateAndNotification,
                                  kFSEventStreamCreateFlagFileEvents);
 
-    AZ_Error("FileWatcher", (m_platformImpl->m_stream != nullptr), "FSEventStreamCreate returned a nullptr. No file events will be reported.");
-
-    m_platformImpl->m_dispatchQueue = dispatch_queue_create("EventStreamQueue", DISPATCH_QUEUE_SERIAL);
-    
     const CFIndex pathCount = CFArrayGetCount(pathsToWatch);
-    for(CFIndex i = 0; i < pathCount; ++i)
+    for (CFIndex i = 0; i < pathCount; ++i)
     {
         CFRelease(CFArrayGetValueAtIndex(pathsToWatch, i));
     }
     CFRelease(pathsToWatch);
 
-    return m_platformImpl->m_stream != nullptr;
-    
-    DEBUG_FILEWATCHER("Started watching for file events\n");
+    if (!m_platformImpl->m_stream)
+    {
+        AZ_Error("FileWatcher", false, "FSEventStreamCreate failed. No file events will be reported.");
+        return false;
+    }
+
+    // FSEvents delivers callbacks on the dispatch queue, so no worker thread is needed.
+    m_platformImpl->m_dispatchQueue = dispatch_queue_create("EventStreamQueue", DISPATCH_QUEUE_SERIAL);
+    WatchFolderLoop();
+    if (!m_startedSignal)
+    {
+        AZ_Error("FileWatcher", false, "FSEventStreamStart failed. No file events will be reported.");
+        PlatformStop();
+        return false;
+    }
+    return true;
 }
 
 void FileWatcher::PlatformStop()
 {
     DEBUG_FILEWATCHER("Stopped watching for file events\n");
-    if (m_thread.joinable())
+    if (m_startedSignal)
     {
-        m_thread.join(); // wait for the thread to finish
+        FSEventStreamStop(m_platformImpl->m_stream);
     }
-
-    FSEventStreamStop(m_platformImpl->m_stream);
     FSEventStreamInvalidate(m_platformImpl->m_stream);
     // Invalidation can return while a callback is still using the watcher.
     dispatch_sync_f(m_platformImpl->m_dispatchQueue, nullptr, [](void*) {});
@@ -94,16 +103,12 @@ void FileWatcher::PlatformStop()
 
     m_platformImpl->m_sentCreateAlready.clear();
     m_platformImpl->m_lastSeenEventId = 0;
-    m_startedSignal = false;
 }
 
 void FileWatcher::WatchFolderLoop()
 {
-    DEBUG_FILEWATCHER("Watch loop entry\n");
     FSEventStreamSetDispatchQueue(m_platformImpl->m_stream, m_platformImpl->m_dispatchQueue);
-    FSEventStreamStart(m_platformImpl->m_stream);
-
-    m_startedSignal = true; // signal that we are no longer going to drop any events.``
+    m_startedSignal = FSEventStreamStart(m_platformImpl->m_stream);
 }
 
 void FileWatcher::PlatformImplementation::FileEventStreamCallback([[maybe_unused]] ConstFSEventStreamRef streamRef, void *clientCallBackInfo, size_t numEvents, void *eventPaths, const FSEventStreamEventFlags eventFlags[], const FSEventStreamEventId eventIds[])
