@@ -11,6 +11,8 @@ set(FILES
     ../Common/Clang/Configurations_clang.cmake
     ../Common/Install_common.cmake
     Configurations_emscripten.cmake
+    Configurations_emscripten_wasm32.cmake
+    Configurations_emscripten_wasm64.cmake
     Install_emscripten.cmake
     LYTestWrappers_emscripten.cmake
     LYWrappers_emscripten.cmake
