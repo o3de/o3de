@@ -300,7 +300,9 @@ namespace MaskedOcclusionCullingAVX512
 	typedef MaskedOcclusionCulling::pfnAlignedAlloc            pfnAlignedAlloc;
 	typedef MaskedOcclusionCulling::pfnAlignedFree             pfnAlignedFree;
 
-	MaskedOcclusionCulling *CreateMaskedOcclusionCulling(pfnAlignedAlloc alignedAlloc, pfnAlignedFree alignedFree)
+	MaskedOcclusionCulling *CreateMaskedOcclusionCulling(
+		[[maybe_unused]] pfnAlignedAlloc alignedAlloc,
+		[[maybe_unused]] pfnAlignedFree alignedFree)
 	{
 		return nullptr;
 	}

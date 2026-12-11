@@ -1012,10 +1012,12 @@ public:
 		#define LEFT_EDGE_BIAS -1
 		#define RIGHT_EDGE_BIAS 1
 		#define UPDATE_TILE_EVENTS_Y(i) \
-				triEventRemainder[i] = _mmw_sub_epi32(triEventRemainder[i], triSlopeTileRemainder[i]); \
-				__mwi overflow##i = _mmw_srai_epi32(triEventRemainder[i], 31); \
-				triEventRemainder[i] = _mmw_add_epi32(triEventRemainder[i], _mmw_and_epi32(overflow##i, triEdgeY[i])); \
-				triEvent[i] = _mmw_add_epi32(triEvent[i], _mmw_add_epi32(triSlopeTileDelta[i], _mmw_and_epi32(overflow##i, triSlopeSign[i])))
+				do { \
+					triEventRemainder[i] = _mmw_sub_epi32(triEventRemainder[i], triSlopeTileRemainder[i]); \
+					__mwi edgeUnderflow = _mmw_srai_epi32(triEventRemainder[i], 31); \
+					triEventRemainder[i] = _mmw_add_epi32(triEventRemainder[i], _mmw_and_epi32(edgeUnderflow, triEdgeY[i])); \
+					triEvent[i] = _mmw_add_epi32(triEvent[i], _mmw_add_epi32(triSlopeTileDelta[i], _mmw_and_epi32(edgeUnderflow, triSlopeSign[i]))); \
+				} while (false)
 
 		__mwi triEvent[3], triSlopeSign[3], triSlopeTileDelta[3], triEdgeY[3], triSlopeTileRemainder[3], triEventRemainder[3];
 		for (int i = 0; i < 3; ++i)
@@ -1093,8 +1095,11 @@ public:
 				// Traverse the scanline and update the masked hierarchical z buffer
 				cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, 0, 2, triEvent, zTriMin, zTriMax, z0, zx);
 
-				if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-					return CullingResult::VISIBLE;
+				if constexpr (TEST_Z) // Early out if performing occlusion query
+				{
+					if (cullResult == CullingResult::VISIBLE)
+						return CullingResult::VISIBLE;
+				}
 
 				// move to the next scanline of tiles, update edge events and interpolate z
 				tileRowIdx += mTilesWidth;
@@ -1128,8 +1133,11 @@ public:
 				else
 					cullResult = TraverseScanline<TEST_Z, 1, 2>(start, end, tileRowIdx, 0, 2, triEvent, zTriMin, zTriMax, z0, zx);
 
-				if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-					return CullingResult::VISIBLE;
+				if constexpr (TEST_Z) // Early out if performing occlusion query
+				{
+					if (cullResult == CullingResult::VISIBLE)
+						return CullingResult::VISIBLE;
+				}
 
 				tileRowIdx += mTilesWidth;
 			}
@@ -1158,8 +1166,11 @@ public:
 					// Traverse the scanline and update the masked hierarchical z buffer
 					cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, MID_VTX_RIGHT + 0, MID_VTX_RIGHT + 1, triEvent, zTriMin, zTriMax, z0, zx);
 
-					if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-						return CullingResult::VISIBLE;
+					if constexpr (TEST_Z) // Early out if performing occlusion query
+					{
+						if (cullResult == CullingResult::VISIBLE)
+							return CullingResult::VISIBLE;
+					}
 
 					// move to the next scanline of tiles, update edge events and interpolate z
 					tileRowIdx += mTilesWidth;
@@ -1202,8 +1213,11 @@ public:
 					// Traverse the scanline and update the masked hierarchical z buffer
 					cullResult = TraverseScanline<TEST_Z, 1, 1>(start, end, tileRowIdx, MID_VTX_RIGHT + 0, MID_VTX_RIGHT + 1, triEvent, zTriMin, zTriMax, z0, zx);
 
-					if (TEST_Z && cullResult == CullingResult::VISIBLE) // Early out if performing occlusion query
-						return CullingResult::VISIBLE;
+					if constexpr (TEST_Z) // Early out if performing occlusion query
+					{
+						if (cullResult == CullingResult::VISIBLE)
+							return CullingResult::VISIBLE;
+					}
 
 					// move to the next scanline of tiles, update edge events and interpolate z
 					tileRowIdx += mTilesWidth;
@@ -1497,8 +1511,11 @@ public:
 #endif
 			}
 
-			if (TEST_Z && cullResult == CullingResult::VISIBLE)
-				return CullingResult::VISIBLE;
+			if constexpr (TEST_Z)
+			{
+				if (cullResult == CullingResult::VISIBLE)
+					return CullingResult::VISIBLE;
+			}
 		}
 
 		return cullResult;
@@ -1577,11 +1594,15 @@ public:
 			cullResult &= RasterizeTriangleBatch<TEST_Z>(pVtxX, pVtxY, pVtxZ, triMask, &mFullscreenScissor);
 #endif
 
-			if (TEST_Z && cullResult == CullingResult::VISIBLE) {
+			if constexpr (TEST_Z)
+			{
+				if (cullResult == CullingResult::VISIBLE)
+				{
 #if PRECISE_COVERAGE != 0
-				_MM_SET_ROUNDING_MODE(originalRoundingMode);
+					_MM_SET_ROUNDING_MODE(originalRoundingMode);
 #endif
-				return CullingResult::VISIBLE;
+					return CullingResult::VISIBLE;
+				}
 			}
 		}
 

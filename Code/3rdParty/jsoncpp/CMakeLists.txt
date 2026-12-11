@@ -27,7 +27,7 @@ ly_add_target(
 )
 
 target_include_directories(jsoncpp SYSTEM PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include")
-target_compile_options(jsoncpp PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(jsoncpp PUBLIC)
 
 ly_install_files(
     FILES

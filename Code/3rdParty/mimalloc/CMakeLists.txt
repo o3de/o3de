@@ -39,7 +39,7 @@ target_include_directories(mimalloc SYSTEM
     PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-target_compile_options(mimalloc PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(mimalloc PUBLIC)
 
 if(WIN32)
     ly_target_link_libraries(mimalloc PRIVATE advapi32)

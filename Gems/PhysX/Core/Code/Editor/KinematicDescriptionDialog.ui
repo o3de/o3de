@@ -601,22 +601,6 @@ border-right: 1px solid  rgb(136, 136, 136); </string>
    </hints>
   </connection>
   <connection>
-   <sender>dynamicBox</sender>
-   <signal>clicked()</signal>
-   <receiver>dynamicRadioButton</receiver>
-   <slot>click()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>168</x>
-     <y>94</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>298</x>
-     <y>78</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>kinematicBox</sender>
    <signal>clicked()</signal>
    <receiver>kinematicRadioButton</receiver>

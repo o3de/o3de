@@ -37,8 +37,7 @@ endforeach()
 # Common configurations
 ly_append_configurations_options(
     DEFINES
-        # Since we disable exceptions, we need to define _HAS_EXCEPTIONS=0 so the STD does not add exception handling 
-        _HAS_EXCEPTIONS=0
+        _HAS_EXCEPTIONS=$<BOOL:$<TARGET_PROPERTY:ENABLE_EXCEPTIONS>>
     DEFINES_DEBUG
         _DEBUG            # TODO: this should be able to removed since it gets added automatically by some compilation flags
         AZ_DEBUG_BUILD
