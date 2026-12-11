@@ -6,12 +6,13 @@
 #
 
 o3de_fetch_content(zstd
-    VERSION "1.5.7"
+    VERSION "1.6.0"
     LICENSE "BSD-3-Clause"
-    URL "https://github.com/facebook/zstd/archive/refs/tags/v1.5.7.tar.gz"
-    URL_HASH "37d7284556b20954e56e1ca85b80226768902e2edabd3b649e9e72c0c9012ee3"
-    GIT "https://github.com/facebook/zstd.git"
-    GIT_HASH "f8745da6ff1ad1e7bab384bd1f9d742439278e99"
+    URL "https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz"
+    URL_HASH "289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e"
+    GIT "https://github.com/meta/zstd.git"
+    GIT_HASH "916e8e70b33317d469a41ee837e47317807815c8"
+    PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/zstd.patch"
     NO_ADD_SUBDIR
 )
 FetchContent_MakeAvailable(zstd)
@@ -39,7 +40,6 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PRIVATE
             "${zstd_SOURCE_DIR}/lib"
-            "${zstd_SOURCE_DIR}/lib/common"
             "${zstd_SOURCE_DIR}/lib/legacy"
         PUBLIC
             "${CMAKE_CURRENT_BINARY_DIR}/Include"
@@ -49,11 +49,13 @@ ly_add_target(
             $<$<NOT:$<BOOL:${zstd_asm}>>:ZSTD_DISABLE_ASM>
             $<$<BOOL:${MSVC}>:ZSTD_HEAPMODE=0>
             $<$<BOOL:${MSVC}>:_CRT_SECURE_NO_WARNINGS>
+    BUILD_DEPENDENCIES
+        PRIVATE 3rdParty::xxhash
 )
 
-if(NOT ANDROID AND NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN)
     target_compile_definitions(zstd PRIVATE ZSTD_MULTITHREAD)
-    if(UNIX)
+    if(UNIX AND NOT ANDROID)
         ly_target_link_libraries(zstd PRIVATE pthread)
     endif()
 endif()
