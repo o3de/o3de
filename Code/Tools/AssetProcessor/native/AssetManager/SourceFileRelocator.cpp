@@ -16,8 +16,8 @@
 #include <AzCore/std/parallel/binary_semaphore.h>
 #include <AzCore/Component/TickBus.h>
 #include <AzToolsFramework/SourceControl/SourceControlAPI.h>
-#include <native/utilities/BatchApplicationManager.h>
 #include <cinttypes>
+#include <native/utilities/UuidManager.h>
 
 namespace AssetProcessor
 {
