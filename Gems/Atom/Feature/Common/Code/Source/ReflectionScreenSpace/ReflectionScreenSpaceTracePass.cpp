@@ -51,6 +51,15 @@ namespace AZ
             // create the image attachment
             RHI::ClearValue clearValue = RHI::ClearValue::CreateVector4Float(0, 0, 0, 0);
             m_previousFrameImageAttachment = RPI::AttachmentImage::Create(*pool.get(), imageDesc, Name(previousFrameImageAttachment->m_path.GetCStr()), &clearValue, nullptr);
+            if (!m_previousFrameImageAttachment)
+            {
+                AZ_Error(
+                    "ReflectionScreenSpaceTracePass",
+                    false,
+                    "Failed to create previous frame attachment image '%s' (possible GPU out of memory).",
+                    previousFrameImageAttachment->m_path.GetCStr());
+                return;
+            }
 
             previousFrameImageAttachment->m_path = m_previousFrameImageAttachment->GetAttachmentId();
             previousFrameImageAttachment->m_importedResource = m_previousFrameImageAttachment;
