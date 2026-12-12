@@ -57,6 +57,34 @@ namespace GraphCpp
         // label your version above
         Current
     };
+
+    // Whether something triggers the node, seen as translation sees it: through reroutes, which it splices out.
+    bool IsExecutionInputConnected(const ScriptCanvas::Node& node)
+    {
+        for (const ScriptCanvas::Slot& slot : node.GetSlots())
+        {
+            if (slot.GetDescriptor() != ScriptCanvas::SlotDescriptors::ExecutionIn() || slot.IsLatent())
+            {
+                continue;
+            }
+
+            for (const auto& connected : node.GetConnectedNodes(slot))
+            {
+                if (connected.first && !connected.first->IsConnectionTransparentForTranslation())
+                {
+                    return true;
+                }
+            }
+
+            // A reroute chain that reaches no real node leaves the input unconnected.
+            if (!node.GetConnectedNodesForTranslation(slot).empty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 namespace ScriptCanvas
@@ -884,6 +912,12 @@ namespace ScriptCanvas
             return AZ::Success();
         }
 
+        // A reroute is editor layout only: translation splices it out, so there is nothing of its own to validate.
+        if (nodeComponent->IsConnectionTransparentForTranslation())
+        {
+            return AZ::Success();
+        }
+
         if (!nodeComponent->ValidateNode(validationEvents))
         {
             ValidationStruct validationStruct;
@@ -894,7 +928,7 @@ namespace ScriptCanvas
 
         if (!nodeComponent->IsEntryPoint())
         {
-            if (nodeComponent->FindConnectedNodesByDescriptor(SlotDescriptors::ExecutionIn()).empty())
+            if (!GraphCpp::IsExecutionInputConnected(*nodeComponent))
             {
                 ValidationStruct validationStruct;
                 validationStruct.m_validationEventId = ExecutionValidationIds::UnusedNodeCrc;
