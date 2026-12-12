@@ -26,6 +26,7 @@ class QSharedMemory;
 class ComponentEntityEditorTool;
 class ProjectSettingsEditorTool;
 class AssetImporterTool;
+enum class GamePreviewMode;
 
 namespace AzToolsFramework
 {
@@ -224,6 +225,8 @@ protected:
 
 private:
     friend class EditorActionsHandler;
+
+    void SwitchGameMode(GamePreviewMode previewMode);
 
     void InitLevel(const CEditCommandLineInfo& cmdInfo);
 

@@ -348,8 +348,6 @@ CCryEditDoc* CCryDocManager::OpenDocumentFile(const char* filename, bool addToMo
     for (int i = idStart; i <= idEnd; ++i) \
         ON_COMMAND(i, method);
 
-AZ_CVAR_EXTERNED(bool, ed_previewGameInFullscreen_once);
-
 CCryEditApp* CCryEditApp::s_currentInstance = nullptr;
 /////////////////////////////////////////////////////////////////////////////
 // CCryEditApp construction
@@ -2302,6 +2300,11 @@ void CCryEditApp::OnRenameObj()
 
 void CCryEditApp::OnViewSwitchToGame()
 {
+    SwitchGameMode(GamePreviewMode::Viewport);
+}
+
+void CCryEditApp::SwitchGameMode(GamePreviewMode previewMode)
+{
     if (IsInPreviewMode())
     {
         return;
@@ -2319,7 +2322,7 @@ void CCryEditApp::OnViewSwitchToGame()
 
             // Schedule for next frame to enable game mode
             AZ::Interface<AZ::IEventScheduler>::Get()->AddCallback(
-                [this] { OnViewSwitchToGame(); },
+                [this, previewMode] { SwitchGameMode(previewMode); },
                 AZ::Name("Enable Game Mode"), AZ::Time::ZeroTimeMs);
             return;
         }
@@ -2331,15 +2334,13 @@ void CCryEditApp::OnViewSwitchToGame()
     {
         activePopup->hide();
     }
-    // TODO: Add your command handler code here
-    bool inGame = !GetIEditor()->IsInGameMode();
-    GetIEditor()->SetInGameMode(inGame);
+    const bool inGame = !GetIEditor()->IsInGameMode();
+    m_pEditor->SetInGameMode(inGame, previewMode);
 }
 
 void CCryEditApp::OnViewSwitchToGameFullScreen()
 {
-    ed_previewGameInFullscreen_once = true;
-    OnViewSwitchToGame();
+    SwitchGameMode(GamePreviewMode::Fullscreen);
 }
 
 //////////////////////////////////////////////////////////////////////////
