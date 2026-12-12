@@ -82,10 +82,9 @@ def Edit_DisabledNodeDuplication():
         'SpawnerAreaNode': 'Vegetation Asset List',
         'MeshBlockerAreaNode': 'Mesh',
         'BlockerAreaNode': 'Shape Reference',
-        'FastNoiseGradientNode': 'Gradient Transform Modifier',
+        'FastNoisePerlinGradientNode': 'Gradient Transform Modifier',
         'ImageGradientNode': 'Gradient Transform Modifier',
-        'PerlinNoiseGradientNode': 'Gradient Transform Modifier',
-        'RandomNoiseGradientNode': 'Gradient Transform Modifier'
+        'FastNoiseWhiteGradientNode': 'Gradient Transform Modifier'
     }
 
     # Retrieve a mapping of the TypeIds for all the components

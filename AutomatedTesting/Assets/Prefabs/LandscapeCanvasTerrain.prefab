@@ -179,7 +179,7 @@
                             {
                                 "Key": 4,
                                 "Value": {
-                                    "$type": "PerlinNoiseGradientNode",
+                                    "$type": "FastNoisePerlinGradientNode",
                                     "m_propertySlots": [
                                         {
                                             "Key": {
@@ -723,10 +723,10 @@
                     ]
                 },
                 "Component_[9860922145923378589]": {
-                    "$type": "EditorPerlinGradientComponent",
+                    "$type": "EditorFastNoisePerlinGradientComponent",
                     "Id": 9860922145923378589,
                     "Configuration": {
-                        "frequency": 0.009999999776482582
+                        "Frequency": 0.009999999776482582
                     },
                     "Previewer": {
                         "BoundsEntity": "Entity_[8971833251386]"

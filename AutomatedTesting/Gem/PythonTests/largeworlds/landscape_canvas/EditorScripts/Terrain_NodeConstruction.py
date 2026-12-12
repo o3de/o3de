@@ -135,7 +135,7 @@ def Terrain_NodeConstruction():
     node_position = math.Vector2(110.0, 110.0)
     constant_gradient_node = landscapecanvas.LandscapeCanvasNodeFactoryRequestBus(bus.Broadcast,
                                                                                   "CreateNodeForTypeName", new_graph,
-                                                                                  "ConstantGradientNode")
+                                                                                  "FastNoiseConstantGradientNode")
     graph.GraphControllerRequestBus(bus.Event, "AddNode", new_graph_id, constant_gradient_node, node_position)
 
     # Add Terrain Height Gradient List and Terrain Surface Gradient List wrapped nodes to the Terrain Spawner

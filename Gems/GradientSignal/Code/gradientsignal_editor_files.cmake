@@ -21,8 +21,6 @@ set(FILES
     Source/UI/GradientPreviewDataWidget.h
     Source/UI/GradientPreviewWidget.cpp
     Source/UI/GradientPreviewWidget.h
-    Source/Editor/EditorConstantGradientComponent.cpp
-    Source/Editor/EditorConstantGradientComponent.h
     Source/Editor/EditorDitherGradientComponent.cpp
     Source/Editor/EditorDitherGradientComponent.h
     Source/Editor/EditorGradientBakerComponent.cpp
@@ -41,12 +39,8 @@ set(FILES
     Source/Editor/EditorLevelsGradientComponent.h
     Source/Editor/EditorMixedGradientComponent.cpp
     Source/Editor/EditorMixedGradientComponent.h
-    Source/Editor/EditorPerlinGradientComponent.cpp
-    Source/Editor/EditorPerlinGradientComponent.h
     Source/Editor/EditorPosterizeGradientComponent.cpp
     Source/Editor/EditorPosterizeGradientComponent.h
-    Source/Editor/EditorRandomGradientComponent.cpp
-    Source/Editor/EditorRandomGradientComponent.h
     Source/Editor/EditorReferenceGradientComponent.cpp
     Source/Editor/EditorReferenceGradientComponent.h
     Source/Editor/EditorShapeAreaFalloffGradientComponent.cpp
@@ -65,4 +59,25 @@ set(FILES
     Source/Editor/EditorThresholdGradientComponent.h
     Source/Editor/GradientPreviewer.cpp
     Source/Editor/PaintableImageAssetHelper.cpp
+    Source/Editor/EditorFastNoiseCellularDistanceGradientComponent.cpp
+    Source/Editor/EditorFastNoiseCellularDistanceGradientComponent.h
+    Source/Editor/EditorFastNoiseCellularValueGradientComponent.cpp
+    Source/Editor/EditorFastNoiseCellularValueGradientComponent.h
+    Source/Editor/EditorFastNoiseCheckerboardGradientComponent.cpp
+    Source/Editor/EditorFastNoiseCheckerboardGradientComponent.h
+    Source/Editor/EditorFastNoiseConstantGradientComponent.cpp
+    Source/Editor/EditorFastNoiseConstantGradientComponent.h
+    Source/Editor/EditorFastNoiseGradientComponentBase.h
+    Source/Editor/EditorFastNoisePerlinGradientComponent.cpp
+    Source/Editor/EditorFastNoisePerlinGradientComponent.h
+    Source/Editor/EditorFastNoiseSimplexGradientComponent.cpp
+    Source/Editor/EditorFastNoiseSimplexGradientComponent.h
+    Source/Editor/EditorFastNoiseSineWaveGradientComponent.cpp
+    Source/Editor/EditorFastNoiseSineWaveGradientComponent.h
+    Source/Editor/EditorFastNoiseSuperSimplexGradientComponent.cpp
+    Source/Editor/EditorFastNoiseSuperSimplexGradientComponent.h
+    Source/Editor/EditorFastNoiseValueGradientComponent.cpp
+    Source/Editor/EditorFastNoiseValueGradientComponent.h
+    Source/Editor/EditorFastNoiseWhiteGradientComponent.cpp
+    Source/Editor/EditorFastNoiseWhiteGradientComponent.h
 )

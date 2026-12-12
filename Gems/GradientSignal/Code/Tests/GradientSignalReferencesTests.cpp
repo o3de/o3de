@@ -18,8 +18,6 @@
 #include <GradientSignal/Components/SurfaceAltitudeGradientComponent.h>
 #include <GradientSignal/Components/SurfaceMaskGradientComponent.h>
 #include <GradientSignal/Components/SurfaceSlopeGradientComponent.h>
-#include <GradientSignal/Components/RandomGradientComponent.h>
-#include <GradientSignal/Components/ConstantGradientComponent.h>
 #include <GradientSignal/Components/DitherGradientComponent.h>
 #include <GradientSignal/Components/ImageGradientComponent.h>
 

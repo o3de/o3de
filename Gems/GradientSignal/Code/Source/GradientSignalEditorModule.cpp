@@ -12,7 +12,6 @@
 #include <Editor/EditorSurfaceSlopeGradientComponent.h>
 #include <Editor/EditorMixedGradientComponent.h>
 #include <Editor/EditorImageGradientComponent.h>
-#include <Editor/EditorConstantGradientComponent.h>
 #include <Editor/EditorThresholdGradientComponent.h>
 #include <Editor/EditorLevelsGradientComponent.h>
 #include <Editor/EditorReferenceGradientComponent.h>
@@ -20,12 +19,20 @@
 #include <Editor/EditorDitherGradientComponent.h>
 #include <Editor/EditorPosterizeGradientComponent.h>
 #include <Editor/EditorShapeAreaFalloffGradientComponent.h>
-#include <Editor/EditorPerlinGradientComponent.h>
-#include <Editor/EditorRandomGradientComponent.h>
 #include <Editor/EditorGradientTransformComponent.h>
 #include <Editor/EditorStreamingImageAssetCtrl.h>
 #include <Editor/EditorSurfaceMaskGradientComponent.h>
 #include <Editor/EditorGradientSurfaceDataComponent.h>
+#include <Editor/EditorFastNoiseCellularDistanceGradientComponent.h>
+#include <Editor/EditorFastNoiseCellularValueGradientComponent.h>
+#include <Editor/EditorFastNoiseCheckerboardGradientComponent.h>
+#include <Editor/EditorFastNoiseConstantGradientComponent.h>
+#include <Editor/EditorFastNoisePerlinGradientComponent.h>
+#include <Editor/EditorFastNoiseSimplexGradientComponent.h>
+#include <Editor/EditorFastNoiseSineWaveGradientComponent.h>
+#include <Editor/EditorFastNoiseSuperSimplexGradientComponent.h>
+#include <Editor/EditorFastNoiseValueGradientComponent.h>
+#include <Editor/EditorFastNoiseWhiteGradientComponent.h>
 #include <GradientSignal/Editor/GradientPreviewer.h>
 #include <GradientSignal/Editor/EditorGradientBakerComponent.h>
 #include <GradientSignal/Editor/EditorGradientComponentBase.h>
@@ -46,7 +53,6 @@ namespace GradientSignal
             EditorSurfaceSlopeGradientComponent::CreateDescriptor(),
             EditorMixedGradientComponent::CreateDescriptor(),
             EditorImageGradientComponent::CreateDescriptor(),
-            EditorConstantGradientComponent::CreateDescriptor(),
             EditorThresholdGradientComponent::CreateDescriptor(),
             EditorLevelsGradientComponent::CreateDescriptor(),
             EditorReferenceGradientComponent::CreateDescriptor(),
@@ -54,11 +60,19 @@ namespace GradientSignal
             EditorDitherGradientComponent::CreateDescriptor(),
             EditorPosterizeGradientComponent::CreateDescriptor(),
             EditorShapeAreaFalloffGradientComponent::CreateDescriptor(),
-            EditorPerlinGradientComponent::CreateDescriptor(),
-            EditorRandomGradientComponent::CreateDescriptor(),
             EditorGradientTransformComponent::CreateDescriptor(),
             EditorSurfaceMaskGradientComponent::CreateDescriptor(),
             EditorGradientSurfaceDataComponent::CreateDescriptor(),
+            EditorFastNoiseCellularDistanceGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCellularValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseCheckerboardGradientComponent::CreateDescriptor(),
+            EditorFastNoiseConstantGradientComponent::CreateDescriptor(),
+            EditorFastNoisePerlinGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSineWaveGradientComponent::CreateDescriptor(),
+            EditorFastNoiseSuperSimplexGradientComponent::CreateDescriptor(),
+            EditorFastNoiseValueGradientComponent::CreateDescriptor(),
+            EditorFastNoiseWhiteGradientComponent::CreateDescriptor(),
         });
     }
 

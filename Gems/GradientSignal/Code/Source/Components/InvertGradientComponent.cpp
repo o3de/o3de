@@ -7,6 +7,7 @@
  */
 
 #include <GradientSignal/Components/InvertGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
@@ -95,6 +96,7 @@ namespace GradientSignal
 
     void InvertGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -102,6 +104,11 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void InvertGradientComponent::UpdateGraph()
+    {
+        m_graph.reset(FastNoiseModifierGraph::CreateInvert().release());
     }
 
     void InvertGradientComponent::Deactivate()
@@ -137,7 +144,7 @@ namespace GradientSignal
     {
         float output = 0.0f;
 
-        output = 1.0f - AZ::GetClamp(m_configuration.m_gradientSampler.GetValue(sampleParams), 0.0f, 1.0f);
+        output = m_graph->GetValue(m_configuration.m_gradientSampler.GetValue(sampleParams));
 
         return output;
     }
@@ -151,10 +158,7 @@ namespace GradientSignal
         }
 
         m_configuration.m_gradientSampler.GetValues(positions, outValues);
-        for (auto& outValue : outValues)
-        {
-            outValue = 1.0f - AZ::GetClamp(outValue, 0.0f, 1.0f);
-        }
+        m_graph->GetValues(outValues.data(), outValues.size());
     }
 
     bool InvertGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const

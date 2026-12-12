@@ -6,169 +6,66 @@
  *
  */
 
-#include <GradientSignal/Components/ConstantGradientComponent.h>
-#include <AzCore/RTTI/BehaviorContext.h>
-#include <AzCore/Serialization/EditContext.h>
-#include <AzCore/Serialization/SerializeContext.h>
-#include <AzFramework/Translation/TranslationDef.h>
-#include <LmbrCentral/Dependency/DependencyMonitor.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
+#include "FastNoiseComponentUtils.h"
 
 namespace GradientSignal
 {
-    void ConstantGradientConfig::Reflect(AZ::ReflectContext* context)
+    void FastNoiseConstantGradientConfig::Reflect(AZ::ReflectContext* context)
     {
-        AZ::SerializeContext* serialize = azrtti_cast<AZ::SerializeContext*>(context);
-        if (serialize)
+        if (auto serializeContext = azrtti_cast<AZ::SerializeContext*>(context))
         {
-            serialize->Class<ConstantGradientConfig, AZ::ComponentConfig>()
+            serializeContext->Class<FastNoiseConstantGradientConfig, FastNoiseGradientConfig>()
                 ->Version(0)
-                ->Field("Value", &ConstantGradientConfig::m_value)
+                ->Field("Value", &FastNoiseConstantGradientConfig::m_value)
                 ;
 
-            AZ::EditContext* edit = serialize->GetEditContext();
-            if (edit)
+            if (auto editContext = serializeContext->GetEditContext())
             {
-                edit->Class<ConstantGradientConfig>(
-                    QT_TRANSLATE_NOOP("GradientSignal", "Constant Gradient"), "")
+                editContext->Class<FastNoiseConstantGradientConfig>("Constant Gradient", "")
                     ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                     ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, true)
-                    ->DataElement(AZ::Edit::UIHandlers::Slider, &ConstantGradientConfig::m_value, QT_TRANSLATE_NOOP("GradientSignal", "Value"), QT_TRANSLATE_NOOP("GradientSignal", "Value always returned by this gradient."))
+                    ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseConstantGradientConfig::m_value, QT_TRANSLATE_NOOP("GradientSignal", "Value"), QT_TRANSLATE_NOOP("GradientSignal", "Constant gradient output, in the range 0 to 1"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.0f)
                     ->Attribute(AZ::Edit::Attributes::Max, 1.0f)
                     ;
             }
         }
-
-        if (auto behaviorContext = azrtti_cast<AZ::BehaviorContext*>(context))
-        {
-            behaviorContext->Class<ConstantGradientConfig>()
-                ->Constructor()
-                ->Attribute(AZ::Script::Attributes::Category, "Vegetation")
-                ->Property("constantValue", BehaviorValueProperty(&ConstantGradientConfig::m_value))
-                ;
-        }
     }
 
-    void ConstantGradientComponent::GetProvidedServices(AZ::ComponentDescriptor::DependencyArrayType& services)
+    bool FastNoiseConstantGradientConfig::operator==(const FastNoiseConstantGradientConfig& rhs) const
     {
-        services.push_back(AZ_CRC_CE("GradientService"));
+        return FastNoiseGradientConfig::operator==(rhs) && (m_value == rhs.m_value);
     }
 
-    void ConstantGradientComponent::GetIncompatibleServices(AZ::ComponentDescriptor::DependencyArrayType& services)
-    {
-        services.push_back(AZ_CRC_CE("GradientService"));
-        services.push_back(AZ_CRC_CE("GradientTransformService"));
-    }
-
-    void ConstantGradientComponent::GetRequiredServices([[maybe_unused]] AZ::ComponentDescriptor::DependencyArrayType& services)
-    {
-    }
-
-    void ConstantGradientComponent::Reflect(AZ::ReflectContext* context)
-    {
-        ConstantGradientConfig::Reflect(context);
-
-        AZ::SerializeContext* serialize = azrtti_cast<AZ::SerializeContext*>(context);
-        if (serialize)
-        {
-            serialize->Class<ConstantGradientComponent, AZ::Component>()
-                ->Version(0)
-                ->Field("Configuration", &ConstantGradientComponent::m_configuration)
-                ;
-        }
-
-        if (auto behaviorContext = azrtti_cast<AZ::BehaviorContext*>(context))
-        {
-            behaviorContext->Constant("ConstantGradientComponentTypeId", BehaviorConstant(ConstantGradientComponentTypeId));
-
-            behaviorContext->Class<ConstantGradientComponent>()->RequestBus("ConstantGradientRequestBus");
-
-            behaviorContext->EBus<ConstantGradientRequestBus>("ConstantGradientRequestBus")
-                ->Attribute(AZ::Script::Attributes::Category, "Vegetation")
-                ->Event("GetConstantValue", &ConstantGradientRequestBus::Events::GetConstantValue)
-                ->Event("SetConstantValue", &ConstantGradientRequestBus::Events::SetConstantValue)
-                ->VirtualProperty("ConstantValue", "GetConstantValue", "SetConstantValue")
-                ;
-        }
-    }
-
-    ConstantGradientComponent::ConstantGradientComponent(const ConstantGradientConfig& configuration)
+    FastNoiseConstantGradientComponent::FastNoiseConstantGradientComponent(const FastNoiseConstantGradientConfig& configuration)
         : m_configuration(configuration)
     {
     }
 
-    void ConstantGradientComponent::Activate()
+    void FastNoiseConstantGradientComponent::Reflect(AZ::ReflectContext* context)
     {
-        ConstantGradientRequestBus::Handler::BusConnect(GetEntityId());
-
-        // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
-        GradientRequestBus::Handler::BusConnect(GetEntityId());
+        FastNoiseGradientComponentBase::Reflect(context);
+        FastNoiseConstantGradientConfig::Reflect(context);
+        FastNoiseUtils::ReflectComponent<FastNoiseConstantGradientComponent, FastNoiseGradientComponentBase>(context, "FastNoiseConstantGradientComponentTypeId", &FastNoiseConstantGradientComponent::m_configuration);
     }
 
-    void ConstantGradientComponent::Deactivate()
+    bool FastNoiseConstantGradientComponent::ReadInConfig(const AZ::ComponentConfig* baseConfig)
     {
-        // Disconnect from GradientRequestBus first to ensure no queries are in process when deactivating.
-        GradientRequestBus::Handler::BusDisconnect();
-
-        ConstantGradientRequestBus::Handler::BusDisconnect();
+        return FastNoiseUtils::ReadInConfig(m_configuration, baseConfig);
     }
 
-    bool ConstantGradientComponent::ReadInConfig(const AZ::ComponentConfig* baseConfig)
+    bool FastNoiseConstantGradientComponent::WriteOutConfig(AZ::ComponentConfig* outBaseConfig) const
     {
-        if (auto config = azrtti_cast<const ConstantGradientConfig*>(baseConfig))
-        {
-            m_configuration = *config;
-            return true;
-        }
-        return false;
+        return FastNoiseUtils::WriteOutConfig(m_configuration, outBaseConfig);
     }
 
-    bool ConstantGradientComponent::WriteOutConfig(AZ::ComponentConfig* outBaseConfig) const
+    void FastNoiseConstantGradientComponent::CreateSourceNode(FastNoiseGenerator& generator) const
     {
-        if (auto config = azrtti_cast<ConstantGradientConfig*>(outBaseConfig))
-        {
-            *config = m_configuration;
-            return true;
-        }
-        return false;
+        auto node = FastNoise::New<FastNoise::Constant>();
+        // The value is set in the gradient range [0, 1], and FastNoise nodes output [-1, 1].
+        node->SetValue((m_configuration.m_value * 2.0f) - 1.0f);
+        generator.m_node = node;
     }
-
-    float ConstantGradientComponent::GetValue([[maybe_unused]] const GradientSampleParams& sampleParams) const
-    {
-        AZStd::shared_lock lock(m_queryMutex);
-
-        return m_configuration.m_value;
-    }
-
-    void ConstantGradientComponent::GetValues(
-        [[maybe_unused]] AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
-    {
-        if (positions.size() != outValues.size())
-        {
-            AZ_Assert(false, "input and output lists are different sizes (%zu vs %zu).", positions.size(), outValues.size());
-            return;
-        }
-
-        AZStd::shared_lock lock(m_queryMutex);
-
-        AZStd::fill(outValues.begin(), outValues.end(), m_configuration.m_value);
-    }
-
-    float ConstantGradientComponent::GetConstantValue() const
-    {
-        return m_configuration.m_value;
-    }
-
-    void ConstantGradientComponent::SetConstantValue(float constant)
-    {
-        // Only hold the lock while we're changing the data. Don't hold onto it during the OnCompositionChanged call, because that can
-        // execute an arbitrary amount of logic, including calls back to this component.
-        {
-            AZStd::unique_lock lock(m_queryMutex);
-            m_configuration.m_value = constant;
-        }
-
-        LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
-    }
-}
+} // namespace GradientSignal

@@ -7,6 +7,7 @@
  */
 
 #include <GradientSignal/Components/ThresholdGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
@@ -103,6 +104,7 @@ namespace GradientSignal
 
     void ThresholdGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -110,6 +112,11 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void ThresholdGradientComponent::UpdateGraph()
+    {
+        m_graph.reset(FastNoiseModifierGraph::CreateThreshold(m_configuration.m_threshold).release());
     }
 
     void ThresholdGradientComponent::Deactivate()
@@ -145,7 +152,7 @@ namespace GradientSignal
     {
         AZStd::shared_lock lock(m_queryMutex);
 
-        return (m_configuration.m_gradientSampler.GetValue(sampleParams) <= m_configuration.m_threshold) ? 0.0f : 1.0f;
+        return m_graph->GetValue(m_configuration.m_gradientSampler.GetValue(sampleParams));
     }
 
     void ThresholdGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -159,10 +166,7 @@ namespace GradientSignal
         AZStd::shared_lock lock(m_queryMutex);
 
         m_configuration.m_gradientSampler.GetValues(positions, outValues);
-        for (auto& outValue : outValues)
-        {
-            outValue = (outValue <= m_configuration.m_threshold) ? 0.0f : 1.0f;
-        }
+        m_graph->GetValues(outValues.data(), outValues.size());
     }
 
     bool ThresholdGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const
@@ -182,6 +186,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_threshold = threshold;
+            UpdateGraph();
         }
 
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);

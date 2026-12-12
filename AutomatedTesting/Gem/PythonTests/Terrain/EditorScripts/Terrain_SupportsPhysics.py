@@ -37,7 +37,7 @@ def Terrain_SupportsPhysics():
      3) Start the Tracer to catch any errors and warnings
      4) Change the Axis Aligned Box Shape dimensions
      5) Set the Reference Shape to TestEntity1
-     6) Set the FastNoise gradient frequency to 0.01
+     6) Set the Perlin Noise Gradient frequency to 0.01
      7) Set the Gradient List to TestEntity2
      8) Set the PhysX Primitive Collider to Sphere mode
      9) Set the Rigid Body to start with no gravity enabled, so that it sits in place, intersecting the expected terrain
@@ -72,7 +72,7 @@ def Terrain_SupportsPhysics():
 
     # 2) Create 2 test entities, one parent at 512.0, 512.0, 50.0 and one child at the default position and add the required components
     entity1_components_to_add = ["Axis Aligned Box Shape", "Terrain Layer Spawner", "Terrain Height Gradient List", "Terrain Physics Heightfield Collider", "PhysX Heightfield Collider"]
-    entity2_components_to_add = ["Shape Reference", "Gradient Transform Modifier", "FastNoise Gradient"]
+    entity2_components_to_add = ["Shape Reference", "Gradient Transform Modifier", "Perlin Noise Gradient"]
     ball_components_to_add = ["Sphere Shape", PHYSX_PRIMITIVE_COLLIDER, "PhysX Dynamic Rigid Body"]
     terrain_spawner_entity = hydra.Entity("TestEntity1")
     terrain_spawner_entity.create_entity(azmath.Vector3(512.0, 512.0, 50.0), entity1_components_to_add)
@@ -101,7 +101,7 @@ def Terrain_SupportsPhysics():
         entityId = hydra.get_component_property_value(height_provider_entity.components[0], "Configuration|Shape Entity Id")
         Report.result(Tests.shape_changed, entityId == terrain_spawner_entity.id)
 
-        # 6) Set the FastNoise Gradient frequency to 0.01
+        # 6) Set the Perlin Noise Gradient frequency to 0.01
         Frequency = 0.01
         height_provider_entity.get_set_test(2, "Configuration|Frequency", Frequency)
         FrequencyVal = hydra.get_component_property_value(height_provider_entity.components[2], "Configuration|Frequency")
