@@ -8,5 +8,6 @@
 
 set(FILES
     BuiltInPackages_ios.cmake
+    BuiltInPackages_ios-simulator.cmake
     Wwise_ios.cmake
 )
