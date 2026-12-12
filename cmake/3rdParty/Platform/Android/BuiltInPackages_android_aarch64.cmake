@@ -6,4 +6,4 @@
 #
 #
 
-ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev2-android-a64 TARGETS OpenSSL PACKAGE_HASH 7c0ef7abc93d5399d9866156507c26daa0c5f325893f82323b55dbac1f24f949)
+ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-android-a64 TARGETS OpenSSL PACKAGE_HASH d42ed148abfe26ad190a3eb73581eb999ea548f3126d0b1d1616adc9e8924d95)
