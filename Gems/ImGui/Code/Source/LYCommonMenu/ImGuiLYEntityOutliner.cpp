@@ -91,7 +91,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayNameCol", reinterpret_cast<float*>(&m_displayName.m_color));
+        ImGui::ColorEdit4("##DisplayNameCol", m_displayName.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayChildCount.m_color, "Display Child Count"); 
@@ -102,7 +102,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayChildCountCol", reinterpret_cast<float*>(&m_displayChildCount.m_color));
+        ImGui::ColorEdit4("##DisplayChildCountCol", m_displayChildCount.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayDescentdantCount.m_color, "Display Descendant Count");
@@ -113,7 +113,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayDescendantCountCol", reinterpret_cast<float*>(&m_displayDescentdantCount.m_color));
+        ImGui::ColorEdit4("##DisplayDescendantCountCol", m_displayDescentdantCount.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayEntityState.m_color, "Display Entity Status");
@@ -124,7 +124,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayEntityStateCol", reinterpret_cast<float*>(&m_displayEntityState.m_color));
+        ImGui::ColorEdit4("##DisplayEntityStateCol", m_displayEntityState.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayParentInfo.m_color, "Display Parent Info");
@@ -135,7 +135,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine(); 
-        ImGui::ColorEdit4("##DisplayParentInfoCol", reinterpret_cast<float*>(&m_displayParentInfo.m_color));
+        ImGui::ColorEdit4("##DisplayParentInfoCol", m_displayParentInfo.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayLocalPos.m_color, "Display Local Position"); 
@@ -146,7 +146,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayLocalPosCol", reinterpret_cast<float*>(&m_displayLocalPos.m_color));
+        ImGui::ColorEdit4("##DisplayLocalPosCol", m_displayLocalPos.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayLocalRotation.m_color, "Display Local Rotation");
@@ -157,7 +157,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayLocalRotationCol", reinterpret_cast<float*>(&m_displayLocalRotation.m_color));
+        ImGui::ColorEdit4("##DisplayLocalRotationCol", m_displayLocalRotation.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayWorldPos.m_color, "Display World Position"); 
@@ -168,7 +168,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayWorldPosCol", reinterpret_cast<float*>(&m_displayWorldPos.m_color));
+        ImGui::ColorEdit4("##DisplayWorldPosCol", m_displayWorldPos.m_color);
         ImGui::NextColumn();
 
         ImGui::TextColored(m_displayWorldRotation.m_color, "Display World Rotation"); 
@@ -179,7 +179,7 @@ namespace ImGui
         ImGui::NextColumn();
         ImGui::TextColored(ImGui::Colors::s_PlainLabelColor, "%s", s_ColorText);
         ImGui::SameLine();
-        ImGui::ColorEdit4("##DisplayWorldRotationCol", reinterpret_cast<float*>(&m_displayWorldRotation.m_color));
+        ImGui::ColorEdit4("##DisplayWorldRotationCol", m_displayWorldRotation.m_color);
 
         // Set Column positions
         ImGui::SetColumnOffset(1, 200.0f);
@@ -260,7 +260,7 @@ namespace ImGui
         
             // Add Search String
             static char searchCharArray[128] = "";
-            ImGui::InputText("", searchCharArray, sizeof(searchCharArray));
+            ImGui::InputText("##ComponentSearch", searchCharArray, sizeof(searchCharArray));
             ImGui::SameLine();
             if (ImGui::Button(AZStd::string::format("Add '%s'", searchCharArray).c_str()))
             {

@@ -6,3 +6,8 @@
 #
 #
 
+set(FILES
+    Include/ImGuiBackend.h
+    Include/ImGuiBus.h
+    Include/ImGuiContextScope.h
+)

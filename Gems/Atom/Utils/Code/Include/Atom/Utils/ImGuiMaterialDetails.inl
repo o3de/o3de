@@ -84,7 +84,7 @@ namespace AZ::Render
                         currentSelectedDrawPacket = explicitSelectedDrawPacket ? explicitSelectedDrawPacket : indexSelectedDrawPacket;
                     }
 
-                    ImGui::BeginChild("DrawPackets", ImVec2(ImGui::GetWindowContentRegionWidth() * 0.25f, 0.0f), true);
+                    ImGui::BeginChild("DrawPackets", ImVec2(ImGui::GetContentRegionAvail().x * 0.25f, 0.0f), true);
                     {
                         for (size_t lod = 0; lod < drawPackets->size(); ++lod)
                         {

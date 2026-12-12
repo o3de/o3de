@@ -121,7 +121,7 @@ namespace ImGui
         ImGui::Checkbox("Label - Total LODs", &m_inWorld_label_totalLods);
         ImGui::Checkbox("Label - Misc LOD data", &m_inWorld_label_miscLod);
         ImGui::DragFloat("Label Text Size", &m_inWorld_labelTextSize, 0.01f, 0.0f, 100000.0f);
-        ImGui::ColorEdit4("Label - Text Color", reinterpret_cast<float*>(&m_inWorld_label_textColor.Value));
+        ImGui::ColorEdit4("Label - Text Color", m_inWorld_label_textColor);
     }
 
     void ImGuiLYAssetExplorer::MeshInstanceList_CheckMeshFilter()

@@ -48,7 +48,7 @@ namespace Multiplayer
         const ImGuiInputTextFlags inputTextFlags = ImGuiInputTextFlags_EnterReturnsTrue;
         ImGui::Text("| Search:");
         ImGui::SameLine();
-        const bool textWasInput = ImGui::InputText("", m_inputBuffer, IM_ARRAYSIZE(m_inputBuffer), inputTextFlags);
+        const bool textWasInput = ImGui::InputText("##AuditTrailSearch", m_inputBuffer, IM_ARRAYSIZE(m_inputBuffer), inputTextFlags);
         if (textWasInput)
         {
             SetAuditTrailFilter(m_inputBuffer);
@@ -74,7 +74,7 @@ namespace Multiplayer
 
         float tableHeight = ImGui::GetStyle().ItemSpacing.y + ImGui::GetStyle().FramePadding.y + ImGui::GetFrameHeightWithSpacing();
         ImGui::BeginChild("DesyncEntriesScrollBox", ImVec2(0, -tableHeight), false, ImGuiWindowFlags_HorizontalScrollbar);
-        if (ImGui::BeginTable("", 5, flags))
+        if (ImGui::BeginTable("##DesyncEntries", 5, flags))
         {
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 2.0f);
             ImGui::TableSetupColumn("Input ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoResize, TEXT_BASE_WIDTH * 12.0f);

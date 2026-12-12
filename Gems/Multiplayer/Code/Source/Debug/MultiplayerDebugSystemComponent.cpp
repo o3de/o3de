@@ -23,7 +23,6 @@
 #include <Atom/Feature/ImGui/SystemBus.h>
 #include <ImGuiContextScope.h>
 #include <imgui/imgui.h>
-#include <imgui/imgui_internal.h>
 
 void OnDebugEntities_ShowBandwidth_Changed(const bool& showBandwidth);
 

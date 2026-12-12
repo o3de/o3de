@@ -10,7 +10,6 @@
 #include <AzCore/Name/Name.h>
 #include <AzCore/std/containers/vector.h>
 #include <AzCore/Interface/Interface.h>
-#include <imgui/imgui.h>
 
 namespace Profiler
 {

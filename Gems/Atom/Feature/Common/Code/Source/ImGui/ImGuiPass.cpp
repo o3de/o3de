@@ -7,6 +7,7 @@
  */
 
 #include <ImGui/ImGuiPass.h>
+#include <ImGuiBackend.h>
 
 #include <AzFramework/Input/Devices/Gamepad/InputDeviceGamepad.h>
 #include <AzFramework/Input/Devices/Keyboard/InputDeviceKeyboard.h>
@@ -24,6 +25,7 @@
 #include <Atom/RPI.Public/Image/StreamingImagePool.h>
 #include <Atom/RPI.Public/Pass/PassUtils.h>
 #include <Atom/RPI.Public/RenderPipeline.h>
+#include <Atom/RPI.Public/RPISystemInterface.h>
 #include <Atom/RPI.Public/RPIUtils.h>
 #include <Atom/RPI.Public/Scene.h>
 
@@ -38,6 +40,11 @@ namespace AZ
         {
             [[maybe_unused]] static const char* PassName = "ImGuiPass";
             static const char* ImguiShaderFilePath = "Shaders/imgui/imgui.azshader";
+#if defined(IMGUI_DISABLED)
+            constexpr bool ImGuiPassAvailable = false;
+#else
+            constexpr bool ImGuiPassAvailable = true;
+#endif
         }
 
         class ImguiContextScope
@@ -101,20 +108,45 @@ namespace AZ
             AzFramework::InputChannelEventListener::BusDisconnect();
         }
 
+        bool ImGuiPass::IsEnabled() const
+        {
+            return ImGuiPassAvailable && Base::IsEnabled();
+        }
+
         ImGuiContext* ImGuiPass::GetContext()
         {
             return m_imguiContext;
         }
 
-        void ImGuiPass::RenderImguiDrawData(const ImDrawData& drawData)
+        bool ImGuiPass::RenderDrawData(const ImDrawData& drawData)
         {
-            m_drawData.push_back(drawData);
+            if (!IsEnabled())
+            {
+                return false;
+            }
+
+            // Draw lists borrow ImGui's frame data. Discard submissions from any skipped render tick.
+            const AZ::u64 renderTick = RPI::RPISystemInterface::Get()->GetCurrentTick();
+            if (m_drawListsTick != renderTick)
+            {
+                m_drawLists.clear();
+                m_drawListsTick = renderTick;
+            }
+
+            if (drawData.CmdListsCount > 0)
+            {
+                m_drawLists.insert(m_drawLists.end(), drawData.CmdLists.begin(), drawData.CmdLists.end());
+            }
+            return true;
         }
 
         ImGuiPass::TickHandlerFrameStart::TickHandlerFrameStart(ImGuiPass& imGuiPass)
             : m_imGuiPass(imGuiPass)
         {
-            TickBus::Handler::BusConnect();
+            if constexpr (ImGuiPassAvailable)
+            {
+                TickBus::Handler::BusConnect();
+            }
         }
 
         int ImGuiPass::TickHandlerFrameStart::GetTickOrder()
@@ -124,23 +156,33 @@ namespace AZ
 
         void ImGuiPass::TickHandlerFrameStart::OnTick(float deltaTime, [[maybe_unused]] AZ::ScriptTimePoint timePoint)
         {
+            if (!m_imGuiPass.m_imguiContext)
+            {
+                return;
+            }
             auto imguiContextScope = ImguiContextScope(m_imGuiPass.m_imguiContext);
-            ImGui::NewFrame();
-
             auto& io = ImGui::GetIO();
-            io.DeltaTime = deltaTime;
+            io.DeltaTime = 1.0f / 60.0f;
+            if (deltaTime > 0.0f)
+            {
+                io.DeltaTime = deltaTime;
+            }
+            ImGui::NewFrame();
         }
 
         ImGuiPass::TickHandlerFrameEnd::TickHandlerFrameEnd(ImGuiPass& imGuiPass)
             : m_imGuiPass(imGuiPass)
         {
-            TickBus::Handler::BusConnect();
+            if constexpr (ImGuiPassAvailable)
+            {
+                TickBus::Handler::BusConnect();
+            }
         }
 
         int ImGuiPass::TickHandlerFrameEnd::GetTickOrder()
         {
-            // ImGui::NewFrame() must be called (see ImGuiPass::TickHandlerFrameStart::OnTick) after populating
-            // ImGui::GetIO().NavInputs (see ImGuiPass::OnInputChannelEventFiltered), and paired with a call to
+            // ImGui::NewFrame() processes the queued input (see ImGuiPass::OnInputChannelEventFiltered)
+            // and must be paired with a call to
             // ImGui::EndFrame() (see ImGuiPass::TickHandlerFrameEnd::OnTick); if this is not called explicitly
             // then it will be called from inside ImGui::Render() (see ImGuiPass::SetupFrameGraphDependencies).
             //
@@ -162,12 +204,22 @@ namespace AZ
 
         void ImGuiPass::TickHandlerFrameEnd::OnTick([[maybe_unused]] float deltaTime, [[maybe_unused]] AZ::ScriptTimePoint timePoint)
         {
+            if (!m_imGuiPass.m_imguiContext)
+            {
+                return;
+            }
+
             auto imguiContextScope = ImguiContextScope(m_imGuiPass.m_imguiContext);
             ImGui::EndFrame();
         }
 
         bool ImGuiPass::OnInputTextEventFiltered(const AZStd::string& textUTF8)
         {
+            if (!IsEnabled() || !m_imguiContext)
+            {
+                return false;
+            }
+
             auto imguiContextScope = ImguiContextScope(m_imguiContext);
             auto& io = ImGui::GetIO();
             io.AddInputCharactersUTF8(textUTF8.c_str());
@@ -176,232 +228,63 @@ namespace AZ
 
         bool ImGuiPass::OnInputChannelEventFiltered(const AzFramework::InputChannel& inputChannel)
         {
-            if (!IsEnabled() || GetRenderPipeline() == nullptr || GetRenderPipeline()->GetScene() == nullptr)
+            using namespace AzFramework;
+            if (!IsEnabled() || !m_imguiContext || !GetRenderPipeline() || !GetRenderPipeline()->GetScene())
             {
                 return false;
             }
 
             auto imguiContextScope = ImguiContextScope(m_imguiContext);
+            ImGuiIO& io = ImGui::GetIO();
+            const auto& channel = inputChannel.GetInputChannelId();
+            const auto& device = inputChannel.GetInputDevice().GetInputDeviceId();
 
-            auto& io = ImGui::GetIO();
-
-            bool shouldCaptureEvent = false;
-
-            // Matches ImGuiKey_ enum
-            static const AzFramework::InputChannelId ImGuiKeyChannels[] =
+            if (InputDeviceKeyboard::IsKeyboardDevice(device))
             {
-                AzFramework::InputDeviceKeyboard::Key::EditTab, // ImGuiKey_Tab
-                AzFramework::InputDeviceKeyboard::Key::NavigationArrowLeft, // ImGuiKey_LeftArrow
-                AzFramework::InputDeviceKeyboard::Key::NavigationArrowRight, // ImGuiKey_RightArrow
-                AzFramework::InputDeviceKeyboard::Key::NavigationArrowUp, // ImGuiKey_UpArrow
-                AzFramework::InputDeviceKeyboard::Key::NavigationArrowDown, // ImGuiKey_DownArrow
-                AzFramework::InputDeviceKeyboard::Key::NavigationPageUp, // ImGuiKey_PageUp
-                AzFramework::InputDeviceKeyboard::Key::NavigationPageDown, // ImGuiKey_PageDown
-                AzFramework::InputDeviceKeyboard::Key::NavigationHome, // ImGuiKey_Home
-                AzFramework::InputDeviceKeyboard::Key::NavigationEnd, // ImGuiKey_End
-                AzFramework::InputDeviceKeyboard::Key::NavigationInsert, // ImGuiKey_Insert
-                AzFramework::InputDeviceKeyboard::Key::NavigationDelete, // ImGuiKey_Delete
-                AzFramework::InputDeviceKeyboard::Key::EditBackspace, // ImGuiKey_Backspace
-                AzFramework::InputDeviceKeyboard::Key::EditSpace, // ImGuiKey_Space
-                AzFramework::InputDeviceKeyboard::Key::EditEnter, // ImGuiKey_Enter
-                AzFramework::InputDeviceKeyboard::Key::Escape, // ImGuiKey_Escape
-                AzFramework::InputDeviceKeyboard::Key::NumPadEnter, // ImGuiKey_KeyPadEnter
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericA, // ImGuiKey_A
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericC, // ImGuiKey_C
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericV, // ImGuiKey_V
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericX, // ImGuiKey_X
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericY, // ImGuiKey_Y
-                AzFramework::InputDeviceKeyboard::Key::AlphanumericZ  // ImGuiKey_Z
-            };
-
-            static_assert(AZ_ARRAY_SIZE(ImGuiKeyChannels) == ImGuiKey_COUNT, "ImGui key input enum does not match input channels array.");
-
-            // Matches ImGuiNavInput_ enum
-            static const AzFramework::InputChannelId ImGuiNavChannels[] =
+                if (const ImGuiKey key = ImGui::FindKeyboardKey(channel); key != ImGuiKey_None)
+                {
+                    ImGui::QueueKeyboardEvent(io, inputChannel, key);
+                    return io.WantCaptureKeyboard;
+                }
+            }
+            else if (InputDeviceGamepad::IsGamepadDevice(device))
             {
-                AzFramework::InputDeviceGamepad::Button::A, // ImGuiNavInput_Activate
-                AzFramework::InputDeviceGamepad::Button::B, // ImGuiNavInput_Cancel
-                AzFramework::InputDeviceGamepad::Button::Y, // ImGuiNavInput_Input
-                AzFramework::InputDeviceGamepad::Button::X, // ImGuiNavInput_Menu
-                AzFramework::InputDeviceGamepad::Button::DL, // ImGuiNavInput_DpadLeft
-                AzFramework::InputDeviceGamepad::Button::DR, // ImGuiNavInput_DpadRight
-                AzFramework::InputDeviceGamepad::Button::DU, // ImGuiNavInput_DpadUp
-                AzFramework::InputDeviceGamepad::Button::DD, // ImGuiNavInput_DpadDown
-                AzFramework::InputDeviceGamepad::ThumbStickDirection::LL, // ImGuiNavInput_LStickLeft
-                AzFramework::InputDeviceGamepad::ThumbStickDirection::LR, // ImGuiNavInput_LStickRight
-                AzFramework::InputDeviceGamepad::ThumbStickDirection::LU, // ImGuiNavInput_LStickUp
-                AzFramework::InputDeviceGamepad::ThumbStickDirection::LD, // ImGuiNavInput_LStickDown
-                AzFramework::InputDeviceGamepad::Button::L1, // ImGuiNavInput_FocusPrev
-                AzFramework::InputDeviceGamepad::Button::R1, // ImGuiNavInput_FocusNext
-                AzFramework::InputDeviceGamepad::Trigger::L2, // ImGuiNavInput_TweakSlow
-                AzFramework::InputDeviceGamepad::Trigger::R2, // ImGuiNavInput_TweakFast
-            };
-
-            static_assert(AZ_ARRAY_SIZE(ImGuiNavChannels) == (ImGuiNavInput_InternalStart_), "ImGui nav input enum does not match input channels array.");
-
-            const AzFramework::InputChannelId& inputChannelId = inputChannel.GetInputChannelId();
-            switch (inputChannel.GetState())
+                if (const ImGuiKey key = ImGui::FindGamepadKey(channel); key != ImGuiKey_None)
+                {
+                    io.AddKeyAnalogEvent(key, inputChannel.IsActive(), inputChannel.GetValue());
+                }
+            }
+            else if (InputDeviceMouse::IsMouseDevice(device))
             {
-            case AzFramework::InputChannel::State::Began:
-            case AzFramework::InputChannel::State::Updated: // update the camera rotation
-            {
-                /// Mouse Events
-                if (inputChannelId == AzFramework::InputDeviceMouse::SystemCursorPosition)
-                {
-                    const auto* position = inputChannel.GetCustomData<AzFramework::InputChannel::PositionData2D>();
+                io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+                ImGui::QueuePointerPosition(io, inputChannel, io.DisplaySize);
 
-                    AZ_Assert(position, "Expected positiondata2d but found nullptr");
-
-                    io.MousePos.x = position->m_normalizedPosition.GetX() * static_cast<float>(io.DisplaySize.x);
-                    io.MousePos.y = position->m_normalizedPosition.GetY() * static_cast<float>(io.DisplaySize.y);
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-
-                if (inputChannelId == AzFramework::InputDeviceMouse::Button::Left ||
-                    inputChannelId == AzFramework::InputDeviceTouch::Touch::Index0)
-                {
-                    io.MouseDown[0] = true;
-                    const auto* position = inputChannel.GetCustomData<AzFramework::InputChannel::PositionData2D>();
-                    AZ_Assert(position, "Expected positiondata2d but found nullptr");
-                    io.MousePos.x = position->m_normalizedPosition.GetX() * static_cast<float>(io.DisplaySize.x);
-                    io.MousePos.y = position->m_normalizedPosition.GetY() * static_cast<float>(io.DisplaySize.y);
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-                else if (inputChannelId == AzFramework::InputDeviceMouse::Button::Right)
-                {
-                    io.MouseDown[1] = true;
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-                else if (inputChannelId == AzFramework::InputDeviceMouse::Button::Middle)
-                {
-                    io.MouseDown[2] = true;
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-                else if (inputChannelId == AzFramework::InputDeviceMouse::Movement::Z)
+                if (channel == InputDeviceMouse::Movement::Z)
                 {
                     const float MouseWheelDeltaScale = 1.0f / 120.0f; // based on WHEEL_DELTA in WinUser.h
-                    m_lastFrameMouseWheel += inputChannel.GetValue() * MouseWheelDeltaScale;
-                    shouldCaptureEvent = io.WantCaptureMouse;
+                    io.AddMouseWheelEvent(0.0f, inputChannel.GetValue() * MouseWheelDeltaScale);
+                    return io.WantCaptureMouse;
                 }
 
-                /// Keyboard Modifiers
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierShiftL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierShiftR)
+                const auto& buttons = InputDeviceMouse::Button::All;
+                for (int button = 0; button < 3; ++button)
                 {
-                    io.KeyShift = true;
-                }
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierAltL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierAltR)
-                {
-                    io.KeyAlt = true;
-                }
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierCtrlL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierCtrlR)
-                {
-                    io.KeyCtrl = true;
-                }
-
-                /// Specific Key & Gamepad Events
-                else
-                {
-                    for (size_t i = 0; i < AZ_ARRAY_SIZE(ImGuiKeyChannels); ++i)
+                    if (channel == buttons[button])
                     {
-                        if (inputChannelId == ImGuiKeyChannels[i])
-                        {
-                            io.KeysDown[i] = true;
-                            shouldCaptureEvent = io.WantCaptureKeyboard;
-                            break;
-                        }
-                    }
-
-                    for (size_t i = 0; i < AZ_ARRAY_SIZE(ImGuiNavChannels); ++i)
-                    {
-                        if (inputChannelId == ImGuiNavChannels[i])
-                        {
-                            io.NavInputs[i] = true;
-                            break;
-                        }
+                        io.AddMouseButtonEvent(button, inputChannel.IsActive());
+                        return io.WantCaptureMouse;
                     }
                 }
-                break;
+                return channel == InputDeviceMouse::SystemCursorPosition && io.WantCaptureMouse;
             }
-
-            case AzFramework::InputChannel::State::Ended:
+            else if (channel == InputDeviceTouch::Touch::Index0)
             {
-                /// Mouse Events
-                if (inputChannelId == AzFramework::InputDeviceMouse::Button::Left ||
-                    inputChannelId == AzFramework::InputDeviceTouch::Touch::Index0)
-                {
-                    io.MouseDown[0] = false;
-                    const auto* position = inputChannel.GetCustomData<AzFramework::InputChannel::PositionData2D>();
-                    AZ_Assert(position, "Expected positiondata2d but found nullptr");
-                    io.MousePos.x = position->m_normalizedPosition.GetX() * static_cast<float>(io.DisplaySize.x);
-                    io.MousePos.y = position->m_normalizedPosition.GetY() * static_cast<float>(io.DisplaySize.y);
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-                else if (inputChannelId == AzFramework::InputDeviceMouse::Button::Right)
-                {
-                    io.MouseDown[1] = false;
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-                else if (inputChannelId == AzFramework::InputDeviceMouse::Button::Middle)
-                {
-                    io.MouseDown[2] = false;
-                    shouldCaptureEvent = io.WantCaptureMouse;
-                }
-
-                /// Keyboard Modifiers
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierShiftL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierShiftR)
-                {
-                    io.KeyShift = false;
-                }
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierAltL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierAltR)
-                {
-                    io.KeyAlt = false;
-                }
-                else if (
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierCtrlL ||
-                    inputChannelId == AzFramework::InputDeviceKeyboard::Key::ModifierCtrlR)
-                {
-                    io.KeyCtrl = false;
-                }
-
-                /// Specific Key & Gamepad Events
-                else
-                {
-                    for (size_t i = 0; i < AZ_ARRAY_SIZE(ImGuiKeyChannels); ++i)
-                    {
-                        if (inputChannelId == ImGuiKeyChannels[i])
-                        {
-                            io.KeysDown[i] = false;
-                            shouldCaptureEvent = io.WantCaptureKeyboard;
-                            break;
-                        }
-                    }
-
-                    for (size_t i = 0; i < AZ_ARRAY_SIZE(ImGuiNavChannels); ++i)
-                    {
-                        if (inputChannelId == ImGuiKeyChannels[i])
-                        {
-                            io.NavInputs[i] = false;
-                            break;
-                        }
-                    }
-                }
-                break;
+                io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+                ImGui::QueuePointerPosition(io, inputChannel, io.DisplaySize);
+                io.AddMouseButtonEvent(0, inputChannel.IsActive());
+                return io.WantCaptureMouse;
             }
-            case AzFramework::InputChannel::State::Idle:
-                break;
-            }
-
-            return shouldCaptureEvent;
+            return false;
         }
 
         void ImGuiPass::InitializeImGui()
@@ -419,17 +302,13 @@ namespace AZ
             ImGui::StyleColorsDark();
 
             auto& io = ImGui::GetIO();
+            io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
 #if defined(AZ_TRAIT_IMGUI_INI_FILENAME)
             io.IniFilename = AZ_TRAIT_IMGUI_INI_FILENAME;
 #endif
 
             // ImGui IO Setup
             {
-                for (size_t i = 0; i < ImGuiKey_COUNT; ++i)
-                {
-                    io.KeyMap[static_cast<ImGuiKey_>(i)] = static_cast<int>(i);
-                }
-
                 // Touch input
                 const AzFramework::InputDevice* inputDevice = nullptr;
                 AzFramework::InputDeviceRequestBus::EventResult(inputDevice,
@@ -492,6 +371,7 @@ namespace AZ
             }
 
             // Find or create font atlas
+            io.Fonts->AddFontDefaultBitmap();
             const char* FontAtlasName = "ImGuiFontAtlas";
             m_fontAtlas = Data::InstanceDatabase<RPI::StreamingImage>::Instance().Find(Data::InstanceId::CreateName(FontAtlasName));
             if (!m_fontAtlas)
@@ -516,15 +396,12 @@ namespace AZ
             }
             else
             {
-                // GetTexDataAsRGBA32() sets the font default internally, but if a m_fontAtlas already has been retrieved it needs to be done manually.
-                io.Fonts->AddFontDefault();
                 io.Fonts->Build();
             }
 
             const uint32_t fontTextureIndex = 0;
             m_resourceGroup->SetImage(m_texturesIndex, m_fontAtlas, fontTextureIndex);
-            io.Fonts->TexID = reinterpret_cast<ImTextureID>(m_fontAtlas.get());
-            m_imguiFontTexId = io.Fonts->TexID;
+            io.Fonts->SetTexID(ImGui::FontTextureId);
 
             // ImGuiPass will support binding 16 textures at most per frame. 
             const uint32_t instanceData[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
@@ -549,6 +426,10 @@ namespace AZ
         void ImGuiPass::InitializeInternal()
         {
             Base::InitializeInternal();
+            if constexpr (!ImGuiPassAvailable)
+            {
+                return;
+            }
             if (!m_imguiInitialized)
             {
                 InitializeImGui();
@@ -590,6 +471,7 @@ namespace AZ
             Base::SetupFrameGraphDependencies(frameGraph);
             auto imguiContextScope = ImguiContextScope(m_imguiContext);
             ImGui::Render();
+            RenderDrawData(*ImGui::GetDrawData());
             uint32_t drawCount = UpdateImGuiResources();
             frameGraph.SetEstimatedItemCount(drawCount);
 
@@ -605,68 +487,60 @@ namespace AZ
             uint32_t indexOffset = 0;
             
             m_userTextures.clear();
-            for (ImDrawData& drawData : m_drawData)
+            for (const ImDrawList* drawList : m_drawLists)
             {
-                for (int32_t cmdListIdx = 0; cmdListIdx < drawData.CmdListsCount; cmdListIdx++)
+                for (const ImDrawCmd& drawCmd : drawList->CmdBuffer)
                 {
-                    const ImDrawList* drawList = drawData.CmdLists[cmdListIdx];
-                    for (const ImDrawCmd& drawCmd : drawList->CmdBuffer)
+                    AZ_Assert(drawCmd.UserCallback == nullptr, "ImGui UserCallbacks are not supported by the ImGui Pass");
+                    uint32_t scissorMaxX = static_cast<uint32_t>(drawCmd.ClipRect.z);
+                    uint32_t scissorMaxY = static_cast<uint32_t>(drawCmd.ClipRect.w);
+
+                    //scissorMaxX/scissorMaxY can be a frame stale from imgui (ImGui::NewFrame runs after this) hence we clamp it to viewport bounds
+                    //otherwise it is possible to have a frame where scissor bounds can be bigger than window's bounds if we resize the window
+                    scissorMaxX = AZStd::min(scissorMaxX, m_viewportWidth);
+                    scissorMaxY = AZStd::min(scissorMaxY, m_viewportHeight);
+
+                    uint32_t index = 0;
+                    const ImTextureID textureId = drawCmd.GetTexID();
+                    if (textureId != ImTextureID_Invalid && textureId != ImGui::FontTextureId)
                     {
-                        AZ_Assert(drawCmd.UserCallback == nullptr, "ImGui UserCallbacks are not supported by the ImGui Pass");
-                        uint32_t scissorMaxX = static_cast<uint32_t>(drawCmd.ClipRect.z);
-                        uint32_t scissorMaxY = static_cast<uint32_t>(drawCmd.ClipRect.w);
-                        
-                        //scissorMaxX/scissorMaxY can be a frame stale from imgui (ImGui::NewFrame runs after this) hence we clamp it to viewport bounds
-                        //otherwise it is possible to have a frame where scissor bounds can be bigger than window's bounds if we resize the window
-                        scissorMaxX = AZStd::min(scissorMaxX, m_viewportWidth);
-                        scissorMaxY = AZStd::min(scissorMaxY, m_viewportHeight);
-
-                        // check if texture id needs to be bound to the srg
-                        uint32_t index = 0;
-                        if (drawCmd.TextureId && drawCmd.TextureId != m_imguiFontTexId)
+                        auto* image = reinterpret_cast<RPI::StreamingImage*>(textureId);
+                        if (const auto texture = m_userTextures.find(image); texture != m_userTextures.end())
                         {
-                            if (m_userTextures.size() < MaxUserTextures)
-                            {
-                                Data::Instance<RPI::StreamingImage> img = reinterpret_cast<RPI::StreamingImage*>(drawCmd.TextureId);
-                                // Texture index 0 is reserved for the font atlas, so we start from 1 to 15 for user textures.
-                                index = aznumeric_cast<uint32_t>(m_userTextures.size() + 1);
-                                m_userTextures[img.get()] = index;
-                            }
-                            else
-                            {
-                                AZ_Warning("ImGuiPass", false, "The maximum number of textures ImGui can render per frame is %d", MaxUserTextures);
-                            }
+                            index = texture->second;
                         }
-
-                        RHI::GeometryView geometryView{ RHI::MultiDevice::AllDevices };
-                        geometryView.SetDrawArguments(RHI::DrawIndexed(vertexOffset, drawCmd.ElemCount, indexOffset));
-                        geometryView.SetIndexBufferView(m_indexBufferView);
-                        geometryView.AddStreamBufferView(m_vertexBufferView[0]);
-                        geometryView.AddStreamBufferView(m_vertexBufferView[1]);
-
-                        m_drawInfos.Get().push_back(
-                            {
-                                RHI::DrawInstanceArguments(1, index),
-                                geometryView,
-                                RHI::Scissor(
-                                    static_cast<int32_t>(drawCmd.ClipRect.x),
-                                    static_cast<int32_t>(drawCmd.ClipRect.y),
-                                             scissorMaxX,
-                                             scissorMaxY
-                                )
-                            }
-                        );
-
-                        indexOffset += drawCmd.ElemCount;
+                        else if (m_userTextures.size() < MaxUserTextures)
+                        {
+                            // Texture index 0 is reserved for the font atlas.
+                            index = aznumeric_cast<uint32_t>(m_userTextures.size() + 1);
+                            m_userTextures[image] = index;
+                        }
+                        else
+                        {
+                            AZ_Warning("ImGuiPass", false, "The maximum number of textures ImGui can render per frame is %d", MaxUserTextures);
+                        }
                     }
-                    vertexOffset += drawList->VtxBuffer.size();
+
+                    RHI::GeometryView geometryView{ RHI::MultiDevice::AllDevices };
+                    geometryView.SetDrawArguments(RHI::DrawIndexed(vertexOffset + drawCmd.VtxOffset, drawCmd.ElemCount, indexOffset + drawCmd.IdxOffset));
+                    geometryView.SetIndexBufferView(m_indexBufferView);
+                    geometryView.AddStreamBufferView(m_vertexBufferView[0]);
+                    geometryView.AddStreamBufferView(m_vertexBufferView[1]);
+
+                    m_drawInfos.Get().push_back({
+                        RHI::DrawInstanceArguments(1, index),
+                        geometryView,
+                        RHI::Scissor(
+                            static_cast<int32_t>(drawCmd.ClipRect.x),
+                            static_cast<int32_t>(drawCmd.ClipRect.y),
+                            scissorMaxX,
+                            scissorMaxY)
+                    });
                 }
+                indexOffset += drawList->IdxBuffer.size();
+                vertexOffset += drawList->VtxBuffer.size();
             }
-            m_drawData.clear();
-            
-            auto imguiContextScope = ImguiContextScope(m_imguiContext);
-            ImGui::GetIO().MouseWheel = m_lastFrameMouseWheel;
-            m_lastFrameMouseWheel = 0.0;
+            m_drawLists.clear();
 
             for (auto& [streamingImage, index] : m_userTextures)
             {
@@ -701,26 +575,20 @@ namespace AZ
         {
             AZ_PROFILE_SCOPE(AzRender, "ImGuiPass: UpdateImGuiResources");
 
-            auto imguiContextScope = ImguiContextScope(m_imguiContext);
-
             constexpr uint32_t indexSize = aznumeric_cast<uint32_t>(sizeof(ImDrawIdx));
             constexpr uint32_t vertexSize = aznumeric_cast<uint32_t>(sizeof(ImDrawVert));
 
-            if (ImGui::GetDrawData())
-            {
-                m_drawData.push_back(*ImGui::GetDrawData());
-            }
-
             uint32_t totalIdxBufferSize = 0;
             uint32_t totalVtxBufferSize = 0;
-            for (ImDrawData& drawData : m_drawData)
+            for (const ImDrawList* drawList : m_drawLists)
             {
-                totalIdxBufferSize += drawData.TotalIdxCount * indexSize;
-                totalVtxBufferSize += drawData.TotalVtxCount * vertexSize;
+                totalIdxBufferSize += drawList->IdxBuffer.size() * indexSize;
+                totalVtxBufferSize += drawList->VtxBuffer.size() * vertexSize;
             }
 
             if (totalIdxBufferSize == 0)
             {
+                m_drawLists.clear();
                 return 0; // Nothing to draw.
             }
 
@@ -729,6 +597,7 @@ namespace AZ
 
             if (!vertexBuffer || !indexBuffer)
             {
+                m_drawLists.clear();
                 return 0;
             }
 
@@ -739,28 +608,23 @@ namespace AZ
             uint32_t indexBufferOffset = 0;
             uint32_t vertexBufferOffset = 0;
 
-            for (ImDrawData& drawData : m_drawData)
+            for (const ImDrawList* drawList : m_drawLists)
             {
-                for (int32_t cmdListIndex = 0; cmdListIndex < drawData.CmdListsCount; cmdListIndex++)
+                const uint32_t indexBufferByteSize = drawList->IdxBuffer.size() * indexSize;
+                for(auto [deviceIndex, indexBufferData] : indexBufferDataAddress)
                 {
-                    const ImDrawList* drawList = drawData.CmdLists[cmdListIndex];
-
-                    const uint32_t indexBufferByteSize = drawList->IdxBuffer.size() * indexSize;
-                    for(auto [deviceIndex, indexBufferData] : indexBufferDataAddress)
-                    {
-                        memcpy(static_cast<ImDrawIdx*>(indexBufferData) + indexBufferOffset, drawList->IdxBuffer.Data, indexBufferByteSize);
-                    }
-                    indexBufferOffset += drawList->IdxBuffer.size();
-
-                    const uint32_t vertexBufferByteSize = drawList->VtxBuffer.size() * vertexSize;
-                    for(auto [deviceIndex, vertexBufferData] : vertexBufferDataAddress)
-                    {
-                        memcpy(static_cast<ImDrawVert*>(vertexBufferData) + vertexBufferOffset, drawList->VtxBuffer.Data, vertexBufferByteSize);
-                    }
-                    vertexBufferOffset += drawList->VtxBuffer.size();
-
-                    drawCount += drawList->CmdBuffer.size();
+                    memcpy(static_cast<ImDrawIdx*>(indexBufferData) + indexBufferOffset, drawList->IdxBuffer.Data, indexBufferByteSize);
                 }
+                indexBufferOffset += drawList->IdxBuffer.size();
+
+                const uint32_t vertexBufferByteSize = drawList->VtxBuffer.size() * vertexSize;
+                for(auto [deviceIndex, vertexBufferData] : vertexBufferDataAddress)
+                {
+                    memcpy(static_cast<ImDrawVert*>(vertexBufferData) + vertexBufferOffset, drawList->VtxBuffer.Data, vertexBufferByteSize);
+                }
+                vertexBufferOffset += drawList->VtxBuffer.size();
+
+                drawCount += drawList->CmdBuffer.size();
             }
 
             static_assert(indexSize == 2, "Expected index size from ImGui to be 2 to match RHI::IndexFormat::Uint16");

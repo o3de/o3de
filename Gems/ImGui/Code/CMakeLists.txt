@@ -6,40 +6,18 @@
 #
 #
 
-set(O3DE_IMGUI_RELEASE_ENABLED ON CACHE BOOL "Allow IMGUI in release builds")
-if($<CONFIG:release> AND NOT O3DE_IMGUI_RELEASE_ENABLED)
-    set(config_base_defines IMGUI_DISABLED)
-else()
-    set(config_base_defines IMGUI_ENABLED)
-endif()
-
 o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 
-# This library is the 3rdParty imgui that is in the Gem's External
 ly_add_target(
-    NAME ${gem_name}.imguilib ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
+    NAME ${gem_name}.Headers HEADERONLY
     NAMESPACE Gem
-    FILES_CMAKE
-        imgui_lib_files.cmake
-        ${pal_source_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
-    PLATFORM_INCLUDE_FILES
-        ${pal_source_dir}/imgui_${PAL_PLATFORM_NAME_LOWERCASE}.cmake
+    FILES_CMAKE imgui_headers_files.cmake
     INCLUDE_DIRECTORIES
-        PRIVATE
-            Source
-        INTERFACE
-            ../External/ImGui/v1.82
-        PUBLIC
-            Include
-    COMPILE_DEFINITIONS
-        PUBLIC
-            ${config_base_defines}
-        INTERFACE
-            $<$<NOT:$<BOOL:${LY_MONOLITHIC_GAME}>>:IMGUI_API_IMPORT>
-            IMGUI_INCLUDE_IMGUI_USER_H
+        INTERFACE Include
     BUILD_DEPENDENCIES
-        PRIVATE
-            AZ::AzCore
+        INTERFACE
+            3rdParty::imgui
+            AZ::AzFramework
 )
 
 ly_add_target(
@@ -53,10 +31,8 @@ ly_add_target(
             Source
     BUILD_DEPENDENCIES
         PUBLIC
-            Gem::${gem_name}.imguilib
+            Gem::${gem_name}.Headers
             Legacy::CryCommon
-    RUNTIME_DEPENDENCIES
-        Gem::${gem_name}.imguilib
 )
 
 ly_add_target(

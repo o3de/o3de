@@ -106,10 +106,9 @@ namespace ImGui
             }
         }
 
-        static auto s_viewTypeToStringLambda = []([[maybe_unused]] void* histogramPtr, int idx, const char** out_text)
+        static auto s_viewTypeToStringLambda = []([[maybe_unused]] void* histogramPtr, int idx)
         {
-            *out_text = HistogramContainer::ViewTypeToString(static_cast<HistogramContainer::ViewType>(idx));
-            return true;
+            return HistogramContainer::ViewTypeToString(static_cast<HistogramContainer::ViewType>(idx));
         };
 
         void HistogramContainer::Draw(float histogramWidth, float histogramHeight)
