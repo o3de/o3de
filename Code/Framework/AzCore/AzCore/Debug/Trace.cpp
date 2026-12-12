@@ -10,6 +10,7 @@
 
 #include <AzCore/base.h>
 
+#include <AzCore/Debug/LogTag.h>
 #include <AzCore/Debug/StackTracer.h>
 #include <AzCore/Debug/TraceMessageBus.h>
 #include <AzCore/Interface/Interface.h>
@@ -133,6 +134,14 @@ namespace AZ::Debug
             : m_value(false) {}
         void operator=(bool rhs)     { m_value = m_value || rhs; }
     };
+
+    template<class Event, class... Args>
+    static void BroadcastTraceMessage(TraceMessageResult& result, Event event, Args&&... args)
+    {
+        ScopedValue<const char*> current(&LogTagInternal::s_handlerTag, LogTagInternal::s_traceTag, LogTagInternal::s_handlerTag);
+        ScopedValue<const char*> nested(&LogTagInternal::s_traceTag, nullptr, LogTagInternal::s_traceTag);
+        TraceMessageBus::BroadcastResult(result, event, AZStd::forward<Args>(args)...);
+    }
 
     // definition of init to initialize assert tracking global
     void Trace::Init()
@@ -338,7 +347,7 @@ namespace AZ::Debug
         va_end(mark);
 
         TraceMessageResult result;
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnPreAssert, fileName, line, funcName, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnPreAssert, fileName, line, funcName, message);
 
         if (GetAlwaysPrintCallstack())
         {
@@ -361,7 +370,7 @@ namespace AZ::Debug
             azstrcat(message, g_maxMessageLength, "\n");
             Output(g_dbgSystemWnd, message);
 
-            TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnAssert, message);
+            BroadcastTraceMessage(result, &TraceMessageBus::Events::OnAssert, message);
             if (result.m_value)
             {
                 Output(g_dbgSystemWnd, "==================================================================\n");
@@ -472,7 +481,7 @@ namespace AZ::Debug
         va_end(mark);
 
         TraceMessageResult result;
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnPreError, window, fileName, line, funcName, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnPreError, window, fileName, line, funcName, message);
         if (result.m_value)
         {
             g_alreadyHandlingAssertOrFatal = false;
@@ -485,7 +494,7 @@ namespace AZ::Debug
         azstrcat(message, g_maxMessageLength, "\n");
         Output(window, message);
 
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnError, window, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnError, window, message);
         Output(window, "==================================================================\n");
         if (result.m_value)
         {
@@ -515,7 +524,7 @@ namespace AZ::Debug
         va_end(mark);
 
         TraceMessageResult result;
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnPreWarning, window, fileName, line, funcName, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnPreWarning, window, fileName, line, funcName, message);
         if (result.m_value)
         {
             return;
@@ -527,7 +536,7 @@ namespace AZ::Debug
         azstrcat(message, g_maxMessageLength, "\n");
         Output(window, message);
 
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnWarning, window, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnWarning, window, message);
         Output(window, "==================================================================\n");
     }
 
@@ -550,7 +559,7 @@ namespace AZ::Debug
         va_end(mark);
 
         TraceMessageResult result;
-        TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnPrintf, window, message);
+        BroadcastTraceMessage(result, &TraceMessageBus::Events::OnPrintf, window, message);
         if (result.m_value)
         {
             return;
@@ -576,7 +585,7 @@ namespace AZ::Debug
             // would likely just lead to even more exceptions.
 
             TraceMessageResult result;
-            TraceMessageBus::BroadcastResult(result, &TraceMessageBus::Events::OnOutput, window, message);
+            BroadcastTraceMessage(result, &TraceMessageBus::Events::OnOutput, window, message);
             if (result.m_value)
             {
                 return;

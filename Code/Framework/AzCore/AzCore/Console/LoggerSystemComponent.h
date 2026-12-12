@@ -13,7 +13,6 @@
 #include <AzCore/Component/Component.h>
 #include <AzCore/std/string/string.h>
 #include <AzCore/std/containers/bitset.h>
-#include <AzCore/std/containers/unordered_map.h>
 
 namespace AZ
 {
@@ -86,6 +85,5 @@ namespace AZ
         AZStd::bitset<BitsetSize> m_quickHash;
         AZStd::mutex m_enabledTagsMutex;
         AZStd::vector<AZ::HashValue32> m_enabledTags;
-        AZStd::unordered_map<AZ::HashValue32, AZStd::string> m_tagNames; //!< Guarded by m_enabledTagsMutex.
     };
 }
