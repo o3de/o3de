@@ -304,7 +304,7 @@ namespace EMotionFX
                     alignNodeTransform = alignInstance->GetTransformData()->GetCurrentPose()->GetWorldSpaceTransform(alignNodeIndex);
                 }
                 const AZ::Vector3& offset = alignNodeTransform.m_position;
-                goal += offset;
+                goal = GoalSpaceUtils::OffsetToWorld(m_goalSpace, *actorInstance, goal) + offset;
 
                 if (GetEMotionFX().GetIsInEditorMode())
                 {
@@ -336,6 +336,11 @@ namespace EMotionFX
                     GetEventManager().OnSetVisualManipulatorOffset(animGraphInstance, parameterNode->GetParameterIndex(posConnection->GetSourcePort()), AZ::Vector3::CreateZero());
                 }
             }
+        }
+
+        if (alignNodeIndex == InvalidIndex)
+        {
+            goal = GoalSpaceUtils::PositionToWorld(m_goalSpace, *actorInstance, goal);
         }
 
         //------------------------------------
@@ -393,6 +398,7 @@ namespace EMotionFX
                 {
                     newRotation = inputGoalRot->GetValue(); // use our new rotation directly
                 }
+                newRotation = GoalSpaceUtils::RotationToWorld(m_goalSpace, *actorInstance, newRotation);
                 globalTransformC.m_rotation = newRotation;
                 outTransformPose.SetWorldSpaceTransform(nodeIndexC, globalTransformC);
             }
@@ -619,6 +625,7 @@ namespace EMotionFX
             ->Field("rotationEnabled", &BlendTreeTwoLinkIKNode::m_rotationEnabled)
             ->Field("relativeBendDir", &BlendTreeTwoLinkIKNode::m_relativeBendDir)
             ->Field("extractBendDir", &BlendTreeTwoLinkIKNode::m_extractBendDir)
+            ->Field("goalSpace", &BlendTreeTwoLinkIKNode::m_goalSpace)
             ->Version(1);
 
         AZ::EditContext* editContext = serializeContext->GetEditContext();
@@ -644,6 +651,8 @@ namespace EMotionFX
             ->DataElement(AZ_CRC_CE("ActorNode"), &BlendTreeTwoLinkIKNode::m_bendDirNodeName, "Bend Dir Node", "The optional node to control the bend direction. The vector from the start node to the bend dir node will be used as bend direction.")
             ->Attribute(AZ::Edit::Attributes::ChangeNotify, &BlendTreeTwoLinkIKNode::Reinit)
             ->Attribute(AZ::Edit::Attributes::ChangeNotify, AZ::Edit::PropertyRefreshLevels::EntireTree)
+            ->DataElement(AZ::Edit::UIHandlers::ComboBox, &BlendTreeTwoLinkIKNode::m_goalSpace, "Goal Space",
+                "World: Goal Pos and Goal Rot are world space. Actor: they are relative to the actor, so the goal moves, turns and scales with it; the node converts them while it solves, after root motion. With Align To, Goal Pos is an offset from that joint and an Actor offset turns with the actor. Bend Dir uses Relative Bend Dir instead.")
             ->DataElement(AZ::Edit::UIHandlers::Default, &BlendTreeTwoLinkIKNode::m_rotationEnabled, "Enable Rotation Goal", "Enable the goal orientation?")
             ->DataElement(AZ::Edit::UIHandlers::Default, &BlendTreeTwoLinkIKNode::m_relativeBendDir, "Relative Bend Dir", "Use a relative (to the actor instance) bend direction, instead of world space?")
             ->Attribute(AZ::Edit::Attributes::Visibility, &BlendTreeTwoLinkIKNode::GetRelativeBendDirVisibility)

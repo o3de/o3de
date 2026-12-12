@@ -175,6 +175,7 @@ namespace EMotionFX
         TryGetInputVector3(animGraphInstance, INPUTPORT_GOALPOS, goal);
 
         ActorInstance* actorInstance = animGraphInstance->GetActorInstance();
+        goal = GoalSpaceUtils::PositionToWorld(m_goalSpace, *actorInstance, goal);
 
         // get a shortcut to the local transform object
         const size_t nodeIndex = uniqueData->m_nodeIndex;
@@ -411,7 +412,8 @@ namespace EMotionFX
             ->Field("constraintRotation", &BlendTreeLookAtNode::m_constraintRotation)
             ->Field("twistAxis", &BlendTreeLookAtNode::m_twistAxis)
             ->Field("smoothing", &BlendTreeLookAtNode::m_smoothing)
-            ->Field("followSpeed", &BlendTreeLookAtNode::m_followSpeed);
+            ->Field("followSpeed", &BlendTreeLookAtNode::m_followSpeed)
+            ->Field("goalSpace", &BlendTreeLookAtNode::m_goalSpace);
 
         AZ::EditContext* editContext = serializeContext->GetEditContext();
         if (!editContext)
@@ -426,7 +428,10 @@ namespace EMotionFX
             ->DataElement(AZ_CRC_CE("ActorNode"), &BlendTreeLookAtNode::m_targetNodeName, "Node", "The node to apply the lookat to. For example the head.")
             ->Attribute(AZ::Edit::Attributes::ChangeNotify, &BlendTreeLookAtNode::Reinit)
             ->Attribute(AZ::Edit::Attributes::ChangeNotify, AZ::Edit::PropertyRefreshLevels::EntireTree)
-            ->DataElement(AZ::Edit::UIHandlers::Default, &BlendTreeLookAtNode::m_postRotation, "Post rotation", "The relative rotation applied after solving.");
+            ->DataElement(AZ::Edit::UIHandlers::Default, &BlendTreeLookAtNode::m_postRotation, "Post rotation", "The relative rotation applied after solving.")
+            ->DataElement(AZ::Edit::UIHandlers::ComboBox, &BlendTreeLookAtNode::m_goalSpace, "Goal space",
+                "World: Goal Pos is a world position. Actor: Goal Pos is relative to the actor, so the goal moves, turns and "
+                "scales with it; the node converts it while it solves, after root motion.");
 
         root->ClassElement(AZ::Edit::ClassElements::Group, "Rotation Limits")
             ->Attribute(AZ::Edit::Attributes::AutoExpand, true)
