@@ -110,6 +110,7 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
                     COMPONENT ${include_directory_component}
                     FILES_MATCHING
                         PATTERN *.h
+                        PATTERN *.hh
                         PATTERN *.hpp
                         PATTERN *.inl
                         PATTERN *.hxx
@@ -289,6 +290,13 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
     get_target_property(target_project_association ${TARGET_NAME} LY_PROJECT_NAME)
     if(target_project_association)
         list(APPEND TARGET_PROPERTIES_PLACEHOLDER "${PLACEHOLDER_INDENT}LY_PROJECT_NAME ${target_project_association}")
+    endif()
+
+    get_target_property(interface_enable_exceptions ${TARGET_NAME} INTERFACE_ENABLE_EXCEPTIONS)
+    if(interface_enable_exceptions)
+        string(APPEND TARGET_PROPERTIES_PLACEHOLDER
+            "\n${PLACEHOLDER_INDENT}INTERFACE_ENABLE_EXCEPTIONS ON"
+            "\n${PLACEHOLDER_INDENT}COMPATIBLE_INTERFACE_BOOL ENABLE_EXCEPTIONS")
     endif()
 
     # If the target is an executable/application, add a custom target so we can debug the target in project-centric workflow

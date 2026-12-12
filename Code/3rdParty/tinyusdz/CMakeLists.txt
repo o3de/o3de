@@ -56,7 +56,7 @@ set_target_properties(tinyusdz PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(tinyusdz PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(tinyusdz PUBLIC)
 
 ly_install(
     DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Include/"

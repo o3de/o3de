@@ -31,10 +31,16 @@
 #include <AzCore/Memory/SystemAllocator.h>
 
 #include <QApplication>
+#include <QCommandLineParser>
+#include <QEvent>
 #include <QMainWindow>
 #include <QSettings>
+#include <QTemporaryDir>
+#include <QTimer>
 
+#include <cstdlib>
 #include <iostream>
+#include <optional>
 
 const QString g_ui_1_0_SettingKey = QStringLiteral("useUI_1_0");
 
@@ -43,6 +49,25 @@ static void LogToDebug([[maybe_unused]] QtMsgType Type, [[maybe_unused]] const Q
     AZ::Debug::Platform::OutputToDebugger("Qt", message.toStdString().c_str());
     AZ::Debug::Platform::OutputToDebugger({}, "\n");
 }
+
+class CaptureInputFilter final : public QObject
+{
+    bool eventFilter(QObject*, QEvent* event) override
+    {
+        switch (event->type())
+        {
+        case QEvent::DragEnter:
+        case QEvent::DragLeave:
+        case QEvent::DragMove:
+        case QEvent::Drop:
+        case QEvent::InputMethod:
+        case QEvent::Shortcut:
+            return true;
+        default:
+            return event->isInputEvent();
+        }
+    }
+};
 
 /*
  * Sets up and tears down everything we need for an AZ::ComponentApplication.
@@ -122,7 +147,7 @@ private:
 int main(int argc, char **argv)
 {
     const AZ::Debug::Trace tracer;
-    ComponentApplicationWrapper componentApplicationWrapper;
+    std::optional<ComponentApplicationWrapper> componentApplicationWrapper;
 
     QApplication::setOrganizationName("O3DE");
     QApplication::setOrganizationDomain("o3de.org");
@@ -133,7 +158,77 @@ int main(int argc, char **argv)
     qInstallMessageHandler(LogToDebug);
 
     AzQtComponents::Utilities::HandleDpiAwareness(AzQtComponents::Utilities::PerScreenDpiAware);
+    std::optional<QTemporaryDir> captureSettings;
     QApplication app(argc, argv);
+
+    QCommandLineParser parser;
+    const auto helpOption = parser.addHelpOption();
+
+    const QCommandLineOption screenshotDirOption(
+        QStringLiteral("screenshot-dir"),
+        QStringLiteral("Export gallery pages as png images and exit."),
+        QStringLiteral("directory"));
+
+    const QCommandLineOption pageOption(
+        QStringLiteral("page"),
+        QStringLiteral("Open a gallery page by name or zero-based index."),
+        QStringLiteral("name-or-index"));
+
+    parser.addOptions({
+        screenshotDirOption,
+        pageOption,
+    });
+
+    if (!parser.parse(app.arguments()))
+    {
+        std::cerr << parser.errorText().toStdString() << '\n';
+        return EXIT_FAILURE;
+    }
+    if (!parser.positionalArguments().isEmpty())
+    {
+        std::cerr << "Unexpected argument: " << parser.positionalArguments().first().toStdString() << '\n';
+        return EXIT_FAILURE;
+    }
+    if (parser.isSet(QStringLiteral("help-all")))
+    {
+        qputenv("QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES", "1");
+        parser.process(app);
+    }
+    if (parser.isSet(helpOption))
+    {
+        std::cout << parser.helpText().toStdString();
+        return EXIT_SUCCESS;
+    }
+
+    const bool exportScreenshots = parser.isSet(screenshotDirOption);
+    const QString screenshotDir = parser.value(screenshotDirOption);
+    if (exportScreenshots && (screenshotDir.isEmpty() || screenshotDir.startsWith(QLatin1Char('-'))))
+    {
+        std::cerr << "--screenshot-dir requires a directory path. Prefix paths starting with '-' with './'.\n";
+        return EXIT_FAILURE;
+    }
+    const QString page = parser.value(pageOption);
+    if (parser.isSet(pageOption) && (page.isEmpty() || page.startsWith(QStringLiteral("--"))))
+    {
+        std::cerr << "--page requires a page name or index.\n";
+        return EXIT_FAILURE;
+    }
+
+    componentApplicationWrapper.emplace();
+    CaptureInputFilter captureInputFilter;
+    if (exportScreenshots)
+    {
+        captureSettings.emplace();
+        if (!captureSettings->isValid())
+        {
+            std::cerr << "Could not create temporary screenshot settings: " << captureSettings->errorString().toStdString() << '\n';
+            return EXIT_FAILURE;
+        }
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, captureSettings->path());
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, captureSettings->path());
+        app.installEventFilter(&captureInputFilter);
+    }
 
     AzQtComponents::StyleManager styleManager(&app);
     AZ::IO::FixedMaxPath engineRootPath;
@@ -146,11 +241,18 @@ int main(int argc, char **argv)
     auto wrapper = new AzQtComponents::WindowDecorationWrapper(AzQtComponents::WindowDecorationWrapper::OptionNone);
     auto widget = new ComponentDemoWidget(wrapper);
     wrapper->setGuest(widget);
-    widget->resize(550, 900);
-    widget->show();
-
-    wrapper->enableSaveRestoreGeometry("windowGeometry");
-    wrapper->restoreGeometryFromSettings();
+    if (exportScreenshots)
+    {
+        widget->setFixedSize(800, 900);
+        widget->show();
+    }
+    else
+    {
+        widget->resize(550, 900);
+        widget->show();
+        wrapper->enableSaveRestoreGeometry("windowGeometry");
+        wrapper->restoreGeometryFromSettings();
+    }
 
     QObject::connect(widget, &ComponentDemoWidget::refreshStyle, &styleManager, [&styleManager]() {
         styleManager.Refresh();
@@ -158,5 +260,29 @@ int main(int argc, char **argv)
 
     app.setQuitOnLastWindowClosed(true);
 
+    if (parser.isSet(pageOption))
+    {
+        widget->selectPage(page);
+    }
+
+    if (!exportScreenshots)
+    {
+        return app.exec();
+    }
+
+    bool captured = false;
+    QTimer captureTimer;
+    captureTimer.setSingleShot(true);
+    QObject::connect(&captureTimer, &QTimer::timeout, widget, [widget, screenshotDir, &captured]()
+    {
+        captured = widget->captureAllPages(screenshotDir);
+        QApplication::exit();
+    });
+    captureTimer.start(800);
     app.exec();
+    if (!captured)
+    {
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
 }

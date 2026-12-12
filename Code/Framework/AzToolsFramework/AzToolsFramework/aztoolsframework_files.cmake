@@ -61,7 +61,6 @@ set(FILES
     AssetEditor/Resources/AssetEditorResources.qrc
     UI/Logging/LogLine.h
     UI/Logging/LogLine.cpp
-    UI/PropertyEditor/Resources/Icons.qrc
     UI/SearchWidget/SearchCriteriaWidget.hxx
     UI/SearchWidget/SearchCriteriaWidget.cpp
     UI/SearchWidget/SearchWidgetTypes.hxx

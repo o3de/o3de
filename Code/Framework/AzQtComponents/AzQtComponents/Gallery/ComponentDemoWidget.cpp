@@ -42,15 +42,51 @@
 #include "TreeViewPage.h"
 #include "TypographyPage.h"
 
+#include <AzQtComponents/Components/Widgets/Card.h>
+
 #include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QDir>
+#include <QDockWidget>
 #include <QMap>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPixmap>
+#include <QPushButton>
+#include <QSaveFile>
 #include <QSettings>
+#include <QTimer>
+#include <QTreeView>
 
-#include <cctype>
+#include <iostream>
 
 const QString g_pageIndexSettingKey = QStringLiteral("ComponentDemoWidgetPage");
+
+static void processCaptureEvents()
+{
+    // A second pass handles events posted during the first.
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+}
+
+static bool saveScreenshot(QWidget* widget, const QString& filePath)
+{
+    if (!widget)
+    {
+        return false;
+    }
+
+    QSaveFile file(filePath);
+    if (file.open(QIODevice::WriteOnly) && widget->grab().save(&file, "PNG") && file.commit())
+    {
+        return true;
+    }
+
+    std::cerr << "Could not save screenshot to " << filePath.toStdString() << '\n';
+    return false;
+}
 
 ComponentDemoWidget::ComponentDemoWidget(QWidget* parent)
 : QMainWindow(parent)
@@ -105,12 +141,10 @@ ComponentDemoWidget::ComponentDemoWidget(QWidget* parent)
         addPage(sortedPages.value(title), title);
     }
 
-    connect(ui->demoSelector, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), ui->demoWidgetStack, [this, spinBoxPage](int newIndex) {
-        QString demoSelectorText = ui->demoSelector->currentText();
+    connect(ui->demoSelector, &QComboBox::activated, this, &ComponentDemoWidget::saveSelectedPage);
+    connect(ui->demoSelector, &QComboBox::currentIndexChanged, ui->demoWidgetStack, [this, spinBoxPage](int newIndex)
+    {
         ui->demoWidgetStack->setCurrentIndex(newIndex);
-
-        QSettings settings;
-        settings.setValue(g_pageIndexSettingKey, demoSelectorText);
 
         m_editMenu->clear();
         if (ui->demoWidgetStack->currentWidget() == spinBoxPage)
@@ -151,6 +185,180 @@ void ComponentDemoWidget::addPage(QWidget* widget, const QString& title)
     ui->demoWidgetStack->addWidget(widget);
 }
 
+bool ComponentDemoWidget::captureAllPages(const QString& outputDirPath)
+{
+    if (!QDir().mkpath(outputDirPath))
+    {
+        std::cerr << "Could not create screenshot directory " << outputDirPath.toStdString() << '\n';
+        return false;
+    }
+
+    const QDir outputDir(outputDirPath);
+    for (int pageIndex = 0; pageIndex < ui->demoSelector->count(); ++pageIndex)
+    {
+        ui->demoSelector->setCurrentIndex(pageIndex);
+        processCaptureEvents();
+        if (!window()->isVisible() || ui->demoSelector->currentIndex() != pageIndex)
+        {
+            std::cerr << "Screenshot export was interrupted.\n";
+            return false;
+        }
+
+        QString pageName = ui->demoSelector->itemText(pageIndex).toLower();
+        for (QChar& character : pageName)
+        {
+            if (!character.isLetterOrNumber())
+            {
+                character = QLatin1Char('-');
+            }
+        }
+
+        const QString pageNumber = QString::number(pageIndex).rightJustified(2, QLatin1Char('0'));
+        const QString captureBasePath = outputDir.filePath(QStringLiteral("%1_%2").arg(pageNumber, pageName));
+        if (!saveScreenshot(window(), QStringLiteral("%1.png").arg(captureBasePath)) || !capturePageInteractions(captureBasePath))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+void ComponentDemoWidget::selectPage(const QString& pageNameOrIndex)
+{
+    bool isNumber = false;
+    int pageIndex = pageNameOrIndex.toInt(&isNumber);
+    if (!isNumber || pageIndex < 0 || pageIndex >= ui->demoSelector->count())
+    {
+        pageIndex = ui->demoSelector->findText(pageNameOrIndex, Qt::MatchFixedString);
+        if (pageIndex < 0)
+        {
+            pageIndex = ui->demoSelector->findText(pageNameOrIndex, Qt::MatchContains);
+        }
+    }
+    if (pageIndex < 0 || pageIndex == ui->demoSelector->currentIndex())
+    {
+        return;
+    }
+
+    ui->demoSelector->setCurrentIndex(pageIndex);
+    saveSelectedPage();
+}
+
+void ComponentDemoWidget::saveSelectedPage() const
+{
+    QSettings settings;
+    settings.setValue(g_pageIndexSettingKey, ui->demoSelector->currentText());
+}
+
+bool ComponentDemoWidget::capturePageInteractions(const QString& captureBasePath)
+{
+    QWidget* page = ui->demoWidgetStack->currentWidget();
+    if (!page)
+    {
+        return true;
+    }
+
+    bool allSaved = true;
+    const auto captureInteraction = [&captureBasePath, &allSaved](QWidget* widget, const QString& suffix)
+    {
+        const QString filePath = QStringLiteral("%1__%2.png").arg(captureBasePath, suffix);
+        const bool saved = saveScreenshot(widget, filePath);
+        allSaved = allSaved && saved;
+    };
+
+    bool expandedAnything = false;
+    for (QTreeView* treeView : page->findChildren<QTreeView*>())
+    {
+        treeView->expandAll();
+        expandedAnything = true;
+    }
+    for (AzQtComponents::Card* card : page->findChildren<AzQtComponents::Card*>())
+    {
+        card->setExpanded(true);
+        expandedAnything = true;
+    }
+    if (expandedAnything)
+    {
+        processCaptureEvents();
+        captureInteraction(window(), QStringLiteral("expanded"));
+    }
+
+    int comboIndex = 0;
+    for (QComboBox* combo : page->findChildren<QComboBox*>())
+    {
+        if (!combo->isVisible() || combo->count() == 0)
+        {
+            continue;
+        }
+        combo->showPopup();
+        processCaptureEvents();
+        if (QWidget* popup = QApplication::activePopupWidget())
+        {
+            captureInteraction(popup, QStringLiteral("combo%1-popup").arg(comboIndex));
+        }
+        combo->hidePopup();
+        processCaptureEvents();
+        if (++comboIndex >= 3)
+        {
+            break;
+        }
+    }
+
+    int dialogIndex = 0;
+    for (QPushButton* button : page->findChildren<QPushButton*>())
+    {
+        const QString buttonText = button->text().toLower();
+        const bool opensDialog = buttonText.contains(QStringLiteral("picker"))
+            || buttonText.contains(QStringLiteral("dialog"))
+            || buttonText.contains(QStringLiteral("rgb"))
+            || buttonText.contains(QStringLiteral("hsl"))
+            || buttonText.contains(QStringLiteral("hsv"));
+        if (!button->isVisible() || !opensDialog)
+        {
+            continue;
+        }
+
+        // Capture and close the dialog while its modal event loop is running.
+        QTimer dialogCaptureTimer;
+        dialogCaptureTimer.setSingleShot(true);
+        connect(&dialogCaptureTimer, &QTimer::timeout, this, [&captureInteraction, dialogIndex]()
+        {
+            if (QWidget* modal = QApplication::activeModalWidget())
+            {
+                captureInteraction(modal, QStringLiteral("dialog%1").arg(dialogIndex));
+                modal->close();
+            }
+        });
+        dialogCaptureTimer.start(900);
+        button->click();
+        dialogCaptureTimer.stop();
+        processCaptureEvents();
+        if (++dialogIndex >= 3)
+        {
+            break;
+        }
+    }
+
+    int dockIndex = 0;
+    for (QDockWidget* dockWidget : page->findChildren<QDockWidget*>())
+    {
+        if (!dockWidget->isVisible())
+        {
+            continue;
+        }
+        dockWidget->setFloating(true);
+        processCaptureEvents();
+        captureInteraction(dockWidget->window(), QStringLiteral("dock%1-floating").arg(dockIndex));
+        dockWidget->setFloating(false);
+        processCaptureEvents();
+        if (++dockIndex >= 3)
+        {
+            break;
+        }
+    }
+    return allSaved;
+}
+
 void ComponentDemoWidget::setupMenuBar()
 {
     auto fileMenu = menuBar()->addMenu("&File");
@@ -181,4 +389,3 @@ void ComponentDemoWidget::createEditMenuPlaceholders()
     redo->setDisabled(true);
     redo->setShortcut(QKeySequence::Redo);
 }
-

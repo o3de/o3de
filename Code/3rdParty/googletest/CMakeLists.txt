@@ -58,24 +58,19 @@ set_target_properties(gtest gmock PROPERTIES
     SYSTEM TRUE
 )
 
-# Keep exception handling private so consumers retain their own compiler settings.
-set(exception_options ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
-list(REMOVE_ITEM exception_options PRIVATE PUBLIC INTERFACE)
+o3de_enable_exceptions(gtest)
+o3de_enable_exceptions(gmock)
 
 target_compile_options(gtest
     PUBLIC
         ${O3DE_COMPILE_OPTION_EXPORT_SYMBOLS}
         ${O3DE_TARGET_COMPILE_OPTION_DISABLE_FAST_MATH}
-    PRIVATE
-        ${exception_options}
 )
 
 target_compile_options(gmock
     PUBLIC
         ${O3DE_COMPILE_OPTION_EXPORT_SYMBOLS}
         ${O3DE_TARGET_COMPILE_OPTION_DISABLE_FAST_MATH}
-    PRIVATE
-        ${exception_options}
 )
 
 ly_create_alias(NAME GTest NAMESPACE 3rdParty::googletest TARGETS 3rdParty::gtest)

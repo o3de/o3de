@@ -1,0 +1,12 @@
+{
+    "PackageName": "recastnavigation",
+    "Version": "1.6.0",
+    "URL": "https://github.com/recastnavigation/recastnavigation",
+    "License": "Zlib",
+    "LicenseFile": "LICENSE.txt",
+    "Source": {
+        "URL": "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v1.6.0.tar.gz",
+        "Revision": "6dc1667f580357e8a2154c28b7867bea7e8ad3a7",
+        "SHA256": "d48ca0121962fa0639502c0f56c4e3ae72f98e55d88727225444f500775c0074"
+    }
+}
