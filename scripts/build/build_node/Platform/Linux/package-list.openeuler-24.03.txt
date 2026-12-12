@@ -1,0 +1,46 @@
+# Package list for openEuler 24.03 LTS (dnf/yum based)
+#
+# Equivalent of package-list.ubuntu-noble.txt for openEuler. Package names
+# differ between the Debian/Ubuntu and the RPM/openEuler world, so this list
+# uses the openEuler names directly (e.g. libunwind-dev -> libunwind-devel).
+#
+# The set below has been validated to configure and build the O3DE Editor on
+# openEuler 24.03 LTS in a clean container. Keep additions limited to packages
+# that are actually required; see install-openeuler-packages.sh.
+
+# Build Tools Packages
+git                                     # For cloning the engine and gems
+cmake                                   # For configuring the build
+ninja-build                             # For Ninja Build System
+clang                                   # For the compiler and its dependencies
+clang-tools-extra                       # For clang tooling
+lld                                     # For the llvm linker
+gcc                                     # For building native helpers
+g++                                     # For building native helpers
+autoconf                                # For 3rd party autotools projects
+automake                                # For 3rd party autotools projects
+
+# Build Libraries
+pkgconf-pkg-config                      # Required by cmake/Platform/Linux/libunwind_linux.cmake
+libunwind-devel                         # Required by cmake/Platform/Linux/libunwind_linux.cmake
+zstd-devel                              # For zstd
+libatomic                               # 128-bit atomics on AArch64 (see Configurations_linux_aarch64.cmake)
+
+# Qt / X11 development and runtime
+mesa-libGL-devel                        # For Qt (GL dependency)
+fontconfig-devel                        # For Qt plugins at runtime
+harfbuzz                                # For Qt font shaping
+libX11-devel                            # For X11 window manager support
+xorg-x11-server-devel                   # For X11 window manager support
+libxkbcommon-devel                      # For xcb keyboard input
+libxkbcommon-x11-devel                  # For xcb keyboard input
+xcb-util-devel                          # For xcb utility libraries
+xcb-util-keysyms-devel                  # For xcb query keymap
+xcb-util-image-devel                    # For xcb image handling
+xcb-util-renderutil-devel               # For xcb render utilities
+xcb-util-wm-devel                       # For xcb window manager helpers
+xcb-util-cursor-devel                   # For xcb cursor support
+xcb-util-xrm-devel                      # For xcb X resource support
+
+# Wayland Libraries (only needed when PAL_TRAIT_LINUX_WINDOW_MANAGER_WAYLAND is enabled)
+wayland-devel                           # For client headers and wayland-scanner
