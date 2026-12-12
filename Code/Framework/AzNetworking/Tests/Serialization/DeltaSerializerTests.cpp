@@ -10,6 +10,8 @@
 #include <AzCore/UnitTest/TestTypes.h>
 #include <AzCore/std/containers/fixed_vector.h>
 #include <AzCore/std/containers/list.h>
+#include <AzCore/std/containers/map.h>
+#include <AzCore/std/containers/set.h>
 
 namespace UnitTest
 {
@@ -163,33 +165,80 @@ namespace UnitTest
         return testContainer;
     }
 
+    template<class Container>
+    struct DeltaValues
+    {
+        Container m_values;
+
+        bool Serialize(AzNetworking::ISerializer& serializer)
+        {
+            return serializer.Serialize(m_values, "Values");
+        }
+    };
+
+    template<class Container>
+    static void CheckContainerDelta(DeltaValues<Container> base, DeltaValues<Container> current)
+    {
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+
+        AzNetworking::DeltaSerializerApply apply(delta);
+        ASSERT_TRUE(apply.ApplyDelta(base));
+        EXPECT_EQ(base.m_values, current.m_values);
+    }
+
     TEST_F(DeltaSerializerTests, SameSizeSequencesPreserveUnchangedElements)
     {
-        auto check = []<class Sequence>()
+        CheckContainerDelta<AZStd::fixed_vector<int, 3>>({{1, 2, 3}}, {{1, 4, 3}});
+        CheckContainerDelta<AZStd::list<int>>({{1, 2, 3}}, {{1, 4, 3}});
+    }
+
+    TEST_F(DeltaSerializerTests, OrderedMapsPreserveUnchangedKeysAndValues)
+    {
+        using Map = AZStd::map<int, int>;
+        using Multimap = AZStd::multimap<int, int>;
+        CheckContainerDelta<Multimap>({{{7, 11}}}, {{{7, 11}}});
+        CheckContainerDelta<Multimap>({{{7, 11}, {7, 12}, {9, 13}}}, {{{7, 11}, {7, 15}, {9, 13}}});
+        // The first new key is still present in the baseline. Its old value belongs to the second entry.
+        CheckContainerDelta<Map>({{{7, 11}, {9, 12}}}, {{{9, 11}, {10, 12}}});
+    }
+
+    TEST_F(DeltaSerializerTests, OrderedSetsPreserveUnchangedKeys)
+    {
+        CheckContainerDelta<AZStd::set<int>>({{1, 2, 3}}, {{1, 2, 4}});
+        CheckContainerDelta<AZStd::multiset<int>>({{1, 2, 3}}, {{1, 2, 2}});
+    }
+
+    TEST_F(DeltaSerializerTests, EmptyOrderedContainersPreserveWireSize)
+    {
+        auto serializedSize = [](auto container)
         {
-            struct State
-            {
-                Sequence m_values;
-
-                bool Serialize(AzNetworking::ISerializer& serializer)
-                {
-                    return serializer.Serialize(m_values, "Values");
-                }
-            };
-
-            State base{{1, 2, 3}};
-            State current{{1, 4, 3}};
-            AzNetworking::SerializerDelta delta;
-            AzNetworking::DeltaSerializerCreate create(delta);
-            ASSERT_TRUE(create.CreateDelta(base, current));
-
-            AzNetworking::DeltaSerializerApply apply(delta);
-            ASSERT_TRUE(apply.ApplyDelta(base));
-            EXPECT_EQ(base.m_values, current.m_values);
+            AZStd::array<uint8_t, 16> buffer;
+            AzNetworking::NetworkInputSerializer input(buffer.data(), aznumeric_cast<uint32_t>(buffer.size()));
+            AzNetworking::ISerializer& serializer = input;
+            EXPECT_TRUE(serializer.Serialize(container, "Values"));
+            return input.GetSize();
         };
 
-        check.operator()<AZStd::fixed_vector<int, 3>>();
-        check.operator()<AZStd::list<int>>();
+        using Multimap = AZStd::multimap<int, int>;
+        EXPECT_EQ(serializedSize(AZStd::map<int, int>{}), sizeof(uint32_t));
+        EXPECT_EQ(serializedSize(Multimap{}), sizeof(Multimap::size_type));
+        EXPECT_EQ(serializedSize(AZStd::set<int>{}), sizeof(uint32_t));
+        EXPECT_EQ(serializedSize(AZStd::multiset<int>{}), sizeof(uint32_t));
+    }
+
+    TEST_F(DeltaSerializerTests, FullSnapshotReplacesExistingOrderedEntries)
+    {
+        using State = DeltaValues<AZStd::multimap<int, int>>;
+        State current{{{7, 11}, {7, 12}}};
+        State output{{{1, 2}, {3, 4}}};
+        AZStd::array<uint8_t, 64> buffer;
+        AzNetworking::NetworkInputSerializer input(buffer.data(), aznumeric_cast<uint32_t>(buffer.size()));
+        ASSERT_TRUE(current.Serialize(input));
+        AzNetworking::NetworkOutputSerializer reader(buffer.data(), input.GetSize());
+        ASSERT_TRUE(output.Serialize(reader));
+        EXPECT_EQ(output.m_values, current.m_values);
     }
 
     TEST_F(DeltaSerializerTests, FailedDeltaCreationClearsPartialOutput)
