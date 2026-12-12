@@ -8,6 +8,7 @@
 
 #include <RHI/Device.h>
 #include <RHI/Fence.h>
+#include <RHI/Metal.h>
 
 namespace AZ
 {
@@ -83,6 +84,19 @@ namespace AZ
         void Fence::SignalFromGpu(id<MTLCommandBuffer> commandBufferToSignalFrom, uint64_t fenceValue) const
         {
             [commandBufferToSignalFrom encodeSignalEvent:m_fence value:fenceValue];
+
+#if AZ_TRAIT_ATOM_METAL_HANDLE_GPU_ERRORS
+            // A failed command buffer never signals the fence, so signal it from the CPU.
+            id<MTLSharedEvent> sharedEvent = m_fence;
+            [commandBufferToSignalFrom addCompletedHandler:^(id<MTLCommandBuffer> buffer)
+            {
+                if (buffer.status == MTLCommandBufferStatusError && sharedEvent.signaledValue < fenceValue)
+                {
+                    // Metal ignores a value lower than the current one (observed, not documented).
+                    sharedEvent.signaledValue = fenceValue;
+                }
+            }];
+#endif
         }
 
         RHI::FenceState Fence::GetFenceState() const
