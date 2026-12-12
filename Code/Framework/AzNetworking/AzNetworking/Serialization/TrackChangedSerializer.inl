@@ -144,13 +144,29 @@ namespace AzNetworking
     template <typename BASE_TYPE>
     bool TrackChangedSerializer<BASE_TYPE>::SerializeBytes(uint8_t* buffer, uint32_t bufferCapacity, bool isString, uint32_t& outSize, const char* name)
     {
-        ByteBuffer<16384> cached;
-        if (!cached.CopyValues(buffer, outSize))
+        PacketEncodingBuffer cached;
+        if (bufferCapacity > 0 && buffer == nullptr)
         {
+            this->Invalidate();
+            return false;
+        }
+        // A preceding size field can already have marked a resized destination as changed.
+        if (!m_hasChanged && outSize > 0 && (outSize > bufferCapacity || !cached.CopyValues(buffer, outSize)))
+        {
+            this->Invalidate();
             return false;
         }
         const bool result = BASE_TYPE::SerializeBytes(buffer, bufferCapacity, isString, outSize, name);
-        m_hasChanged |= (cached.IsSame(buffer, outSize));
+        m_hasChanged |= outSize != cached.GetSize();
+        if (outSize > bufferCapacity)
+        {
+            this->Invalidate();
+            return false;
+        }
+        if (!m_hasChanged && outSize > 0)
+        {
+            m_hasChanged = !cached.IsSame(buffer, outSize);
+        }
         return result;
     }
 

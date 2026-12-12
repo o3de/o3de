@@ -8,6 +8,10 @@
 
 #include <AzNetworking/Serialization/DeltaSerializer.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/std/containers/fixed_vector.h>
+#include <AzCore/std/containers/list.h>
+#include <AzCore/std/containers/map.h>
+#include <AzCore/std/containers/set.h>
 
 namespace UnitTest
 {
@@ -25,7 +29,7 @@ namespace UnitTest
         AZ::TimeMs m_timeMs = AZ::Time::ZeroTimeMs;
         double m_frequency = 0;
         float m_blendFactor = 0.f;
-        AZStd::vector<int> m_growVector, m_shrinkVector;
+        AZStd::vector<int> m_forwardVector, m_reverseVector;
         AZStd::fixed_string<32> m_name = "DeltaElem";
 
         bool Serialize(AzNetworking::ISerializer& serializer)
@@ -42,8 +46,8 @@ namespace UnitTest
              || !serializer.Serialize(m_timeMs, "TimeMs")
              || !serializer.Serialize(m_frequency, "Frequency")
              || !serializer.Serialize(m_blendFactor, "BlendFactor")
-             || !serializer.Serialize(m_growVector, "GrowVector")
-             || !serializer.Serialize(m_shrinkVector, "ShrinkVector")
+             || !serializer.Serialize(m_forwardVector, "ForwardVector")
+             || !serializer.Serialize(m_reverseVector, "ReverseVector")
              || !serializer.Serialize(m_name, "Name"))
             {
                 return false;
@@ -134,8 +138,9 @@ namespace UnitTest
     DeltaDataContainer TestDeltaContainer()
     {
         DeltaDataContainer testContainer;
-        AZStd::vector<int> growVector, shrinkVector;
-        shrinkVector.resize(testContainer.m_container.size());
+        AZStd::vector<int> forwardVector, reverseVector;
+        forwardVector.resize(testContainer.m_container.size());
+        reverseVector.resize(testContainer.m_container.size());
 
         testContainer.m_containerName = "TestContainer";
         for (uint8_t i = 0; i < testContainer.m_container.size(); ++i)
@@ -151,13 +156,164 @@ namespace UnitTest
             testContainer.m_container[i].m_frequency = i;
             testContainer.m_container[i].m_timeMs = AZ::TimeMs(i * TIME_SCALE);
             testContainer.m_container[i].m_blendFactor = BLEND_FACTOR_SCALE * i;
-            growVector.push_back(i);
-            testContainer.m_container[i].m_growVector = growVector;
-            shrinkVector.resize(testContainer.m_container.size() - i);
-            testContainer.m_container[i].m_shrinkVector = shrinkVector;
+            forwardVector[i] = i;
+            testContainer.m_container[i].m_forwardVector = forwardVector;
+            reverseVector[testContainer.m_container.size() - i - 1] = i;
+            testContainer.m_container[i].m_reverseVector = reverseVector;
         }
 
         return testContainer;
+    }
+
+    template<class Container>
+    struct DeltaValues
+    {
+        Container m_values;
+
+        bool Serialize(AzNetworking::ISerializer& serializer)
+        {
+            return serializer.Serialize(m_values, "Values");
+        }
+    };
+
+    template<class Container>
+    static void CheckContainerDelta(DeltaValues<Container> base, DeltaValues<Container> current)
+    {
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+
+        AzNetworking::DeltaSerializerApply apply(delta);
+        ASSERT_TRUE(apply.ApplyDelta(base));
+        EXPECT_EQ(base.m_values, current.m_values);
+    }
+
+    TEST_F(DeltaSerializerTests, SameSizeSequencesPreserveUnchangedElements)
+    {
+        CheckContainerDelta<AZStd::fixed_vector<int, 3>>({{1, 2, 3}}, {{1, 4, 3}});
+        CheckContainerDelta<AZStd::list<int>>({{1, 2, 3}}, {{1, 4, 3}});
+    }
+
+    TEST_F(DeltaSerializerTests, OrderedMapsPreserveUnchangedKeysAndValues)
+    {
+        using Map = AZStd::map<int, int>;
+        using Multimap = AZStd::multimap<int, int>;
+        CheckContainerDelta<Multimap>({{{7, 11}}}, {{{7, 11}}});
+        CheckContainerDelta<Multimap>({{{7, 11}, {7, 12}, {9, 13}}}, {{{7, 11}, {7, 15}, {9, 13}}});
+        // The first new key is still present in the baseline. Its old value belongs to the second entry.
+        CheckContainerDelta<Map>({{{7, 11}, {9, 12}}}, {{{9, 11}, {10, 12}}});
+    }
+
+    TEST_F(DeltaSerializerTests, OrderedSetsPreserveUnchangedKeys)
+    {
+        CheckContainerDelta<AZStd::set<int>>({{1, 2, 3}}, {{1, 2, 4}});
+        CheckContainerDelta<AZStd::multiset<int>>({{1, 2, 3}}, {{1, 2, 2}});
+    }
+
+    TEST_F(DeltaSerializerTests, EmptyOrderedContainersPreserveWireSize)
+    {
+        auto serializedSize = [](auto container)
+        {
+            AZStd::array<uint8_t, 16> buffer;
+            AzNetworking::NetworkInputSerializer input(buffer.data(), aznumeric_cast<uint32_t>(buffer.size()));
+            AzNetworking::ISerializer& serializer = input;
+            EXPECT_TRUE(serializer.Serialize(container, "Values"));
+            return input.GetSize();
+        };
+
+        using Multimap = AZStd::multimap<int, int>;
+        EXPECT_EQ(serializedSize(AZStd::map<int, int>{}), sizeof(uint32_t));
+        EXPECT_EQ(serializedSize(Multimap{}), sizeof(Multimap::size_type));
+        EXPECT_EQ(serializedSize(AZStd::set<int>{}), sizeof(uint32_t));
+        EXPECT_EQ(serializedSize(AZStd::multiset<int>{}), sizeof(uint32_t));
+    }
+
+    TEST_F(DeltaSerializerTests, FullSnapshotReplacesExistingOrderedEntries)
+    {
+        using State = DeltaValues<AZStd::multimap<int, int>>;
+        State current{{{7, 11}, {7, 12}}};
+        State output{{{1, 2}, {3, 4}}};
+        AZStd::array<uint8_t, 64> buffer;
+        AzNetworking::NetworkInputSerializer input(buffer.data(), aznumeric_cast<uint32_t>(buffer.size()));
+        ASSERT_TRUE(current.Serialize(input));
+        AzNetworking::NetworkOutputSerializer reader(buffer.data(), input.GetSize());
+        ASSERT_TRUE(output.Serialize(reader));
+        EXPECT_EQ(output.m_values, current.m_values);
+    }
+
+    TEST_F(DeltaSerializerTests, ShorterBaselineRejectsUnconsumedDirtyBits)
+    {
+        using State = DeltaValues<AZStd::fixed_vector<int, 3>>;
+        State base{{1, 2, 3}};
+        State current{{1, 4, 3}};
+        State output{{1, 2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+        AzNetworking::DeltaSerializerApply apply(delta);
+        EXPECT_FALSE(apply.ApplyDelta(output));
+    }
+
+    TEST_F(DeltaSerializerTests, TrailingPayloadBytesRejectTheDelta)
+    {
+        using State = DeltaValues<AZStd::fixed_vector<int, 1>>;
+        State base{{1}};
+        State current{{2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+        delta.SetBufferSize(delta.GetBufferSize() + 1);
+        AzNetworking::DeltaSerializerApply apply(delta);
+        EXPECT_FALSE(apply.ApplyDelta(base));
+    }
+
+    TEST_F(DeltaSerializerTests, FailedDeltaCreationClearsPartialOutput)
+    {
+        struct State
+        {
+            uint32_t m_version = 0;
+            AZStd::vector<uint8_t> m_data;
+
+            bool Serialize(AzNetworking::ISerializer& serializer)
+            {
+                uint32_t size = aznumeric_cast<uint32_t>(m_data.size());
+                return serializer.Serialize(m_version, "Version")
+                    && serializer.SerializeBytes(m_data.data(), size, false, size, "Data");
+            }
+        };
+
+        AzNetworking::SerializerDelta delta;
+        const uint32_t size = delta.GetBufferCapacity();
+        State base{1, AZStd::vector<uint8_t>(size, 1)};
+        State current{2, AZStd::vector<uint8_t>(size, 2)};
+        AzNetworking::DeltaSerializerCreate create(delta);
+        EXPECT_FALSE(create.CreateDelta(base, current));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
+        EXPECT_EQ(delta.GetBufferSize(), 0);
+    }
+
+    TEST_F(DeltaSerializerTests, ChangedSequenceLengthRejectsTheDelta)
+    {
+        struct State
+        {
+            AZStd::vector<int> m_values;
+            bool m_enabled = true;
+
+            bool Serialize(AzNetworking::ISerializer& serializer)
+            {
+                return serializer.Serialize(m_values, "Values") && serializer.Serialize(m_enabled, "Enabled");
+            }
+        };
+
+        State shorter{{1}};
+        State longer{{1, 2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate grow(delta);
+        EXPECT_FALSE(grow.CreateDelta(shorter, longer));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
+        AzNetworking::DeltaSerializerCreate shrink(delta);
+        EXPECT_FALSE(shrink.CreateDelta(longer, shorter));
+        EXPECT_EQ(delta.GetNumDirtyBits(), 0);
     }
 
     TEST_F(DeltaSerializerTests, DeltaArray)
@@ -174,7 +330,7 @@ namespace UnitTest
 
         EXPECT_TRUE(outContainer.Serialize(outSerializer));
 
-        for (uint32_t i = 0; i > outContainer.m_container.size(); ++i)
+        for (uint32_t i = 0; i < outContainer.m_container.size(); ++i)
         {
             EXPECT_EQ(inContainer.m_container[i].m_isValid, outContainer.m_container[i].m_isValid);
             EXPECT_EQ(inContainer.m_container[i].m_blendFactor, outContainer.m_container[i].m_blendFactor);
@@ -188,9 +344,8 @@ namespace UnitTest
             EXPECT_EQ(inContainer.m_container[i].m_frequency, outContainer.m_container[i].m_frequency);
             EXPECT_EQ(inContainer.m_container[i].m_packetId, outContainer.m_container[i].m_packetId);
             EXPECT_EQ(inContainer.m_container[i].m_timeMs, outContainer.m_container[i].m_timeMs);
-            EXPECT_EQ(inContainer.m_container[i].m_growVector[i], outContainer.m_container[i].m_growVector[i]);
-            EXPECT_EQ(inContainer.m_container[i].m_growVector.size(), outContainer.m_container[i].m_growVector.size());
-            EXPECT_EQ(inContainer.m_container[i].m_shrinkVector.size(), outContainer.m_container[i].m_shrinkVector.size());
+            EXPECT_EQ(inContainer.m_container[i].m_forwardVector, outContainer.m_container[i].m_forwardVector);
+            EXPECT_EQ(inContainer.m_container[i].m_reverseVector, outContainer.m_container[i].m_reverseVector);
             EXPECT_EQ(inContainer.m_container[i].m_name, outContainer.m_container[i].m_name);
         }
     }
