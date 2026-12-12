@@ -17,6 +17,7 @@ namespace AzNetworking
         bool SocketLayerInit();
         bool SocketLayerShutdown();
         bool SetSocketNonBlocking(SocketFd socketFd);
+        bool SetSocketUdpConnReset(SocketFd socketFd, bool enable);
         void CloseSocket(SocketFd socketFd);
         int32_t GetLastNetworkError();
         bool ErrorIsWouldBlock(int32_t errorCode);
@@ -54,6 +55,11 @@ namespace AzNetworking
     bool SetSocketNonBlocking(SocketFd socketFd)
     {
         return Platform::SetSocketNonBlocking(socketFd);
+    }
+
+    bool SetSocketUdpConnReset(SocketFd socketFd, bool enable)
+    {
+        return Platform::SetSocketUdpConnReset(socketFd, enable);
     }
 
     bool SetSocketNoDelay(SocketFd socketFd)

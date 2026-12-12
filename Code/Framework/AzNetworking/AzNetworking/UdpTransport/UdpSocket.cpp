@@ -23,6 +23,7 @@ namespace AzNetworking
     AZ_CVAR(int32_t, net_UdpSendBufferSize, 1 * 1024 * 1024, nullptr, AZ::ConsoleFunctorFlags::Null, "Default UDP socket send buffer size");
     AZ_CVAR(int32_t, net_UdpRecvBufferSize, 1 * 1024 * 1024, nullptr, AZ::ConsoleFunctorFlags::Null, "Default UDP socket receive buffer size");
     AZ_CVAR(bool, net_UdpIgnoreWin10054, true, nullptr, AZ::ConsoleFunctorFlags::Null, "If true, will ignore 10054 socket errors on windows");
+    AZ_CVAR(bool, net_UdpWinConnReset, false, nullptr, AZ::ConsoleFunctorFlags::Null, "If false, disables SIO_UDP_CONNRESET on Windows UDP sockets so ICMP port-unreachable errors do not stall recvfrom");
 
     UdpSocket::~UdpSocket()
     {
@@ -90,6 +91,10 @@ namespace AzNetworking
             Close();
             return false;
         }
+
+        // Suppress Windows ICMP port-unreachable WSAECONNRESET reports on unconnected UDP sockets
+        // so dead clients cannot stall UdpReaderThread draining active peers.
+        SetSocketUdpConnReset(m_socketFd, net_UdpWinConnReset);
 
         return true;
     }
