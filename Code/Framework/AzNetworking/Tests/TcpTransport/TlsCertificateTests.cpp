@@ -14,6 +14,11 @@
 #include <AzCore/UnitTest/TestTypes.h>
 #include <AzCore/std/smart_ptr/unique_ptr.h>
 #include <AzFramework/IO/LocalFileIO.h>
+#include <AzNetworking/AutoGen/CorePackets.AutoPackets.h>
+#include <AzNetworking/Serialization/NetworkInputSerializer.h>
+#include <AzNetworking/UdpTransport/DtlsSocket.h>
+#include <AzNetworking/UdpTransport/UdpPacketTracker.h>
+#include <AzNetworking/Utilities/NetworkCommon.h>
 #include <AzTest/Utils.h>
 
 #include <openssl/asn1.h>
@@ -55,6 +60,32 @@ namespace UnitTest
         }
 
     protected:
+        void WriteCertificate(EVP_PKEY* key, X509* certificate, long notBefore, long notAfter, bool malformedExpiry = false)
+        {
+            ASSERT_EQ(X509_set_version(certificate, X509_VERSION_3), 1);
+            ASSERT_EQ(ASN1_INTEGER_set(X509_get_serialNumber(certificate), 1), 1);
+            const AZStd::unique_ptr<X509_NAME, decltype(&X509_NAME_free)> subject(X509_NAME_new(), X509_NAME_free);
+            ASSERT_NE(subject.get(), nullptr);
+            const unsigned char commonName[] = "AzNetworking Test";
+            ASSERT_EQ(X509_NAME_add_entry_by_txt(subject.get(), "CN", MBSTRING_ASC, commonName, -1, -1, 0), 1);
+            ASSERT_EQ(X509_set_subject_name(certificate, subject.get()), 1);
+            ASSERT_EQ(X509_set_issuer_name(certificate, subject.get()), 1);
+            ASSERT_NE(X509_gmtime_adj(X509_getm_notBefore(certificate), notBefore), nullptr);
+            ASSERT_NE(X509_gmtime_adj(X509_getm_notAfter(certificate), notAfter), nullptr);
+            if (malformedExpiry)
+            {
+                ASSERT_EQ(ASN1_STRING_set1_string(X509_getm_notAfter(certificate), "20991301000000Z"), 1);
+            }
+            ASSERT_EQ(X509_set_pubkey(certificate, key), 1);
+            ASSERT_GT(X509_sign(certificate, key, EVP_sha256()), 0);
+
+            const auto path = m_tempDirectory.Resolve("certificate.pem");
+            ASSERT_TRUE(m_console.PerformCommand("net_SslExternalCertificateFile", { path.c_str() }));
+            const AZStd::unique_ptr<BIO, decltype(&BIO_free)> file(BIO_new_file(path.c_str(), "wb"), BIO_free);
+            ASSERT_NE(file.get(), nullptr);
+            ASSERT_EQ(PEM_write_bio_X509(file.get(), certificate), 1);
+        }
+
         AZ::Console m_console;
         AZ::IO::LocalFileIO m_fileIO;
         AZ::Test::ScopedAutoTempDirectory m_tempDirectory;
@@ -82,36 +113,14 @@ namespace UnitTest
             EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "prime256v1"), EVP_PKEY_free);
         ASSERT_NE(key.get(), nullptr);
 
-        const auto certificatePath = m_tempDirectory.Resolve("certificate.pem");
-        ASSERT_TRUE(m_console.PerformCommand("net_SslExternalCertificateFile", { certificatePath.c_str() }));
-
         for (const TestCase& testCase : cases)
         {
             SCOPED_TRACE(testCase.m_name);
             const AZStd::unique_ptr<X509, decltype(&X509_free)> certificate(X509_new(), X509_free);
             ASSERT_NE(certificate.get(), nullptr);
-            ASSERT_EQ(X509_set_version(certificate.get(), X509_VERSION_3), 1);
-            ASSERT_EQ(ASN1_INTEGER_set(X509_get_serialNumber(certificate.get()), 1), 1);
-            const AZStd::unique_ptr<X509_NAME, decltype(&X509_NAME_free)> subject(X509_NAME_new(), X509_NAME_free);
-            ASSERT_NE(subject.get(), nullptr);
-            const unsigned char commonName[] = "AzNetworking test";
-            ASSERT_EQ(X509_NAME_add_entry_by_txt(subject.get(), "CN", MBSTRING_ASC, commonName, -1, -1, 0), 1);
-            ASSERT_EQ(X509_set_subject_name(certificate.get(), subject.get()), 1);
-            ASSERT_EQ(X509_set_issuer_name(certificate.get(), subject.get()), 1);
-            ASSERT_NE(X509_gmtime_adj(X509_getm_notBefore(certificate.get()), testCase.m_notBefore), nullptr);
-            ASSERT_NE(X509_gmtime_adj(X509_getm_notAfter(certificate.get()), testCase.m_notAfter), nullptr);
-            if (testCase.m_expectedError == X509_V_ERR_ERROR_IN_CERT_NOT_AFTER_FIELD)
-            {
-                ASSERT_EQ(ASN1_STRING_set1_string(X509_getm_notAfter(certificate.get()), "20991301000000Z"), 1);
-            }
-            ASSERT_EQ(X509_set_pubkey(certificate.get(), key.get()), 1);
-            ASSERT_GT(X509_sign(certificate.get(), key.get(), EVP_sha256()), 0);
-
-            {
-                const AZStd::unique_ptr<BIO, decltype(&BIO_free)> file(BIO_new_file(certificatePath.c_str(), "wb"), BIO_free);
-                ASSERT_NE(file.get(), nullptr);
-                ASSERT_EQ(PEM_write_bio_X509(file.get(), certificate.get()), 1);
-            }
+            ASSERT_NO_FATAL_FAILURE(WriteCertificate(
+                key.get(), certificate.get(), testCase.m_notBefore, testCase.m_notAfter,
+                testCase.m_expectedError == X509_V_ERR_ERROR_IN_CERT_NOT_AFTER_FIELD));
 
             const AZStd::unique_ptr<SSL_CTX, decltype(&SSL_CTX_free)> clientContext(
                 AzNetworking::CreateSslContext(AzNetworking::SslContextType::TlsClient, AzNetworking::TrustZone::ExternalClientToServer),
@@ -158,6 +167,49 @@ namespace UnitTest
             EXPECT_EQ(SSL_is_init_finished(server.get()) != 0, testCase.m_expectedError == X509_V_OK);
             ERR_clear_error();
         }
+    }
+
+    TEST_F(TlsCertificateTests, DtlsClientHelloFitsInOneInitiateConnectionPacket)
+    {
+        using namespace AzNetworking;
+
+        const AZStd::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> key(
+            EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "prime256v1"), EVP_PKEY_free);
+        ASSERT_NE(key.get(), nullptr);
+        const AZStd::unique_ptr<X509, decltype(&X509_free)> certificate(X509_new(), X509_free);
+        ASSERT_NE(certificate.get(), nullptr);
+        ASSERT_NO_FATAL_FAILURE(WriteCertificate(key.get(), certificate.get(), -3600, 3600));
+
+        UdpPacketEncodingBuffer handshake;
+        ASSERT_TRUE(SocketLayerInit());
+        {
+            DtlsSocket socket;
+            const bool opened = socket.Open(0, UdpSocket::CanAcceptConnections::False, TrustZone::ExternalClientToServer);
+            EXPECT_TRUE(opened);
+            if (opened)
+            {
+                DtlsEndpoint endpoint;
+                const auto result = socket.ConnectDtlsEndpoint(endpoint, IpAddress(127, 0, 0, 1, 12345), handshake);
+                EXPECT_EQ(result, DtlsEndpoint::ConnectResult::Pending);
+            }
+        }
+        EXPECT_TRUE(SocketLayerShutdown());
+        ASSERT_GT(handshake.GetSize(), 0u);
+
+        CorePackets::InitiateConnectionPacket packet;
+        packet.SetHandshakeBuffer(handshake);
+        UdpPacketTracker tracker;
+        UdpPacketHeader header(tracker, packet.GetPacketType(), SequenceId{ 0 });
+        uint8_t buffer[MaxPacketSize];
+        NetworkInputSerializer writer(buffer, sizeof(buffer));
+        ISerializer& serializer = writer;
+        ASSERT_TRUE(header.SerializePacketFlags(serializer));
+        ASSERT_TRUE(serializer.Serialize(header, "Header"));
+        ASSERT_TRUE(serializer.Serialize(packet, "Payload"));
+
+        uint32_t overhead = 0;
+        ASSERT_EQ(m_console.GetCvarValue("net_SslInflationOverhead", overhead), AZ::GetValueResult::Success);
+        EXPECT_LE(writer.GetSize() + overhead, MaxUdpTransmissionUnit);
     }
 }
 
