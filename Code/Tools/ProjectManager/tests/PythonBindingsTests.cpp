@@ -118,6 +118,50 @@ namespace O3DE::ProjectManager
         }
     }
 
+    TEST_F(PythonBindingsTests, PythonBindings_BytecodeCache_ChecksumValidatedOutsideTheEngine)
+    {
+        // A start and stop compiles the imported modules into the bytecode cache (checked-hash .pyc, validated against the
+        // source at every import); the next start must find them there, outside the engine tree.
+        const AZStd::string engineRootPath{ AZ::Test::GetEngineRootPath() };
+        {
+            ASSERT_TRUE(m_pythonBindings->PythonStarted());
+            pybind11::gil_scoped_acquire acquire;
+            // remove the two modules' cached copies and reload them, so that they are compiled from source now and this
+            // stop writes their cache files afresh (whatever an earlier run left in the cache)
+            ASSERT_EQ(PyRun_SimpleString(
+                "import importlib, importlib.util, json, os\n"
+                "import o3de.manifest\n"
+                "for module in (o3de.manifest, json):\n"
+                "    cache = importlib.util.cache_from_source(module.__file__)\n"
+                "    if os.path.exists(cache):\n"
+                "        os.remove(cache)\n"
+                "    importlib.reload(module)\n"
+                "    assert not os.path.exists(cache), 'the cache file must only be written when the interpreter stops'\n"), 0);
+        }
+        m_pythonBindings.reset();
+        m_pythonBindings = AZStd::make_unique<TestablePythonBindings>(AZ::IO::PathView(engineRootPath));
+        ASSERT_TRUE(m_pythonBindings->PythonStarted());
+
+        pybind11::gil_scoped_acquire acquire;
+        const AZStd::string check = AZStd::string::format(
+            "import importlib.util, os, sys\n"
+            "prefix = sys.pycache_prefix\n"
+            "assert prefix, 'no bytecode cache folder (pycache_prefix) is set'\n"
+            "assert not os.path.normcase(os.path.abspath(prefix)).startswith(os.path.normcase(os.path.abspath(r'%s'))), 'the cache is inside the engine'\n"
+            "import o3de.manifest as module\n"
+            "cache = importlib.util.cache_from_source(module.__file__)\n"
+            "with open(cache, 'rb') as f: header = f.read(16)\n"
+            "with open(module.__file__, 'rb') as f: source = f.read()\n"
+            "assert header[:4] == importlib.util.MAGIC_NUMBER, 'wrong magic'\n"
+            "assert int.from_bytes(header[4:8], 'little') == 3, 'not a checked-hash .pyc'\n"
+            "assert header[8:16] == importlib.util.source_hash(source), 'the cached hash does not match the source'\n"
+            "import json as stdlib_module\n"
+            "with open(importlib.util.cache_from_source(stdlib_module.__file__), 'rb') as f: stdlib_header = f.read(16)\n"
+            "assert int.from_bytes(stdlib_header[4:8], 'little') == 0, 'the standard library keeps time-stamp validation'\n",
+            engineRootPath.c_str());
+        EXPECT_EQ(PyRun_SimpleString(check.c_str()), 0);
+    }
+
     TEST_F(PythonBindingsTests, PythonBindings_Create_Project_Succeeds)
     {
         ASSERT_TRUE(m_pythonBindings->PythonStarted());

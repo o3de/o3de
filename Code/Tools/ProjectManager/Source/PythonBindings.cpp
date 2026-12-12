@@ -294,8 +294,16 @@ namespace O3DE::ProjectManager
             PyConfig config;
             PyConfig_InitIsolatedConfig(&config);
             config.install_signal_handlers = 1;
-            config.write_bytecode = 0; // Do not generate precompiled bytecode
+            config.write_bytecode = 0; // Python writes no bytecode itself; see GetBytecodeCacheUpdateScript
             PyStatus pyStatus = PyConfig_SetString(&config, &config.home, pyHomePath.c_str());
+            if (!PyStatus_Exception(pyStatus))
+            {
+                // compiled bytecode is looked up in (and written to) a cache folder outside the source trees
+                AZStd::wstring pycachePrefix;
+                AZStd::to_wstring(pycachePrefix,
+                    AzToolsFramework::EmbeddedPython::PythonLoader::GetPythonBytecodeCachePath(m_enginePath).Native());
+                pyStatus = PyConfig_SetString(&config, &config.pycache_prefix, pycachePrefix.c_str());
+            }
             if (!PyStatus_Exception(pyStatus))
             {
                 pyStatus = Py_InitializeFromConfig(&config);
@@ -306,6 +314,9 @@ namespace O3DE::ProjectManager
                 AZ_Error("python", false, "Python initialization failed with %s!", pyStatus.err_msg ? pyStatus.err_msg : "an unknown error");
                 return false;
             }
+
+            // record the modules compiled from source, so that the bytecode cache can be filled when the interpreter stops
+            PyRun_SimpleString(AzToolsFramework::EmbeddedPython::PythonLoader::GetBytecodeCacheRecordScript());
 
             // display basic Python information
             AZ_Trace("python", "Py_GetVersion=%s \n", Py_GetVersion());
@@ -378,6 +389,11 @@ namespace O3DE::ProjectManager
                 }
                 m_initialThreadState = nullptr;
             }
+            // the modules imported during initialization are the same at every start: scan for them once per process
+            static bool s_importedModulesScanned = false;
+            PyRun_SimpleString(
+                AzToolsFramework::EmbeddedPython::PythonLoader::GetBytecodeCacheUpdateScript(!s_importedModulesScanned).c_str());
+            s_importedModulesScanned = true;
             RedirectOutput::Shutdown();
             pybind11::finalize_interpreter();
         }

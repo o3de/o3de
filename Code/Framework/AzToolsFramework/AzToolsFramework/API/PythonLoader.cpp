@@ -76,6 +76,85 @@ namespace AzToolsFramework::EmbeddedPython
         return pythonHomePath;
     }
 
+    AZ::IO::FixedMaxPath PythonLoader::GetPythonBytecodeCachePath(AZ::IO::PathView engineRoot, const char* overridePythonBaseVenvPath /*= nullptr*/)
+    {
+        return GetPythonVenvPath(engineRoot, overridePythonBaseVenvPath) / "pycache";
+    }
+
+    const char* PythonLoader::GetBytecodeCacheRecordScript()
+    {
+        // importlib calls SourceLoader.source_to_code only when a module has no valid cached .pyc and is compiled from
+        // its source; recording those paths lets the update script compile exactly them (nothing when the cache is warm).
+        // SourceFileLoader is taken from importlib._bootstrap_external, which the interpreter loads while it initializes
+        // (importlib.machinery exposes the same class), so that recording imports nothing at every start.
+        return
+            "def _o3de_record_source_compiles():\n"
+            "    import sys\n"
+            "    if not sys.pycache_prefix:\n"
+            "        return\n"
+            "    external = sys.modules.get('importlib._bootstrap_external')\n"
+            "    if external is None:\n"
+            "        import importlib.machinery as external\n"
+            "    loader = external.SourceFileLoader\n"
+            "    original = loader.source_to_code\n"
+            "    compiled = set()\n"
+            "    def source_to_code(self, data, path, *args, **kwargs):\n"
+            "        if isinstance(path, str):\n"
+            "            compiled.add(path)\n"
+            "        return original(self, data, path, *args, **kwargs)\n"
+            "    loader.source_to_code = source_to_code\n"
+            "    sys._o3de_compiled_from_source = compiled\n"
+            "_o3de_record_source_compiles()\n"
+            "del _o3de_record_source_compiles\n";
+    }
+
+    AZStd::string PythonLoader::GetBytecodeCacheUpdateScript(bool scanImportedModules)
+    {
+        return AZStd::string::format(
+            "def _o3de_update_bytecode_cache(scan_imported_modules):\n"
+            "    import sys\n"
+            "    if not sys.pycache_prefix:\n"
+            "        return\n"
+            "    compiled = getattr(sys, '_o3de_compiled_from_source', set())\n"
+            "    if not compiled and not scan_imported_modules:\n"
+            "        return  # a warm cache: nothing was compiled from source\n"
+            "    import importlib.util, os, types\n"
+            "    sources = set(compiled)\n"
+            "    if scan_imported_modules:\n"
+            "        # modules imported while the interpreter initialized (before the recording started) whose cached copy\n"
+            "        # does not exist yet; __file__ is read from the module dictionary (getattr could call a module-level\n"
+            "        # __getattr__, as the engine's binding modules define one)\n"
+            "        for module in list(sys.modules.values()):\n"
+            "            if isinstance(module, types.ModuleType):\n"
+            "                source = module.__dict__.get('__file__')\n"
+            "                if isinstance(source, str) and source.endswith('.py') and source not in sources:\n"
+            "                    try:\n"
+            "                        if not os.path.exists(importlib.util.cache_from_source(source)):\n"
+            "                            sources.add(source)\n"
+            "                    except ValueError:\n"
+            "                        pass\n"
+            "    sources = sorted(source for source in sources if source.endswith('.py'))\n"
+            "    if sources:\n"
+            "        import py_compile\n"
+            "    # The standard library of the Python package keeps the validation its shipped .pyc files use (source time\n"
+            "    # stamp and size, checked with one stat); everything else - engine, gem, project and site-packages code, which\n"
+            "    # is what gets edited and was compiled at every start before - is validated by the hash of its source.\n"
+            "    stdlib = os.path.normcase(os.path.join(sys.base_prefix, 'Lib')) + os.sep\n"
+            "    for source in sources:\n"
+            "        folder = os.path.normcase(source)\n"
+            "        in_stdlib = folder.startswith(stdlib) and (os.sep + 'site-packages' + os.sep) not in folder\n"
+            "        mode = py_compile.PycInvalidationMode.TIMESTAMP if in_stdlib else py_compile.PycInvalidationMode.CHECKED_HASH\n"
+            "        try:\n"
+            "            py_compile.compile(source, cfile=importlib.util.cache_from_source(source), doraise=True, quiet=2,\n"
+            "                invalidation_mode=mode)\n"
+            "        except Exception:\n"
+            "            pass  # no cached copy: the module keeps being compiled from its source, as without a cache\n"
+            "    compiled.clear()\n"
+            "_o3de_update_bytecode_cache(%s)\n"
+            "del _o3de_update_bytecode_cache\n",
+            scanImportedModules ? "True" : "False");
+    }
+
     AZ::IO::FixedMaxPath PythonLoader::GetPythonVenvPath(AZ::IO::PathView engineRoot, const char* overridePythonBaseVenvPath /*= nullptr*/)
     {
         // Perform the same hash calculation as cmake/CalculateEnginePathId.cmake
