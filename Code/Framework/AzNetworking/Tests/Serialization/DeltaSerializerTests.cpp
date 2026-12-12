@@ -241,6 +241,32 @@ namespace UnitTest
         EXPECT_EQ(output.m_values, current.m_values);
     }
 
+    TEST_F(DeltaSerializerTests, ShorterBaselineRejectsUnconsumedDirtyBits)
+    {
+        using State = DeltaValues<AZStd::fixed_vector<int, 3>>;
+        State base{{1, 2, 3}};
+        State current{{1, 4, 3}};
+        State output{{1, 2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+        AzNetworking::DeltaSerializerApply apply(delta);
+        EXPECT_FALSE(apply.ApplyDelta(output));
+    }
+
+    TEST_F(DeltaSerializerTests, TrailingPayloadBytesRejectTheDelta)
+    {
+        using State = DeltaValues<AZStd::fixed_vector<int, 1>>;
+        State base{{1}};
+        State current{{2}};
+        AzNetworking::SerializerDelta delta;
+        AzNetworking::DeltaSerializerCreate create(delta);
+        ASSERT_TRUE(create.CreateDelta(base, current));
+        delta.SetBufferSize(delta.GetBufferSize() + 1);
+        AzNetworking::DeltaSerializerApply apply(delta);
+        EXPECT_FALSE(apply.ApplyDelta(base));
+    }
+
     TEST_F(DeltaSerializerTests, FailedDeltaCreationClearsPartialOutput)
     {
         struct State

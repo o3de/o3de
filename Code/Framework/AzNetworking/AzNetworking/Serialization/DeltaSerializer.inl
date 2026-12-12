@@ -39,6 +39,10 @@ namespace AzNetworking
     template <typename TYPE>
     bool DeltaSerializerApply::ApplyDelta(TYPE& output)
     {
-        return output.Serialize(*this) && IsValid() && m_dataSerializer.IsValid();
+        return output.Serialize(*this)
+            && IsValid()
+            && m_dataSerializer.IsValid()
+            && m_nextDirtyBit == m_delta.GetNumDirtyBits()
+            && m_dataSerializer.GetSize() == m_delta.GetBufferSize();
     }
 }
