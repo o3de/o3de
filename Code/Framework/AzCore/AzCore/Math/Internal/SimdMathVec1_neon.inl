@@ -280,27 +280,27 @@ namespace AZ
 
         AZ_MATH_INLINE bool Vec1::CmpAllEq(FloatArgType arg1, FloatArgType arg2)
         {
-            return NeonDouble::CmpAllEq(arg1, arg2);
+            return SelectIndex0(arg1) == SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE bool Vec1::CmpAllLt(FloatArgType arg1, FloatArgType arg2)
         {
-            return NeonDouble::CmpAllLt(arg1, arg2);
+            return SelectIndex0(arg1) < SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE bool Vec1::CmpAllLtEq(FloatArgType arg1, FloatArgType arg2)
         {
-            return NeonDouble::CmpAllLtEq(arg1, arg2);
+            return SelectIndex0(arg1) <= SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE bool Vec1::CmpAllGt(FloatArgType arg1, FloatArgType arg2)
         {
-            return NeonDouble::CmpAllGt(arg1, arg2);
+            return SelectIndex0(arg1) > SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE bool Vec1::CmpAllGtEq(FloatArgType arg1, FloatArgType arg2)
         {
-            return NeonDouble::CmpAllGtEq(arg1, arg2);
+            return SelectIndex0(arg1) >= SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE Vec1::Int32Type Vec1::CmpEq(Int32ArgType arg1, Int32ArgType arg2)
@@ -335,7 +335,7 @@ namespace AZ
 
         AZ_MATH_INLINE bool Vec1::CmpAllEq(Int32ArgType arg1, Int32ArgType arg2)
         {
-            return NeonDouble::CmpAllEq(arg1, arg2);
+            return NeonDouble::SelectIndex0(arg1) == NeonDouble::SelectIndex0(arg2);
         }
 
         AZ_MATH_INLINE Vec1::FloatType Vec1::Select(FloatArgType arg1, FloatArgType arg2, FloatArgType mask)

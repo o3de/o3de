@@ -334,28 +334,28 @@ namespace AZ::IO::Platform
         }
     }
 
-    SystemFile::SizeType Length(FileHandleType handle, const SystemFile* systemFile)
+    SystemFile::SizeType Length(const char* fileName)
     {
-        if (handle != PlatformSpecificInvalidHandle)
+        if (AZ::Android::Utils::IsApkPath(fileName))
         {
-            const char* fileName = systemFile->Name();
-            if (AZ::Android::Utils::IsApkPath(fileName))
-            {
-                int fileSize = AZ::Android::APKFileHandler::FileLength(fileName);
-                return static_cast<SizeType>(fileSize);
-            }
-            else
-            {
-                struct stat fileStat;
-                if (stat(fileName, &fileStat) < 0)
-                {
-                    return 0;
-                }
-                return static_cast<SizeType>(fileStat.st_size);
-            }
+            return static_cast<SizeType>(AZ::Android::APKFileHandler::FileLength(fileName));
         }
 
-        return 0;
+        struct stat fileStat;
+        if (stat(fileName, &fileStat) != 0)
+        {
+            return 0;
+        }
+        return aznumeric_cast<SizeType>(fileStat.st_size);
+    }
+
+    SystemFile::SizeType Length(FileHandleType handle, const SystemFile* systemFile)
+    {
+        if (handle == PlatformSpecificInvalidHandle)
+        {
+            return 0;
+        }
+        return Length(systemFile->Name());
     }
 
     bool Exists(const char* fileName)

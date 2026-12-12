@@ -386,8 +386,9 @@ namespace AZ
 
             AZ_MATH_INLINE bool CmpAllEq(__m128i arg1, __m128i arg2, int32_t mask)
             {
-                const __m128i compare = CmpNeq(arg1, arg2);
-                return (_mm_movemask_epi8(compare) & mask) == 0;
+                const __m128i compare = CmpEq(arg1, arg2);
+                // Reinterpret the comparison bits so movemask extracts one bit per 32-bit lane.
+                return (_mm_movemask_ps(CastToFloat(compare)) & mask) == mask;
             }
 
             AZ_MATH_INLINE __m128 Select(__m128 arg1, __m128 arg2, __m128 mask)
