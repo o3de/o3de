@@ -18,10 +18,12 @@ REM If not, use cmake and the new package system to install it.
 
 REM Is python installed?
 cd /D "%CMD_DIR%"
-call python.cmd --version > NUL
+REM Call python.cmd by its full path: with NoDefaultCurrentDirectoryInExePath set, cmd does not look in the current
+REM directory for commands, as the later calls below already allow for.
+call "%CMD_DIR%\python.cmd" --version > NUL
 IF !ERRORLEVEL!==0 (
     echo get_python.bat: Python is already installed:
-    call python.cmd --version
+    call "!CMD_DIR!\python.cmd" --version
     goto install_packages
 )
 

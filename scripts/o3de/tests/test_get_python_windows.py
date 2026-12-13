@@ -24,8 +24,11 @@ import pytest
         (0, 1, 1, "into python"),
     ],
 )
+# With NoDefaultCurrentDirectoryInExePath set, cmd.exe does not look in the current directory for commands; the script
+# must find python.cmd either way, so the test runs with it set and with it removed rather than inheriting it.
+@pytest.mark.parametrize("no_current_directory_search", [False, True])
 def test_get_python_handles_parentheses_in_install_path(
-    tmp_path, requirements_exit_code, editable_exit_code, expected_exit_code, expected_message
+    tmp_path, requirements_exit_code, editable_exit_code, expected_exit_code, expected_message, no_current_directory_search
 ):
     # Simulate the installed engine with a directory like "Program Files (x86)".
     python_dir = tmp_path / "Program Files (x86)" / "O3DE" / "python"
@@ -45,6 +48,11 @@ def test_get_python_handles_parentheses_in_install_path(
     )
 
     environment = os.environ.copy()
+    # environment variable names are case insensitive on Windows (os.environ keeps them upper case)
+    for name in [name for name in environment if name.upper() == "NODEFAULTCURRENTDIRECTORYINEXEPATH"]:
+        del environment[name]
+    if no_current_directory_search:
+        environment["NoDefaultCurrentDirectoryInExePath"] = "1"
     environment["O3DE_TEST_REQUIREMENTS_EXIT"] = str(requirements_exit_code)
     environment["O3DE_TEST_EDITABLE_EXIT"] = str(editable_exit_code)
     result = subprocess.run(
