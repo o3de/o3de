@@ -111,7 +111,7 @@ void ImGuiManager::Initialize()
     io.DisplaySize.y = 1080;
 
     // Create a default font
-    io.Fonts->AddFontDefaultBitmap();
+    io.Fonts->AddFontDefaultVector();
     io.Fonts->Build();
     io.Fonts->SetTexID(ImGui::FontTextureId);
 

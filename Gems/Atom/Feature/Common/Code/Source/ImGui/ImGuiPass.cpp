@@ -371,7 +371,7 @@ namespace AZ
             }
 
             // Find or create font atlas
-            io.Fonts->AddFontDefaultBitmap();
+            io.Fonts->AddFontDefaultVector();
             const char* FontAtlasName = "ImGuiFontAtlas";
             m_fontAtlas = Data::InstanceDatabase<RPI::StreamingImage>::Instance().Find(Data::InstanceId::CreateName(FontAtlasName));
             if (!m_fontAtlas)
