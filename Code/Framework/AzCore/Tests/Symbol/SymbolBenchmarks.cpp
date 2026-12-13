@@ -21,8 +21,8 @@ namespace AZ::SymbolBenchmarks
 {
     namespace
     {
-        // These spellings occur in Atom's material property groups and MorphTargetDispatchItem.
-        constexpr auto AtomNames = AZStd::to_array<AZStd::string_view>({
+        // Representative identifiers with varying lengths and shared prefixes.
+        constexpr auto LookupNames = AZStd::to_array<AZStd::string_view>({
             "baseColor.color",
             "baseColor.factor",
             "baseColor.textureMap",
@@ -54,18 +54,18 @@ namespace AZ::SymbolBenchmarks
         void RotatingHits(
             benchmark::State& state)
         {
-            for (const auto name : AtomNames)
+            for (const auto& name : LookupNames)
             {
                 benchmark::DoNotOptimize(Symbol{name});
             }
             for ([[maybe_unused]] auto iteration : state)
             {
-                for (const auto name : AtomNames)
+                for (const auto& name : LookupNames)
                 {
                     benchmark::DoNotOptimize(Symbol{name});
                 }
             }
-            state.SetItemsProcessed(state.iterations() * AtomNames.size());
+            state.SetItemsProcessed(state.iterations() * LookupNames.size());
         }
 
         BENCHMARK(RotatingHits)->Threads(1)->Threads(8)->Threads(32)->UseRealTime();
@@ -74,14 +74,14 @@ namespace AZ::SymbolBenchmarks
             benchmark::State& state)
         {
             NameDictionary dictionary;
-            AZStd::array<Name, AtomNames.size()> retained;
+            AZStd::array<Name, LookupNames.size()> retained;
             for (size_t index = 0; index < retained.size(); ++index)
             {
-                retained[index] = Name{AtomNames[index], dictionary};
+                retained[index] = Name{LookupNames[index], dictionary};
             }
             for ([[maybe_unused]] auto iteration : state)
             {
-                for (const auto name : AtomNames)
+                for (const auto& name : LookupNames)
                 {
                     benchmark::DoNotOptimize(Name{name, dictionary});
                 }
