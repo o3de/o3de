@@ -22,6 +22,11 @@ namespace AzToolsFramework
                 SQLiteQueryLogBus::Broadcast(&SQLiteQueryLogBus::Events::LogQuery, statement, params);
             }
 
+            bool IsQueryLogged()
+            {
+                return SQLiteQueryLogBus::HasHandlers();
+            }
+
             void LogResultId(AZ::s64 rowId)
             {
                 SQLiteQueryLogBus::Broadcast(&SQLiteQueryLogBus::Events::LogResultId, rowId);

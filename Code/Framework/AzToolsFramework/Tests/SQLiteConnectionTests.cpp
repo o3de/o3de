@@ -13,6 +13,9 @@
 #include <AzCore/UnitTest/TestTypes.h>
 
 #include <AzToolsFramework/SQLite/SQLiteConnection.h>
+#include <AzToolsFramework/SQLite/SQLiteQuery.h>
+#include <AzToolsFramework/SQLite/SQLiteQueryLogBus.h>
+#include <AzCore/std/containers/vector.h>
 
 namespace UnitTest
 {
@@ -124,6 +127,58 @@ namespace UnitTest
             randomValidTableName = AZStd::string::format("testtable_%i", rand() % s_numTablesToCreate);
             EXPECT_TRUE(m_database->DoesTableExist(randomValidTableName.c_str()));
         }
+    }
+
+    // Records what SqlQuery::Bind logs to SQLiteQueryLogBus.
+    class QueryLogCapture
+        : public SQLite::SQLiteQueryLogBus::Handler
+    {
+    public:
+        QueryLogCapture()
+        {
+            SQLite::SQLiteQueryLogBus::Handler::BusConnect();
+        }
+        ~QueryLogCapture() override
+        {
+            SQLite::SQLiteQueryLogBus::Handler::BusDisconnect();
+        }
+        void LogQuery(const char* statement, const AZStd::string& params) override
+        {
+            m_statements.emplace_back(statement);
+            m_params.push_back(params);
+        }
+        void LogResultId(AZ::s64) override
+        {
+        }
+        AZStd::vector<AZStd::string> m_statements;
+        AZStd::vector<AZStd::string> m_params;
+    };
+
+    // Bind binds its parameters with or without a log listener, and a listener receives the statement and its parameters
+    // written out as text.
+    TEST_F(SQLiteTest, SqlQueryBind_ListenerReceivesParameters_BindsWithoutListener)
+    {
+        m_database->AddStatement("create", "CREATE TABLE IF NOT EXISTS logtest(id INTEGER, name TEXT);");
+        ASSERT_TRUE(m_database->ExecuteOneOffStatement("create"));
+        static const char* selectSql = "SELECT * FROM logtest WHERE id = :id AND name = :name;";
+        m_database->AddStatement("select", selectSql);
+        auto query = SQLite::MakeSqlQuery("select", selectSql, "SQLiteTest", SQLite::SqlParam<AZ::s32>(":id"), SQLite::SqlParam<const char*>(":name"));
+
+        EXPECT_FALSE(SQLite::SQLiteQueryLogBus::HasHandlers());
+        {
+            SQLite::StatementAutoFinalizer finalizer;
+            EXPECT_TRUE(query.Bind(*m_database, finalizer, 5, "abc"));
+            EXPECT_NE(finalizer.Get(), nullptr);
+        }
+
+        QueryLogCapture capture;
+        {
+            SQLite::StatementAutoFinalizer finalizer;
+            EXPECT_TRUE(query.Bind(*m_database, finalizer, 5, "abc"));
+        }
+        ASSERT_EQ(capture.m_params.size(), 1);
+        EXPECT_STREQ(capture.m_statements[0].c_str(), selectSql);
+        EXPECT_STREQ(capture.m_params[0].c_str(), ":id = `5`, :name = `abc`");
     }
 
 }

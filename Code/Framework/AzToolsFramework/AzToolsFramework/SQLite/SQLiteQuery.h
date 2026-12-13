@@ -60,6 +60,8 @@ namespace AzToolsFramework
         namespace Internal
         {
             AZTF_API void LogQuery(const char* statement, const AZStd::string& params);
+            //! Whether anything listens to SQLiteQueryLogBus (query logging is opt-in, e.g. AssetDatabaseConnection::SetQueryLogging).
+            AZTF_API bool IsQueryLogged();
             AZTF_API void LogResultId(AZ::s64 rowId);
 
             AZTF_API bool Bind(Statement* statement, int index, const AZ::Uuid& value);
@@ -138,9 +140,14 @@ namespace AzToolsFramework
 
                 bool result = BindInternal<0>(statement, args...);
 
-                AZStd::string debugParams;
-                ArgsToString<0>(debugParams, args...);
-                Internal::LogQuery(m_statement, debugParams);
+                // the parameters are written out as text only for a listener: query logging is opt-in, and formatting
+                // them (a string stream per parameter) on every query cost time with nobody listening
+                if (Internal::IsQueryLogged())
+                {
+                    AZStd::string debugParams;
+                    ArgsToString<0>(debugParams, args...);
+                    Internal::LogQuery(m_statement, debugParams);
+                }
 
                 return result;
             }
