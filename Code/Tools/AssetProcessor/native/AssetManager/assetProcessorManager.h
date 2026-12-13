@@ -703,6 +703,10 @@ namespace AssetProcessor
 
         // Cache of source -> list of dependencies for startup
         AZStd::unordered_map<AZ::Uuid, AZStd::vector<AzToolsFramework::AssetDatabase::PathOrUuid>> m_dependencyCache;
+        // Cache of dependency path -> the source UUID it resolves to (null if it resolves to none) for startup. Filled, used and
+        // cleared together with m_dependencyCache: many sources share dependencies (shader includes, material types), and
+        // resolving a path means an existence check, a path normalization and a UUID lookup each time.
+        AZStd::unordered_map<AZStd::string, AZ::Uuid> m_dependencyPathUuidCache;
         // Cache is turned off after initial idle, it is not meant to handle invalidation or mixed dependency type queries.
         bool m_dependencyCacheEnabled = true;
 

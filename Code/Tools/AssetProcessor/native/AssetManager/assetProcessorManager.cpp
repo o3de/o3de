@@ -3182,6 +3182,7 @@ namespace AssetProcessor
             }
 
             m_dependencyCache = {};
+            m_dependencyPathUuidCache = {};
             m_dependencyCacheEnabled = false;
             m_pathDependencyManager->ProcessQueuedDependencyResolves();
             QTimer::singleShot(20, this, SLOT(RemoveEmptyFolders()));
@@ -5656,7 +5657,18 @@ namespace AssetProcessor
 
             AZ::Uuid searchUuid;
 
-            if (!toSearch.IsUuid())
+            // like m_dependencyCache: only during startup and only for DEP_Any queries (the startup fingerprints)
+            const bool usePathUuidCache = m_dependencyCacheEnabled &&
+                dependencyType == AzToolsFramework::AssetDatabase::SourceFileDependencyEntry::TypeOfDependency::DEP_Any;
+            auto cachedPathUuid = (usePathUuidCache && !toSearch.IsUuid())
+                ? m_dependencyPathUuidCache.find(toSearch.GetPath())
+                : m_dependencyPathUuidCache.end();
+            if (cachedPathUuid != m_dependencyPathUuidCache.end())
+            {
+                // resolved earlier in this startup pass
+                searchUuid = cachedPathUuid->second;
+            }
+            else if (!toSearch.IsUuid())
             {
                 // If the dependency is a path, try to get a UUID for it
                 // If the dependency is an asset, this will resolve to a valid UUID
@@ -5680,6 +5692,11 @@ namespace AssetProcessor
                         searchUuid = AssetUtilities::GetSourceUuid(SourceAssetReference(
                             scanFolder->ScanFolderID(), scanFolder->ScanPath().toUtf8().constData(), toSearch.GetPath().c_str())).GetValueOr(AZ::Uuid());
                     }
+                }
+
+                if (usePathUuidCache)
+                {
+                    m_dependencyPathUuidCache.emplace(toSearch.GetPath(), searchUuid);
                 }
             }
             else

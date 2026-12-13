@@ -1882,6 +1882,58 @@ TEST_F(AssetProcessorManagerTest, QueryAbsolutePathDependenciesRecursive_BasicTe
     EXPECT_NE(dependencies.find(m_assetRootDir.absoluteFilePath("subfolder1/d.txt").toUtf8().constData()), dependencies.end());
 }
 
+// During startup, DEP_Any queries remember what each dependency path resolves to. Two sources that depend on the same path
+// must get the same dependencies as without that cache: a and c both depend on the path of b, and b depends on d.
+TEST_F(AssetProcessorManagerTest, QueryAbsolutePathDependenciesRecursive_SharedPathDependency_SameWithAndWithoutStartupCache)
+{
+    using namespace AzToolsFramework::AssetDatabase;
+
+    for (const char* name : { "a.txt", "b.txt", "c.txt", "d.txt" })
+    {
+        UnitTestUtils::CreateDummyFile(m_assetRootDir.absoluteFilePath(QString("subfolder1/") + name), QString("tempdata\n"));
+    }
+    const AZStd::string bPath = m_assetRootDir.absoluteFilePath("subfolder1/b.txt").toUtf8().constData();
+
+    auto addDependency = [this](const AZ::Uuid& source, PathOrUuid dependsOn)
+    {
+        SourceFileDependencyEntry entry;
+        entry.m_sourceDependencyID = AzToolsFramework::AssetDatabase::InvalidEntryId;
+        entry.m_builderGuid = AZ::Uuid::CreateRandom();
+        entry.m_sourceGuid = source;
+        entry.m_dependsOnSource = dependsOn;
+        return m_assetProcessorManager->m_stateData->SetSourceFileDependency(entry);
+    };
+    ASSERT_TRUE(addDependency(m_aUuid, PathOrUuid(bPath)));
+    ASSERT_TRUE(addDependency(m_cUuid, PathOrUuid(bPath)));
+    ASSERT_TRUE(addDependency(m_bUuid, PathOrUuid(m_dUuid)));
+
+    auto query = [this](const AZ::Uuid& source)
+    {
+        AssetProcessor::SourceFilesForFingerprintingContainer dependencies;
+        m_assetProcessorManager->QueryAbsolutePathDependenciesRecursive(source, dependencies, SourceFileDependencyEntry::DEP_Any);
+        return dependencies;
+    };
+
+    // with the startup caches (enabled by default): the second query resolves b's path from the cache
+    m_assetProcessorManager->m_dependencyCacheEnabled = true;
+    const auto aCached = query(m_aUuid);
+    const auto cCached = query(m_cUuid);
+
+    // without them
+    m_assetProcessorManager->m_dependencyCache = {};
+    m_assetProcessorManager->m_dependencyPathUuidCache = {};
+    m_assetProcessorManager->m_dependencyCacheEnabled = false;
+    const auto aUncached = query(m_aUuid);
+    const auto cUncached = query(m_cUuid);
+
+    EXPECT_EQ(aCached, aUncached);
+    EXPECT_EQ(cCached, cUncached);
+    // known answers: each source, b and d
+    EXPECT_EQ(cUncached.size(), 3);
+    EXPECT_NE(cCached.find(m_assetRootDir.absoluteFilePath("subfolder1/d.txt").toUtf8().constData()), cCached.end());
+    EXPECT_NE(cCached.find(bPath), cCached.end());
+}
+
 TEST_F(AssetProcessorManagerTest, QueryAbsolutePathDependenciesRecursive_WithDifferentTypes_BasicTest)
 {
     // test to make sure that different TYPES of dependencies work as expected.
