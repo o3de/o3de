@@ -10,9 +10,24 @@
 #include <AzNetworking/Serialization/NetworkOutputSerializer.h>
 #include <AzNetworking/Serialization/TrackChangedSerializer.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/std/algorithm.h>
+#include <AzCore/std/containers/array.h>
+#include <AzCore/std/containers/vector.h>
+#include <AzCore/std/string/fixed_string.h>
+#include <AzCore/std/string/string.h>
 
 namespace UnitTest
 {
+    static AZStd::vector<uint8_t> EncodeByteString(AZStd::vector<uint8_t>& value)
+    {
+        AZStd::vector<uint8_t> encoded(value.size() + sizeof(uint32_t));
+        AzNetworking::NetworkInputSerializer serializer(encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+        uint32_t valueSize = aznumeric_cast<uint32_t>(value.size());
+        EXPECT_TRUE(serializer.SerializeBytes(value.data(), valueSize, true, valueSize, "Value"));
+        encoded.resize(serializer.GetSize());
+        return encoded;
+    }
+
     struct TrackChangedSerializerInElement
     {
         bool testBool = false;
@@ -75,7 +90,7 @@ namespace UnitTest
     TEST_F(TrackChangedSerializerTests, TestTrackChangedSerializer)
     {
         const size_t Capacity = 2048;
-        const int8_t ExpectedSerializedBytes = 46;
+        constexpr uint32_t ExpectedSerializedBytes = 46;
         AZStd::array<uint8_t, Capacity> buffer;
 
         TrackChangedSerializerInElement inElement;
@@ -137,11 +152,80 @@ namespace UnitTest
         EXPECT_TRUE(trackChangedSerializer.GetTrackedChangesFlag());
 
         trackChangedSerializer.ClearTrackedChangesFlag();
-        outElement.SerializeFixedString(trackChangedSerializer);
+        EXPECT_TRUE(outElement.SerializeFixedString(trackChangedSerializer));
+        EXPECT_TRUE(trackChangedSerializer.IsValid());
         EXPECT_TRUE(trackChangedSerializer.GetTrackedChangesFlag());
 
         EXPECT_NE(trackChangedSerializer.GetBuffer(), nullptr);
         EXPECT_EQ(trackChangedSerializer.GetCapacity(), Capacity);
         EXPECT_EQ(trackChangedSerializer.GetSize(), ExpectedSerializedBytes);
+    }
+
+    TEST_F(TrackChangedSerializerTests, ShrinkingStringsRemainChangedAfterDecodingTheirBytes)
+    {
+        auto checkShrink = [](auto destination)
+        {
+            auto source = destination;
+            source.resize(1);
+            AZStd::array<uint8_t, 64> encoded{};
+            AzNetworking::NetworkInputSerializer writer(encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+            AzNetworking::ISerializer& encoder = writer;
+            ASSERT_TRUE(encoder.Serialize(source, "Value"));
+
+            AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer> reader(encoded.data(), writer.GetSize());
+            ASSERT_TRUE(reader.Serialize(destination, "Value"));
+            EXPECT_EQ(destination, source);
+            EXPECT_TRUE(reader.GetTrackedChangesFlag());
+        };
+        checkShrink(AZStd::string{"long destination"});
+        checkShrink(AZStd::fixed_string<32>{"long destination"});
+    }
+
+    TEST_F(TrackChangedSerializerTests, FailedByteSerializationStillTracksSizeMutation)
+    {
+        AZStd::vector<uint8_t> source(size_t{32}, uint8_t{0x42});
+        const AZStd::vector<uint8_t> encoded = EncodeByteString(source);
+        AZStd::array<uint8_t, 8> destination{};
+        uint32_t destinationSize = aznumeric_cast<uint32_t>(destination.size());
+        AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer> serializer(
+            encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+
+        EXPECT_FALSE(serializer.SerializeBytes(
+            destination.data(), aznumeric_cast<uint32_t>(destination.size()), true, destinationSize, "Value"));
+        EXPECT_EQ(destinationSize, source.size());
+        EXPECT_TRUE(serializer.GetTrackedChangesFlag());
+        EXPECT_FALSE(serializer.IsValid());
+    }
+
+    TEST_F(TrackChangedSerializerTests, ByteChangesReflectLengthAndContent)
+    {
+        AZStd::vector<uint8_t> source(size_t{32}, uint8_t{0x42});
+        const AZStd::vector<uint8_t> encoded = EncodeByteString(source);
+
+        AZStd::vector<uint8_t> equal = source;
+        uint32_t equalSize = aznumeric_cast<uint32_t>(equal.size());
+        AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer> equalSerializer(
+            encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+        ASSERT_TRUE(equalSerializer.SerializeBytes(equal.data(), equalSize, true, equalSize, "Value"));
+        EXPECT_FALSE(equalSerializer.GetTrackedChangesFlag());
+
+        AZStd::vector<uint8_t> changed = source;
+        changed.front() ^= 0xFF;
+        uint32_t changedSize = aznumeric_cast<uint32_t>(changed.size());
+        AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer> changedSerializer(
+            encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+        ASSERT_TRUE(changedSerializer.SerializeBytes(changed.data(), changedSize, true, changedSize, "Value"));
+        EXPECT_TRUE(changedSerializer.GetTrackedChangesFlag());
+        EXPECT_EQ(changed, source);
+
+        AZStd::vector<uint8_t> resized(source.size(), 0);
+        uint32_t resizedSize = 8;
+        AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer> resizedSerializer(
+            encoded.data(), aznumeric_cast<uint32_t>(encoded.size()));
+        ASSERT_TRUE(resizedSerializer.SerializeBytes(
+            resized.data(), aznumeric_cast<uint32_t>(resized.size()), true, resizedSize, "Value"));
+        EXPECT_TRUE(resizedSerializer.GetTrackedChangesFlag());
+        EXPECT_EQ(resizedSize, source.size());
+        EXPECT_TRUE(AZStd::equal(source.begin(), source.end(), resized.begin()));
     }
 }
