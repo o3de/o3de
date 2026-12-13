@@ -11,6 +11,7 @@
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/std/ranges/ranges_algorithm.h>
 #include <AzCore/std/ranges/transform_view.h>
+#include <AzCore/std/containers/unordered_set.h>
 #include <AzCore/std/smart_ptr/unique_ptr.h>
 #include <AzCore/std/string/string_view.h>
 #include <AzToolsFramework/Prefab/Instance/Instance.h>
@@ -607,12 +608,13 @@ exportComponent, prefabProcessorContext);
 
         // The caller is expected to take ownership of the created entities. The ones that are editor only are kept in
         // the exportEntitiesOwner vector, and destroyed when that vector is destroyed at the end of this method.
-        for (const AZ::Entity* entity : exportEntities)
+        // (One set lookup per owned entity, instead of a search of all owned entities for every exported entity.)
+        const AZStd::unordered_set<const AZ::Entity*> exportedEntities(exportEntities.begin(), exportEntities.end());
+        for (AZStd::unique_ptr<AZ::Entity>& ownedEntity : exportEntitiesOwner)
         {
-            auto it = AZStd::ranges::find_if(exportEntitiesOwner, [&entity](const auto& ownedEntity) { return ownedEntity.get() == entity; });
-            if (it != exportEntitiesOwner.end())
+            if (ownedEntity && exportedEntities.contains(ownedEntity.get()))
             {
-                (void)it->release();
+                (void)ownedEntity.release();
             }
         }
 
