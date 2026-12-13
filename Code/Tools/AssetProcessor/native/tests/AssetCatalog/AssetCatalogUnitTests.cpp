@@ -397,6 +397,46 @@ namespace AssetProcessor
         }
     };
 
+    // BuildRegistry registers every product under its own source's UUID when several sources (whose files exist) have
+    // products: subfolder3/BaseFile.txt (4 products, from the fixture) and subfolder1/rootfile1.txt (2 products). (The two
+    // must differ in their path relative to the scan folder: a source UUID follows that path, so overriding files share it.)
+    TEST_F(AssetCatalogTestWithProducts, BuildRegistry_TwoSourcesWithProducts_EachProductUnderItsOwnSourceUuid)
+    {
+        AZ::s64 jobId;
+        ASSERT_TRUE(AddSourceAndJob("subfolder1", "rootfile1.txt", &(m_data->m_dbConn), jobId));
+        AZ::u32 productSubId = 0;
+        for (auto& relativeProductPath : { "subfolder1/rootfile1.arc2", "subfolder1/rootfile1.azm2" })
+        {
+            ProductDatabaseEntry newProduct(jobId, productSubId++, m_data->m_cacheRootDir.relativeFilePath(relativeProductPath).toStdString().c_str(), AZ::Data::AssetType::CreateRandom());
+            m_data->m_dbConn.SetProduct(newProduct);
+        }
+
+        auto uuidOf = [this](const char* relativeSourcePath)
+        {
+            const AssetProcessor::SourceAssetReference source(m_data->m_assetRootSourceDir.absoluteFilePath(relativeSourcePath));
+            auto uuid = AssetUtilities::GetSourceUuid(source);
+            EXPECT_TRUE(uuid.IsSuccess()) << relativeSourcePath;
+            return uuid.IsSuccess() ? uuid.GetValue() : AZ::Uuid();
+        };
+        const AZ::Uuid firstSourceUuid = uuidOf("subfolder3/BaseFile.txt");
+        const AZ::Uuid secondSourceUuid = uuidOf("subfolder1/rootfile1.txt");
+        ASSERT_NE(firstSourceUuid, secondSourceUuid);
+
+        m_data->m_assetCatalog->BuildRegistry();
+        const AzFramework::AssetRegistry& registry = m_data->m_assetCatalog->GetRegistry("pc");
+
+        for (AZ::u32 subId = 0; subId < 4; ++subId)
+        {
+            EXPECT_NE(registry.m_assetIdToInfo.find(AZ::Data::AssetId(firstSourceUuid, subId)), registry.m_assetIdToInfo.end()) << "first source product " << subId;
+        }
+        for (AZ::u32 subId = 0; subId < 2; ++subId)
+        {
+            EXPECT_NE(registry.m_assetIdToInfo.find(AZ::Data::AssetId(secondSourceUuid, subId)), registry.m_assetIdToInfo.end()) << "second source product " << subId;
+        }
+        // no product is registered under the other source's UUID beyond its own count
+        EXPECT_EQ(registry.m_assetIdToInfo.find(AZ::Data::AssetId(secondSourceUuid, 2)), registry.m_assetIdToInfo.end());
+    }
+
     TEST_F(AssetCatalogTest, EmptyConstructors_Sanity)
     {
         // make sure constructors do not crash or misbehave when given empty names

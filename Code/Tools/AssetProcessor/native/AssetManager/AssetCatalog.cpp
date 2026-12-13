@@ -466,11 +466,19 @@ namespace AssetProcessor
                 // list of source entries in the database that need to have their UUID updated
                 AZStd::vector<AzToolsFramework::AssetDatabase::SourceDatabaseEntry> sourceEntriesToUpdate;
 
+                // The query returns one row per product, so a source with several products comes back several times.
+                // What depends only on the source (its path, whether it exists, its UUID) is worked out once per source.
+                struct ResolvedSource
+                {
+                    bool m_fileExists = false;
+                    AZ::Outcome<AZ::Uuid, AZStd::string> m_canonicalUuid = AZ::Failure(AZStd::string());
+                };
+                AZStd::unordered_map<AZ::s64, ResolvedSource> resolvedSources;
+
                 QElapsedTimer timer;
                 timer.start();
                 auto databaseQueryCallback = [&](AzToolsFramework::AssetDatabase::CombinedDatabaseEntry& combined)
                 {
-                    SourceAssetReference sourceAsset(combined.m_scanFolderPK, combined.m_scanFolder.c_str(), combined.m_sourceName.c_str());
                     AZ::Data::AssetId assetId;
 
                     auto* fileStateInterface = AZ::Interface<IFileStateRequests>::Get();
@@ -481,12 +489,25 @@ namespace AssetProcessor
                         return false;
                     }
 
-                    const bool fileExists = fileStateInterface->Exists(sourceAsset.AbsolutePath().c_str());
+                    auto resolved = resolvedSources.find(combined.m_sourceID);
+                    if (resolved == resolvedSources.end())
+                    {
+                        SourceAssetReference sourceAsset(combined.m_scanFolderPK, combined.m_scanFolder.c_str(), combined.m_sourceName.c_str());
+                        ResolvedSource resolvedSource;
+                        resolvedSource.m_fileExists = fileStateInterface->Exists(sourceAsset.AbsolutePath().c_str());
+                        if (resolvedSource.m_fileExists)
+                        {
+                            resolvedSource.m_canonicalUuid = AssetUtilities::GetSourceUuid(sourceAsset);
+                        }
+                        resolved = resolvedSources.emplace(combined.m_sourceID, AZStd::move(resolvedSource)).first;
+                    }
+
+                    const bool fileExists = resolved->second.m_fileExists;
 
                     // Only try to update for files which actually exist
                     if (fileExists)
                     {
-                        auto canonicalUuid = AssetUtilities::GetSourceUuid(sourceAsset);
+                        const auto& canonicalUuid = resolved->second.m_canonicalUuid;
 
                         if (!canonicalUuid)
                         {
