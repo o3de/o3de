@@ -31,6 +31,8 @@ namespace AZ::Internal
         template<class C, class... Params>
         ClassBuilderBase* ConstructorWithClass();
 
+        template<class C, class... Params>
+        ClassBuilderBase* ConstructorWithClass(void (*constructor)(C*, Params...));
 
         /// Provide a function to unwrap this class to an underlying member address
         /// Such as retrieving the raw pointer from a smart_ptr or a const char* from a string type
@@ -99,17 +101,24 @@ namespace AZ::Internal
     template<class C, class... Params>
     auto ClassBuilderBase::ConstructorWithClass() -> ClassBuilderBase*
     {
+        void (*construct)(C*, Params...) = [](C* address, Params... params)
+        {
+            new (address) C(params...);
+        };
+        return ConstructorWithClass(construct);
+    }
+
+    template<class C, class... Params>
+    auto ClassBuilderBase::ConstructorWithClass(void (*constructor)(C*, Params...)) -> ClassBuilderBase*
+    {
         if (!Base::m_context->IsRemovingReflection())
         {
             AZ_Error("BehaviorContext", m_class, "You can set constructors only on valid classes!");
+            AZ_Error("BehaviorContext", constructor, "A reflected constructor requires a valid function.");
         }
-        if (m_class)
+        if (m_class && constructor)
         {
-            auto Construct = [](C* address, Params... params) { new (address) C(params...); };
-            BehaviorMethod* constructor = aznew BehaviorMethodImpl
-            (static_cast<void(*)(C*, Params...)>(Construct),
-                Base::m_context, AZStd::string::format("%s::Constructor", m_class->m_name.c_str()));
-            m_class->m_constructors.push_back(constructor);
+            m_class->m_constructors.push_back(aznew BehaviorMethodImpl(constructor, Base::m_context, AZStd::string::format("%s::Constructor", m_class->m_name.c_str())));
         }
         return this;
     }
@@ -378,6 +387,11 @@ namespace AZ
         template<class... Params>
         ClassBuilder* Constructor();
 
+        //! Registers a custom constructor for the reflected arguments.
+        //! The function must construct a valid T in the storage passed as its first argument, even when it rejects the input.
+        template<class... Params>
+        ClassBuilder* Constructor(void (*constructor)(T*, Params...));
+
         template<class WrappedType, class Callable>
         ClassBuilder* WrappingMember(Callable callableFunction);
 
@@ -451,6 +465,14 @@ namespace AZ
     auto BehaviorContext::ClassBuilder<T>::Constructor() -> ClassBuilder*
     {
         ClassBuilderBase::ConstructorWithClass<T, Params...>();
+        return this;
+    }
+
+    template<class T>
+    template<class... Params>
+    auto BehaviorContext::ClassBuilder<T>::Constructor(void (*constructor)(T*, Params...)) -> ClassBuilder*
+    {
+        ClassBuilderBase::ConstructorWithClass(constructor);
         return this;
     }
 

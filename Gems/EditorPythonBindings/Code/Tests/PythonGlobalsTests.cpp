@@ -336,6 +336,24 @@ namespace UnitTest
         Deactivate(entity);
     }
 
+    TEST_F(PythonGlobalsTests, SymbolConstructorPreservesSpellingAndRejectsEmbeddedNulls)
+    {
+        AZ::Entity entity;
+        Activate(entity);
+        SimulateEditorBecomingInitialized();
+        {
+            const pybind11::object symbol = pybind11::module::import("azlmbr.symbol").attr("Symbol");
+            EXPECT_TRUE(symbol().attr("IsEmpty")().cast<bool>());
+            EXPECT_TRUE(symbol("BaseColor").attr("ToString")().equal(pybind11::str("BaseColor")));
+
+            AZ_TEST_START_TRACE_SUPPRESSION;
+            const pybind11::object rejected = symbol(pybind11::str("a\0b", 3));
+            AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+            EXPECT_TRUE(rejected.attr("IsEmpty")().cast<bool>());
+        }
+        Deactivate(entity);
+    }
+
     TEST_F(PythonGlobalsTests, StructuredConstructorSelectionAndOwnership)
     {
         using EditorPythonBindings::Call::StructuredConstruct;

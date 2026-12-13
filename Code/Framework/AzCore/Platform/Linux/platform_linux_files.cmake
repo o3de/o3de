@@ -55,6 +55,7 @@ set(FILES
     ../Common/UnixLike/AzCore/Math/Random_UnixLike.cpp
     ../Common/UnixLike/AzCore/Math/Random_UnixLike.h
     ../Common/UnixLike/AzCore/Module/DynamicModuleHandle_UnixLike.cpp
+    ../Common/UnixLike/AzCore/Symbol/SymbolPlatform_UnixLike.cpp
     AzCore/Module/DynamicModuleHandle_Linux.cpp
     ../Common/Unimplemented/AzCore/NativeUI/NativeUISystemComponent_Unimplemented.cpp
     ../Common/UnixLike/AzCore/PlatformIncl_UnixLike.h

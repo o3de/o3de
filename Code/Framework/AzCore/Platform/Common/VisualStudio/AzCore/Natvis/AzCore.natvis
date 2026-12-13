@@ -915,6 +915,18 @@
         <DisplayString>{m_view,sb}</DisplayString>
     </Type>
 
+    <Type Name="AZ::Symbol">
+        <!-- Consumer PDBs only contain a forward declaration of SymbolEntry. -->
+        <Intrinsic Name="Data" Expression="(const char*)((const unsigned __int32*)m_entry + 2)" />
+        <DisplayString Condition="m_entry == nullptr">&lt;empty&gt;</DisplayString>
+        <DisplayString Condition="m_entry != nullptr">{Data(),s8}</DisplayString>
+        <StringView Condition="m_entry != nullptr">Data(),s8</StringView>
+        <Expand>
+            <Item Name="length" Condition="m_entry != nullptr">((const unsigned __int32*)m_entry)[1]</Item>
+            <Item Name="value" Condition="m_entry != nullptr">Data(),s8</Item>
+        </Expand>
+    </Type>
+
     <Type Name="AZ::Dom::Value">
         <Intrinsic Name="ValueUnion" Expression="m_value.m_impl.m_union_data" />
         <Intrinsic Name="IsNull" Expression="m_value.index() == 0" />

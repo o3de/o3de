@@ -10,11 +10,13 @@
 #include <AzCore/Component/Entity.h>
 #include <AzCore/Console/Console.h>
 #include <AzCore/Name/Name.h>
+#include <AzCore/Symbol/Symbol.h>
 #include <AzCore/UnitTest/TestTypes.h>
 #include <AzCore/UnitTest/UnitTest.h>
 #include <AzFramework/Components/TransformComponent.h>
 #include <AzTest/AzTest.h>
 #include <Multiplayer/Components/NetBindComponent.h>
+#include <Multiplayer/MultiplayerDebug.h>
 #include <Multiplayer/NetworkInput/NetworkInput.h>
 #include <Multiplayer/NetworkEntity/EntityReplication/EntityReplicator.h>
 #include <Multiplayer/NetworkInput/NetworkInputArray.h>
@@ -25,6 +27,15 @@ namespace Multiplayer
 {
     using namespace testing;
     using namespace ::UnitTest;
+
+    TEST(MultiplayerAuditingDatumTests, PreservesSymbolSpellings)
+    {
+        const MultiplayerAuditingDatum datum("state", "Idle"_sym, "idle"_sym);
+        const auto [client, server] = datum.GetClientServerValues();
+
+        EXPECT_EQ(client, "Idle");
+        EXPECT_EQ(server, "idle");
+    }
 
     class NetworkInputTests : public HierarchyTests
     {
