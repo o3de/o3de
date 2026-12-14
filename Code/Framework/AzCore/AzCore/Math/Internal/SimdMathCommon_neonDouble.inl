@@ -75,6 +75,11 @@ namespace AZ
                 return vget_lane_f32(value, 0);
             }
 
+            AZ_MATH_INLINE int32_t SelectIndex0(int32x2_t value)
+            {
+                return vget_lane_s32(value, 0);
+            }
+
             AZ_MATH_INLINE float SelectIndex1(float32x2_t value)
             {
                 return vget_lane_f32(value, 1);
