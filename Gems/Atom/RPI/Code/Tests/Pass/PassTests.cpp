@@ -20,6 +20,7 @@
 #include <Atom/RPI.Public/Pass/RasterPass.h>
 
 #include <Atom/RPI.Public/RenderPipeline.h>
+#include <Atom/RPI.Public/RPIUtils.h>
 
 #include <AzCore/UnitTest/TestTypes.h>
 
@@ -793,5 +794,14 @@ namespace UnitTest
     TEST_F(PassTests, ForEachPass_PassTemplateFilter_Success)
     {
         TestForEachPass_PassTemplateFilter_Success();
+    }
+
+    // A pass request asset that is not in the catalog: LoadAssetByProductPath returns a null asset, and the helper reports that it
+    // cannot load the request instead of dereferencing the null asset (it used to crash a launcher whose cache lacked such assets).
+    TEST_F(PassTests, AddPassRequestToRenderPipeline_MissingPassRequestAsset_ReportsAndDoesNotCrash)
+    {
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        AZ::RPI::AddPassRequestToRenderPipeline(nullptr, "Passes/NoSuchPassRequest_ForThisTest.azasset", "NoReferencePass", true);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1); // "Can't load PassRequest from ..."
     }
 }

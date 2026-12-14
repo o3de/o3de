@@ -45,7 +45,7 @@ namespace LyShine
         }
 
         const AZ::RPI::PassRequest *passRequest = nullptr;
-        if (m_passRequestAsset->IsReady())
+        if (m_passRequestAsset.IsReady()) // null-safe: LoadAssetByProductPath returns a null asset when the product is missing
         {
             passRequest = m_passRequestAsset->GetDataAs<AZ::RPI::PassRequest>();
         }

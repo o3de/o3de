@@ -1141,7 +1141,7 @@ namespace AZ
             auto passRequestAsset = AZ::RPI::AssetUtils::LoadAssetByProductPath<AZ::RPI::AnyAsset>(
                 passRequestAssetFilePath, AZ::RPI::AssetUtils::TraceLevel::Warning);
             const AZ::RPI::PassRequest* passRequest = nullptr;
-            if (passRequestAsset->IsReady())
+            if (passRequestAsset.IsReady()) // null-safe: LoadAssetByProductPath returns a null asset when the product is missing
             {
                 passRequest = passRequestAsset->GetDataAs<AZ::RPI::PassRequest>();
             }

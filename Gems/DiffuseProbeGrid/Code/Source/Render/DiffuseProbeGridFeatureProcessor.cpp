@@ -932,7 +932,7 @@ namespace AZ
 
             // load pass request from the asset
             const RPI::PassRequest* passRequest = nullptr;
-            if (passRequestAsset->IsReady())
+            if (passRequestAsset.IsReady()) // null-safe: LoadAssetByProductPath returns a null asset when the product is missing
             {
                 passRequest = passRequestAsset->GetDataAs<RPI::PassRequest>();
             }
