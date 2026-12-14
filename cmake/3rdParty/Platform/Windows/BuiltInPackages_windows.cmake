@@ -16,3 +16,4 @@ ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-windows-x64                
 ly_associate_package(PACKAGE_NAME Crashpad-0.8.0-rev1-windows                           TARGETS Crashpad                    PACKAGE_HASH d162aa3070147bc0130a44caab02c5fe58606910252caf7f90472bd48d4e31e2)
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-windows                      TARGETS ISPCTexComp                 PACKAGE_HASH b6fa6ea28a2808a9a5524c72c37789c525925e435770f2d94eb2d387360fa2d0)
 ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.3.261-rev1-windows          TARGETS vulkan-validationlayers     PACKAGE_HASH 79132c6379e0d167c7a2f5a8e251861759a71d92f1fb8cc3b873df821d83ae51)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompiler-1.8.2505.1-rev1-windows-x64 TARGETS DirectXShaderCompiler PACKAGE_HASH 8b87578640849342db4e3ca43f1a6fe4ee724dd815afb9f7d642e46f9091ec3e)
