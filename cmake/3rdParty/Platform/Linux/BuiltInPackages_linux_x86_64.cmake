@@ -8,7 +8,7 @@
 
 ly_associate_package(PACKAGE_NAME qt-6.12.0-rev4-linux                                TARGETS Qt                          PACKAGE_HASH 0057a242154417c9e99d7162b46eb8a27a02fb786ed96e6410acf3b2294e0aa0)
 ly_associate_package(PACKAGE_NAME openimageio-opencolorio-2.3.17-rev2-linux           TARGETS OpenImageIO OpenColorIO OpenColorIO::Runtime OpenImageIO::Tools::Binaries OpenImageIO::Tools::PythonPlugins PACKAGE_HASH c8a9f1d9d6c9f8c3defdbc3761ba391d175b1cb62a70473183af1eaeaef70c36)
-ly_associate_package(PACKAGE_NAME OpenEXR-3.1.3-rev4-linux                            TARGETS OpenEXR Imath               PACKAGE_HASH fcbac68cfb4e3b694580bc3741443e111aced5f08fde21a92e0c768e8803c7af)
+ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-linux-x64                        TARGETS OpenEXR Imath               PACKAGE_HASH 475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6)
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-linux-x64                        TARGETS OpenSSL                     PACKAGE_HASH 27f3f062f7de4d74e68511a5b91136d1411b3b9eb26f6f6b7292fa04547350c2)
 ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux TARGETS DirectXShaderCompilerDxc    PACKAGE_HASH 396929d1fa237c49973244f8406a87d84430f653cb1a95b929a8b884f4967a75)
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-linux                      TARGETS ISPCTexComp                 PACKAGE_HASH 065fd12abe4247dde247330313763cf816c3375c221da030bdec35024947f259)
