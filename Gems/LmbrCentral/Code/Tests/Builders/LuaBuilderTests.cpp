@@ -195,9 +195,8 @@ namespace UnitTest
         AssetBuilderSDK::ProductPathDependencySet pathDependencies;
 
         AZ::IO::FixedMaxPath resolvedPath;
-        AZ::IO::FileIOBase::GetInstance()->ResolvePath(testFileUnresolvedPath.c_str());
-
-        EXPECT_TRUE(AZ::IO::FileIOBase::GetInstance()->Exists(resolvedPath.c_str()));
+        ASSERT_TRUE(AZ::IO::FileIOBase::GetInstance()->ResolvePath(resolvedPath, AZ::IO::PathView(testFileUnresolvedPath)));
+        ASSERT_TRUE(AZ::IO::FileIOBase::GetInstance()->Exists(resolvedPath.c_str())) << resolvedPath.c_str();
 
         worker.ParseDependencies(resolvedPath.c_str(), pathDependencies);
 
