@@ -6,221 +6,21 @@
  *
  */
 
+#include <AzCore/Component/TickBus.h>
 #include <AzCore/IO/FileIO.h>
-#include <AzCore/IO/Path/PathReflect.h>
-#include <AzCore/Serialization/Json/JsonSystemComponent.h>
-#include <AzCore/Serialization/Json/RegistrationContext.h>
-#include <AzCore/Settings/SettingsRegistryImpl.h>
-#include <AzFramework/IO/LocalFileIO.h>
-#include <Prefab/PrefabTestFixture.h>
-#include <Prefab/ProceduralPrefabSystemComponent.h>
+#include <AzCore/IO/Path/Path.h>
+#include <AzCore/IO/SystemFile.h>
 #include <AzCore/Settings/SettingsRegistryMergeUtils.h>
+#include <AzCore/Utils/Utils.h>
+#include <AzFramework/Asset/AssetCatalogBus.h>
 #include <AZTestShared/Utils/Utils.h>
+#include <Prefab/PrefabTestFixture.h>
+#include <Prefab/Procedural/ProceduralPrefabAsset.h>
+#include <Prefab/PrefabSystemComponentInterface.h>
+#include <Prefab/ProceduralPrefabSystemComponentInterface.h>
 
 namespace UnitTest
 {
-    struct ProceduralPrefabSystemComponentTests
-        : LeakDetectionFixture
-          , AZ::ComponentApplicationBus::Handler
-    {
-        void SetUp() override
-        {
-            TestRunner::Instance().m_suppressOutput = false;
-            TestRunner::Instance().m_suppressPrintf = false;
-            TestRunner::Instance().m_suppressWarnings = false;
-            TestRunner::Instance().m_suppressErrors = false;
-            TestRunner::Instance().m_suppressAsserts = false;
-
-            LeakDetectionFixture::SetUp();
-
-            AZ::ComponentApplicationBus::Handler::BusConnect();
-
-            m_localFileIo = AZStd::make_unique<AZ::IO::LocalFileIO>();
-
-            m_prevIoBase = AZ::IO::FileIOBase::GetInstance();
-            AZ::IO::FileIOBase::SetInstance(nullptr); // Need to clear the previous instance first
-            AZ::IO::FileIOBase::SetInstance(m_localFileIo.get());
-
-            AZ::JsonSystemComponent::Reflect(&m_jsonContext);
-
-            m_settingsRegistry = AZStd::make_unique<AZ::SettingsRegistryImpl>();
-            AZ::SettingsRegistry::Register(m_settingsRegistry.get());
-
-            m_settingsRegistry->Set(AZ::SettingsRegistryMergeUtils::FilePathKey_ProjectPath, m_temporaryDirectory.GetDirectory());
-
-            m_prefabSystem = PrefabSystemComponent::CreateDescriptor();
-            m_procSystem = ProceduralPrefabSystemComponent::CreateDescriptor();
-
-            m_prefabSystem->Reflect(&m_context);
-            m_prefabSystem->Reflect(&m_jsonContext);
-            m_procSystem->Reflect(&m_context);
-            m_procSystem->Reflect(&m_jsonContext);
-
-            AZ::Entity::Reflect(&m_context);
-            AZ::Entity::Reflect(&m_jsonContext);
-            AZ::IO::PathReflect(&m_context);
-
-            m_systemEntity = AZStd::make_unique<AZ::Entity>();
-            m_systemEntity->CreateComponent<PrefabSystemComponent>();
-            m_systemEntity->CreateComponent<ProceduralPrefabSystemComponent>();
-
-            m_systemEntity->Init();
-            m_systemEntity->Activate();
-
-            AZ::Data::AssetManager::Create({});
-        }
-
-        void TearDown() override
-        {
-            AZ::Data::AssetManager::Destroy();
-
-            m_systemEntity->Deactivate();
-            m_systemEntity = nullptr;
-
-            m_jsonContext.EnableRemoveReflection();
-            AZ::JsonSystemComponent::Reflect(&m_jsonContext);
-            m_prefabSystem->Reflect(&m_jsonContext);
-            m_procSystem->Reflect(&m_jsonContext);
-            AZ::Entity::Reflect(&m_jsonContext);
-            m_jsonContext.DisableRemoveReflection();
-
-            AZ::IO::FileIOBase::SetInstance(nullptr); // Clear the previous instance first
-            AZ::IO::FileIOBase::SetInstance(m_prevIoBase);
-
-            m_prevIoBase = nullptr;
-
-            AZ::SettingsRegistry::Unregister(m_settingsRegistry.get());
-
-            AZ::ComponentApplicationBus::Handler::BusDisconnect();
-            LeakDetectionFixture::TearDown();
-
-            TestRunner::Instance().ResetSuppressionSettingsToDefault();
-
-            delete m_procSystem;
-            m_procSystem = nullptr;
-            delete m_prefabSystem;
-            m_prefabSystem = nullptr;
-        }
-
-        // ComponentApplicationBus
-        AZ::ComponentApplication* GetApplication() override
-        {
-            return nullptr;
-        }
-
-        void RegisterComponentDescriptor(const AZ::ComponentDescriptor*) override { }
-        void UnregisterComponentDescriptor(const AZ::ComponentDescriptor*) override { }
-        void RegisterEntityAddedEventHandler(AZ::EntityAddedEvent::Handler&) override { }
-        void RegisterEntityRemovedEventHandler(AZ::EntityRemovedEvent::Handler&) override { }
-        void RegisterEntityActivatedEventHandler(AZ::EntityActivatedEvent::Handler&) override { }
-        void RegisterEntityDeactivatedEventHandler(AZ::EntityDeactivatedEvent::Handler&) override { }
-        void SignalEntityActivated(AZ::Entity*) override { }
-        void SignalEntityDeactivated(AZ::Entity*) override { }
-
-        bool AddEntity(AZ::Entity*) override
-        {
-            return true;
-        }
-
-        bool RemoveEntity(AZ::Entity*) override
-        {
-            return true;
-        }
-
-        bool DeleteEntity(const AZ::EntityId&) override
-        {
-            return true;
-        }
-
-        AZ::Entity* FindEntity(const AZ::EntityId&) override
-        {
-            return nullptr;
-        }
-
-        AZ::SerializeContext* GetSerializeContext() override
-        {
-            return &m_context;
-        }
-
-        AZ::BehaviorContext* GetBehaviorContext() override
-        {
-            return nullptr;
-        }
-
-        AZ::JsonRegistrationContext* GetJsonRegistrationContext() override
-        {
-            return &m_jsonContext;
-        }
-
-        const char* GetEngineRoot() const override
-        {
-            return nullptr;
-        }
-
-        const char* GetExecutableFolder() const override
-        {
-            return nullptr;
-        }
-
-        void EnumerateEntities(const EntityCallback& /*callback*/) override { }
-        void QueryApplicationType(AZ::ApplicationTypeQuery& /*appType*/) const override { }
-        ////
-
-        AZ::ComponentDescriptor* m_prefabSystem{};
-        AZ::ComponentDescriptor* m_procSystem{};
-        AZStd::unique_ptr<AZ::SettingsRegistryImpl> m_settingsRegistry;
-        AZ::SerializeContext m_context;
-        AZ::JsonRegistrationContext m_jsonContext;
-        AZStd::unique_ptr<AZ::IO::LocalFileIO> m_localFileIo;
-        AZ::Test::ScopedAutoTempDirectory m_temporaryDirectory;
-        AZStd::unique_ptr<AZ::Entity> m_systemEntity;
-
-        AZ::IO::FileIOBase* m_prevIoBase{};
-    };
-
-    struct MockCatalog : AZ::Data::AssetCatalogRequestBus::Handler
-    {
-        static const inline AZ::Data::AssetId TestId{ AZ::Uuid::CreateRandom(), 1234 };
-
-        MockCatalog(AZStd::string testFile)
-            : m_testFile(AZStd::move(testFile))
-        {
-            BusConnect();
-        }
-
-        ~MockCatalog() override
-        {
-            BusDisconnect();
-        }
-
-        AZStd::string GetAssetPathById(const AZ::Data::AssetId& assetId) override
-        {
-            if (assetId == TestId)
-            {
-                return m_testFile;
-            }
-
-            return "InvalidAssetId";
-        }
-
-        AZ::Data::AssetId GetAssetIdByPath(const char* path, const AZ::Data::AssetType&, bool) override
-        {
-            AZ::IO::PathView pathView{ AZStd::string_view(path) };
-
-            if (AZ::IO::PathView(m_testFile) == pathView)
-            {
-                return TestId;
-            }
-
-            AZ_Error("MockCatalog", false, "Requested path %s does not match expected asset path of %s", path, m_testFile.c_str());
-            ADD_FAILURE();
-
-            return {};
-        }
-
-        AZStd::string m_testFile;
-    };
-
     struct PrefabPublicNotificationsListener : PrefabPublicNotificationBus::Handler
     {
         PrefabPublicNotificationsListener()
@@ -241,65 +41,128 @@ namespace UnitTest
         bool m_updated = false;
     };
 
+    // A procedural prefab is placed in a level the way the Editor holds one: its instance is nested under the level's
+    // root prefab, which has the focus, and its file is a product in the asset cache, known to the asset catalog by its
+    // cache-relative path. The asset cache is a temporary directory here.
+    class ProceduralPrefabSystemComponentTests : public PrefabTestFixture
+    {
+    protected:
+        void SetUpEditorFixtureImpl() override
+        {
+            PrefabTestFixture::SetUpEditorFixtureImpl();
+
+            m_settingsRegistryInterface->Get(m_previousCacheRoot, AZ::SettingsRegistryMergeUtils::FilePathKey_CacheRootFolder);
+            m_settingsRegistryInterface->Set(AZ::SettingsRegistryMergeUtils::FilePathKey_CacheRootFolder, m_temporaryDirectory.GetDirectory());
+
+            AZ::IO::FileIOBase* fileIo = AZ::IO::FileIOBase::GetInstance();
+            ASSERT_NE(nullptr, fileIo);
+            if (const char* productsAlias = fileIo->GetAlias("@products@"))
+            {
+                m_previousProductsAlias = productsAlias;
+            }
+            fileIo->SetAlias("@products@", m_temporaryDirectory.GetDirectory());
+        }
+
+        void TearDownEditorFixtureImpl() override
+        {
+            AZ::IO::FileIOBase* fileIo = AZ::IO::FileIOBase::GetInstance();
+            if (m_previousProductsAlias.empty())
+            {
+                fileIo->ClearAlias("@products@");
+            }
+            else
+            {
+                fileIo->SetAlias("@products@", m_previousProductsAlias.c_str());
+            }
+            m_settingsRegistryInterface->Set(AZ::SettingsRegistryMergeUtils::FilePathKey_CacheRootFolder, m_previousCacheRoot);
+
+            PrefabTestFixture::TearDownEditorFixtureImpl();
+        }
+
+        static constexpr const char* OriginalName = "Original";
+        static constexpr const char* ChangedName = "Changed";
+
+        // Places a prefab of one entity named OriginalName in the level and saves it to the asset cache as test.prefab,
+        // then renames the entity to ChangedName in the file only, as a changed procedural prefab asset would.
+        void PlacePrefabAndChangeItsFile()
+        {
+            const AZ::IO::Path fullPath = AZ::IO::Path(m_temporaryDirectory.GetDirectory()) / m_prefabFile;
+
+            const AZ::EntityId entityId = CreateEditorEntityUnderRoot(OriginalName);
+            m_containerId = CreateEditorPrefab(m_prefabFile, { entityId });
+            ASSERT_FALSE(FindEntityAliasInInstance(m_containerId, OriginalName).empty());
+
+            auto* prefabSystemComponentInterface = AZ::Interface<PrefabSystemComponentInterface>::Get();
+            ASSERT_NE(nullptr, prefabSystemComponentInterface);
+            m_templateId =
+                prefabSystemComponentInterface->GetTemplateIdFromFilePath(m_prefabLoaderInterface->GenerateRelativePath(m_prefabFile));
+            ASSERT_NE(InvalidTemplateId, m_templateId);
+
+            // The file is written the way the Asset Processor writes a procedural prefab product: the Editor never saves one.
+            AZStd::string text;
+            ASSERT_TRUE(m_prefabLoaderInterface->SaveTemplateToString(m_templateId, text));
+            const AZStd::string quotedOriginal = AZStd::string::format("\"%s\"", OriginalName);
+            const size_t namePosition = text.find(quotedOriginal);
+            ASSERT_NE(AZStd::string::npos, namePosition);
+            text.replace(namePosition, quotedOriginal.size(), AZStd::string::format("\"%s\"", ChangedName));
+            // Written past the file IO layer, which (rightly) refuses to write into the asset cache: the Asset Processor
+            // is a separate process.
+            AZ::IO::SystemFile productFile;
+            ASSERT_TRUE(productFile.Open(
+                fullPath.c_str(),
+                AZ::IO::SystemFile::SF_OPEN_CREATE | AZ::IO::SystemFile::SF_OPEN_CREATE_PATH | AZ::IO::SystemFile::SF_OPEN_WRITE_ONLY));
+            ASSERT_EQ(text.size(), productFile.Write(text.data(), text.size()));
+            productFile.Close();
+
+            AZ::Data::AssetCatalogRequestBus::BroadcastResult(
+                m_assetId, &AZ::Data::AssetCatalogRequestBus::Events::GetAssetIdByPath, m_prefabFile.c_str(),
+                azrtti_typeid<AZ::Prefab::ProceduralPrefabAsset>(), true);
+            ASSERT_TRUE(m_assetId.IsValid());
+        }
+
+        AZ::Test::ScopedAutoTempDirectory m_temporaryDirectory;
+        AZStd::string m_previousCacheRoot;
+        AZStd::string m_previousProductsAlias;
+        const AZ::IO::Path m_prefabFile{ "test.prefab" }; // relative to the asset cache, lowercase as product paths are
+        AZ::EntityId m_containerId;
+        TemplateId m_templateId = InvalidTemplateId;
+        AZ::Data::AssetId m_assetId;
+    };
+
     TEST_F(ProceduralPrefabSystemComponentTests, RegisteredPrefabUpdates)
     {
-        const AZStd::string prefabFile = (AZ::IO::Path(m_temporaryDirectory.GetDirectory()) / "test.prefab").Native();
-        MockCatalog catalog(prefabFile.c_str());
+        ASSERT_NO_FATAL_FAILURE(PlacePrefabAndChangeItsFile());
 
-        auto proceduralPrefabSystemComponentInterface = AZ::Interface<ProceduralPrefabSystemComponentInterface>::Get();
-        auto prefabSystemComponentInterface = AZ::Interface<PrefabSystemComponentInterface>::Get();
-        auto prefabLoaderInterface = AZ::Interface<PrefabLoaderInterface>::Get();
-
-        ASSERT_NE(proceduralPrefabSystemComponentInterface, nullptr);
-        ASSERT_NE(prefabSystemComponentInterface, nullptr);
-        ASSERT_NE(prefabLoaderInterface, nullptr);
-
-        auto entity = aznew AZ::Entity();
-
-        AZStd::unique_ptr<Instance> instance = prefabSystemComponentInterface->CreatePrefab({ entity }, {}, prefabFile.c_str());
-
-        ASSERT_NE(instance, nullptr);
-
-        prefabLoaderInterface->SaveTemplateToFile(instance->GetTemplateId(), prefabFile.c_str());
-
-        proceduralPrefabSystemComponentInterface->RegisterProceduralPrefab(prefabFile, instance->GetTemplateId());
-
-        AzFramework::AssetCatalogEventBus::Broadcast(&AzFramework::AssetCatalogEventBus::Events::OnCatalogAssetChanged, MockCatalog::TestId);
+        auto* proceduralPrefabSystemComponentInterface = AZ::Interface<ProceduralPrefabSystemComponentInterface>::Get();
+        ASSERT_NE(nullptr, proceduralPrefabSystemComponentInterface);
+        proceduralPrefabSystemComponentInterface->RegisterProceduralPrefab(m_prefabFile.Native(), m_templateId);
 
         PrefabPublicNotificationsListener listener;
+
+        // The changed asset is reloaded and the level's instance is updated from it, with no error or assert.
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        AzFramework::AssetCatalogEventBus::Broadcast(&AzFramework::AssetCatalogEventBus::Events::OnCatalogAssetChanged, m_assetId);
         AZ::SystemTickBus::Broadcast(&AZ::SystemTickBus::Events::OnSystemTick);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(0);
 
         EXPECT_TRUE(listener.m_updated);
+        EXPECT_FALSE(FindEntityAliasInInstance(m_containerId, ChangedName).empty());
+        EXPECT_TRUE(FindEntityAliasInInstance(m_containerId, OriginalName).empty());
     }
 
     TEST_F(ProceduralPrefabSystemComponentTests, UnregisteredPrefabDoesNotUpdate)
     {
+        ASSERT_NO_FATAL_FAILURE(PlacePrefabAndChangeItsFile());
+
         PrefabPublicNotificationsListener listener;
 
-        const AZStd::string prefabFile = (AZ::IO::Path(m_temporaryDirectory.GetDirectory()) / "test.prefab").Native();
-        MockCatalog catalog(prefabFile.c_str());
-
-        auto proceduralPrefabSystemComponentInterface = AZ::Interface<ProceduralPrefabSystemComponentInterface>::Get();
-        auto prefabSystemComponentInterface = AZ::Interface<PrefabSystemComponentInterface>::Get();
-        auto prefabLoaderInterface = AZ::Interface<PrefabLoaderInterface>::Get();
-
-        ASSERT_NE(proceduralPrefabSystemComponentInterface, nullptr);
-        ASSERT_NE(prefabSystemComponentInterface, nullptr);
-        ASSERT_NE(prefabLoaderInterface, nullptr);
-
-        auto entity = aznew AZ::Entity();
-
-        AZStd::unique_ptr<Instance> instance = prefabSystemComponentInterface->CreatePrefab({ entity }, {}, prefabFile.c_str());
-
-        ASSERT_NE(instance, nullptr);
-
-        prefabLoaderInterface->SaveTemplateToFile(instance->GetTemplateId(), prefabFile.c_str());
-
-        AzFramework::AssetCatalogEventBus::Broadcast(
-            &AzFramework::AssetCatalogEventBus::Events::OnCatalogAssetChanged, MockCatalog::TestId);
-
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        AzFramework::AssetCatalogEventBus::Broadcast(&AzFramework::AssetCatalogEventBus::Events::OnCatalogAssetChanged, m_assetId);
         AZ::SystemTickBus::Broadcast(&AZ::SystemTickBus::Events::OnSystemTick);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(0);
 
         EXPECT_FALSE(listener.m_updated);
+        EXPECT_FALSE(FindEntityAliasInInstance(m_containerId, OriginalName).empty());
+        EXPECT_TRUE(FindEntityAliasInInstance(m_containerId, ChangedName).empty());
     }
-}
+} // namespace UnitTest
