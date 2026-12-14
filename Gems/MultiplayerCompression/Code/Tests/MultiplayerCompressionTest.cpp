@@ -17,10 +17,61 @@
 #include <AzNetworking/Serialization/NetworkInputSerializer.h>
 #include <AzTest/AzTest.h>
 
+#if defined(AZ_PLATFORM_WINDOWS)
+#include <AzCore/PlatformIncl.h>
+#else
+#include <sys/mman.h>
+#endif
+
 class MultiplayerCompressionTest
     : public UnitTest::LeakDetectionFixture
 {
 };
+
+namespace
+{
+    // A buffer of the given size whose pages the operating system supplies, zero-filled, only when they are first touched.
+    // The size tests below need an input of LZ4_MAX_INPUT_SIZE + 1 bytes (almost 2 GB) but read at most its first bytes;
+    // allocated with new, the debug allocator filled all of it, and the test process took 2 GB of memory.
+    class OnDemandZeroBuffer
+    {
+    public:
+        explicit OnDemandZeroBuffer(size_t size)
+            : m_size(size)
+        {
+#if defined(AZ_PLATFORM_WINDOWS)
+            m_data = static_cast<char*>(VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+#else
+            void* data = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            m_data = data == MAP_FAILED ? nullptr : static_cast<char*>(data);
+#endif
+        }
+
+        ~OnDemandZeroBuffer()
+        {
+            if (m_data)
+            {
+#if defined(AZ_PLATFORM_WINDOWS)
+                VirtualFree(m_data, 0, MEM_RELEASE);
+#else
+                munmap(m_data, m_size);
+#endif
+            }
+        }
+
+        OnDemandZeroBuffer(const OnDemandZeroBuffer&) = delete;
+        OnDemandZeroBuffer& operator=(const OnDemandZeroBuffer&) = delete;
+
+        char* Data() const
+        {
+            return m_data;
+        }
+
+    private:
+        char* m_data = nullptr;
+        size_t m_size = 0;
+    };
+}
 
 TEST_F(MultiplayerCompressionTest, MultiplayerCompression_CompressTest)
 {
@@ -69,16 +120,16 @@ TEST_F(MultiplayerCompressionTest, MultiplayerCompression_OversizeTest)
 {
     size_t badInputSize = LZ4_MAX_INPUT_SIZE + 1;
     size_t bufferSize = 4;
-    char* badInput = new char[badInputSize];
+    OnDemandZeroBuffer badInput(badInputSize); // zeros: for Decompress, a block whose first match has the invalid offset 0
+    ASSERT_NE(nullptr, badInput.Data());
     char* pBuffer = new char[bufferSize];
     size_t compressedSize = 0;
 
     MultiplayerCompression::LZ4Compressor lz4Compressor;
 
-    AzNetworking::CompressorError compressStatus = lz4Compressor.Compress(badInput, badInputSize, pBuffer, bufferSize, compressedSize);
+    AzNetworking::CompressorError compressStatus = lz4Compressor.Compress(badInput.Data(), badInputSize, pBuffer, bufferSize, compressedSize);
     EXPECT_TRUE(compressStatus == AzNetworking::CompressorError::InsufficientBuffer);
 
-    delete [] badInput;
     delete [] pBuffer;
 }
 
@@ -86,17 +137,17 @@ TEST_F(MultiplayerCompressionTest, MultiplayerCompressionTest_UndersizeTest)
 {
     size_t badInputSize = LZ4_MAX_INPUT_SIZE + 1;
     size_t bufferSize = 4;
-    char* badInput = new char[badInputSize];
+    OnDemandZeroBuffer badInput(badInputSize); // zeros: for Decompress, a block whose first match has the invalid offset 0
+    ASSERT_NE(nullptr, badInput.Data());
     char* pBuffer = new char[bufferSize];
     size_t consumedSize = 0;
     size_t uncompressedSize = 0;
 
     MultiplayerCompression::LZ4Compressor lz4Compressor;
 
-    AzNetworking::CompressorError decompressStatus = lz4Compressor.Decompress(badInput, badInputSize, pBuffer, bufferSize, consumedSize, uncompressedSize);
+    AzNetworking::CompressorError decompressStatus = lz4Compressor.Decompress(badInput.Data(), badInputSize, pBuffer, bufferSize, consumedSize, uncompressedSize);
     EXPECT_TRUE(decompressStatus == AzNetworking::CompressorError::CorruptData);
 
-    delete [] badInput;
     delete [] pBuffer;
 }
 
