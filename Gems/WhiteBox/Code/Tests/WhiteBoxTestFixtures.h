@@ -27,15 +27,14 @@
 
 namespace UnitTest
 {
+    // Errors and asserts are handled by the test environment's trace hook (DEFAULT_UNIT_TEST_ENV or a GemTestEnvironment).
     class WhiteBoxTestFixture
         : public LeakDetectionFixture
-        , private TraceBusRedirector
     {
     public:
         void SetUp() override final
         {
             LeakDetectionFixture::SetUp();
-            AZ::Debug::TraceMessageBus::Handler::BusConnect();
 
             m_whiteBox = WhiteBox::Api::CreateWhiteBoxMesh();
 
@@ -48,7 +47,6 @@ namespace UnitTest
 
             m_whiteBox.reset();
 
-            AZ::Debug::TraceMessageBus::Handler::BusDisconnect();
             LeakDetectionFixture::TearDown();
         }
 

@@ -2321,6 +2321,9 @@ AZTEST_EXPORT int AZ_UNIT_TEST_HOOK_NAME(int argc, char** argv)
     AzQtComponents::PrepareQtPaths();
     QApplication app(argc, argv);
     AZ::Test::printUnusedParametersWarning(argc, argv);
+    // The default environment's trace hook makes an unexpected error or assert fail its test, lets the trace suppression
+    // macros count expected ones, and checks for leaks when the tests end.
+    AZ::Test::addTestEnvironments({ DEFAULT_UNIT_TEST_ENV });
     int result = RUN_ALL_TESTS();
     return result;
 }
