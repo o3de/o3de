@@ -22,17 +22,18 @@ ly_add_target(
                 AZ::AssetBuilderSDK
 )
 
+# The application itself, which the AssetBuilder executable runs and its tests use
 ly_add_target(
-    NAME AssetBuilder EXECUTABLE
+    NAME AssetBuilder.Application.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
-        asset_builder_files.cmake
+        asset_builder_application_files.cmake
         Platform/${PAL_PLATFORM_NAME}/asset_builder_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake
     INCLUDE_DIRECTORIES
         PUBLIC
             .
     BUILD_DEPENDENCIES
-        PRIVATE
+        PUBLIC
             AssetBuilder.Static
             3rdParty::Qt::Core
             3rdParty::Qt::Gui
@@ -41,6 +42,35 @@ ly_add_target(
             AZ::AssetBuilderSDK
             AZ::AzToolsFramework
 )
+
+ly_add_target(
+    NAME AssetBuilder EXECUTABLE
+    NAMESPACE AZ
+    FILES_CMAKE
+        asset_builder_files.cmake
+    INCLUDE_DIRECTORIES
+        PUBLIC
+            .
+    BUILD_DEPENDENCIES
+        PRIVATE
+            AssetBuilder.Application.Static
+)
+
+if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
+    ly_add_target(
+        NAME AssetBuilder.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
+        NAMESPACE AZ
+        FILES_CMAKE
+            asset_builder_tests_files.cmake
+        BUILD_DEPENDENCIES
+            PRIVATE
+                AZ::AzTest
+                AssetBuilder.Application.Static
+    )
+    ly_add_googletest(
+        NAME AZ::AssetBuilder.Tests
+    )
+endif()
 
 if(LY_DEFAULT_PROJECT_PATH)
     set_property(TARGET AssetBuilder APPEND PROPERTY VS_DEBUGGER_COMMAND_ARGUMENTS "--project-path=\"${LY_DEFAULT_PROJECT_PATH}\"")
