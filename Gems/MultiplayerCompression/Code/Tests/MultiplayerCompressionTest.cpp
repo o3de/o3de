@@ -17,11 +17,7 @@
 #include <AzNetworking/Serialization/NetworkInputSerializer.h>
 #include <AzTest/AzTest.h>
 
-#if defined(AZ_PLATFORM_WINDOWS)
-#include <AzCore/PlatformIncl.h>
-#else
-#include <sys/mman.h>
-#endif
+#include <OnDemandZeroPages.h>
 
 class MultiplayerCompressionTest
     : public UnitTest::LeakDetectionFixture
@@ -37,25 +33,16 @@ namespace
     {
     public:
         explicit OnDemandZeroBuffer(size_t size)
-            : m_size(size)
+            : m_data(MultiplayerCompressionTests::AllocateOnDemandZeroPages(size))
+            , m_size(size)
         {
-#if defined(AZ_PLATFORM_WINDOWS)
-            m_data = static_cast<char*>(VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
-#else
-            void* data = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-            m_data = data == MAP_FAILED ? nullptr : static_cast<char*>(data);
-#endif
         }
 
         ~OnDemandZeroBuffer()
         {
             if (m_data)
             {
-#if defined(AZ_PLATFORM_WINDOWS)
-                VirtualFree(m_data, 0, MEM_RELEASE);
-#else
-                munmap(m_data, m_size);
-#endif
+                MultiplayerCompressionTests::FreeOnDemandZeroPages(m_data, m_size);
             }
         }
 
