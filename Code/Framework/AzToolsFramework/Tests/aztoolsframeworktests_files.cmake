@@ -131,6 +131,7 @@ set(FILES
     Prefab/PrefabTestData.h
     Prefab/PrefabTestDataUtils.cpp
     Prefab/PrefabTestDataUtils.h
+    Prefab/PrefabDomUtilsSubstituteParentsTests.cpp
     Prefab/PrefabTestDomUtils.cpp
     Prefab/PrefabTestDomUtils.h
     Prefab/PrefabTestFixture.cpp

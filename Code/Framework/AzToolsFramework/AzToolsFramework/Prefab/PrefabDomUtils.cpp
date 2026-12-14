@@ -646,7 +646,13 @@ namespace AzToolsFramework
                         }
 
                         const auto componentsIt = entityIt->value.FindMember(PrefabDomUtils::ComponentsName);
-                        if (componentsIt == entityIt->value.MemberEnd() || !componentsIt->value.IsObject())
+                        if (componentsIt == entityIt->value.MemberEnd())
+                        {
+                            // Prefabs are stored with default values stripped, so an entity without components is stored
+                            // without a 'Components' container. It has no TransformComponent whose parent could need fixing.
+                            continue;
+                        }
+                        if (!componentsIt->value.IsObject())
                         {
                             result = false;
                             AZ_Error("Prefab", false, "'%s' lacks 'Components' container in Entity (%s, '%s').",
