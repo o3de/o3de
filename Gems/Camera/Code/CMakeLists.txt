@@ -50,6 +50,22 @@ ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
 
 if (PAL_TRAIT_BUILD_HOST_TOOLS)
 
+    # The editor components and the viewport camera selector, which the editor module registers and its tests use
+    ly_add_target(
+        NAME ${gem_name}.Editor.Static STATIC
+        NAMESPACE Gem
+        FILES_CMAKE
+            camera_editor_static_files.cmake
+        INCLUDE_DIRECTORIES
+            PUBLIC
+                Source
+        BUILD_DEPENDENCIES
+            PUBLIC
+                AZ::AzToolsFramework
+                Gem::${gem_name}.Static
+                Gem::AtomToolsFramework.Static
+    )
+
     ly_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
 
@@ -64,10 +80,26 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                 Source
         BUILD_DEPENDENCIES
             PRIVATE
-                AZ::AzToolsFramework
-                Gem::${gem_name}.Static
-                Gem::AtomToolsFramework.Static
+                Gem::${gem_name}.Editor.Static
     )
+
+    if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
+        ly_add_target(
+            NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
+            NAMESPACE Gem
+            FILES_CMAKE
+                camera_editor_tests_files.cmake
+            BUILD_DEPENDENCIES
+                PRIVATE
+                    AZ::AzTest
+                    AZ::AzToolsFrameworkTestCommon
+                    AZ::AzQtComponents
+                    Gem::${gem_name}.Editor.Static
+        )
+        ly_add_googletest(
+            NAME Gem::${gem_name}.Editor.Tests
+        )
+    endif()
 
     # tools and builders use the above module.
     ly_create_alias(NAME ${gem_name}.Tools NAMESPACE    Gem TARGETS Gem::${gem_name}.Editor)
