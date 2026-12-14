@@ -14,6 +14,7 @@
 
 #include <AzCore/JSON/document.h>
 
+#include <openssl/asn1.h>
 #include <openssl/pkcs7.h>
 #include <openssl/objects.h>
 
@@ -32,7 +33,7 @@ namespace
         SubscriptionExpirationDate = 1708,
     };
     
-    bool ParseReceipt(void* encodedPayload, size_t size, InAppPurchases::PurchasedProductDetailsApple* purchasedProductDetails = nullptr)
+    bool ParseReceipt(const void* encodedPayload, size_t size, InAppPurchases::PurchasedProductDetailsApple* purchasedProductDetails = nullptr)
     {
         Payload_t* payload = nullptr;
         asn_DEF_Payload.ber_decoder(nullptr, &asn_DEF_Payload, (void**)&payload, encodedPayload, size, 0);
@@ -224,14 +225,26 @@ namespace InAppPurchases
             AZ_TracePrintf("O3DEInAppPurchases", "PKCS7 container is null!");
             return;
         }
-        
-        if (PKCS7_type_is_data(p7->d.sign->contents))
+
+        PKCS7* contents = nullptr;
+        if (PKCS7_type_is_signed(p7) && p7->d.sign)
         {
-            if (ParseReceipt(p7->d.sign->contents->d.data->data, p7->d.sign->contents->d.data->length))
+            contents = p7->d.sign->contents;
+        }
+        if (contents)
+        {
+            if (PKCS7_type_is_data(contents))
             {
-                EBUS_EVENT(InAppPurchasesResponseBus, PurchasedProductsRetrieved, InAppPurchasesInterface::GetInstance()->GetCache()->GetCachedPurchasedProductDetails());
+                if (const ASN1_OCTET_STRING* receipt = PKCS7_get_octet_string(contents))
+                {
+                    if (ParseReceipt(ASN1_STRING_get0_data(receipt), ASN1_STRING_get_length(receipt)))
+                    {
+                        EBUS_EVENT(InAppPurchasesResponseBus, PurchasedProductsRetrieved, InAppPurchasesInterface::GetInstance()->GetCache()->GetCachedPurchasedProductDetails());
+                    }
+                }
             }
         }
+        PKCS7_free(p7);
     }
     
     void InAppPurchasesApple::ConsumePurchase(const AZStd::string& purchaseToken) const

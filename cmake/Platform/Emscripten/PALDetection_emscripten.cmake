@@ -8,3 +8,9 @@
 
 ly_set(LY_PLATFORM_DETECTION_Emscripten Emscripten)
 ly_set(LY_HOST_PLATFORM_DETECTION_Emscripten ${CMAKE_HOST_SYSTEM_NAME})
+
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    ly_set(LY_ARCHITECTURE_DETECTION_Emscripten wasm32)
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    ly_set(LY_ARCHITECTURE_DETECTION_Emscripten wasm64)
+endif()

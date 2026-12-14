@@ -6,6 +6,4 @@
 #
 #
 
-# this file allows you to specify all 3p packages (provided by O3DE or the operating system) for iOS.
-
-ly_associate_package(PACKAGE_NAME OpenSSL-1.1.1o-rev1-ios        TARGETS OpenSSL         PACKAGE_HASH 1325bbb2dcc97fe33d8db71e4b0a61e95e9e77558e3ce6767a1b5d330240f78f)
+ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-ios-a64 TARGETS OpenSSL PACKAGE_HASH 33004af25e9f0f4d9b0f18738de261de12c5422b7b018b78e791fe2794977bb6)

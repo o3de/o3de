@@ -6,4 +6,4 @@
 #
 #
 
-# this file allows you to specify all 3p packages (provided by O3DE or the operating system) for Emscripten.
+include("${CMAKE_CURRENT_LIST_DIR}/Configurations_emscripten.cmake")
