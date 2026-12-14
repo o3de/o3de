@@ -987,8 +987,10 @@ namespace AssetProcessor
             }
         }
 
+        // The intermediate assets scan folder is added whenever there are other scan folders (see AddIntermediateScanFolder):
+        // without any scan folder there is none, and nothing to skip.
         AZ_Error(
-            "PlatformConfiguration", false,
+            "PlatformConfiguration", m_scanFolders.empty(),
             "CacheIntermediateAssetsScanFolderId: Failed to find Intermediate Assets folder in scanfolder list");
     }
 

@@ -14,6 +14,7 @@
 #include <AzToolsFramework/Archive/ArchiveComponent.h>
 #include <native/FileWatcher/FileWatcher.h>
 #include <native/utilities/AssetServerHandler.h>
+#include <native/unittests/UnitTestUtils.h>
 #include <native/resourcecompiler/rcjob.h>
 #include <AzCore/Utils/Utils.h>
 #include <AzCore/Settings/SettingsRegistryImpl.h>
@@ -582,14 +583,24 @@ namespace UnitTests
             MockAssetServerInfoBus mockAssetServerInfoBus("fake.asset");
             AssetProcessor::AssetServerHandler assetServerHandler{};
             AZStd::vector<AZStd::string> files({ buildParams.m_serverKey.toUtf8().toStdString().c_str() });
+            UnitTestUtils::AssertAbsorber absorber(/*debugMessages=*/true); // keeps the messages
             EXPECT_FALSE(assetServerHandler.StoreJobResult(buildParams, files));
+            // no archive handler is connected, so creating the archive fails, and that is reported
+            absorber.ExpectErrors(1);
+            ASSERT_EQ(1, absorber.m_errorMessages.size());
+            EXPECT_NE(AZStd::string::npos, absorber.m_errorMessages[0].find("Creating archive operation failed"));
         }
 
         // mock retrieving an archive
         {
             MockAssetServerInfoBus mockAssetServerInfoBus(executablePath);
             AssetProcessor::AssetServerHandler assetServerHandler{};
+            UnitTestUtils::AssertAbsorber absorber(/*debugMessages=*/true); // keeps the messages
             EXPECT_FALSE(assetServerHandler.RetrieveJobResult(buildParams));
+            // no archive handler is connected, so extracting the archive fails, and that is reported
+            absorber.ExpectErrors(1);
+            ASSERT_EQ(1, absorber.m_errorMessages.size());
+            EXPECT_NE(AZStd::string::npos, absorber.m_errorMessages[0].find("Extracting archive operation failed"));
         }
     }
 }

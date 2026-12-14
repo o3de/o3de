@@ -280,6 +280,25 @@ TEST_F(PlatformConfigurationUnitTests_OnePCHostFixture, GetOverridingFile_DoesNo
     EXPECT_TRUE(overrider.isEmpty());
 }
 
+// The intermediate assets scan folder exists whenever other scan folders do, so a configuration without scan folders has none
+// to skip, and that is not an error.
+TEST_F(PlatformConfigurationUnitTests_OnePCHostFixture, FindFirstMatchingFile_SkippingIntermediateAssets_NoScanFolders_ReportsNoError)
+{
+    m_errorAbsorber->Clear();
+    EXPECT_TRUE(m_config->FindFirstMatchingFile("doesntExist.txt", /*skipIntermediateScanFolder=*/true).isEmpty());
+    m_errorAbsorber->ExpectErrors(0);
+}
+
+TEST_F(PlatformConfigurationUnitTests_OnePCHostFixture, FindFirstMatchingFile_SkippingIntermediateAssets_ScanFoldersWithoutIt_ReportsAnError)
+{
+    using namespace AssetProcessor;
+    m_config->AddScanFolder(ScanFolderInfo(m_tempPath.filePath("scanfolder1"), "ScanFolder1", "sf1", false, true, m_platforms), true);
+
+    m_errorAbsorber->Clear();
+    EXPECT_TRUE(m_config->FindFirstMatchingFile("doesntExist.txt", /*skipIntermediateScanFolder=*/true).isEmpty());
+    m_errorAbsorber->ExpectErrors(1);
+}
+
 TEST_F(PlatformConfigurationUnitTests_OnePCHostFixture, FindFirstMatchingFile_DoesNotExist_ReturnsEmptyString)
 {
     using namespace AzToolsFramework::AssetSystem;
