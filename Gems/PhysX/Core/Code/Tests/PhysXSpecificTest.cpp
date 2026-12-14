@@ -11,6 +11,7 @@
 
 #include <AzTest/AzTest.h>
 #include <AzCore/Asset/AssetManager.h>
+#include <AzCore/Debug/TraceMessageBus.h>
 #include <AzCore/UnitTest/UnitTest.h>
 #include <AZTestShared/Math/MathTestHelpers.h>
 #include <AZTestShared/Utils/Utils.h>
@@ -39,6 +40,26 @@
 
 namespace PhysX
 {
+    // Counts the errors reported while it exists and keeps them out of the log, as the trace suppression macros do (this
+    // module's test environment installs no trace hook, so those macros would not see them); asserts pass through.
+    struct ReportedErrorCounter : public AZ::Debug::TraceMessageBus::Handler
+    {
+        ReportedErrorCounter()
+        {
+            BusConnect();
+        }
+        ~ReportedErrorCounter() override
+        {
+            BusDisconnect();
+        }
+        bool OnPreError(const char*, const char*, int, const char*, const char*) override
+        {
+            ++m_count;
+            return true;
+        }
+        int m_count = 0;
+    };
+
     class PhysXSpecificTest
         : public PhysXDefaultWorldTest
         , public UnitTest::TraceBusRedirector
@@ -911,7 +932,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions; 
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(invalidHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // The frustum creation will be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -926,7 +949,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, invalidBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // Expect the frustum creation to be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -941,7 +966,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, invalidTopRadius, validSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // Expect the frustum creation to be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -957,7 +984,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, invalidBottomRadius, invalidTopRadius, validSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // Expect the frustum creation to be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -972,7 +1001,9 @@ namespace PhysX
         AZ::u8 invalidMinSubdivisions = Utils::MinFrustumSubdivisions - 1;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, invalidMinSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // Expect the frustum creation to be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -987,7 +1018,9 @@ namespace PhysX
         AZ::u8 invalidMaxSubdivisions = Utils::MaxFrustumSubdivisions + 1;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, invalidMaxSubdivisions);
+        EXPECT_EQ(1, reportedErrors.m_count); // the invalid parameter is reported
 
         // Expect the frustum creation to be unsuccessful
         EXPECT_FALSE(points.has_value());
@@ -1002,7 +1035,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
@@ -1020,7 +1055,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
@@ -1038,7 +1075,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MinFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
@@ -1056,7 +1095,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MaxFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
@@ -1074,7 +1115,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MaxFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
@@ -1092,7 +1135,9 @@ namespace PhysX
         AZ::u8 validSubdivisions = Utils::MaxFrustumSubdivisions;
 
         // Attempt to create a frustum point list from the given parameters
+        ReportedErrorCounter reportedErrors;
         auto points = Utils::CreatePointsAtFrustumExtents(validHeight, validBottomRadius, validTopRadius, validSubdivisions);
+        EXPECT_EQ(0, reportedErrors.m_count); // valid parameters report nothing
 
         // Expect the frustum creation to be successful
         EXPECT_TRUE(points.has_value());
