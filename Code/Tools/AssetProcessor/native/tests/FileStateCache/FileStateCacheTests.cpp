@@ -24,7 +24,8 @@ namespace UnitTests
 
     void FileStateCacheTests::TearDown()
     {
-        EXPECT_EQ(m_expectedAsserts, m_assertCounter.m_count);
+        m_absorber.ExpectAsserts(m_expectedAsserts);
+        m_absorber.ExpectErrors(0);
         m_fileStateCache = nullptr;
         delete AZ::IO::FileIOBase::GetInstance();
         AZ::IO::FileIOBase::SetInstance(nullptr);

@@ -8,35 +8,15 @@
 
 #pragma once
 
-#include <AzCore/Debug/TraceMessageBus.h>
 #include <AzTest/AzTest.h>
 #include <AssetManager/FileStateCache.h>
+#include <native/unittests/UnitTestUtils.h>
 #include <QTemporaryDir>
 
 namespace UnitTests
 {
     using namespace testing;
     using ::testing::NiceMock;
-
-    // Counts the asserts reported while it exists and keeps them out of the log, as the trace suppression macros do (this
-    // module's test environment installs no trace hook, so those macros would not see them).
-    struct AssertCounter : public AZ::Debug::TraceMessageBus::Handler
-    {
-        AssertCounter()
-        {
-            BusConnect();
-        }
-        ~AssertCounter() override
-        {
-            BusDisconnect();
-        }
-        bool OnPreAssert(const char*, int, const char*, const char*) override
-        {
-            ++m_count;
-            return true;
-        }
-        int m_count = 0;
-    };
 
     class FileStateCacheTests : public ::testing::Test
     {
@@ -50,7 +30,7 @@ namespace UnitTests
         QTemporaryDir m_temporaryDir;
         QDir m_temporarySourceDir;
         AZStd::unique_ptr<AssetProcessor::FileStateBase> m_fileStateCache;
-        AssertCounter m_assertCounter;
+        UnitTestUtils::AssertAbsorber m_absorber; // this module's test environment installs no trace hook
         int m_expectedAsserts = 0; // checked in TearDown
     };
 }

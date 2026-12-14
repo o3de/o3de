@@ -15,6 +15,7 @@
 #include <AzCore/Utils/Utils.h>
 
 #include "AssetProcessorTest.h"
+#include <native/unittests/UnitTestUtils.h>
 #include "AzToolsFramework/API/AssetDatabaseBus.h"
 
 #include <AzCore/UnitTest/TestTypes.h>
@@ -910,7 +911,14 @@ namespace UnitTests
     {
         QDir tempPath(m_tempDir.path());
 
+        UnitTestUtils::AssertAbsorber absorber(/*debugMessages=*/true); // keeps the messages
         auto result = m_data->m_reporter->Move("subfolder1/otherfile.tif", "someOtherPlace/otherfile.tif", RelocationParameters_RemoveEmptyFoldersFlag | RelocationParameters_UpdateReferencesFlag);
+
+        // The source dependency on otherfile.tif comes from a source that is not in the asset database (m_dependency1Uuid), so
+        // that reference cannot be updated: it is reported, and counted as the one failed update below.
+        absorber.ExpectErrors(1);
+        ASSERT_EQ(1, absorber.m_errorMessages.size());
+        EXPECT_NE(AZStd::string::npos, absorber.m_errorMessages[0].find("that source is not in the asset database"));
 
         ASSERT_TRUE(result.IsSuccess());
 
@@ -920,8 +928,30 @@ namespace UnitTests
         ASSERT_EQ(successResult.m_moveFailureCount, 0);
         ASSERT_EQ(successResult.m_moveTotalCount, 1);
         ASSERT_EQ(successResult.m_updateSuccessCount, 1);
-        ASSERT_EQ(successResult.m_updateFailureCount, 1); // Since we have both product and source dependencies from the same file, the 2nd attempt to update fails
+        ASSERT_EQ(successResult.m_updateFailureCount, 1); // the source dependency from a source not in the asset database (above)
         ASSERT_EQ(successResult.m_updateTotalCount, 2);
+    }
+
+    TEST_F(SourceFileRelocatorTest, Move_Real_OnlyDependencyFromASourceNotInTheDatabase_ReportsTheFailedUpdate)
+    {
+        // subfolder2/file.tif has no dependencies but this one, from a source the asset database does not have
+        SourceFileDependencyEntry dependency{ AZ::Uuid::CreateRandom(), AZ::Uuid::CreateRandom(), PathOrUuid("subfolder2/file.tif"),
+            SourceFileDependencyEntry::TypeOfDependency::DEP_SourceToSource, false, "" };
+        ASSERT_TRUE(m_data->m_connection->SetSourceFileDependency(dependency));
+
+        UnitTestUtils::AssertAbsorber absorber(/*debugMessages=*/true); // keeps the messages
+        auto result = m_data->m_reporter->Move("subfolder2/file.tif", "someOtherPlace/file.tif", RelocationParameters_UpdateReferencesFlag);
+
+        absorber.ExpectErrors(1);
+        ASSERT_EQ(1, absorber.m_errorMessages.size());
+        EXPECT_NE(AZStd::string::npos, absorber.m_errorMessages[0].find("that source is not in the asset database"));
+
+        ASSERT_TRUE(result.IsSuccess());
+        RelocationSuccess successResult = result.TakeValue();
+        EXPECT_EQ(successResult.m_moveSuccessCount, 1);
+        EXPECT_EQ(successResult.m_updateSuccessCount, 0);
+        EXPECT_EQ(successResult.m_updateFailureCount, 1);
+        EXPECT_EQ(successResult.m_updateTotalCount, 1);
     }
 
     TEST_F(SourceFileRelocatorTest, Delete_Real_Succeeds)

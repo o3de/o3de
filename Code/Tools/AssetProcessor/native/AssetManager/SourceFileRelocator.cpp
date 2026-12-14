@@ -1513,21 +1513,41 @@ Please note that only those seed files will get updated that are active for your
             for (const auto& sourceDependency : relocationInfo.m_sourceDependencyEntries)
             {
                 AzToolsFramework::AssetDatabase::SourceDatabaseEntry sourceEntry;
+                bool sourceFound = false;
                 m_stateData->QuerySourceBySourceGuid(
                     sourceDependency.m_sourceGuid,
-                    [&sourceEntry](AzToolsFramework::AssetDatabase::SourceDatabaseEntry& entry)
+                    [&sourceEntry, &sourceFound](AzToolsFramework::AssetDatabase::SourceDatabaseEntry& entry)
                     {
                         sourceEntry = entry;
+                        sourceFound = true;
                         return false;
                     });
 
-                AZStd::string fullPath = m_platformConfig->FindFirstMatchingFile(sourceEntry.m_sourceName.c_str()).toUtf8().constData();
+                AZStd::string fullPath;
+                if (sourceFound)
+                {
+                    fullPath = m_platformConfig->FindFirstMatchingFile(sourceEntry.m_sourceName.c_str()).toUtf8().constData();
+                }
 
-                fullPath = pathFixupFunc(fullPath.c_str());
+                if (fullPath.empty())
+                {
+                    // The source that depends on the moved file is not in the asset database, or its file is in no scan folder,
+                    // so there is no file to update. The task is kept, skipped, so that it counts as a failed update.
+                    AZ_Error(
+                        "SourceFileRelocator", false,
+                        "The reference to %s in source %s cannot be updated: %s.",
+                        relocationInfo.m_oldRelativePath.c_str(), sourceDependency.m_sourceGuid.ToString<AZStd::string>().c_str(),
+                        sourceFound ? "its file is in no scan folder" : "that source is not in the asset database");
+                }
+                else
+                {
+                    fullPath = pathFixupFunc(fullPath.c_str());
+                    filesToEdit.insert(fullPath);
+                }
 
                 updateTasks.emplace(AZStd::vector<AZStd::string>{relocationInfo.m_sourceEntry.m_sourceGuid.ToString<AZStd::string>(), relocationInfo.m_oldRelativePath},
-                    AZStd::vector<AZStd::string>{relocationInfo.m_newUuid.ToString<AZStd::string>(), relocationInfo.m_newRelativePath}, fullPath, sourceDependency.m_fromAssetId, skipTask);
-                filesToEdit.insert(AZStd::move(fullPath));
+                    AZStd::vector<AZStd::string>{relocationInfo.m_newUuid.ToString<AZStd::string>(), relocationInfo.m_newRelativePath}, fullPath, sourceDependency.m_fromAssetId,
+                    skipTask || fullPath.empty());
             }
 
             for (const auto& productDependency : relocationInfo.m_productDependencyEntries)
@@ -1548,13 +1568,13 @@ Please note that only those seed files will get updated that are active for your
             }
         }
 
-        // No work to do? Early out
-        if(filesToEdit.empty())
+        // No work to do? Early out (a task with no file to edit still counts as a failed update)
+        if(updateTasks.empty())
         {
             return {};
         }
 
-        if (useSourceControl)
+        if (useSourceControl && !filesToEdit.empty())
         {
             // Mark all the files for edit
             AZStd::binary_semaphore waitSignal;
