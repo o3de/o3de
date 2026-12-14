@@ -10,6 +10,7 @@
 #include <native/FileWatcher/FileWatcher.h>
 #include <utilities/BatchApplicationManager.h>
 #include <utilities/ApplicationServer.h>
+#include <utilities/BatchApplicationServer.h>
 #include <AzFramework/Asset/AssetSystemComponent.h>
 #include <AzCore/Settings/SettingsRegistryMergeUtils.h>
 #include <AzCore/UnitTest/TestTypes.h>
@@ -17,6 +18,7 @@
 #include <connection/connectionManager.h>
 
 #include <QCoreApplication>
+#include <QTcpServer>
 
 #include <AzFramework/Network/AssetProcessorConnection.h>
 #include <native/tests/MockAssetDatabaseRequestsHandler.h>
@@ -183,14 +185,16 @@ namespace AssetProcessorMessagesTests
 
             QCoreApplication::processEvents();
 
-            RunNetworkRequest([]()
+            // the port the server listens on: another process (e.g. another shard of these tests) may hold AssetProcessorPort
+            const int listeningPort = m_batchApplicationManager->m_applicationServer->GetServerListeningPort();
+            RunNetworkRequest([listeningPort]()
                 {
                     AZStd::string appBranchToken;
                     AzFramework::ApplicationRequests::Bus::Broadcast(&AzFramework::ApplicationRequests::CalculateBranchTokenForEngineRoot, appBranchToken);
 
                     AzFramework::AssetSystem::ConnectionSettings connectionSettings;
                     connectionSettings.m_assetProcessorIp = "127.0.0.1";
-                    connectionSettings.m_assetProcessorPort = AssetProcessorPort;
+                    connectionSettings.m_assetProcessorPort = static_cast<AZ::u16>(listeningPort);
                     connectionSettings.m_branchToken = appBranchToken;
                     connectionSettings.m_projectName = "AutomatedTesting";
                     connectionSettings.m_assetPlatform = "pc";
@@ -244,15 +248,18 @@ namespace AssetProcessorMessagesTests
                 }
             );
 
-            constexpr int MaxWaitTime = 5;
-            while (!finished && AZStd::chrono::steady_clock::now() - start < AZStd::chrono::seconds(MaxWaitTime))
+            // The request runs until it is answered or its own timeouts end it (the connection's m_connectTimeout). Wait for it
+            // however long that takes: the thread uses this frame's locals and the fixture's components, so it must not
+            // outlive this call (a request that timed out here used to run on into TearDown and crash).
+            while (!finished)
             {
                 QCoreApplication::processEvents();
             }
-
-            ASSERT_TRUE(finished) << "Timeout";
-
             thread.join();
+
+            constexpr int MaxWaitTimeMilliseconds = 5000;
+            const auto elapsed = AZStd::chrono::duration_cast<AZStd::chrono::milliseconds>(AZStd::chrono::steady_clock::now() - start);
+            EXPECT_LT(elapsed.count(), MaxWaitTimeMilliseconds) << "Timeout";
         }
 
     protected:
@@ -265,6 +272,23 @@ namespace AssetProcessorMessagesTests
         AZStd::string m_databaseLocation;
         AssetDatabaseConnection m_dbConn;
     };
+
+    // The batch server scans upward from the requested port for a free one; past the last port number the operating system
+    // chooses one. Either way it reports the port it listens on, which builders are told to connect to.
+    TEST(BatchApplicationServerTests, LastPortNumberInUse_ReportsThePortItListensOn)
+    {
+        // hold the last port number, or find it held already (e.g. by another process running these tests)
+        QTcpServer holder;
+        if (!holder.listen(QHostAddress::Any, AZStd::numeric_limits<quint16>::max()))
+        {
+            ASSERT_EQ(QAbstractSocket::AddressInUseError, holder.serverError());
+        }
+
+        BatchApplicationServer server;
+        ASSERT_TRUE(server.startListening(AZStd::numeric_limits<quint16>::max()));
+        EXPECT_GT(server.GetServerListeningPort(), 0);
+        EXPECT_EQ(static_cast<int>(server.serverPort()), server.GetServerListeningPort());
+    }
 
     struct MessagePair
     {

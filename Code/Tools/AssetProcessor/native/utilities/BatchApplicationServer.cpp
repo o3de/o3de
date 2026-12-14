@@ -37,7 +37,8 @@ bool BatchApplicationServer::startListening(unsigned short port)
             m_serverListeningPort = port;
         }
 
-        // Since we're starting up builders ourselves and informing them of the port chosen, we can scan for a free port
+        // Since we're starting up builders ourselves and informing them of the port chosen, we can scan for a free port.
+        // Past the last port number the operating system chooses a free one (port 0).
 
         while (!listen(QHostAddress::Any, static_cast<quint16>(m_serverListeningPort)))
         {
@@ -45,7 +46,8 @@ bool BatchApplicationServer::startListening(unsigned short port)
             
             if (error == QAbstractSocket::AddressInUseError)
             {
-                ++m_serverListeningPort;
+                m_serverListeningPort =
+                    m_serverListeningPort >= AZStd::numeric_limits<quint16>::max() ? 0 : m_serverListeningPort + 1;
             }
             else
             {
@@ -53,6 +55,8 @@ bool BatchApplicationServer::startListening(unsigned short port)
                 return false;
             }
         }
+        // the port listened on, which builders are told to connect to (the one the operating system chose for port 0)
+        m_serverListeningPort = serverPort();
         AZ_TracePrintf(AssetProcessor::ConsoleChannel, "Listening Port: %d\n", m_serverListeningPort);
         ApplicationServerBus::Handler::BusConnect();
         AZ_TracePrintf(AssetProcessor::DebugChannel, "Asset Processor server listening on port %d\n", m_serverListeningPort);
