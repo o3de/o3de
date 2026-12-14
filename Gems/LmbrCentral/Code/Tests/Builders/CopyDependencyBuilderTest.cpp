@@ -34,7 +34,6 @@ namespace UnitTest
 
     class CopyDependencyBuilderTest
         : public UnitTest::LeakDetectionFixture
-        , public UnitTest::TraceBusRedirector
         , private AzToolsFramework::AssetSystemRequestBus::Handler
     {
     protected:
@@ -90,16 +89,12 @@ namespace UnitTest
             AzFramework::DependencySearchRule::Reflect(serializeContext);
             AzFramework::XmlSchemaAsset::Reflect(serializeContext);
 
-            AZ::Debug::TraceMessageBus::Handler::BusConnect();
-
             AzToolsFramework::AssetSystemRequestBus::Handler::BusConnect();
         }
 
         void TearDown() override
         {
             AzToolsFramework::AssetSystemRequestBus::Handler::BusDisconnect();
-
-            AZ::Debug::TraceMessageBus::Handler::BusDisconnect();
 
             delete AZ::IO::FileIOBase::GetInstance();
             AZ::IO::FileIOBase::SetInstance(nullptr);
@@ -237,9 +232,6 @@ namespace UnitTest
         }
         bool ClearFingerprintForAsset([[maybe_unused]] const AZStd::string& sourcePath) override { return false; }
 
-        // When supressing AZ_Errors to count how many occur,
-        // you need to tell it you expect double the number of errors.
-        const int SuppressedErrorMultiplier = 2;
 
         AZStd::unique_ptr<AZ::ComponentApplication> m_app;
         AZStd::string m_currentPlatform;
@@ -356,7 +348,7 @@ namespace UnitTest
             ConstructCfgFromHelpers(commands),
             resolvedPaths);
         // Expected: 1 error, on the illegal characters in the command's value.
-        AZ_TEST_STOP_ASSERTTEST(1 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_ASSERTTEST(1);
 
         ASSERT_FALSE(result);
         ASSERT_EQ(resolvedPaths.size(), 0);
@@ -376,7 +368,7 @@ namespace UnitTest
             ConstructCfgFromHelpers(commands),
             resolvedPaths);
         // Expected: 1 error, on the empty value.
-        AZ_TEST_STOP_ASSERTTEST(1 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_ASSERTTEST(1);
 
         ASSERT_FALSE(result);
         ASSERT_EQ(resolvedPaths.size(), 0);
@@ -415,7 +407,7 @@ namespace UnitTest
             ConstructCfgFromHelpers(commands),
             resolvedPaths);
         // Expected: 1 error, on the invalid extension.
-        AZ_TEST_STOP_ASSERTTEST(1 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_ASSERTTEST(1);
 
         ASSERT_FALSE(result);
         ASSERT_EQ(resolvedPaths.size(), 0);
@@ -510,7 +502,7 @@ namespace UnitTest
         // by other schemas.
         TestFailureCase(&builderWorker, fileName, /*expectedResult*/ true);
         // Three errors occur: RapidXML parse error (unexpected end of data), ObjectStream XML parse error and schema file loading error
-        AZ_TEST_STOP_TRACE_SUPPRESSION(3 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(3);
     }
 
     TEST_F(CopyDependencyBuilderTest, TestXmlAsset_InvalidSourceFilePath_NoProductDependencies)
@@ -524,7 +516,7 @@ namespace UnitTest
         AZ_TEST_START_TRACE_SUPPRESSION;
         TestSuccessCase(&builderWorker, fileName, expectedPaths, expectedProductDependencies);
         // One error occurs: Cannot open the source file
-        AZ_TEST_STOP_TRACE_SUPPRESSION(1 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
     }
 
     TEST_F(CopyDependencyBuilderTest, TestXmlAsset_InvalidSourceFileVersionNumberFormat_NoProductDependencies)
@@ -560,7 +552,7 @@ namespace UnitTest
         AZ_TEST_START_TRACE_SUPPRESSION;
         TestFailureCase(&builderWorker, fileName, true);
         // One error occurs: Matching rules are missing
-        AZ_TEST_STOP_TRACE_SUPPRESSION(1 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
     }
 
     TEST_F(CopyDependencyBuilderTest, TestXmlAsset_SchemaEmptyAttributeValue_OutputProductDependencies)
@@ -1043,7 +1035,7 @@ namespace UnitTest
         AZ_TEST_START_TRACE_SUPPRESSION;
         builderWorker.ProcessJob(request, response);
         // Three errors: One from LoadObjectFromFileInPlace, one is from GetReverseSourceDependencies and the other from ProcessJob
-        AZ_TEST_STOP_TRACE_SUPPRESSION(3 * SuppressedErrorMultiplier);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(3);
 
         ASSERT_TRUE(response.m_sourcesToReprocess.size() == 0);
     }
@@ -1060,7 +1052,7 @@ namespace UnitTest
 
         AZ_TEST_START_TRACE_SUPPRESSION;
         builderWorker.ProcessJob(request, response);
-        AZ_TEST_STOP_TRACE_SUPPRESSION(SuppressedErrorMultiplier);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
 
         ASSERT_TRUE(response.m_sourcesToReprocess.size() == 0);
     }
