@@ -7,6 +7,7 @@
 #
 
 set(FILES
+    Resources/ProjectManager.qrc
     tests/ApplicationTests.cpp
     tests/GemCatalogTests.cpp
     tests/SettingsTests.cpp
