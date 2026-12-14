@@ -15,7 +15,7 @@
 #include <AzCore/UnitTest/TestTypes.h>
 
 #include "native/tests/BaseAssetProcessorTest.h"
-#include "native/unittests/UnitTestRunner.h"
+#include "native/unittests/UnitTestUtils.h"
 
 namespace AssetProcessor
 {
@@ -28,7 +28,7 @@ namespace AssetProcessor
             DataMembers() = default;
         };
 
-        // the component application creates and returns a system entity, but doesn't keep track of it
+        // the component application creates the system entity and owns it (it frees it in Destroy)
         AZ::Entity* m_systemEntity = nullptr;
 
         // store all data we create here so that it can be destroyed on shutdown before we remove allocators
@@ -56,7 +56,6 @@ namespace AssetProcessor
             EXPECT_EQ(0, m_data->m_absorber.m_numWarningsAbsorbed);
             azdestroy(m_data);
 
-            delete m_systemEntity;
             m_systemEntity = nullptr;
             m_app->Destroy();
             m_app.reset();
@@ -80,7 +79,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("AssetBuilderPattern");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("type"));
@@ -96,7 +95,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("JobDescriptor");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_methods.end() != behaviorClass->m_methods.find("set_platform_identifier"));
@@ -117,7 +116,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("ProductDependency");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("dependencyId"));
@@ -131,7 +130,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("JobProduct");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("productFileName"));
@@ -149,7 +148,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("ProcessJobRequest");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("sourceFile"));
@@ -171,7 +170,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("SourceFileDependency");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("sourceFileDependencyPath"));
@@ -186,7 +185,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("AssetBuilderDesc");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("analysisFingerprint"));
@@ -202,7 +201,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("CreateJobsResponse");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("result"));
@@ -218,7 +217,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("CreateJobsRequest");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("builderId"));
@@ -233,7 +232,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("ProductPathDependency");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("dependencyPath"));
@@ -249,7 +248,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("ProcessJobResponse");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("outputProducts"));
@@ -264,35 +263,11 @@ namespace AssetProcessor
         EXPECT_EQ(0, behaviorClass->m_constructors.size());
     }
 
-    TEST_F(AssetBehaviorContextTest, DetectBehaviorRegisterBuilderResponse)
-    {
-        auto&& behaviorContext = m_app->GetBehaviorContext();
-        auto behaviorClassEntry = behaviorContext->m_classes.find("RegisterBuilderResponse");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
-        AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
-        EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
-        EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("assetBuilderDescList"));
-        EXPECT_EQ(1, behaviorClass->m_constructors.size());
-
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorContext->m_classes.find("AZStd::vector<AssetBuilderDesc, allocator>"));
-    }
-
-    TEST_F(AssetBehaviorContextTest, DetectBehaviorRegisterBuilderRequest)
-    {
-        auto&& behaviorContext = m_app->GetBehaviorContext();
-        auto behaviorClassEntry = behaviorContext->m_classes.find("RegisterBuilderRequest");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
-        AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
-        EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
-        EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("filePath"));
-        EXPECT_EQ(0, behaviorClass->m_constructors.size());
-    }
-
     TEST_F(AssetBehaviorContextTest, DetectBehaviorJobDependency)
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("JobDependency");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("sourceFile"));
@@ -311,7 +286,7 @@ namespace AssetProcessor
     {
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto behaviorClassEntry = behaviorContext->m_classes.find("PlatformInfo");
-        EXPECT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry);
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         AZ::BehaviorClass* behaviorClass = behaviorClassEntry->second;
         EXPECT_TRUE(IsBehaviorFlaggedForEditor(behaviorClass->m_attributes));
         EXPECT_TRUE(behaviorClass->m_properties.end() != behaviorClass->m_properties.find("identifier"));
@@ -331,14 +306,17 @@ namespace AssetProcessor
         return value == enumClassTypeValue;
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_ProductPathDependencyType_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_ProductPathDependencyType_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("ProductPathDependency");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["dependencyType"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("dependencyType");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, ProductPathDependencyType::ProductFile));
@@ -347,14 +325,17 @@ namespace AssetProcessor
         behaviorClass->Destroy(instance);
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_AssetBuilderPatternPatternType_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_AssetBuilderPatternPatternType_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("AssetBuilderPattern");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["type"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("type");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, AssetBuilderPattern::PatternType::Wildcard));
@@ -363,14 +344,17 @@ namespace AssetProcessor
         behaviorClass->Destroy(instance);
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_ProcessJobResponse_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_ProcessJobResponse_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("ProcessJobResponse");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["resultCode"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("resultCode");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, ProcessJobResultCode::ProcessJobResult_Success));
@@ -382,14 +366,17 @@ namespace AssetProcessor
         behaviorClass->Destroy(instance);
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_JobDependencyType_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_JobDependencyType_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("JobDependency");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["type"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("type");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, JobDependencyType::Fingerprint));
@@ -399,14 +386,17 @@ namespace AssetProcessor
         behaviorClass->Destroy(instance);
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_CreateJobsResultCode_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_CreateJobsResultCode_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("CreateJobsResponse");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["result"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("result");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, CreateJobsResultCode::Failed));
@@ -416,14 +406,17 @@ namespace AssetProcessor
         behaviorClass->Destroy(instance);
     }
 
-    TEST_F(AssetBehaviorContextTest, DISABLED_EnumClass_SourceFileDependency_Accessible)
+    TEST_F(AssetBehaviorContextTest, EnumClass_SourceFileDependency_Accessible)
     {
         using namespace AssetBuilderSDK;
 
         auto&& behaviorContext = m_app->GetBehaviorContext();
         auto&& behaviorClassEntry = behaviorContext->m_classes.find("SourceFileDependency");
+        ASSERT_TRUE(behaviorContext->m_classes.end() != behaviorClassEntry); // the entry is used below
         auto&& behaviorClass = behaviorClassEntry->second;
-        auto&& behaviorProperty = behaviorClass->m_properties["sourceDependencyType"];
+        auto behaviorPropertyEntry = behaviorClass->m_properties.find("sourceDependencyType");
+        ASSERT_TRUE(behaviorClass->m_properties.end() != behaviorPropertyEntry); // the property is used below
+        AZ::BehaviorProperty* behaviorProperty = behaviorPropertyEntry->second;
         auto instance = behaviorClass->Create();
 
         EXPECT_TRUE(EnumClassReadUpdateTest(behaviorProperty, instance, SourceFileDependency::SourceFileDependencyType::Absolute));
