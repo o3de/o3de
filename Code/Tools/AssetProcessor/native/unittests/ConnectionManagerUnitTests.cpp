@@ -12,8 +12,9 @@
 #include <native/connection/connection.h>
 
 #include <QCoreApplication>
+#include <QSettings>
+#include <QUuid>
 
-const QString s_connectionSettingsPrefix = QStringLiteral("AssetProcessorUnitTests_");
 
 class ConnectionManagerUnitTest
     : public UnitTest::AssetProcessorUnitTestBase
@@ -25,7 +26,14 @@ public:
 
 protected:
     void UpdateConnectionManager();
+    //! Saves the four connections of UpdateConnectionManager under this test's prefix and removes them from the manager.
+    void SaveConnectionsAndRemoveThem();
+    void RemoveAllConnections();
+
     ConnectionManager* m_connectionManager;
+    // The connections are saved in the user's settings, which every process shares (the tests also run as several processes
+    // at once); a prefix of its own keeps each test's saved connections apart, and TearDown removes them.
+    QString m_settingsPrefix;
 };
 
 void ConnectionManagerUnitTest::SetUp()
@@ -33,21 +41,35 @@ void ConnectionManagerUnitTest::SetUp()
     UnitTest::AssetProcessorUnitTestBase::SetUp();
 
     m_connectionManager = ConnectionManager::Get();
+    m_settingsPrefix = QStringLiteral("AssetProcessorUnitTests_%1_").arg(QUuid::createUuid().toString(QUuid::Id128));
 }
 
 void ConnectionManagerUnitTest::TearDown()
 {
-    //removing all connections
-    for (auto iter = m_connectionManager->getConnectionMap().begin(); iter != m_connectionManager->getConnectionMap().end(); iter++)
+    RemoveAllConnections();
+    QSettings().remove(QStringLiteral("%1Connections").arg(m_settingsPrefix));
+
+    UnitTest::AssetProcessorUnitTestBase::TearDown();
+}
+
+void ConnectionManagerUnitTest::RemoveAllConnections()
+{
+    const QList<unsigned int> connectionIds = m_connectionManager->getConnectionMap().keys();
+    for (unsigned int connectionId : connectionIds)
     {
-        iter.value()->Terminate();
+        m_connectionManager->removeConnection(connectionId);
     }
 
     // Process all the pending events
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCoreApplication::processEvents();
+}
 
-    UnitTest::AssetProcessorUnitTestBase::TearDown();
+void ConnectionManagerUnitTest::SaveConnectionsAndRemoveThem()
+{
+    UpdateConnectionManager();
+    m_connectionManager->SaveConnections(m_settingsPrefix);
+    RemoveAllConnections();
 }
 
 TEST_F(ConnectionManagerUnitTest, AddAndSaveConnections_FeedUserConnections_Success)
@@ -56,21 +78,27 @@ TEST_F(ConnectionManagerUnitTest, AddAndSaveConnections_FeedUserConnections_Succ
 
     int count = m_connectionManager->getCount();
     EXPECT_EQ(count, 4) << "Count is Invalid";
-    m_connectionManager->SaveConnections(s_connectionSettingsPrefix);
+    m_connectionManager->SaveConnections(m_settingsPrefix);
+
+    QSettings settings;
+    EXPECT_EQ(settings.beginReadArray(QStringLiteral("%1Connections").arg(m_settingsPrefix)), 4) << "Saved count is Invalid";
+    settings.endArray();
 }
 
 TEST_F(ConnectionManagerUnitTest, LoadConnection_FeedConnectionSettingsPrefix_Success)
 {
+    SaveConnectionsAndRemoveThem();
     int count = m_connectionManager->getCount();
     EXPECT_EQ(count, 0) << "Count is Invalid";
-    m_connectionManager->LoadConnections(s_connectionSettingsPrefix);
+    m_connectionManager->LoadConnections(m_settingsPrefix);
     count = m_connectionManager->getCount();
     EXPECT_EQ(count, 4) << "Count is Invalid";
 }
 
 TEST_F(ConnectionManagerUnitTest, GetConnection_FeedConnectionId_Success)
 {
-    m_connectionManager->LoadConnections(s_connectionSettingsPrefix);
+    SaveConnectionsAndRemoveThem();
+    m_connectionManager->LoadConnections(m_settingsPrefix);
     unsigned int connId = m_connectionManager->GetConnectionId("127.0.0.2", 12345);
     EXPECT_NE(connId, 0) << "Connection is not present ,which is Invalid";
     Connection* testConnection = m_connectionManager->getConnection(connId);
