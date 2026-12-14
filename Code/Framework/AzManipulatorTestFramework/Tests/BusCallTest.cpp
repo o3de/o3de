@@ -7,6 +7,8 @@
  */
 
 #include "AzManipulatorTestFrameworkTestFixtures.h"
+#include <AzManipulatorTestFramework/ViewportInteraction.h>
+#include <AzCore/Debug/TraceMessageBus.h>
 
 #include <AzToolsFramework/Viewport/ViewportTypes.h>
 #include <AzToolsFramework/ViewportSelection/EditorDefaultSelection.h>
@@ -14,6 +16,31 @@
 
 namespace UnitTest
 {
+    // Counts the errors and asserts reported while it exists (this module's test environment installs no trace hook, so the
+    // trace suppression macros would not see them); it lets them be handled as usual.
+    struct ErrorAndAssertCounter : public AZ::Debug::TraceMessageBus::Handler
+    {
+        ErrorAndAssertCounter()
+        {
+            BusConnect();
+        }
+        ~ErrorAndAssertCounter() override
+        {
+            BusDisconnect();
+        }
+        bool OnPreAssert(const char*, int, const char*, const char*) override
+        {
+            ++m_count;
+            return false;
+        }
+        bool OnPreError(const char*, const char*, int, const char*, const char*) override
+        {
+            ++m_count;
+            return false;
+        }
+        int m_count = 0;
+    };
+
     class AzManipulatorTestFrameworkBusCallTestFixture : public LinearManipulatorTestFixture
     {
     protected:
@@ -21,6 +48,26 @@ namespace UnitTest
             : LinearManipulatorTestFixture(AzToolsFramework::GetMainManipulatorManagerId())
         {
         }
+
+        void SetUpEditorFixtureImpl() override
+        {
+            LinearManipulatorTestFixture::SetUpEditorFixtureImpl();
+
+            // The events go through the editor's interaction system, which asks the viewport they come from for its camera
+            // (e.g. to find the entity under the cursor when no manipulator takes a mouse move); give them a viewport that
+            // answers, as an editor viewport does. Without one the camera had a zero size and an assert fired.
+            m_viewportInteraction =
+                AZStd::make_unique<AzManipulatorTestFramework::ViewportInteraction>(AZStd::make_shared<NullDebugDisplayRequests>());
+            m_interaction.m_interactionId.m_viewportId = m_viewportInteraction->GetViewportId();
+        }
+
+        void TearDownEditorFixtureImpl() override
+        {
+            m_viewportInteraction.reset();
+            LinearManipulatorTestFixture::TearDownEditorFixtureImpl();
+        }
+
+        AZStd::unique_ptr<AzManipulatorTestFramework::ViewportInteraction> m_viewportInteraction;
 
         bool IsManipulatorInteractingBusCall() const
         {
@@ -58,8 +105,10 @@ namespace UnitTest
         const auto event = AzToolsFramework::ViewportInteraction::BuildMouseInteractionEvent(
             m_interaction, AzToolsFramework::ViewportInteraction::MouseEvent::Move);
 
-        // consume the mouse move event
+        // consume the mouse move event; nothing on the way may report an error or assert (an editor viewport always has a camera)
+        ErrorAndAssertCounter errorsAndAsserts;
         AzManipulatorTestFramework::DispatchMouseInteractionEvent(event);
+        EXPECT_EQ(0, errorsAndAsserts.m_count);
 
         // do not expect the manipulator to be performing an action
         EXPECT_FALSE(m_linearManipulator->PerformingAction());
