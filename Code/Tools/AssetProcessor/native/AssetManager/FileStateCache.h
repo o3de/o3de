@@ -143,6 +143,10 @@ namespace AssetProcessor
         mutable AZStd::recursive_mutex m_mapMutex;
         QHash<QString, FileStateInfo> m_fileInfoMap;
 
+        /// Set once the cache has been given file states (scan results, even an empty set, file events or warm-up data).
+        /// Queries before that are an error; an empty map is not, since files can all be removed. Guarded by m_mapMutex.
+        bool m_initialized = false;
+
         QHash<QString, FileHash> m_fileHashMap;
 
         AZ::Event<FileStateInfo> m_deleteEvent;

@@ -22,9 +22,9 @@ namespace AssetProcessor
     // functions do not check the physical device for the file state, but rather rely on the cache.
     bool FileStateCache::GetFileInfo(const QString& absolutePath, FileStateInfo* foundFileInfo) const
     {
-        AZ_Assert(!m_fileInfoMap.empty(), "FileStateCache::GetFileInfo called before cache is initialized!");
-
         LockGuardType scopeLock(m_mapMutex);
+        AZ_Assert(m_initialized, "FileStateCache::GetFileInfo called before cache is initialized!");
+
         auto itr = m_fileInfoMap.find(PathToKey(absolutePath));
 
         if (itr != m_fileInfoMap.end())
@@ -42,13 +42,14 @@ namespace AssetProcessor
     bool FileStateCache::Exists(const QString& absolutePath) const
     {
         LockGuardType scopeLock(m_mapMutex);
-        AZ_Assert(!m_fileInfoMap.empty(), "FileStateCache::Exists called before cache is initialized!");
+        AZ_Assert(m_initialized, "FileStateCache::Exists called before cache is initialized!");
         return GetFileInfo(absolutePath, nullptr);
     }
 
     void FileStateCache::WarmUpCache(const AssetFileInfo& existingInfo, const FileHash hash)
     {
         LockGuardType scopeLock(m_mapMutex);
+        m_initialized = true;
         QString key = PathToKey(existingInfo.m_filePath);
         m_fileInfoMap[key] = FileStateInfo(existingInfo);
 
@@ -65,8 +66,8 @@ namespace AssetProcessor
 
     bool FileStateCache::GetHash(const QString& absolutePath, FileHash* foundHash)
     {
-        AZ_Assert(!m_fileInfoMap.empty(), "FileStateCache::Exists called before cache is initialized!");
         LockGuardType scopeLock(m_mapMutex);
+        AZ_Assert(m_initialized, "FileStateCache::GetHash called before cache is initialized!");
         auto fileInfoItr = m_fileInfoMap.find(PathToKey(absolutePath));
 
         if(fileInfoItr == m_fileInfoMap.end())
@@ -98,6 +99,7 @@ namespace AssetProcessor
     void FileStateCache::AddInfoSet(QSet<AssetFileInfo> infoSet)
     {
         LockGuardType scopeLock(m_mapMutex);
+        m_initialized = true; // even by an empty set: the scan found nothing
         for (const AssetFileInfo& info : infoSet)
         {
             m_fileInfoMap[PathToKey(info.m_filePath)] = FileStateInfo(info);
@@ -197,6 +199,7 @@ namespace AssetProcessor
 
     void FileStateCache::AddOrUpdateFileInternal(QFileInfo fileInfo)
     {
+        m_initialized = true;
         m_fileInfoMap[PathToKey(fileInfo.absoluteFilePath())] = FileStateInfo(fileInfo.absoluteFilePath(), fileInfo.lastModified(), fileInfo.size(), fileInfo.isDir());
     }
 

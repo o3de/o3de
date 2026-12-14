@@ -24,6 +24,7 @@ namespace UnitTests
 
     void FileStateCacheTests::TearDown()
     {
+        EXPECT_EQ(m_expectedAsserts, m_assertCounter.m_count);
         m_fileStateCache = nullptr;
         delete AZ::IO::FileIOBase::GetInstance();
         AZ::IO::FileIOBase::SetInstance(nullptr);
@@ -57,10 +58,35 @@ namespace UnitTests
     {
         QString testPath = m_temporarySourceDir.absoluteFilePath("test.txt");
 
+        // The scan ran before the file was made and found nothing
+        m_fileStateCache->AddInfoSet({});
+
         // Make the file but don't tell the cache about it
         ASSERT_TRUE(UnitTestUtils::CreateDummyFile(testPath));
 
         CheckForFile(testPath, false);
+    }
+
+    TEST_F(FileStateCacheTests, QueryBeforeTheCacheIsGivenFileStates_Asserts)
+    {
+        QString testPath = m_temporarySourceDir.absoluteFilePath("test.txt");
+        ASSERT_TRUE(UnitTestUtils::CreateDummyFile(testPath));
+
+        AssetProcessor::FileStateInfo fileInfo;
+        EXPECT_FALSE(m_fileStateCache->GetFileInfo(testPath, &fileInfo));
+        m_expectedAsserts = 1;
+    }
+
+    TEST_F(FileStateCacheTests, QueryWarmedUpFile_ShouldExist)
+    {
+        QString testPath = m_temporarySourceDir.absoluteFilePath("test.txt");
+        ASSERT_TRUE(UnitTestUtils::CreateDummyFile(testPath));
+
+        // file states read from the asset database before the scan also make the cache usable
+        m_fileStateCache->WarmUpCache(
+            AssetFileInfo(testPath, QDateTime::currentDateTime(), 0, nullptr, false), AssetProcessor::IFileStateRequests::InvalidFileHash);
+
+        CheckForFile(testPath, true);
     }
 
     TEST_F(FileStateCacheTests, QueryAddedFile_ShouldExist)
