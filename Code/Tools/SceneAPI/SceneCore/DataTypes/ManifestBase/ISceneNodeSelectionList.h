@@ -19,10 +19,6 @@ namespace AZ
 {
     namespace SceneAPI
     {
-        namespace Containers
-        {
-            class DataObject;
-        }
         namespace DataTypes
         {
             class ISceneNodeSelectionList
