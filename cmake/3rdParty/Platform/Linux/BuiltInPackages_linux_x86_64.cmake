@@ -14,3 +14,4 @@ ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-linux                      TARGETS ISPCTexComp                 PACKAGE_HASH 065fd12abe4247dde247330313763cf816c3375c221da030bdec35024947f259)
 ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-linux                    TARGETS pyside6                     PACKAGE_HASH da7b3437bdb501c9795b7d95604f25e41c49fba90cb3114bf073008678ddd915)
 ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.2.198-rev1-linux          TARGETS vulkan-validationlayers     PACKAGE_HASH 9195c7959695bcbcd1bc1dc5c425c14639a759733b3abe2ffa87eb3915b12c71)
+ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev1-linux TARGETS PySide6 PACKAGE_HASH 9e754213e9bc693e8ae7b4094d6d180da0742f94b10dd3e7d0bfa8d7b4e643ae)
