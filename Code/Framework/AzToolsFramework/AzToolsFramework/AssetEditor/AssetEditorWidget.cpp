@@ -211,7 +211,8 @@ namespace AzToolsFramework
 
             PopulateGenericAssetTypes();
 
-            QMenuBar* mainMenu = new QMenuBar();
+            QMenuBar* mainMenu = new QMenuBar(this);
+            mainMenu->setNativeMenuBar(false);
             QMenu* fileMenu = mainMenu->addMenu(tr("&File"));
             // Add Create New Asset menu and populate it with all asset types that have GenericAssetHandler
             m_newAssetMenu = fileMenu->addMenu(tr("&New"));
