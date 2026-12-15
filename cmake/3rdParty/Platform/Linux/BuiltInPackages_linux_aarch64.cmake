@@ -16,3 +16,4 @@ ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev2-linux-aarch64                      TARGETS ISPCTexComp                 PACKAGE_HASH c29aafa32f13839a394424cf674b5cdb323fab22bcca43c38b43adfe13fc415c)
 ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.2.198-rev1-linux-aarch64          TARGETS vulkan-validationlayers     PACKAGE_HASH e67a15a95e14397ccdffd70d17f61079e5720fea22b0d21e135497312419a23f)
 ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-linux-aarch64                    TARGETS pyside6                     PACKAGE_HASH 4750881b80b1cfe8af42f56ed8ae588d5377c2eb795805d6c8df5e0b3778f101)
+ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev1-linux-a64 TARGETS OpenImageIO PACKAGE_HASH 08b7343206b9ae86d124d6af0b3a3a0cf5b78997f01e09ad37741a8ece830f5b)
