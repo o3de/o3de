@@ -7,7 +7,7 @@
 #
 
 set(FILES
-    BuiltInPackages_mac.cmake
+    BuiltInPackages_mac_x86_64.cmake
     BuiltInPackages_mac_arm64.cmake
     OpenGLInterface_mac.cmake
     Wwise_mac.cmake
