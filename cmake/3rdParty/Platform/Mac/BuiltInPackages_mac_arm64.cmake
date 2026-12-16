@@ -13,3 +13,4 @@ ly_associate_package(PACKAGE_NAME OpenEXR-3.4.4-rev1-mac-arm64                  
 ly_associate_package(PACKAGE_NAME qt-6.12.0-rev3-mac-arm64                                TARGETS Qt                          PACKAGE_HASH 854e6e06d8badf260f55472fb5118ee9f9ac2843f832eb2fab893755996df54d)
 ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-mac-arm64                    TARGETS pyside6                     PACKAGE_HASH 41a97b927337ea410c6f7778765ecb32ff6d6e748819c85e398ad0e1ad7af134)
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-mac-arm64                      TARGETS ISPCTexComp                 PACKAGE_HASH 0992e6662f193379cdc9ba8ab9b7a24404564df9bcc5f39d9527b7258ae4172c)
+ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev2-mac-a64 TARGETS OpenImageIO PACKAGE_HASH 9307c2d7d4be6f63f38214004478f3c83b3a38e989f2980cd99ba5857f2cacdf)
