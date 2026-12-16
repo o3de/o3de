@@ -22,22 +22,8 @@ namespace AZ::Internal
         const uint8x16_t lanes)
     {
         alignas(16) constexpr u8 LaneWeights[SymbolGroup::Width] = {
-            1,
-            2,
-            4,
-            8,
-            16,
-            32,
-            64,
-            128,
-            1,
-            2,
-            4,
-            8,
-            16,
-            32,
-            64,
-            128,
+            0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80,
+            0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80,
         };
 
         // Comparison lanes are 0x00 or 0xFF, so masking selects each lane's weight directly.
