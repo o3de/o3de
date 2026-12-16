@@ -14,7 +14,7 @@ ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-windows              
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev1-windows-x64                      TARGETS oneTBB TBB               PACKAGE_HASH 3d446f7fae16b35b227810cda7089f27c35b7801c73cf29eaee99c263dcb4bcb)
 ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-windows-x64                    TARGETS OpenColorIO              PACKAGE_HASH 81e626ff94e98e9f22107feb51782a92cc7c1f0fab95f7b637ab808bac7e9a5e)
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-windows-x64                        TARGETS OpenEXR                  PACKAGE_HASH ed83787af18f26d670616fa66413c1efcf376ab7926bb8399cd3cc92889c01d0)
-ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev1-windows-x64                  TARGETS OpenImageIO              PACKAGE_HASH 7e7c1c9bcca6138338802508c0d5e3e8b5f9a4c278030f24b0cfe1f220c0fd8b)
+ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev2-windows-x64                  TARGETS OpenImageIO              PACKAGE_HASH 2e8547343d9147510227b28e0748bd2c1b99ab360f33e9472108249f5b9b9ab4)
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-windows-x64                        TARGETS OpenSSL                  PACKAGE_HASH 75216fe5896809c27cb4303e0fb0ae7b957aa36f2249781ef57e9f8ba70d7ac0)
 ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev1-windows                    TARGETS PySide6                  PACKAGE_HASH fda1a83227f288db15827f9c66896f1fee23e618bc8e84b568021c733b21e7d2)
 ly_associate_package(PACKAGE_NAME qt-6.12.1-rev4-windows                                TARGETS Qt                       PACKAGE_HASH a682667b5124489413b110639f771462384c69d9cba29cc508c6cdbf8520a274)
