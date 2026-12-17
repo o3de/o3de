@@ -21,6 +21,14 @@ ly_add_target(
 )
 
 ly_add_target(
+    NAME ${gem_name}.imguilib HEADERONLY
+    NAMESPACE Gem
+    BUILD_DEPENDENCIES
+        INTERFACE
+            Gem::${gem_name}.Headers
+)
+
+ly_add_target(
     NAME ${gem_name}.ImGuiLYUtils STATIC
     NAMESPACE Gem
     FILES_CMAKE

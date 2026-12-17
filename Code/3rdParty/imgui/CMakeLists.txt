@@ -73,7 +73,7 @@ ly_add_target(
             "$<IF:$<AND:$<CONFIG:release>,$<NOT:$<BOOL:${O3DE_IMGUI_RELEASE_ENABLED}>>>,IMGUI_DISABLED,IMGUI_ENABLED>"
     BUILD_DEPENDENCIES
         PRIVATE
-            3rdParty::freetype
+            3rdParty::Freetype
         PUBLIC
             AZ::AzCore
 )
