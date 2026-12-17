@@ -35,15 +35,15 @@ from wizard_logging import IN_EDITOR, wizard_log, wizard_error
 # ============================================================================
 # PySide6 Bootstrap
 # ============================================================================
-# The engine registers its pyside6 3rdParty package into the Python venv as an
-# editable install during CMake configure (Findpyside6.cmake), so an engine
+# The engine registers its PySide6 3rdParty package into the Python venv as an
+# editable install during CMake configure (FindPySide6.cmake), so an engine
 # interpreter can usually FIND PySide6 -- but not always LOAD it, because the
 # package keeps its native libraries away from the extension modules that need
 # them (see the notes on the natural import further down). The registration is
 # also per engine path, and is lost whenever the venv is rebuilt until the next
 # configure restores it.
 #
-# So when PySide6 will not import, we locate the exact Qt-matched pyside6 and qt
+# So when PySide6 will not import, we locate the exact Qt-matched PySide6 and qt
 # 3rdParty packages the engine uses, put the PySide6 Python package on sys.path and
 # make its native libraries loadable BEFORE importing PySide6. This reuses the
 # shipped, ABI-correct build: no PyPI wheel, no venv mutation, no dependence on
@@ -194,14 +194,14 @@ def _pyside6_resolve_package(package_folders: List[Path], engine_root: Path, tar
 
 
 def _pyside6_site_packages_on_path(py_tag: str) -> Optional[Path]:
-    """site-packages of an engine pyside6 package that Python can already FIND,
+    """site-packages of an engine PySide6 package that Python can already FIND,
     even if it cannot LOAD it (see the notes on the natural import further down).
 
     CMake configure registers the package in the venv (pyside6.egg-link) by its
     absolute path, so this finds it even when its 3rdParty folder is unknowable
     at runtime -- one passed only as -DLY_3RDPARTY_PATH. find_spec() locates the
     package without running it. Only a package in the engine's own
-    pyside6-*-<py_tag>-* layout is accepted, because the native-library preload
+    PySide6-*-<py_tag>-* layout is accepted, because the native-library preload
     that follows depends on that layout."""
     try:
         spec = importlib.util.find_spec("PySide6")
@@ -210,22 +210,22 @@ def _pyside6_site_packages_on_path(py_tag: str) -> Optional[Path]:
     if spec is None or not spec.origin:
         return None
 
-    # <package>/pyside6/lib/[python<X.Y>/]site-packages/PySide6/__init__.py
+    # <package>/PySide6/lib/[python<X.Y>/]site-packages/PySide6/__init__.py
     site_packages = Path(spec.origin).resolve().parent.parent
-    pyside_root = next((p for p in site_packages.parents if p.name == "pyside6"), None)
-    if pyside_root is None or not fnmatch.fnmatch(pyside_root.parent.name, f"pyside6-*-{py_tag}-*"):
+    pyside_root = next((p for p in site_packages.parents if p.name == "PySide6"), None)
+    if pyside_root is None or not fnmatch.fnmatch(pyside_root.parent.name, f"PySide6-*-{py_tag}-*"):
         return None
     return site_packages
 
 
 def _pyside6_site_packages_subpath() -> str:
-    """Where the pyside6 3rdParty package keeps its Python package. The layout is
-    platform-dependent -- see the package's own Findpyside6.cmake, which pip
-    -installs 'pyside6/lib/site-packages' on Windows but
-    'pyside6/lib/python<X.Y>/site-packages' on Linux and Mac."""
+    """Where the PySide6 3rdParty package keeps its Python package. The layout is
+    platform-dependent -- see the package's own FindPySide6.cmake, which pip
+    -installs 'PySide6/lib/site-packages' on Windows but
+    'PySide6/lib/python<X.Y>/site-packages' on Linux and Mac."""
     if sys.platform.startswith("win"):
-        return "pyside6/lib/site-packages"
-    return f"pyside6/lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
+        return "PySide6/lib/site-packages"
+    return f"PySide6/lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
 
 
 def _pyside6_add_dll_dir(path: Path) -> None:
@@ -325,8 +325,8 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
         report.lines.append(f"3rdParty packages: {folder} [{source}]{missing}")
     search_folders = [folder for folder, _ in package_folders if folder.is_dir()]
 
-    pins = _pinned_package_names(engine_root, "pyside6")
-    report.lines.append("Engine's pinned pyside6: " + (", ".join(pins) if pins else "none found"))
+    pins = _pinned_package_names(engine_root, "PySide6")
+    report.lines.append("Engine's pinned PySide6: " + (", ".join(pins) if pins else "none found"))
 
     # 1. Put the engine's own complete PySide6 package first on sys.path. We match
     #    the package to the RUNNING interpreter's Python tag (e.g. "py3.10") so a
@@ -337,8 +337,8 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
     #    shiboken6.Shiboken .pyd absent -> "No module named 'shiboken6.Shiboken'"),
     #    and the engine's complete 3rdParty copy must win over that.
     site_packages_subpath = _pyside6_site_packages_subpath()
-    site_packages = _pyside6_resolve_package(search_folders, engine_root, "pyside6",
-                                             f"pyside6-*-{py_tag}-", site_packages_subpath)
+    site_packages = _pyside6_resolve_package(search_folders, engine_root, "PySide6",
+                                             f"PySide6-*-{py_tag}-", site_packages_subpath)
     if site_packages is None or not (site_packages / "PySide6").is_dir():
         # Not in any folder we can name, but Python may still find the package on
         # its own path -- e.g. a 3rdParty folder passed only as -DLY_3RDPARTY_PATH.
@@ -348,22 +348,22 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
     if site_packages is None or not (site_packages / "PySide6").is_dir():
         # Nothing usable. Tell apart the three reasons, because each one needs
         # the user to do something different. Any existing PySide6 is left alone.
-        found = sorted({p.name for folder in search_folders for p in folder.glob("pyside6-*") if p.is_dir()},
+        found = sorted({p.name for folder in search_folders for p in folder.glob("PySide6-*") if p.is_dir()},
                        key=_natural_key)
         for_this_python = [name for name in found if f"-{py_tag}-" in name]
         if for_this_python:
-            report.lines.append(f"pyside6 package has no {site_packages_subpath}/PySide6: "
+            report.lines.append(f"PySide6 package has no {site_packages_subpath}/PySide6: "
                                 + ", ".join(for_this_python))
-            report.hint = ("The engine's pyside6 package looks incomplete. Re-run the "
+            report.hint = ("The engine's PySide6 package looks incomplete. Re-run the "
                            "engine's CMake configure to download it again.")
         elif found:
             launcher = "python\\python.cmd" if sys.platform.startswith("win") else "python/python.sh"
-            report.lines.append(f"pyside6 packages found, none built for Python {py_version}: "
+            report.lines.append(f"PySide6 packages found, none built for Python {py_version}: "
                                 + ", ".join(found))
             report.hint = (f"This is Python {py_version}, which the engine's PySide6 was not "
                            f"built for. Run the wizard with the engine's own Python: {launcher}")
         else:
-            report.lines.append("No pyside6 package in any of the folders above.")
+            report.lines.append("No PySide6 package in any of the folders above.")
             report.hint = ("If this engine's 3rdParty packages were unpacked somewhere else "
                            "(a custom LY_3RDPARTY_PATH), set \"default_third_party_folder\" in "
                            "~/.o3de/o3de_manifest.json, or the LY_3RDPARTY_PATH environment "
@@ -372,9 +372,9 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
 
     report.lines.append(f"Using PySide6 from: {site_packages}")
     sys.path.insert(0, str(site_packages))
-    pyside_root = next(p for p in site_packages.parents if p.name == "pyside6")
+    pyside_root = next(p for p in site_packages.parents if p.name == "PySide6")
 
-    # The folder holding the pyside6 package holds the qt package as well. Search
+    # The folder holding the PySide6 package holds the qt package as well. Search
     # it too, in case it is not one of the folders above (the -D case).
     packages_folder = pyside_root.parent.parent
     if packages_folder not in search_folders:
@@ -413,7 +413,7 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
         pyside_lib_dirs = [d for d in (_running_executable_dir(), pyside_root / "lib") if d is not None]
         _pyside6_preload_libraries(pyside_lib_dirs, ["libshiboken6.abi3", "libpyside6.abi3"])
 
-    # 3. Point Qt at its platform plugins. The o3de pyside6 package does not
+    # 3. Point Qt at its platform plugins. The o3de PySide6 package does not
     #    bundle a 'platforms/' folder -- it links against the engine's Qt, whose
     #    plugins live in the qt 3rdParty package. Without QT_PLUGIN_PATH, Qt fails
     #    to load the platform plugin (qwindows / qoffscreen) and the GUI aborts on
@@ -433,8 +433,8 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
 # nothing. If it fails, engage the wizard's own PySide6 bootstrap so the tool runs
 # anywhere (terminal, VS, Rider, an extension, the editor, ...).
 #
-# Falling back is NORMAL, not a fault, and is reported that way. The o3de pyside6
-# 3rdParty package keeps its native libraries in pyside6/lib and pyside6/bin, away
+# Falling back is NORMAL, not a fault, and is reported that way. The o3de PySide6
+# 3rdParty package keeps its native libraries in PySide6/lib and PySide6/bin, away
 # from the extension modules in site-packages that link against them, so those
 # modules cannot resolve their own dependencies: a standalone interpreter has no
 # Qt6 on its DLL search path, and on Linux nothing can be added to that path after
