@@ -636,9 +636,20 @@ namespace EMotionFX
 
         size_t EditorActorComponent::GetJointIndexByName(const char* name) const
         {
-            AZ_Assert(m_actorInstance, "The actor instance needs to be valid.");
+            // The component can be active before the actor asset has finished loading.
+            if (!m_actorInstance || !name)
+            {
+                return ActorComponentRequests::s_invalidJointIndex;
+            }
 
-            Node* node = m_actorInstance->GetActor()->GetSkeleton()->FindNodeByNameNoCase(name);
+            const Actor* actor = m_actorInstance->GetActor();
+            const Skeleton* skeleton = actor ? actor->GetSkeleton() : nullptr;
+            if (!skeleton)
+            {
+                return ActorComponentRequests::s_invalidJointIndex;
+            }
+
+            Node* node = skeleton->FindNodeByNameNoCase(name);
             if (node)
             {
                 return static_cast<size_t>(node->GetNodeIndex());
@@ -649,10 +660,20 @@ namespace EMotionFX
 
         AZ::Transform EditorActorComponent::GetJointTransform(size_t jointIndex, Space space) const
         {
-            AZ_Assert(m_actorInstance, "The actor instance needs to be valid.");
+            // The component can be active before the actor asset has finished loading.
+            if (!m_actorInstance)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
+
+            const Actor* actor = m_actorInstance->GetActor();
+            if (!actor)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
 
             const size_t index = jointIndex;
-            const size_t numNodes = m_actorInstance->GetActor()->GetNumNodes();
+            const size_t numNodes = actor->GetNumNodes();
 
             AZ_Error("EMotionFX", index < numNodes, "GetJointTransform: The joint index %zu is out of bounds [0;%zu]. Entity: %s",
                 index, numNodes, GetEntity()->GetName().c_str());
@@ -662,7 +683,12 @@ namespace EMotionFX
                 return AZ::Transform::CreateIdentity();
             }
 
-            Pose* currentPose = m_actorInstance->GetTransformData()->GetCurrentPose();
+            TransformData* transformData = m_actorInstance->GetTransformData();
+            Pose* currentPose = transformData ? transformData->GetCurrentPose() : nullptr;
+            if (!currentPose)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
             switch (space)
             {
             case Space::LocalSpace:
