@@ -18,7 +18,6 @@ namespace AZ
     {
         namespace ImGuiUtils
         {
-            // Inline to ensure this executes in the caller's dll, since SetCurrentContext must be called on the same dll.
             inline void PrepareActiveContext()
             {
                 ImGuiContext* imguiContext;

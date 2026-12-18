@@ -63,9 +63,7 @@ ly_add_target(
     BUILD_DEPENDENCIES
         PRIVATE
             Gem::${gem_name}.Static
-            Gem::ImGui.imguilib
-    RUNTIME_DEPENDENCIES
-        Gem::ImGui.imguilib
+            Gem::ImGui.Headers
 )
 
 # Inject the gem name into the Module source file

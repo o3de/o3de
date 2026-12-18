@@ -79,7 +79,7 @@ namespace AZ
                 ForAllImGuiPasses(
                     [&]([[maybe_unused]] ImGuiPass* pass)
                     {
-                        ImGui::GetIO().FontGlobalScale = scale;
+                        ImGui::GetStyle().FontScaleMain = scale;
                     }
                 );
             }
@@ -112,9 +112,14 @@ namespace AZ
             RPI::PassFilter passFilter = RPI::PassFilter::CreateWithPassClass<ImGuiPass>();
             RPI::PassSystemInterface::Get()->ForEachPass(passFilter, [func](RPI::Pass* pass) -> RPI::PassFilterExecutionFlow
                 {
-                    ImGuiPass* imguiPass = azrtti_cast<ImGuiPass*>(pass);
-                    ImGui::SetCurrentContext(imguiPass->GetContext());
-                    func(imguiPass);
+                    if (ImGuiPass* imguiPass = azrtti_cast<ImGuiPass*>(pass))
+                    {
+                        if (ImGuiContext* context = imguiPass->GetContext())
+                        {
+                            ImGui::SetCurrentContext(context);
+                            func(imguiPass);
+                        }
+                    }
                     return RPI::PassFilterExecutionFlow::ContinueVisitingPasses;
                 });
 
@@ -191,10 +196,12 @@ namespace AZ
             RPI::PassFilter passFilter = RPI::PassFilter::CreateWithPassHierarchy(passHierarchyFilter);
             RPI::PassSystemInterface::Get()->ForEachPass(passFilter, [&foundImGuiPasses](RPI::Pass* pass) -> RPI::PassFilterExecutionFlow
                 {
-                    ImGuiPass* imGuiPass = azrtti_cast<ImGuiPass*>(pass);
-                    if (imGuiPass)
+                    if (ImGuiPass* imGuiPass = azrtti_cast<ImGuiPass*>(pass))
                     {
-                        foundImGuiPasses.push_back(imGuiPass);
+                        if (imGuiPass->GetContext())
+                        {
+                            foundImGuiPasses.push_back(imGuiPass);
+                        }
                     }
 
                      return RPI::PassFilterExecutionFlow::ContinueVisitingPasses;
@@ -260,8 +267,7 @@ namespace AZ
             {
                 if (imGuiPass->GetRenderPipeline() == renderPipeline.get())
                 {
-                    imGuiPass->RenderImguiDrawData(drawData);
-                    return true;
+                    return imGuiPass->RenderDrawData(drawData);
                 }
             }
             return false;

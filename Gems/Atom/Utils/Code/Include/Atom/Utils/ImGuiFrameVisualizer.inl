@@ -199,7 +199,7 @@ namespace ImGui
             for (size_t index = 0; index < numChildrens; ++index)
             {
                 const ImVec2 p2 = offset+node->m_childrens[index]->GetInputSlotPosition(0);
-                draw_list->AddBezierCurve(p1, p1 + ImVec2(50, 0), p2 + ImVec2(-50, 0), p2, IM_COL32(200, 200, 100, 255), 3.0f);
+                draw_list->AddBezierCubic(p1, p1 + ImVec2(50, 0), p2 + ImVec2(-50, 0), p2, IM_COL32(200, 200, 100, 255), 3.0f);
             }
         }
 
@@ -297,7 +297,6 @@ namespace ImGui
             ImGuiIO& io = ImGui::GetIO();
 
             const float nodeSlotRadius = 4.0f;
-            const ImVec2 nodeWindowPadding(0.0f, 0.0f);
 
             ImDrawList* drawList = ImGui::GetWindowDrawList();
 

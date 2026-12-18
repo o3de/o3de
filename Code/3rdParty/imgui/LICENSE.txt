@@ -1,6 +1,13 @@
 The MIT License (MIT)
 
-Copyright (c) 2014-2021 Omar Cornut
+Copyright (c) 2014-2026 Omar Cornut
+
+ProggyClean font data
+Copyright (c) 2004, 2005 Tristan Grimmer
+
+ProggyForever font data
+Copyright (c) 2026 Disco Hello
+Copyright (c) 2019, 2023 Tristan Grimmer
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

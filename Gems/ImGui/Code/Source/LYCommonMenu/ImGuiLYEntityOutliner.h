@@ -77,10 +77,10 @@ namespace ImGui
         // A small struct to store common items used for an Entity Outliner Display Option
         struct EntOutlineDisplayOption
         {
-            EntOutlineDisplayOption(bool enabled, const ImVec4 color)
+            EntOutlineDisplayOption(bool enabled, const AZ::Color& color)
                 : m_enabled(enabled), m_color(color) {}
             bool m_enabled;
-            ImVec4 m_color;
+            AZ::Color m_color;
         };
 
 
