@@ -50,7 +50,11 @@ namespace AZ
 
             AZ_Assert(request.m_frameGraph, "FrameGraph is null.");
             RHI::FrameGraph& frameGraph = *request.m_frameGraph;
-            CompileResourceBarriers(frameGraph.GetAttachmentDatabase());
+            if (!CompileResourceBarriers(frameGraph.GetAttachmentDatabase()))
+            {
+                return AZ::Failure(AZStd::string(
+                    "Vulkan FrameGraphCompiler failed to compile resource barriers: one or more attachments have no allocated GPU resource (possible GPU out of memory)."));
+            }
 
             if (!RHI::CheckBitsAny(request.m_compileFlags, RHI::FrameSchedulerCompileFlags::DisableAsyncQueues))
             {
@@ -87,23 +91,43 @@ namespace AZ
             }
         }
 
-        void FrameGraphCompiler::CompileResourceBarriers(const RHI::FrameGraphAttachmentDatabase& attachmentDatabase)
+        bool FrameGraphCompiler::CompileResourceBarriers(const RHI::FrameGraphAttachmentDatabase& attachmentDatabase)
         {
             AZ_PROFILE_SCOPE(RHI, "FrameGraphCompiler: CompileResourceBarriers(Vulkan)");
 
-             for (RHI::BufferFrameAttachment* bufferFrameAttachment : attachmentDatabase.GetBufferAttachments())
-             {
-                 CompileBufferBarriers(*bufferFrameAttachment);
-             }
+            bool succeeded = true;
+            for (RHI::BufferFrameAttachment* bufferFrameAttachment : attachmentDatabase.GetBufferAttachments())
+            {
+                if (!CompileBufferBarriers(*bufferFrameAttachment))
+                {
+                    succeeded = false;
+                }
+            }
 
-             for (RHI::ImageFrameAttachment* imageFrameAttachment : attachmentDatabase.GetImageAttachments())
-             {
-                 CompileImageBarriers(*imageFrameAttachment);
-             }
+            for (RHI::ImageFrameAttachment* imageFrameAttachment : attachmentDatabase.GetImageAttachments())
+            {
+                if (!CompileImageBarriers(*imageFrameAttachment))
+                {
+                    succeeded = false;
+                }
+            }
+
+            return succeeded;
         }
 
-        void FrameGraphCompiler::CompileBufferBarriers(RHI::BufferFrameAttachment& frameGraphAttachment)
+        bool FrameGraphCompiler::CompileBufferBarriers(RHI::BufferFrameAttachment& frameGraphAttachment)
         {
+            const RHI::Buffer* rhiBuffer = frameGraphAttachment.GetBuffer();
+            if (!rhiBuffer)
+            {
+                AZ_Error(
+                    "Vulkan",
+                    false,
+                    "Buffer frame attachment '%s' has no allocated buffer resource (possible GPU out of memory).",
+                    frameGraphAttachment.GetId().GetCStr());
+                return false;
+            }
+
             for (int deviceIndex{ 0 }; deviceIndex < RHI::RHISystemInterface::Get()->GetDeviceCount(); ++deviceIndex)
             {
                 RHI::BufferScopeAttachment* scopeAttachment = frameGraphAttachment.GetFirstScopeAttachment(deviceIndex);
@@ -115,7 +139,18 @@ namespace AZ
                     auto& device = static_cast<Device&>(scope.GetDevice());
                     auto& queueContext = device.GetCommandQueueContext();
 
-                    Buffer& buffer = static_cast<Buffer&>(*frameGraphAttachment.GetBuffer()->GetDeviceBuffer(scope.GetDeviceIndex()));
+                    RHI::DeviceBuffer* deviceBuffer = rhiBuffer->GetDeviceBuffer(scope.GetDeviceIndex()).get();
+                    if (!deviceBuffer)
+                    {
+                        AZ_Error(
+                            "Vulkan",
+                            false,
+                            "Buffer frame attachment '%s' has no allocated device buffer on device %d (possible GPU out of memory).",
+                            frameGraphAttachment.GetId().GetCStr(),
+                            scope.GetDeviceIndex());
+                        return false;
+                    }
+                    Buffer& buffer = static_cast<Buffer&>(*deviceBuffer);
 
                     if (NeedsClearBarrier(*scopeAttachment))
                     {
@@ -144,10 +179,23 @@ namespace AZ
                     scopeAttachment = scopeAttachment->GetNext();
                 }
             }
+
+            return true;
         }
 
-        void FrameGraphCompiler::CompileImageBarriers(RHI::ImageFrameAttachment& imageFrameAttachment)
+        bool FrameGraphCompiler::CompileImageBarriers(RHI::ImageFrameAttachment& imageFrameAttachment)
         {
+            const RHI::Image* rhiImage = imageFrameAttachment.GetImage();
+            if (!rhiImage)
+            {
+                AZ_Error(
+                    "Vulkan",
+                    false,
+                    "Image frame attachment '%s' has no allocated image resource (possible GPU out of memory).",
+                    imageFrameAttachment.GetId().GetCStr());
+                return false;
+            }
+
             for (int deviceIndex{ 0 }; deviceIndex < RHI::RHISystemInterface::Get()->GetDeviceCount(); ++deviceIndex)
             {
                 RHI::ImageScopeAttachment* scopeAttachment = imageFrameAttachment.GetFirstScopeAttachment(deviceIndex);
@@ -164,7 +212,18 @@ namespace AZ
                     auto& device = static_cast<Device&>(scope.GetDevice());
                     auto& queueContext = device.GetCommandQueueContext();
 
-                    Image& image = static_cast<Image&>(*imageFrameAttachment.GetImage()->GetDeviceImage(scope.GetDeviceIndex()));
+                    RHI::DeviceImage* deviceImage = rhiImage->GetDeviceImage(scope.GetDeviceIndex()).get();
+                    if (!deviceImage)
+                    {
+                        AZ_Error(
+                            "Vulkan",
+                            false,
+                            "Image frame attachment '%s' has no allocated device image on device %d (possible GPU out of memory).",
+                            imageFrameAttachment.GetId().GetCStr(),
+                            scope.GetDeviceIndex());
+                        return false;
+                    }
+                    Image& image = static_cast<Image&>(*deviceImage);
 
                     const QueueId ownerQueueId = queueContext.GetCommandQueue(scope.GetHardwareQueueClass()).GetId();
                     if (NeedsClearBarrier(*scopeAttachment))
@@ -246,7 +305,18 @@ namespace AZ
                     auto& device = static_cast<Device&>(lastScope.GetDevice());
                     auto& queueContext = device.GetCommandQueueContext();
 
-                    Image& image = static_cast<Image&>(*imageFrameAttachment.GetImage()->GetDeviceImage(deviceIndex));
+                    RHI::DeviceImage* swapchainDeviceImage = rhiImage->GetDeviceImage(deviceIndex).get();
+                    if (!swapchainDeviceImage)
+                    {
+                        AZ_Error(
+                            "Vulkan",
+                            false,
+                            "SwapChain image frame attachment '%s' has no allocated device image on device %d.",
+                            imageFrameAttachment.GetId().GetCStr(),
+                            deviceIndex);
+                        return false;
+                    }
+                    Image& image = static_cast<Image&>(*swapchainDeviceImage);
 
                     QueueId srcQueueId = queueContext.GetCommandQueue(lastScope.GetHardwareQueueClass()).GetId();
                     QueueId dstQueueId = swapChain->GetPresentationQueue().GetId();
@@ -282,6 +352,8 @@ namespace AZ
                     lastScope.AddSignalSemaphore(frameContext.m_presentableSemaphore);
                 }
             }
+
+            return true;
         }
 
         void FrameGraphCompiler::QueueResourceBarrier(
