@@ -9,6 +9,7 @@
 #pragma once
 
 #include <AzCore/Component/Component.h>
+#include <AzCore/std/utility/move.h>
 #include <AzNetworking/Serialization/ISerializer.h>
 #include <AzNetworking/DataStructures/FixedSizeBitsetView.h>
 #include <Multiplayer/NetworkEntity/NetworkEntityHandle.h>
@@ -210,7 +211,12 @@ namespace Multiplayer
             using SizeType = typename AZ::SizeType<AZ::RequiredBytesForValue<SIZE>(), false>::Type;
             SizeType origSize = aznumeric_cast<SizeType>(value.size());
             SizeType newSize = origSize;
-            serializer.Serialize(newSize, "Size");
+            const bool sizeSerialized = serializer.Serialize(newSize, "Size");
+            if (modifyRecord && !sizeSerialized)
+            {
+                serializer.Invalidate();
+                return;
+            }
             if (newSize > SIZE)
             {
                 // A size beyond the vector's capacity means the stream is corrupt or malicious
@@ -229,7 +235,21 @@ namespace Multiplayer
             if (bitset.GetBit(i))
             {
                 serializer.ClearTrackedChangesFlag();
-                serializer.Serialize(value[i], AzNetworking::GenerateIndexLabel<SIZE>(i).c_str());
+                const auto label = AzNetworking::GenerateIndexLabel<SIZE>(i);
+                if (modifyRecord)
+                {
+                    TYPE element = value[i];
+                    if (!serializer.Serialize(element, label.c_str()))
+                    {
+                        serializer.Invalidate();
+                        return;
+                    }
+                    value[i] = AZStd::move(element);
+                }
+                else
+                {
+                    serializer.Serialize(value[i], label.c_str());
+                }
                 if (modifyRecord && !serializer.GetTrackedChangesFlag())
                 {
                     bitset.SetBit(i, false);
