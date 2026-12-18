@@ -21,7 +21,7 @@ namespace AZ::RPI
     //! In particular, OpenXR systems have the concept of predicted display time for the current frame.
     //! The predicted display time is used to "locate" XR Spaces and calculate their Poses (aka transforms)
     //! as they are expected to be when the current frame is displayed. This predicted display time is calculated
-    //! by each OpenXRVk::Device each frame, and this is the ideal moment to update Camera and Controller
+    //! by each OpenXR::Vulkan::Device each frame, and this is the ideal moment to update Camera and Controller
     //! pose locations.
     class XRSpaceNotifications : public AZ::EBusTraits
     {
