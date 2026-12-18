@@ -10,6 +10,7 @@
 #include <AzNetworking/DataStructures/FixedSizeVectorBitset.h>
 #include <AzNetworking/Serialization/NetworkInputSerializer.h>
 #include <AzNetworking/Serialization/NetworkOutputSerializer.h>
+#include <AzCore/std/containers/fixed_unordered_map.h>
 #include <AzCore/std/containers/fixed_vector.h>
 #include <AzCore/std/containers/vector.h>
 #include <AzCore/std/string/memorytoascii.h>
@@ -272,5 +273,73 @@ namespace UnitTest
         }
     }
 
+    TEST_F(InputOutputSerializerTests, FailedContainerElementInvalidatesReaderWithoutInsertion)
+    {
+        struct RejectOnRead
+        {
+            bool Serialize(AzNetworking::ISerializer& serializer)
+            {
+                return serializer.GetSerializerMode() != AzNetworking::SerializerMode::WriteToObject;
+            }
+        };
 
+        uint32_t count = 1;
+        uint8_t buffer[sizeof(count)] = {};
+        AzNetworking::NetworkInputSerializer writer(buffer, sizeof(buffer));
+        AzNetworking::ISerializer& output = writer;
+        ASSERT_TRUE(output.Serialize(count, "Size"));
+
+        AzNetworking::NetworkOutputSerializer reader(buffer, writer.GetSize());
+        AzNetworking::ISerializer& input = reader;
+        AZStd::vector<RejectOnRead> values;
+        EXPECT_FALSE(input.Serialize(values, "Value"));
+        EXPECT_FALSE(reader.IsValid());
+        EXPECT_TRUE(values.empty());
+    }
+
+    TEST_F(InputOutputSerializerTests, FailedContainerSizePreservesExistingValues)
+    {
+        uint8_t buffer = 0;
+        AzNetworking::NetworkOutputSerializer reader(&buffer, 0);
+        AzNetworking::ISerializer& input = reader;
+        AZStd::fixed_vector<int32_t, 4> values = { 9 };
+        EXPECT_FALSE(input.Serialize(values, "Value"));
+        EXPECT_FALSE(reader.IsValid());
+        EXPECT_EQ(values, (AZStd::fixed_vector<int32_t, 4>{ 9 }));
+    }
+
+    TEST_F(InputOutputSerializerTests, FailedFixedMapElementIsNotInserted)
+    {
+        using Map = AZStd::fixed_unordered_map<int32_t, int32_t, 4, 4>;
+        Map::size_type count = 1;
+        uint8_t buffer[sizeof(count)] = {};
+        AzNetworking::NetworkInputSerializer writer(buffer, sizeof(buffer));
+        AzNetworking::ISerializer& output = writer;
+        ASSERT_TRUE(output.Serialize(count, "Size"));
+
+        AzNetworking::NetworkOutputSerializer reader(buffer, writer.GetSize());
+        AzNetworking::ISerializer& input = reader;
+        Map values;
+        EXPECT_FALSE(input.Serialize(values, "Value"));
+        EXPECT_FALSE(reader.IsValid());
+        EXPECT_TRUE(values.empty());
+    }
+
+    TEST_F(InputOutputSerializerTests, FixedStringLengthMismatchInvalidatesReader)
+    {
+        uint8_t buffer[16] = {};
+        AzNetworking::NetworkInputSerializer writer(buffer, sizeof(buffer));
+        AzNetworking::ISerializer& output = writer;
+        uint8_t declaredSize = 4;
+        uint8_t bytes[] = { 'a', 'b' };
+        uint32_t actualSize = sizeof(bytes);
+        ASSERT_TRUE(output.Serialize(declaredSize, "Size"));
+        ASSERT_TRUE(writer.SerializeBytes(bytes, sizeof(bytes), true, actualSize, "String"));
+
+        AzNetworking::NetworkOutputSerializer reader(buffer, writer.GetSize());
+        AzNetworking::ISerializer& input = reader;
+        AZStd::fixed_string<4> value;
+        EXPECT_FALSE(input.Serialize(value, "Value"));
+        EXPECT_FALSE(reader.IsValid());
+    }
 } // namespace UnitTest
