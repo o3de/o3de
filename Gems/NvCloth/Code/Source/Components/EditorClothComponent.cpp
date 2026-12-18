@@ -38,6 +38,7 @@ namespace NvCloth
         {
             serializeContext->Class<EditorClothComponent, AzToolsFramework::Components::EditorComponentBase>()
                 ->Field("Configuration", &EditorClothComponent::m_config)
+                ->Field("SimulateInEditor", &EditorClothComponent::m_simulateInEditor)
                 ->Version(0)
                 ;
 
