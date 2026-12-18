@@ -6,5 +6,5 @@
 #
 #
 
-ly_set(LY_PLATFORM_DETECTION_Windows Windows)
-ly_set(LY_HOST_PLATFORM_DETECTION_Windows Windows)
+o3de_set(LY_PLATFORM_DETECTION_Windows Windows)
+o3de_set(LY_HOST_PLATFORM_DETECTION_Windows Windows)

@@ -31,7 +31,7 @@ if(WIN32)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME OpenMesh STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -44,7 +44,7 @@ ly_add_target(
         PUBLIC $<$<PLATFORM_ID:Windows>:_USE_MATH_DEFINES>
 )
 
-ly_add_target(
+o3de_add_target(
     NAME OpenMeshTools STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -72,7 +72,7 @@ if(O3DE_COMPILE_OPTION_EXPORT_SYMBOLS)
     target_compile_options(OpenMeshTools ${O3DE_COMPILE_OPTION_EXPORT_SYMBOLS})
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

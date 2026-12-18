@@ -40,7 +40,7 @@ set(O3DE_COMPILE_OPTION_DISABLE_FAST_MATH /fp:precise)
 set(O3DE_TARGET_COMPILE_OPTION_ENABLE_FAST_MATH PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_FAST_MATH})
 set(O3DE_TARGET_COMPILE_OPTION_DISABLE_FAST_MATH PRIVATE ${O3DE_COMPILE_OPTION_DISABLE_FAST_MATH})
 
-ly_append_configurations_options(
+o3de_append_configurations_options(
     DEFINES_PROFILE
         _FORTIFY_SOURCE=2
     DEFINES_RELEASE
@@ -108,8 +108,8 @@ ly_append_configurations_options(
         /incremental:no
 )
 
-if(LY_BUILD_WITH_ADDRESS_SANITIZER)
-    ly_append_configurations_options(
+if(O3DE_BUILD_WITH_ADDRESS_SANITIZER)
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             -fsanitize=address
             -fno-omit-frame-pointer

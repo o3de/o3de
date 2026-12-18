@@ -9,7 +9,7 @@ if(NOT PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     return()
 endif()
 
-ly_add_pytest(
+o3de_add_pytest(
     NAME test_commit_validation
     PATH ${CMAKE_CURRENT_LIST_DIR}/commit_validation/tests
     TEST_SUITE smoke

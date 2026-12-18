@@ -14,7 +14,7 @@ if(NOT PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -32,7 +32,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/GameCrashHandler.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -41,13 +41,13 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # Load the "Gem::${gem_name}" module in Clients and Servers
-ly_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
 
-if(NOT LY_MONOLITHIC_GAME)
+if(NOT O3DE_MONOLITHIC_GAME)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Uploader APPLICATION
         NAMESPACE AZ
         FILES_CMAKE

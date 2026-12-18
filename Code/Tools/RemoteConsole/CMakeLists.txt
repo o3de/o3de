@@ -8,7 +8,7 @@
 
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
-ly_add_target(
+o3de_add_target(
     NAME RemoteConsoleCore STATIC
     NAMESPACE Legacy
     FILES_CMAKE

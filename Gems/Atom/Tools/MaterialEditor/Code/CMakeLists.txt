@@ -18,7 +18,7 @@ if(NOT PAL_TRAIT_ATOM_MATERIAL_EDITOR_APPLICATION_SUPPORTED)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME MaterialEditor APPLICATION
     NAMESPACE Gem
     AUTOMOC
@@ -45,18 +45,18 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(MaterialEditor PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(MaterialEditor PRIVATE AZ::ToolsCrashHandler)
 endif()
 
-ly_set_gem_variant_to_load(TARGETS MaterialEditor VARIANTS Tools)
+o3de_set_gem_variant_to_load(TARGETS MaterialEditor VARIANTS Tools)
 
 # Add a 'builders' alias to allow the MaterialEditor root gem path to be added to the generated
 # cmake_dependencies.<project>.assetprocessor.setreg to allow the asset scan folder for it to be added
-ly_create_alias(NAME MaterialEditor.Builders NAMESPACE Gem)
+o3de_create_alias(NAME MaterialEditor.Builders NAMESPACE Gem)
 
 # Add build dependency to Editor for the MaterialEditor application since
 # Editor opens up the MaterialEditor
-ly_add_dependencies(Editor Gem::MaterialEditor)
+o3de_add_dependencies(Editor Gem::MaterialEditor)
 
 # Inject the project path into the MaterialEditor VS debugger command arguments if the build system being invoked
 # in a project centric view

@@ -13,7 +13,7 @@ if(NOT PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 endif()
 
 # Unit tests.
-ly_add_pytest(
+o3de_add_pytest(
     NAME LyTestTools_Unit
     TEST_SUITE smoke
     PATH ${CMAKE_CURRENT_LIST_DIR}/unit/
@@ -24,7 +24,7 @@ get_property(O3DE_PROJECTS_NAME GLOBAL PROPERTY O3DE_PROJECTS_NAME)
 if(PAL_TRAIT_BUILD_HOST_TOOLS AND PAL_TRAIT_BUILD_TESTS_SUPPORTED AND AutomatedTesting IN_LIST O3DE_PROJECTS_NAME)
     # Integration tests.
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME LyTestTools_Integ_Sanity
         PATH ${CMAKE_CURRENT_LIST_DIR}/integ/sanity_tests.py
         TEST_SERIAL
@@ -38,14 +38,14 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS AND PAL_TRAIT_BUILD_TESTS_SUPPORTED AND AutomatedT
         COMPONENT TestTools
     )
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME LyTestTools_Integ_Codeowners
         PATH ${CMAKE_CURRENT_LIST_DIR}/integ/test_o3de_codeowners.py
         TEST_SUITE smoke
         COMPONENT TestTools
     )
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME LyTestTools_Integ_ProcessUtils
         PATH ${CMAKE_CURRENT_LIST_DIR}/integ/test_process_utils.py
         TEST_SERIAL
@@ -53,7 +53,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS AND PAL_TRAIT_BUILD_TESTS_SUPPORTED AND AutomatedT
         COMPONENT TestTools
     )
     
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME LyTestTools_Integ_ProcessUtilsLinux
         PATH ${CMAKE_CURRENT_LIST_DIR}/integ/test_process_utils_linux.py
         TEST_SERIAL
@@ -62,7 +62,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS AND PAL_TRAIT_BUILD_TESTS_SUPPORTED AND AutomatedT
     )
 
     # Regression tests.
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME LyTestTools_Integ_RegressionTests
         PATH ${CMAKE_CURRENT_LIST_DIR}/integ/test_regression.py
         TEST_SERIAL

@@ -28,7 +28,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME squish-ccr STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -44,14 +44,14 @@ ly_add_target(
             USING_SQUISH_SDK
 )
 
-ly_target_link_libraries(squish-ccr PRIVATE 3rdParty::sse2neon)
+o3de_target_link_libraries(squish-ccr PRIVATE 3rdParty::sse2neon)
 
 set_target_properties(squish-ccr PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

@@ -12,7 +12,7 @@ endif()
 
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
-ly_add_target(
+o3de_add_target(
     NAME AzToolsFramework.Static STATIC
     NAMESPACE AZ
     AUTOMOC
@@ -29,7 +29,7 @@ ly_add_target(
             AZ::AzQtComponents
 )
 
-ly_add_target(
+o3de_add_target(
     NAME AzToolsFramework SHARED
     NAMESPACE AZ
     AUTOMOC
@@ -68,7 +68,7 @@ ly_add_target(
 ################################################################################
 if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME AzToolsFrameworkTestCommon STATIC
         NAMESPACE AZ
         AUTOMOC
@@ -88,7 +88,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
     )
 
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-        ly_add_target(
+        o3de_add_target(
             NAME AzToolsFramework.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE AZ
             AUTOMOC
@@ -115,11 +115,11 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             RUNTIME_DEPENDENCIES
                 3rdParty::Qt::Test
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzToolsFramework.Tests
             LABELS REQUIRES_tiaf
         )
-        ly_add_googlebenchmark(
+        o3de_add_googlebenchmark(
             NAME AZ::AzToolsFramework.Benchmarks
             TARGET AZ::AzToolsFramework.Tests
         )

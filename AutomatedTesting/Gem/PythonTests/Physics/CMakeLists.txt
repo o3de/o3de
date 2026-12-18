@@ -7,7 +7,7 @@
 #
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PhysicsTests_Main
         TEST_SUITE main
         TEST_SERIAL
@@ -19,7 +19,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
         COMPONENT
             Physics
     )
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PhysicsTests_Periodic
         TEST_SUITE periodic
         TEST_SERIAL
@@ -31,7 +31,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
         COMPONENT
             Physics
     )
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PhysicsTests_Sandbox
         TEST_SUITE sandbox
         TEST_SERIAL

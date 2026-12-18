@@ -108,7 +108,7 @@ def export_ios_xcode_project(ctx: exp.O3DEScriptExportContext,
         raise exp.ExportProjectError(f"Could not find expected AppIcon path for this project! {str(expected_appicon_path)}")
 
     exp.process_command(['cmake', '-B', ios_build_folder_str, '-G', "Xcode",
-                        f'-DCMAKE_TOOLCHAIN_FILE={str(cmake_toolchain_path)}', '-DLY_MONOLITHIC_GAME=1'],
+                        f'-DCMAKE_TOOLCHAIN_FILE={str(cmake_toolchain_path)}', '-DO3DE_MONOLITHIC_GAME=1'],
                     cwd= ctx.project_path)
 
     logger.info(f"Xcode project file should be generated now. Please check {ios_build_folder_str}")

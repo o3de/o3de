@@ -6,7 +6,7 @@
 #
 #
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Headers HEADERONLY
     NAMESPACE Gem
     FILES_CMAKE
@@ -36,7 +36,7 @@ endforeach()
 o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 set(common_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Editor.Static STATIC
     NAMESPACE Gem
     AUTOMOC
@@ -77,7 +77,7 @@ ly_add_target(
             Gem::Atom_Utils.Static
 
 )
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/Processing/ImageConvert.cpp
         Source/BuilderSettings/BuilderSettingManager.cpp
@@ -85,7 +85,7 @@ ly_add_source_properties(
     VALUES ${LY_PAL_TOOLS_DEFINES}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Editor GEM_MODULE
 
     NAMESPACE Gem
@@ -102,7 +102,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/ImageProcessingModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -114,7 +114,7 @@ ly_add_source_properties(
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -127,7 +127,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzTest
                 Gem::${gem_name}.Editor.Static
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Editor.Tests
         LABELS REQUIRES_tiaf
     )

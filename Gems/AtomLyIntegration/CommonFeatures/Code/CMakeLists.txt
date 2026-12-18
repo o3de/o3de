@@ -9,7 +9,7 @@
 o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 set(common_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Public HEADERONLY
     NAMESPACE Gem
     FILES_CMAKE
@@ -24,10 +24,10 @@ ly_add_target(
 )
 
 # Add alias that references the "AtomLyIntegration_CommonFeatures.Public" for backwards compatibility
-ly_create_alias(NAME AtomLyIntegration_CommonFeatures.Public NAMESPACE Gem
+o3de_create_alias(NAME AtomLyIntegration_CommonFeatures.Public NAMESPACE Gem
     TARGETS ${gem_name}.Public)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -51,10 +51,10 @@ ly_add_target(
 )
 
 # Add alias that references the "AtomLyIntegration_CommonFeatures.Static" name for backwards compatibility
-ly_create_alias(NAME AtomLyIntegration_CommonFeatures.Static NAMESPACE Gem
+o3de_create_alias(NAME AtomLyIntegration_CommonFeatures.Static NAMESPACE Gem
     TARGETS ${gem_name}.Static)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -72,11 +72,11 @@ ly_add_target(
 )
 
 # Add alias that references the "AtomLyIntegration_CommonFeatures" name for backwards compatibility
-ly_create_alias(NAME AtomLyIntegration_CommonFeatures NAMESPACE Gem
+o3de_create_alias(NAME AtomLyIntegration_CommonFeatures NAMESPACE Gem
     TARGETS ${gem_name})
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/Module.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -85,17 +85,17 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # The ${gem_name} module is used for Clients and Servers
-ly_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem
+o3de_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem
     TARGETS
         Gem::${gem_name}
         Gem::GradientSignal.Clients
 )
-ly_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem
+o3de_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem
     TARGETS
         Gem::${gem_name}
         Gem::GradientSignal.Servers
 )
-ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem
+o3de_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem
     TARGETS
         Gem::${gem_name}
         Gem::GradientSignal.Unified
@@ -103,21 +103,21 @@ ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem
 
 # Add aliases that references the legacy "AtomLyIntegration_CommonFeatures" name
 # using the real name of the Gem through the ${gem_name} variable
-ly_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Clients NAMESPACE Gem
+o3de_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Clients NAMESPACE Gem
     TARGETS
         ${gem_name}
 )
-ly_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Servers NAMESPACE Gem
+o3de_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Servers NAMESPACE Gem
     TARGETS
         ${gem_name}
 )
-ly_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Unified NAMESPACE Gem
+o3de_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Unified NAMESPACE Gem
     TARGETS
         ${gem_name}
 )
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Static STATIC
         NAMESPACE Gem
         AUTOUIC
@@ -152,7 +152,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             3rdParty::OpenImageIO::Tools::PythonPlugins
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -171,18 +171,18 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # Add alias that references the "AtomLyIntegration_CommonFeatures.Editor" for backwards compatibility
-    ly_create_alias(NAME AtomLyIntegration_CommonFeatures.Editor NAMESPACE Gem
+    o3de_create_alias(NAME AtomLyIntegration_CommonFeatures.Editor NAMESPACE Gem
         TARGETS ${gem_name}.Editor)
 
     # The ${gem_name}.Editor module is used for Builders and Tools
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem
         TARGETS
             Gem::${gem_name}.Editor
             Gem::Atom_Feature_Common.Builders
             Gem::Atom_RPI.Builders
             Gem::GradientSignal.Builders
     )
-    ly_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem
+    o3de_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem
         TARGETS
             Gem::${gem_name}.Editor
             Gem::GradientSignal.Tools
@@ -190,11 +190,11 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
     # Add aliases that references the real name of the gem legacy name "AtomLyIntegration_CommonFeatures"
     # Tools and Builders variants using the ${gem_name} variable
-    ly_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Builders NAMESPACE Gem
+    o3de_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Builders NAMESPACE Gem
         TARGETS
             ${gem_name}
     )
-    ly_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Tools NAMESPACE Gem
+    o3de_create_alias(NAME Gem::AtomLyIntegration_CommonFeatures.Tools NAMESPACE Gem
         TARGETS
             ${gem_name}
     )
@@ -203,7 +203,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # Tests
     ################################################################################
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -223,7 +223,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             RUNTIME_DEPENDENCIES
                 Gem::LmbrCentral.Editor
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Editor.Tests
             LABELS REQUIRES_tiaf
         )

@@ -11,5 +11,5 @@ o3de_gem_setup("PhysXCommon")
 add_subdirectory(Code)
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
 endif()

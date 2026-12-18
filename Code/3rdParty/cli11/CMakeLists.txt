@@ -18,14 +18,14 @@ FetchContent_MakeAvailable(cli11)
 
 file(COPY "${cli11_SOURCE_DIR}/include/CLI" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include")
 
-ly_add_target(
+o3de_add_target(
     NAME cli11 HEADERONLY
     NAMESPACE 3rdParty
 )
 
 target_include_directories(cli11 SYSTEM INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include")
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

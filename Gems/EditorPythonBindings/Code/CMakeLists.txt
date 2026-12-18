@@ -10,7 +10,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -33,7 +33,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Editor GEM_MODULE
 
     NAMESPACE Gem
@@ -53,7 +53,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/EditorPythonBindingsModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -65,7 +65,7 @@ if (PAL_PLATFORM_NAME STREQUAL "Linux")
     # The Linux module preloads the python shared library by name (see
     # Source/Platform/Linux/InitializePython.h); wire the name from the build's
     # single source of truth so it always matches the configured python.
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/EditorPythonBindingsModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -75,14 +75,14 @@ if (PAL_PLATFORM_NAME STREQUAL "Linux")
 endif()
 
 # builders and tools use EditorPythonBindings.Editor
-ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS ${gem_name}.Editor)
-ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS ${gem_name}.Editor)
+o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS ${gem_name}.Editor)
+o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS ${gem_name}.Editor)
 
 ################################################################################
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -103,7 +103,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzTest
                 Gem::${gem_name}.Static
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         COMPONENT TestTools
         LABELS REQUIRES_tiaf

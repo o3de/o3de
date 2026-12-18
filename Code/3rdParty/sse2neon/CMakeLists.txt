@@ -21,7 +21,7 @@ file(COPY
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME sse2neon HEADERONLY
     NAMESPACE 3rdParty
     INCLUDE_DIRECTORIES
@@ -30,7 +30,7 @@ ly_add_target(
 
 set_target_properties(sse2neon PROPERTIES SYSTEM TRUE)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

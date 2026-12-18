@@ -6,7 +6,7 @@
 #
 #
 
-ly_add_target(
+o3de_add_target(
     NAME AssetBuilder.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -22,7 +22,7 @@ ly_add_target(
                 AZ::AssetBuilderSDK
 )
 
-ly_add_target(
+o3de_add_target(
     NAME AssetBuilder EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE
@@ -49,18 +49,18 @@ endif()
 # Aggregates all combined AssetBuilders into a single LY_ASSET_BUILDERS #define
 get_property(asset_builders GLOBAL PROPERTY LY_ASSET_BUILDERS)
 string (REPLACE ";" "," asset_builders "${asset_builders}")
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES AssetBuilderComponent.cpp
     PROPERTY COMPILE_DEFINITIONS 
     VALUES LY_ASSET_BUILDERS="${asset_builders}"
 )
 
 if(TARGET AssetBuilder)
-    ly_set_gem_variant_to_load(TARGETS AssetBuilder VARIANTS Builders)
+    o3de_set_gem_variant_to_load(TARGETS AssetBuilder VARIANTS Builders)
     # Adds the AssetBuilder target as a C preprocessor define so that it can be used as a Settings Registry
     # specialization in order to look up the generated .setreg which contains the dependencies
-    # specified for the AssetBuilder in the <Project>/Gem/Code/CMakeLists via ly_add_project_dependencies
-    ly_add_source_properties(
+    # specified for the AssetBuilder in the <Project>/Gem/Code/CMakeLists via o3de_add_target_dependencies
+    o3de_add_source_properties(
         SOURCES AssetBuilderApplication.cpp
         PROPERTY COMPILE_DEFINITIONS
         VALUES LY_CMAKE_TARGET="AssetBuilder"

@@ -847,25 +847,25 @@ class AndroidProjectGenerator(object):
                 f'"-S{template_engine_root}"',
                 f'"-DCMAKE_BUILD_TYPE={native_config_lower}"',
                 f'"-DCMAKE_TOOLCHAIN_FILE={template_engine_root}/cmake/Platform/Android/Toolchain_android.cmake"',
-                f'"-DLY_3RDPARTY_PATH={template_third_party_path}"',
-                f'"-DLY_UNITY_BUILD={template_unity_build}"']
+                f'"-DO3DE_3RDPARTY_PATH={template_third_party_path}"',
+                f'"-DO3DE_UNITY_BUILD={template_unity_build}"']
 
             if self.vulkan_validation_path:
                 cmake_argument_list.append(f'"-DLY_ANDROID_VULKAN_VALIDATION_PATH={pathlib.PurePath(self.vulkan_validation_path).as_posix()}"')
 
             if not self.is_test_project:
-                cmake_argument_list.append(f'"-DLY_PROJECTS={pathlib.PurePath(self.project_path).as_posix()}"')
+                cmake_argument_list.append(f'"-DO3DE_PROJECTS={pathlib.PurePath(self.project_path).as_posix()}"')
             else:
-                cmake_argument_list.append('"-DLY_TEST_PROJECT=1"')
+                cmake_argument_list.append('"-DO3DE_TEST_PROJECT=1"')
 
             cmake_argument_list.extend([
                 f'"-DANDROID_NATIVE_API_LEVEL={self.android_native_api_level}"',
-                f'"-DLY_NDK_DIR={template_ndk_path}"',
+                f'"-DO3DE_NDK_DIR={template_ndk_path}"',
                 '"-DANDROID_STL=c++_shared"',
                 '"-Wno-deprecated"',
             ])
             if native_config == 'Release':
-                cmake_argument_list.append('"-DLY_MONOLITHIC_GAME=1"')
+                cmake_argument_list.append('"-DO3DE_MONOLITHIC_GAME=1"')
 
             if self.override_ninja_path:
                 cmake_argument_list.append(f'"-DCMAKE_MAKE_PROGRAM={common.normalize_path_for_settings(self.override_ninja_path)}"')

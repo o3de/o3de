@@ -12,7 +12,7 @@ if(NOT ${PAL_PLATFORM_NAME} STREQUAL Mac)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME O3DE_SDK EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE

@@ -8,13 +8,14 @@
 
 include(cmake/FileUtil.cmake)
 
-set(LY_INSTALL_EXTERNAL_BUILD_DIRS "" CACHE PATH "External build directories to be included in the install process. This allows to package non-monolithic and monolithic.")
+o3de_set_alias(O3DE_INSTALL_EXTERNAL_BUILD_DIRS LY_INSTALL_EXTERNAL_BUILD_DIRS)
+set(O3DE_INSTALL_EXTERNAL_BUILD_DIRS "" CACHE PATH "External build directories to be included in the install process. This allows to package non-monolithic and monolithic.")
 unset(normalized_external_build_dirs)
-foreach(external_dir ${LY_INSTALL_EXTERNAL_BUILD_DIRS})
+foreach(external_dir ${O3DE_INSTALL_EXTERNAL_BUILD_DIRS})
     cmake_path(ABSOLUTE_PATH external_dir BASE_DIRECTORY ${LY_ROOT_FOLDER} NORMALIZE)
     list(APPEND normalized_external_build_dirs ${external_dir})
 endforeach()
-set(LY_INSTALL_EXTERNAL_BUILD_DIRS ${normalized_external_build_dirs})
+set(O3DE_INSTALL_EXTERNAL_BUILD_DIRS ${normalized_external_build_dirs})
 
 set(CMAKE_INSTALL_MESSAGE NEVER) # Simplify messages to reduce output noise
 
@@ -39,8 +40,8 @@ define_property(TARGET PROPERTY LY_INSTALL_GENERATE_RUN_TARGET
 # CPack is able to put the two together by taking Core from one permutation and then taking
 # each permutation.
 
-ly_set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME CORE)
-if(LY_MONOLITHIC_GAME)
+o3de_set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME CORE)
+if(O3DE_MONOLITHIC_GAME)
     set(LY_BUILD_PERMUTATION Monolithic)
 else()
     set(LY_BUILD_PERMUTATION Default)
@@ -56,13 +57,13 @@ cmake_path(APPEND archive_output_directory "${PAL_PLATFORM_NAME}/$<CONFIG>/${LY_
 cmake_path(APPEND library_output_directory "${PAL_PLATFORM_NAME}/$<CONFIG>/${LY_BUILD_PERMUTATION}")
 cmake_path(APPEND runtime_output_directory "${PAL_PLATFORM_NAME}/$<CONFIG>/${LY_BUILD_PERMUTATION}")
 
-#! ly_setup_target: Setup the data needed to re-create the cmake target commands for a single target
-function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_target_source_dir)
+#! o3de_setup_target: Setup the data needed to re-create the cmake target commands for a single target
+function(o3de_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_target_source_dir)
     # De-alias target name
-    ly_de_alias_target(${ALIAS_TARGET_NAME} TARGET_NAME)
+    o3de_de_alias_target(${ALIAS_TARGET_NAME} TARGET_NAME)
 
     # Get the target source directory relative to the LY root folder
-    ly_get_engine_relative_source_dir(${absolute_target_source_dir} relative_target_source_dir)
+    o3de_get_engine_relative_source_dir(${absolute_target_source_dir} relative_target_source_dir)
 
     # All include directories marked PUBLIC or INTERFACE will be installed. We dont use PUBLIC_HEADER because in order to do that
     # we need to set the PUBLIC_HEADER property of the target for all the headers we are exporting. After doing that, installing the
@@ -105,7 +106,7 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
                 cmake_path(APPEND rel_include_dir "..")
                 cmake_path(NORMAL_PATH rel_include_dir OUTPUT_VARIABLE destination_dir)
 
-                ly_install(DIRECTORY ${include_directory}
+                o3de_install(DIRECTORY ${include_directory}
                     DESTINATION ${destination_dir}
                     COMPONENT ${include_directory_component}
                     FILES_MATCHING
@@ -130,9 +131,9 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
         cmake_path(RELATIVE_PATH target_library_output_directory BASE_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY} OUTPUT_VARIABLE target_library_output_subdirectory)
     endif()
 
-    if(COMMAND ly_setup_target_install_targets_override)
+    if(COMMAND o3de_setup_target_install_targets_override)
         # Mac needs special handling because of a cmake issue
-        ly_setup_target_install_targets_override(TARGET ${TARGET_NAME}
+        o3de_setup_target_install_targets_override(TARGET ${TARGET_NAME}
             ARCHIVE_DIR ${archive_output_directory}
             LIBRARY_DIR ${library_output_directory}
             RUNTIME_DIR ${runtime_output_directory}
@@ -142,7 +143,7 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
     else()
         foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
             string(TOUPPER ${conf} UCONF)
-            ly_install(TARGETS ${TARGET_NAME}
+            o3de_install(TARGETS ${TARGET_NAME}
                 ARCHIVE
                     DESTINATION ${archive_output_directory}
                     COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
@@ -245,20 +246,20 @@ function(ly_setup_target OUTPUT_CONFIGURED_TARGET ALIAS_TARGET_NAME absolute_tar
     # algorithm will walk recursively also through static libraries and will only copy binaries to the output.
     unset(RUNTIME_DEPENDENCIES_PLACEHOLDER)
     if(interface_build_dependencies_props)
-        cmake_parse_arguments(build_deps "" "" "PRIVATE;PUBLIC;INTERFACE" ${interface_build_dependencies_props})
+        cmake_parse_arguments(arg "" "" "PRIVATE;PUBLIC;INTERFACE" ${interface_build_dependencies_props})
         # Interface and public dependencies should always be exposed
-        set(build_deps_target ${build_deps_INTERFACE})
-        if(build_deps_PUBLIC)
-            set(build_deps_target "${build_deps_target};${build_deps_PUBLIC}")
+        set(build_deps_target ${arg_INTERFACE})
+        if(arg_PUBLIC)
+            set(build_deps_target "${build_deps_target};${arg_PUBLIC}")
         endif()
         # Private dependencies should only be exposed if it is a static library, since in those cases, link
         # dependencies are transfered to the downstream dependencies
         if("${target_type}" STREQUAL "STATIC_LIBRARY")
-            set(build_deps_target "${build_deps_target};${build_deps_PRIVATE}")
+            set(build_deps_target "${build_deps_target};${arg_PRIVATE}")
         endif()
 
         # But we will also pass the private dependencies as runtime dependencies (as long as they are targets, note the comment above)
-        foreach(build_dep_private IN LISTS build_deps_PRIVATE)
+        foreach(build_dep_private IN LISTS arg_PRIVATE)
             if(TARGET ${build_dep_private})
                 list(APPEND RUNTIME_DEPENDENCIES_PLACEHOLDER "${build_dep_private}")
             endif()
@@ -367,7 +368,7 @@ set_property(TARGET ${NAME_PLACEHOLDER}
 
     foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
         string(TOUPPER ${conf} UCONF)
-        ly_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/${NAME_PLACEHOLDER}_${conf}.cmake"
+        o3de_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/${NAME_PLACEHOLDER}_${conf}.cmake"
             DESTINATION "${destination_path}"
             COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
             CONFIGURATIONS ${conf}
@@ -375,24 +376,26 @@ set_property(TARGET ${NAME_PLACEHOLDER}
     endforeach()
 
     # Since a CMakeLists.txt could contain multiple targets, we generate it in a folder per target
-    ly_file_read(${LY_ROOT_FOLDER}/cmake/install/InstalledTarget.in target_cmakelists_template)
+    o3de_file_read(${LY_ROOT_FOLDER}/cmake/install/InstalledTarget.in target_cmakelists_template)
     string(CONFIGURE "${target_cmakelists_template}" output_cmakelists_data @ONLY)
     set(${OUTPUT_CONFIGURED_TARGET} "${output_cmakelists_data}" PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_target ly_setup_target)
 
 
-#! ly_setup_subdirectories: setups all targets on a per directory basis
-function(ly_setup_subdirectories)
+#! o3de_setup_subdirectories: setups all targets on a per directory basis
+function(o3de_setup_subdirectories)
     get_property(all_subdirectories GLOBAL PROPERTY LY_ALL_TARGET_DIRECTORIES)
     foreach(target_subdirectory IN LISTS all_subdirectories)
-        ly_setup_subdirectory(${target_subdirectory})
+        o3de_setup_subdirectory(${target_subdirectory})
     endforeach()
 endfunction()
+o3de_command_alias(o3de_setup_subdirectories ly_setup_subdirectories)
 
-#! ly_setup_3p_target: Export enough data such that the script-only mode knows about the runtime dependencies
+#! o3de_setup_3p_target: Export enough data such that the script-only mode knows about the runtime dependencies
 #! for the given target. Return a postprocessor call and the lowercase mapping filename.
-function(ly_setup_3p_target OUTVAR_GENERATED_DATA OUTVAR_FILE_NAME_TO_GENERATE ALIAS_TARGET_NAME)
-    ly_de_alias_target(${ALIAS_TARGET_NAME} TARGET_NAME)
+function(o3de_setup_3p_target OUTVAR_GENERATED_DATA OUTVAR_FILE_NAME_TO_GENERATE ALIAS_TARGET_NAME)
+    o3de_de_alias_target(${ALIAS_TARGET_NAME} TARGET_NAME)
     o3de_get_dependencies_for_target(
             TARGET "${TARGET_NAME}"
             COPY_DEPENDENCIES_VAR target_copy_dependencies
@@ -448,18 +451,19 @@ function(ly_setup_3p_target OUTVAR_GENERATED_DATA OUTVAR_FILE_NAME_TO_GENERATE A
     set(${OUTVAR_FILE_NAME_TO_GENERATE} ${CLEAN_TARGET_NAME} PARENT_SCOPE)
 
 endfunction()
+o3de_command_alias(o3de_setup_3p_target ly_setup_3p_target)
 
 # In "Script only mode", the 3p libraries are not downloaded at all.
 # But some of them (not all) have extraneous .so or .dll files that need to be deployed
 # into the final runtime package if you intend to ship a script-only runtime.
 # This function exports a file that is used only in script-only mode to supply that list
 # of extra DLLs to copy along with the game.
-function(ly_setup_3p_dependencies)
+function(o3de_setup_3p_dependencies)
 
     # 3p dependency generation is only relevant to installer builds, which is expected to happen only if no project is being built
     # prevent this code from running in non-installer-builds, otherwise it will try to hang these commands off a non-existant generic
     # game launcher target (which itself is also only relevant to installer builds for script-only mode.)
-    if (LY_PROJECTS)
+    if (O3DE_PROJECTS)
         return()
     endif()
 
@@ -471,7 +475,7 @@ function(ly_setup_3p_dependencies)
     # Keep each spelling's dependencies, but generate each lowercase mapping only once.
     unset(mapping_filenames)
     foreach(target_3p IN LISTS o3de_all_3rdparty_targets)
-        ly_setup_3p_target(generated_content output_filename ${target_3p})
+        o3de_setup_3p_target(generated_content output_filename ${target_3p})
         if(NOT output_filename IN_LIST mapping_filenames)
             list(APPEND mapping_filenames "${output_filename}")
             set(mapping_content_${output_filename} "")
@@ -509,34 +513,35 @@ function(ly_setup_3p_dependencies)
         # or else cmake won't evaluate it since nothing hangs off it.
         add_dependencies(O3DE.GameLauncher GenerateScriptOnlyMappings)
 
-        ly_install(FILES ${expected_output_files}
+        o3de_install(FILES ${expected_output_files}
             DESTINATION "cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}"
             COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT})
     endif()
 endfunction()
+o3de_command_alias(o3de_setup_3p_dependencies ly_setup_3p_dependencies)
 
 
-#! ly_setup_subdirectory: setup all targets in the subdirectory
-function(ly_setup_subdirectory absolute_target_source_dir)
-    ly_get_engine_relative_source_dir(${absolute_target_source_dir} relative_target_source_dir)
+#! o3de_setup_subdirectory: setup all targets in the subdirectory
+function(o3de_setup_subdirectory absolute_target_source_dir)
+    o3de_get_engine_relative_source_dir(${absolute_target_source_dir} relative_target_source_dir)
 
     # The builtin BUILDSYSTEM_TARGETS property isn't being used here as that returns the de-alised
     # TARGET and we need the alias namespace for recreating the CMakeLists.txt in the install layout
     get_property(ALIAS_TARGETS_NAME DIRECTORY ${absolute_target_source_dir} PROPERTY LY_DIRECTORY_TARGETS)
     foreach(ALIAS_TARGET_NAME IN LISTS ALIAS_TARGETS_NAME)
-        ly_setup_target(configured_target ${ALIAS_TARGET_NAME} ${absolute_target_source_dir})
+        o3de_setup_target(configured_target ${ALIAS_TARGET_NAME} ${absolute_target_source_dir})
         string(APPEND all_configured_targets "${configured_target}")
     endforeach()
 
     # Initialize the target install source directory to path underneath the current binary directory
     set(target_install_source_dir "${CMAKE_CURRENT_BINARY_DIR}/install/${relative_target_source_dir}")
 
-    ly_file_read(${LY_ROOT_FOLDER}/cmake/install/Copyright.in cmake_copyright_comment)
+    o3de_file_read(${LY_ROOT_FOLDER}/cmake/install/Copyright.in cmake_copyright_comment)
 
     # 1. Create the base CMakeLists.txt that will just include a cmake file per platform
     string(CONFIGURE [[
 @cmake_copyright_comment@
-if(LY_MONOLITHIC_GAME)
+if(O3DE_MONOLITHIC_GAME)
     include(Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake OPTIONAL)
 else()
     include(Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
@@ -544,13 +549,13 @@ endif()
 ]] subdirectory_cmakelist_content @ONLY)
 
     # Store off the generated CMakeLists.txt into a DIRECTORY property based on the subdirectory being visited
-    # In the ly_setup_assets() function, it generates an empty CMakeLists.txt into the gem root directory
+    # In the o3de_setup_assets() function, it generates an empty CMakeLists.txt into the gem root directory
     # if one does not exist by checking if this property is set
     set_property(DIRECTORY "${absolute_target_source_dir}" APPEND_STRING PROPERTY O3DE_SUBDIRECTORY_CMAKELIST_CONTENT "${subdirectory_cmakelist_content}")
     file(WRITE "${target_install_source_dir}/CMakeLists.txt" "${subdirectory_cmakelist_content}")
 
     cmake_path(SET relative_target_source_dir NORMALIZE "${relative_target_source_dir}")
-    ly_install(FILES "${target_install_source_dir}/CMakeLists.txt"
+    o3de_install(FILES "${target_install_source_dir}/CMakeLists.txt"
         DESTINATION "${relative_target_source_dir}"
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )
@@ -559,27 +564,27 @@ endif()
     #    that will include different configuration permutations (e.g. monolithic vs non-monolithic)
     file(CONFIGURE OUTPUT "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake" CONTENT [[
 @cmake_copyright_comment@
-if(LY_MONOLITHIC_GAME)
+if(O3DE_MONOLITHIC_GAME)
     include(Platform/${PAL_PLATFORM_NAME}/Monolithic/permutation.cmake OPTIONAL)
 else()
     include(Platform/${PAL_PLATFORM_NAME}/Default/permutation.cmake)
 endif()
 ]])
     cmake_path(SET destination_path NORMALIZE "${relative_target_source_dir}/Platform/${PAL_PLATFORM_NAME}")
-    ly_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake"
+    o3de_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake"
         DESTINATION "${destination_path}"
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )
 
     # 3. For this configuration permutation, generate a Platform/${PAL_PLATFORM_NAME}/${permutation}/permutation.cmake
     #    that will declare the target and configure it
-    ly_setup_subdirectory_create_alias("${absolute_target_source_dir}" CREATE_ALIASES_PLACEHOLDER)
-    ly_setup_subdirectory_set_gem_variant_to_load("${absolute_target_source_dir}" GEM_VARIANT_TO_LOAD_PLACEHOLDER)
-    ly_setup_add_variant_dependencies_for_gem_dependencies("${absolute_target_source_dir}" O3DE_ADD_VARIANT_DEPS_FOR_GEM_DEPS)
-    ly_setup_subdirectory_enable_gems("${absolute_target_source_dir}" ENABLE_GEMS_PLACEHOLDER)
-    ly_setup_subdirectory_install_code("${absolute_target_source_dir}" O3DE_INSTALL_CODE_PLACEHOLDER)
+    o3de_setup_subdirectory_create_alias("${absolute_target_source_dir}" CREATE_ALIASES_PLACEHOLDER)
+    o3de_setup_subdirectory_set_gem_variant_to_load("${absolute_target_source_dir}" GEM_VARIANT_TO_LOAD_PLACEHOLDER)
+    o3de_setup_add_variant_dependencies_for_gem_dependencies("${absolute_target_source_dir}" O3DE_ADD_VARIANT_DEPS_FOR_GEM_DEPS)
+    o3de_setup_subdirectory_enable_gems("${absolute_target_source_dir}" ENABLE_GEMS_PLACEHOLDER)
+    o3de_setup_subdirectory_install_code("${absolute_target_source_dir}" O3DE_INSTALL_CODE_PLACEHOLDER)
 
-    # Write out all the aggregated ly_add_target function calls and the final ly_create_alias() calls to the target CMakeLists.txt
+    # Write out all the aggregated o3de_add_target function calls and the final o3de_create_alias() calls to the target CMakeLists.txt
     file(WRITE "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/permutation.cmake"
         "${cmake_copyright_comment}"
         "${O3DE_INSTALL_CODE_PLACEHOLDER}"
@@ -592,14 +597,15 @@ endif()
     )
 
     cmake_path(SET destination_path NORMALIZE "${relative_target_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}")
-    ly_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/permutation.cmake"
+    o3de_install(FILES "${target_install_source_dir}/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/permutation.cmake"
         DESTINATION "${destination_path}"
         COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}
     )
 
 endfunction()
+o3de_command_alias(o3de_setup_subdirectory ly_setup_subdirectory)
 
-#! ly_setup_cmake_install: install the "cmake" folder
+#! o3de_setup_cmake_install: install the "cmake" folder
 # Keep the first module at each legacy flat destination.
 # Registered roots also retain their own modules at their logical SDK paths.
 function(o3de_install_3rdparty_module source destination)
@@ -610,7 +616,7 @@ function(o3de_install_3rdparty_module source destination)
         return()
     endif()
     set_property(GLOBAL PROPERTY "${key}" "${source}")
-    ly_install(
+    o3de_install(
         FILES "${source}"
         DESTINATION "${destination}"
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
@@ -628,9 +634,9 @@ function(o3de_get_3rdparty_root_install_path root output)
     set(${output} "${relative_root}" PARENT_SCOPE)
 endfunction()
 
-function(ly_setup_cmake_install)
+function(o3de_setup_cmake_install)
     cmake_path(SET current_folder_normalized NORMALIZE ".")
-    ly_install(DIRECTORY "${LY_ROOT_FOLDER}/cmake"
+    o3de_install(DIRECTORY "${LY_ROOT_FOLDER}/cmake"
         DESTINATION "${current_folder_normalized}"
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
         PATTERN "__pycache__" EXCLUDE
@@ -640,7 +646,7 @@ function(ly_setup_cmake_install)
     )
 
     # Connect configuration types
-    ly_install(FILES "${LY_ROOT_FOLDER}/cmake/install/ConfigurationTypes.cmake"
+    o3de_install(FILES "${LY_ROOT_FOLDER}/cmake/install/ConfigurationTypes.cmake"
         DESTINATION cmake
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )
@@ -652,7 +658,7 @@ function(ly_setup_cmake_install)
             "${CMAKE_BINARY_DIR}/cmake/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/ConfigurationTypes_${conf}.cmake"
             @ONLY
         )
-        ly_install(FILES "${CMAKE_BINARY_DIR}/cmake/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/ConfigurationTypes_${conf}.cmake"
+        o3de_install(FILES "${CMAKE_BINARY_DIR}/cmake/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}/ConfigurationTypes_${conf}.cmake"
             DESTINATION cmake/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}
             COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
             CONFIGURATIONS ${conf}
@@ -666,7 +672,7 @@ function(ly_setup_cmake_install)
     foreach(external_subdir ${external_subdirs})
         # If an external subdirectory is not a subdirectory of the engine root, then
         # prepend "External" to its subdirectory root
-        ly_get_root_subdirectory_which_is_parent(${external_subdir} root_subdir_of_external_subdir)
+        o3de_get_root_subdirectory_which_is_parent(${external_subdir} root_subdir_of_external_subdir)
         cmake_path(RELATIVE_PATH external_subdir BASE_DIRECTORY ${root_subdir_of_external_subdir} OUTPUT_VARIABLE engine_rel_external_subdir)
 
         cmake_path(IS_PREFIX LY_ROOT_FOLDER ${external_subdir} is_subdirectory_of_engine)
@@ -727,7 +733,7 @@ function(ly_setup_cmake_install)
     configure_file(${LY_ROOT_FOLDER}/cmake/install/engine.json.in ${CMAKE_CURRENT_BINARY_DIR}/cmake/engine.json @ONLY)
 
     cmake_path(SET current_folder_normalized NORMALIZE ".")
-    ly_install(FILES
+    o3de_install(FILES
             "${LY_ROOT_FOLDER}/CMakeLists.txt"
             "${CMAKE_CURRENT_BINARY_DIR}/cmake/engine.json"
         DESTINATION "${current_folder_normalized}"
@@ -778,7 +784,7 @@ function(ly_setup_cmake_install)
 
     # Findo3de.cmake file: we generate a different Findo3de.cmake file than the one we have in the source dir.
     configure_file(${LY_ROOT_FOLDER}/cmake/install/Findo3de.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/cmake/Findo3de.cmake @ONLY)
-    ly_install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cmake/Findo3de.cmake"
+    o3de_install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cmake/Findo3de.cmake"
         DESTINATION cmake
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )
@@ -792,7 +798,7 @@ function(ly_setup_cmake_install)
             "endif()\n"
         )
     endforeach()
-    # Add to find_subdirectories all directories in which ly_add_target were called in
+    # Add to find_subdirectories all directories in which o3de_add_target were called in
     get_property(all_subdirectories GLOBAL PROPERTY LY_ALL_TARGET_DIRECTORIES)
     foreach(target_subdirectory IN LISTS all_subdirectories)
         # If the subdirectory is an external_subdirectory, then it is being added in the engine.json file
@@ -802,7 +808,7 @@ function(ly_setup_cmake_install)
         if(is_external_subdir)
             continue()
         endif()
-        ly_get_root_subdirectory_which_is_parent(${target_subdirectory} root_subdir_of_target)
+        o3de_get_root_subdirectory_which_is_parent(${target_subdirectory} root_subdir_of_target)
         cmake_path(RELATIVE_PATH target_subdirectory BASE_DIRECTORY ${root_subdir_of_target} OUTPUT_VARIABLE relative_target_subdirectory)
 
         cmake_path(IS_PREFIX LY_ROOT_FOLDER ${target_subdirectory} is_subdirectory_of_engine)
@@ -827,7 +833,7 @@ function(ly_setup_cmake_install)
 ${find_subdirectories}
 "
     )
-    ly_install(FILES "${permutation_find_subdirectories}"
+    o3de_install(FILES "${permutation_find_subdirectories}"
         DESTINATION cmake/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}
         COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}
     )
@@ -837,20 +843,20 @@ ${find_subdirectories}
     file(GENERATE OUTPUT ${pal_builtin_file}
         CONTENT
 "# Generated by O3DE install\n
-if(LY_MONOLITHIC_GAME)
+if(O3DE_MONOLITHIC_GAME)
     include(cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}/Monolithic/${builtin_packages_filename})
 else()
     include(cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}/Default/${builtin_packages_filename})
 endif()
 "
     )
-    ly_install(FILES "${pal_builtin_file}"
+    o3de_install(FILES "${pal_builtin_file}"
         DESTINATION cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )
 
     # ${LY_BUILD_PERMUTATION}/BuiltInPackage_<platform>.cmake: since associations could happen in any cmake file across the engine. We collect
-    # all the associations in ly_associate_package and then generate them into BuiltInPackages_<platform>.cmake. This will consolidate all
+    # all the associations in o3de_associate_package and then generate them into BuiltInPackages_<platform>.cmake. This will consolidate all
     # associations in one file
     # Associations are sensitive to platform and build permutation, so we make different files for each.
     get_property(all_package_names GLOBAL PROPERTY LY_PACKAGE_NAMES)
@@ -860,7 +866,7 @@ endif()
         get_property(package_hash GLOBAL PROPERTY LY_PACKAGE_HASH_${package_name})
         get_property(targets GLOBAL PROPERTY LY_PACKAGE_TARGETS_${package_name})
         list(REMOVE_DUPLICATES targets)
-        string(APPEND builtinpackages "ly_associate_package(PACKAGE_NAME ${package_name} TARGETS ${targets} PACKAGE_HASH ${package_hash})\n")
+        string(APPEND builtinpackages "o3de_associate_package(PACKAGE_NAME ${package_name} TARGETS ${targets} PACKAGE_HASH ${package_hash})\n")
     endforeach()
 
     # Allow the BuiltinPackages_<platform>.cmake script to propagate additional cmake code to be executed in the Install layout configure step
@@ -873,19 +879,20 @@ endif()
     file(GENERATE OUTPUT ${permutation_builtin_file}
         CONTENT "${builtinpackages}"
     )
-    ly_install(FILES "${permutation_builtin_file}"
+    o3de_install(FILES "${permutation_builtin_file}"
         DESTINATION cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}/${LY_BUILD_PERMUTATION}
         COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}
     )
 
 endfunction()
+o3de_command_alias(o3de_setup_cmake_install ly_setup_cmake_install)
 
-#! ly_setup_runtime_dependencies: install runtime dependencies
-function(ly_setup_runtime_dependencies)
+#! o3de_setup_runtime_dependencies: install runtime dependencies
+function(o3de_setup_runtime_dependencies)
 
     # Common functions used by the below code
-    if(COMMAND ly_setup_runtime_dependencies_copy_function_override)
-        ly_setup_runtime_dependencies_copy_function_override()
+    if(COMMAND o3de_setup_runtime_dependencies_copy_function_override)
+        o3de_setup_runtime_dependencies_copy_function_override()
     else()
         # despite this copy function being the same, we need to install it per component that uses it
         # (which is per-configuration per-permutation component)
@@ -893,14 +900,14 @@ function(ly_setup_runtime_dependencies)
         # The template is needed to replace the @LY_COPY_PERMISSIONS@ variable with the permissions
         # that should be used for the copied file
         set(install_runtime_ly_copy_template [[
-        function(ly_copy source_files relative_target_directory)
+        function(o3de_copy source_files relative_target_directory)
             set(options)
             set(oneValueArgs TARGET_FILE_DIR SOURCE_TYPE SOURCE_GEM_MODULE)
             set(multiValueArgs)
-            cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-            set(target_file_dir "${${CMAKE_CURRENT_FUNCTION}_TARGET_FILE_DIR}")
-            set(source_type "${${CMAKE_CURRENT_FUNCTION}_SOURCE_TYPE}")
-            set(source_is_gem "${${CMAKE_CURRENT_FUNCTION}_SOURCE_GEM_MODULE}")
+            cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+            set(target_file_dir "${arg_TARGET_FILE_DIR}")
+            set(source_type "${arg_SOURCE_TYPE}")
+            set(source_is_gem "${arg_SOURCE_GEM_MODULE}")
 
             # Create the full path to the target directory
             cmake_path(APPEND target_directory "${target_file_dir}" "${relative_target_directory}")
@@ -920,7 +927,7 @@ function(ly_setup_runtime_dependencies)
         string(CONFIGURE "${install_runtime_ly_copy_template}" install_runtime_ly_copy @ONLY)
         foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
             string(TOUPPER ${conf} UCONF)
-            ly_install(CODE "${install_runtime_ly_copy}"
+            o3de_install(CODE "${install_runtime_ly_copy}"
                 COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
             )
         endforeach()
@@ -929,7 +936,7 @@ function(ly_setup_runtime_dependencies)
     unset(runtime_commands)
     get_property(all_targets GLOBAL PROPERTY LY_ALL_TARGETS)
     foreach(alias_target IN LISTS all_targets)
-        ly_de_alias_target(${alias_target} target)
+        o3de_de_alias_target(${alias_target} target)
 
         # Exclude targets that dont produce runtime outputs
         get_target_property(target_type ${target} TYPE)
@@ -974,15 +981,16 @@ function(ly_setup_runtime_dependencies)
     list(JOIN runtime_commands "    " runtime_commands_str) # the spaces are just to see the right identation in the cmake_install.cmake file
     foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
         string(TOUPPER ${conf} UCONF)
-        ly_install(CODE "${runtime_commands_str}"
+        o3de_install(CODE "${runtime_commands_str}"
             COMPONENT ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
         )
     endforeach()
 
 endfunction()
+o3de_command_alias(o3de_setup_runtime_dependencies ly_setup_runtime_dependencies)
 
-#! ly_setup_assets: install asset directories required by the engine
-function(ly_setup_assets)
+#! o3de_setup_assets: install asset directories required by the engine
+function(o3de_setup_assets)
 
     # Gem Source Assets and configuration files
     # Find all gem directories relative to the CMake Source Dir
@@ -1075,7 +1083,7 @@ function(ly_setup_assets)
         foreach(gem_absolute_path IN LISTS gems_assets_paths)
             # If an external subdirectory is not a subdirectory of the engine root, then
             # prepend "External" to its subdirectory root
-            ly_get_root_subdirectory_which_is_parent(${gem_candidate_dir} root_subdir_of_gem)
+            o3de_get_root_subdirectory_which_is_parent(${gem_candidate_dir} root_subdir_of_gem)
             cmake_path(RELATIVE_PATH gem_absolute_path BASE_DIRECTORY ${root_subdir_of_gem} OUTPUT_VARIABLE gem_install_dest_dir)
 
             if(NOT is_gem_subdirectory_of_engine)
@@ -1091,7 +1099,7 @@ function(ly_setup_assets)
             endif()
 
             if(IS_DIRECTORY ${gem_absolute_path})
-                ly_install(DIRECTORY "${gem_absolute_path}"
+                o3de_install(DIRECTORY "${gem_absolute_path}"
                     DESTINATION ${gem_install_dest_dir}
                     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
                 )
@@ -1102,7 +1110,7 @@ function(ly_setup_assets)
                 cmake_path(COMPARE "${filename}" EQUAL "gem.json" is_gem_root)
                 get_property(has_gem_root_cmakelist_content DIRECTORY "${gem_candidate_dir}" PROPERTY O3DE_SUBDIRECTORY_CMAKELIST_CONTENT SET)
                 if (is_gem_root AND NOT has_gem_root_cmakelist_content)
-                    ly_file_read(${LY_ROOT_FOLDER}/cmake/install/Copyright.in cmake_copyright_comment)
+                    o3de_file_read(${LY_ROOT_FOLDER}/cmake/install/Copyright.in cmake_copyright_comment)
                     # Generate an empty CMakeLists.txt  inside the cmake binary directory
                     # to allow it to be installed next to the gem.json
                     set(gem_scratch_binary_dir "${CMAKE_CURRENT_BINARY_DIR}/install/${gem_install_dest_dir}")
@@ -1112,7 +1120,7 @@ function(ly_setup_assets)
                     @cmake_copyright_comment@
                     o3de_read_json_key(GEM_TYPE ${CMAKE_CURRENT_SOURCE_DIR}/gem.json "type")
                     if (GEM_TYPE STREQUAL "Asset")
-                        if(LY_MONOLITHIC_GAME)
+                        if(O3DE_MONOLITHIC_GAME)
                             include(Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake OPTIONAL)                    
                         else()
                             include(Platform/${PAL_PLATFORM_NAME}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
@@ -1122,7 +1130,7 @@ function(ly_setup_assets)
                     
 
                     # Store off the generated CMakeLists.txt into a DIRECTORY property based on the subdirectory being visited
-                    # In the ly_setup_assets() function, it generates an empty CMakeLists.txt into the gem root directory
+                    # In the o3de_setup_assets() function, it generates an empty CMakeLists.txt into the gem root directory
                     # if one does not exist by checking if this property is set
                     set_property(DIRECTORY "${absolute_target_source_dir}" APPEND_STRING PROPERTY O3DE_SUBDIRECTORY_CMAKELIST_CONTENT "${subdirectory_cmakelist_content}")
                     
@@ -1130,13 +1138,13 @@ function(ly_setup_assets)
                     # calls to succeed on the gem root in the install layout
                     file(WRITE "${gem_scratch_binary_dir}/CMakeLists.txt" "${subdirectory_cmakelist_content}")
 
-                    ly_install(FILES "${gem_scratch_binary_dir}/CMakeLists.txt"
+                    o3de_install(FILES "${gem_scratch_binary_dir}/CMakeLists.txt"
                         DESTINATION ${gem_install_dest_dir}
                         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
                     )
                 endif()
 
-                ly_install(FILES ${gem_absolute_path}
+                o3de_install(FILES ${gem_absolute_path}
                     DESTINATION ${gem_install_dest_dir}
                     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
                 )
@@ -1147,11 +1155,12 @@ function(ly_setup_assets)
     endforeach()
 
 endfunction()
+o3de_command_alias(o3de_setup_assets ly_setup_assets)
 
-#! ly_setup_add_variant_dependencies_for_gem_dependencies: Replicates the call to
+#! o3de_setup_add_variant_dependencies_for_gem_dependencies: Replicates the call to
 #!  the `o3de_add_variant_dependencies_for_gem_dependencies` function
 #! within the generated CMakeLists.txt in the same relative install layout directory
-function(ly_setup_add_variant_dependencies_for_gem_dependencies absolute_target_source_dir output_script)
+function(o3de_setup_add_variant_dependencies_for_gem_dependencies absolute_target_source_dir output_script)
     # Replicate the create_alias() calls made in the SOURCE_DIR into the generated CMakeLists.txt
     string(JOIN "\n" add_variant_dependencies_for_gem_dependencies_template
         "o3de_add_variant_dependencies_for_gem_dependencies(@add_variant_dependencies_for_gem_dependencies_args@)"
@@ -1169,14 +1178,15 @@ function(ly_setup_add_variant_dependencies_for_gem_dependencies absolute_target_
     endforeach()
     set(${output_script} ${add_variant_dependencies_for_gem_dependencies_calls} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_add_variant_dependencies_for_gem_dependencies ly_setup_add_variant_dependencies_for_gem_dependencies)
 
-#! ly_setup_subdirectory_create_alias: Replicates the call to the `ly_create_alias` function
+#! o3de_setup_subdirectory_create_alias: Replicates the call to the `o3de_create_alias` function
 #! within the generated CMakeLists.txt in the same relative install layout directory
-function(ly_setup_subdirectory_create_alias absolute_target_source_dir output_script)
+function(o3de_setup_subdirectory_create_alias absolute_target_source_dir output_script)
     # Replicate the create_alias() calls made in the SOURCE_DIR into the generated CMakeLists.txt
     string(JOIN "\n" create_alias_template
         "if(NOT TARGET @alias_name@)"
-        "   ly_create_alias(@create_alias_args@)"
+        "   o3de_create_alias(@create_alias_args@)"
         "endif()"
         "")
 
@@ -1193,12 +1203,13 @@ function(ly_setup_subdirectory_create_alias absolute_target_source_dir output_sc
     endforeach()
     set(${output_script} ${create_alias_calls} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_subdirectory_create_alias ly_setup_subdirectory_create_alias)
 
-#! ly_setup_subdirectory_set_gem_variant_to_load: Replicates the call to the `ly_set_gem_variant_to_load` function
+#! o3de_setup_subdirectory_set_gem_variant_to_load: Replicates the call to the `o3de_set_gem_variant_to_load` function
 #! within the generated CMakeLists.txt in the same relative install layout directory
-function(ly_setup_subdirectory_set_gem_variant_to_load absolute_target_source_dir output_script)
-    # Replicate the ly_set_gem_variant_to_load() calls made in the SOURCE_DIR for into the generated CMakeLists.txt
-    set(set_gem_variant_args_template "ly_set_gem_variant_to_load(@set_gem_variant_args@)\n")
+function(o3de_setup_subdirectory_set_gem_variant_to_load absolute_target_source_dir output_script)
+    # Replicate the o3de_set_gem_variant_to_load() calls made in the SOURCE_DIR for into the generated CMakeLists.txt
+    set(set_gem_variant_args_template "o3de_set_gem_variant_to_load(@set_gem_variant_args@)\n")
 
     unset(${output_script} PARENT_SCOPE)
     get_property(set_gem_variant_args_lists DIRECTORY ${absolute_target_source_dir} PROPERTY LY_SET_GEM_VARIANT_TO_LOAD_ARGUMENTS)
@@ -1208,12 +1219,13 @@ function(ly_setup_subdirectory_set_gem_variant_to_load absolute_target_source_di
     endforeach()
     set(${output_script} ${set_gem_variant_calls} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_subdirectory_set_gem_variant_to_load ly_setup_subdirectory_set_gem_variant_to_load)
 
-#! ly_setup_subdirectory_enable_gems: Replicates the call to the `ly_enable_gems` function
+#! o3de_setup_subdirectory_enable_gems: Replicates the call to the `o3de_enable_gems` function
 #! within the generated CMakeLists.txt in the same relative install layout directory
-function(ly_setup_subdirectory_enable_gems absolute_target_source_dir output_script)
-    # Replicate the ly_set_gem_variant_to_load() calls made in the SOURCE_DIR into the generated CMakeLists.txt
-    set(enable_gems_template "ly_enable_gems(@enable_gems_args@)\n")
+function(o3de_setup_subdirectory_enable_gems absolute_target_source_dir output_script)
+    # Replicate the o3de_set_gem_variant_to_load() calls made in the SOURCE_DIR into the generated CMakeLists.txt
+    set(enable_gems_template "o3de_enable_gems(@enable_gems_args@)\n")
 
     unset(${output_script} PARENT_SCOPE)
     get_property(enable_gems_args_list DIRECTORY ${absolute_target_source_dir} PROPERTY LY_ENABLE_GEMS_ARGUMENTS)
@@ -1223,33 +1235,35 @@ function(ly_setup_subdirectory_enable_gems absolute_target_source_dir output_scr
     endforeach()
     set(${output_script} ${enable_gems_calls} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_subdirectory_enable_gems ly_setup_subdirectory_enable_gems)
 
-#! ly_setup_subdirectory_install_code: Add the CMake code specified in the O3DE_SUBDIRECTORY_INSTALL_CODE
+#! o3de_setup_subdirectory_install_code: Add the CMake code specified in the O3DE_SUBDIRECTORY_INSTALL_CODE
 #!  DIRECTORY property to the beginning of the generated CMakeLists.txt in the same relative install layout diredctory
 #! within the generated CMakeLists.txt in the same relative install layout directory
-function(ly_setup_subdirectory_install_code absolute_target_source_dir output_script)
+function(o3de_setup_subdirectory_install_code absolute_target_source_dir output_script)
     unset(${output_script} PARENT_SCOPE)
     get_property(subdirectory_install_code DIRECTORY ${absolute_target_source_dir} PROPERTY O3DE_SUBDIRECTORY_INSTALL_CODE)
     set(${output_script} ${subdirectory_install_code} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_setup_subdirectory_install_code ly_setup_subdirectory_install_code)
 
-#! ly_setup_o3de_install: orchestrates the installation of the different parts. This is the entry point from the root CMakeLists.txt
-function(ly_setup_o3de_install)
+#! o3de_setup_o3de_install: orchestrates the installation of the different parts. This is the entry point from the root CMakeLists.txt
+function(o3de_setup_o3de_install)
 
-    ly_setup_subdirectories()
-    ly_setup_cmake_install()
-    ly_setup_runtime_dependencies()
-    ly_setup_assets()
+    o3de_setup_subdirectories()
+    o3de_setup_cmake_install()
+    o3de_setup_runtime_dependencies()
+    o3de_setup_assets()
     
     # script only mode and monolithic mode are mutually exclusive
-    if(NOT LY_MONOLITHIC_GAME)
-        ly_setup_3p_dependencies()
+    if(NOT O3DE_MONOLITHIC_GAME)
+        o3de_setup_3p_dependencies()
     endif()
 
     # Misc
     cmake_path(SET current_folder_normalized NORMALIZE ".")
 
-    ly_install(FILES
+    o3de_install(FILES
         ${LY_ROOT_FOLDER}/pytest.ini
         ${LY_ROOT_FOLDER}/LICENSE.txt
         ${LY_ROOT_FOLDER}/README.md
@@ -1259,7 +1273,7 @@ function(ly_setup_o3de_install)
     )
 
     if("$ENV{O3DE_PACKAGE_TYPE}" STREQUAL "DEB")
-        ly_install(FILES
+        o3de_install(FILES
             ${LY_ROOT_FOLDER}/Code/Tools/ProjectManager/Resources/o3de_desktop.svg
             DESTINATION "${current_folder_normalized}"
             COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
@@ -1267,8 +1281,8 @@ function(ly_setup_o3de_install)
     endif()
 
     # Inject other build directories
-    foreach(external_dir ${LY_INSTALL_EXTERNAL_BUILD_DIRS})
-        ly_install(CODE
+    foreach(external_dir ${O3DE_INSTALL_EXTERNAL_BUILD_DIRS})
+        o3de_install(CODE
 "set(LY_CORE_COMPONENT_ALREADY_INCLUDED TRUE)
 include(${external_dir}/cmake_install.cmake)
 set(LY_CORE_COMPONENT_ALREADY_INCLUDED FALSE)"
@@ -1276,8 +1290,9 @@ set(LY_CORE_COMPONENT_ALREADY_INCLUDED FALSE)"
         )
     endforeach()
 
-    if(COMMAND ly_post_install_steps)
-        ly_post_install_steps()
+    if(COMMAND o3de_post_install_steps)
+        o3de_post_install_steps()
     endif()
 
 endfunction()
+o3de_command_alias(o3de_setup_o3de_install ly_setup_o3de_install)

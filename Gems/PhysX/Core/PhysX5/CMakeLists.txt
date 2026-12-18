@@ -14,6 +14,8 @@ o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLAT
 include(${pal_source_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake) # for PAL_TRAIT_PHYSX_SUPPORTED
 
 if(PAL_TRAIT_PHYSX_SUPPORTED)
+    o3de_set_alias(O3DE_PHYSX_PROFILE_USE_CHECKED_LIBS LY_PHYSX_PROFILE_USE_CHECKED_LIBS)
+    set(O3DE_PHYSX_PROFILE_USE_CHECKED_LIBS OFF CACHE BOOL "Use checked PhysX SDK libraries in profile builds")
     # The PhysX 5 SDK static libraries have circular dependencies on each other, FindPhysX5.cmake orders 
     # them as a best-effort chain, but that isn't always sufficient for a single-pass GNU ld/lld link.
     if(PAL_PLATFORM_NAME STREQUAL "Linux")
@@ -23,7 +25,8 @@ if(PAL_TRAIT_PHYSX_SUPPORTED)
         set(physx_5_link_group_start)
         set(physx_5_link_group_end)
     endif()
-    ly_add_target(NAME physx_5_dependency NAMESPACE Gem INTERFACE BUILD_DEPENDENCIES INTERFACE ciso646-include ${physx_5_link_group_start} 3rdParty::PhysX5 ${physx_5_link_group_end})
+    o3de_add_target(NAME physx_5_dependency NAMESPACE Gem INTERFACE BUILD_DEPENDENCIES INTERFACE ciso646-include ${physx_5_link_group_start} 3rdParty::PhysX5 ${physx_5_link_group_end})
+    unset(LY_PHYSX_PROFILE_USE_CHECKED_LIBS CACHE)
     set(physx_dependency physx_5_dependency)
     set(physx_files ../Code/physx_files.cmake)
     set(physx_module_files physx_module_files.cmake)
@@ -36,7 +39,7 @@ else()
     set(physx_editor_files ../Code/physx_unsupported_files.cmake)
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -61,9 +64,9 @@ ly_add_target(
         PRIVATE
             Gem::LmbrCentral.API
 )
-ly_create_alias(NAME ${legacy_gem_name_alias}.Static NAMESPACE Gem TARGETS Gem::${gem_name}.Static)
+o3de_create_alias(NAME ${legacy_gem_name_alias}.Static NAMESPACE Gem TARGETS Gem::${gem_name}.Static)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     OUTPUT_NAME ${gem_name}.Gem
@@ -85,11 +88,11 @@ ly_add_target(
     RUNTIME_DEPENDENCIES
         Gem::LmbrCentral
 )
-ly_create_alias(NAME ${legacy_gem_name_alias} NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${legacy_gem_name_alias} NAMESPACE Gem TARGETS Gem::${gem_name})
 
 # Inject the gem name into the Module source file
 if(PAL_TRAIT_PHYSX_SUPPORTED)
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/Module.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -97,7 +100,7 @@ if(PAL_TRAIT_PHYSX_SUPPORTED)
                 O3DE_GEM_NAME=${gem_name}
                 O3DE_GEM_VERSION=${gem_version})
 else()
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/ModuleUnsupported.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -107,17 +110,17 @@ else()
 endif()
 
 # use the ${gem_name} module in clients and servers:
-ly_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
 
-ly_create_alias(NAME ${legacy_gem_name_alias}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${legacy_gem_name_alias}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${legacy_gem_name_alias}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${legacy_gem_name_alias}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${legacy_gem_name_alias}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${legacy_gem_name_alias}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Static STATIC
         NAMESPACE Gem
         AUTOMOC
@@ -157,9 +160,9 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
         RUNTIME_DEPENDENCIES
             AZ::SceneCore
     )
-    ly_create_alias(NAME ${legacy_gem_name_alias}.Editor.Static NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.Static)
+    o3de_create_alias(NAME ${legacy_gem_name_alias}.Editor.Static NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.Static)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         OUTPUT_NAME ${gem_name}.Editor.Gem
@@ -179,13 +182,13 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             PRIVATE
                 Gem::${gem_name}.Editor.Static
     )
-    ly_create_alias(NAME ${legacy_gem_name_alias}.Editor NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${legacy_gem_name_alias}.Editor NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
     # use the ${gem_name}.Editor module in dev tools:
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${legacy_gem_name_alias}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${legacy_gem_name_alias}.Tools NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${legacy_gem_name_alias}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${legacy_gem_name_alias}.Tools NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
 endif()
 
@@ -193,7 +196,7 @@ endif()
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         OUTPUT_NAME ${gem_name}.Tests.Gem
@@ -212,7 +215,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             Gem::LmbrCentral
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         LABELS REQUIRES_tiaf
     )
@@ -220,8 +223,8 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     # Only add the physx benchmarks if this flag is set. The benchmark code is still built, as it is part of the ${gem_name}.Tests project.
     # Currently jenkins has a 1500sec(25min) timeout, our benchmarks can sometimes take over 1500sec and cause a build failure for timeout.
     # Jenkins currently doesn't upload the results of the benchmarks, so this is ok.
-    if(LY_PHYSX_ENABLE_RUNNING_BENCHMARKS)
-        ly_add_googlebenchmark(
+    if(O3DE_PHYSX_ENABLE_RUNNING_BENCHMARKS)
+        o3de_add_googlebenchmark(
             NAME Gem::${gem_name}.Benchmarks
             TARGET Gem::${gem_name}.Tests
         )
@@ -230,7 +233,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     list(APPEND testTargets ${gem_name}.Tests)
     
     if (PAL_TRAIT_BUILD_HOST_TOOLS)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             OUTPUT_NAME ${gem_name}.Editor.Tests.Gem
@@ -255,7 +258,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             RUNTIME_DEPENDENCIES
                 Gem::LmbrCentral.Editor
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Editor.Tests
             LABELS REQUIRES_tiaf
         )

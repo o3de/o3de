@@ -17,7 +17,7 @@ else()
     set(MASKED_OCCLUSION_CULLING_FILES "")
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Public ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -51,7 +51,7 @@ ly_add_target(
 ################################################################################
 # Private
 ################################################################################
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -74,7 +74,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/RPI.Private/Module.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -84,7 +84,7 @@ ly_add_source_properties(
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Edit ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -104,7 +104,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::${gem_name}.Public
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Private.Object OBJECT
         NAMESPACE Gem
         FILES_CMAKE
@@ -125,7 +125,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::${gem_name}.Public
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -145,7 +145,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/RPI.Editor/EditorModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -159,7 +159,7 @@ endif()
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.TestUtils STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -178,7 +178,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 endif()
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -201,7 +201,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::${gem_name}.TestUtils
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         LABELS REQUIRES_tiaf
     )
@@ -222,7 +222,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     if(NOT PAL_TRAIT_BUILD_ATOM_RPI_ASSETS_SUPPORTED)
 
         # Create a stub
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Builders GEM_MODULE
             NAMESPACE Gem
             FILES_CMAKE
@@ -238,7 +238,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
         )
 
         # Inject the gem name into the Module source file
-        ly_add_source_properties(
+        o3de_add_source_properties(
             SOURCES
                 Source/Platform/Common/Unimplemented/BuilderModule_Stub.cpp
             PROPERTY COMPILE_DEFINITIONS
@@ -250,7 +250,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
     endif()
     
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders.Private.Object OBJECT
         NAMESPACE Gem
         FILES_CMAKE
@@ -274,7 +274,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 3rdParty::meshoptimizer
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -291,7 +291,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
      # Inject the gem name into the Module source file
-     ly_add_source_properties(
+     o3de_add_source_properties(
         SOURCES
             Source/RPI.Builders/BuilderModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -301,7 +301,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Builders.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -317,7 +317,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                     AZ::AzFramework
                     Gem::${gem_name}.Builders.Private.Object
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Builders.Tests
             LABELS REQUIRES_tiaf
         )

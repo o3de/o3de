@@ -13,8 +13,9 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
 
 if(PAL_TRAIT_PROF_PIX_SUPPORTED)
-    set(LY_PIX_ENABLED OFF CACHE BOOL "Enables PIX profiler integration.")
-    if(LY_PIX_ENABLED)
+    o3de_set_alias(O3DE_PIX_ENABLED LY_PIX_ENABLED)
+    set(O3DE_PIX_ENABLED OFF CACHE BOOL "Enables PIX profiler integration.")
+    if(O3DE_PIX_ENABLED)
         message(STATUS "PIX found, enabling as profiler")
         set(AZ_CORE_PIX_BUILD_DEPENDENCIES 3rdParty::pix)
     endif()
@@ -60,7 +61,7 @@ set(O3DE_STARTUP_CFG_FILE_CHECK_OVERRIDE "" CACHE STRING
 set(STARTUP_CFG_FILE_CHECK_OVERRIDE_FLAG $<$<NOT:$<STREQUAL:"${O3DE_STARTUP_CFG_FILE_CHECK_OVERRIDE}","">>:O3DE_STARTUP_CFG_FILE_CHECK_OVERRIDE=$<BOOL:${O3DE_STARTUP_CFG_FILE_CHECK_OVERRIDE}>>)
 
 
-ly_add_target(
+o3de_add_target(
     NAME AzCore ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE AZ
     FILES_CMAKE
@@ -90,7 +91,7 @@ ly_add_target(
             3rdParty::cityhash
 )
 
-ly_install_files(
+o3de_install_files(
     FILES "Platform/Common/VisualStudio/AzCore/Natvis/AzCore.natvis"
     DESTINATION "Code/Framework/AzCore/Platform/Common/VisualStudio/AzCore/Natvis"
 )
@@ -99,7 +100,7 @@ cmake_language(DEFER CALL target_sources AzCore INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Common/VisualStudio/AzCore/Natvis/AzCore.natvis")
 ]])
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         AzCore/Script/ScriptSystemComponent.cpp
         AzCore/PlatformId/PlatformId.cpp
@@ -107,7 +108,7 @@ ly_add_source_properties(
     VALUES ${LY_PAL_TOOLS_DEFINES}
 )
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         AzCore/Component/ComponentApplication.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -118,7 +119,7 @@ ly_add_source_properties(
 # Add the O3DE_STACK_CAPTURE_DEPTH define only to the cpp files for the following allocators
 # This reduces re-compile time when the cache variable value changes.
 set(O3DE_STACK_CAPTURE_DEPTH_DEFINE $<$<NOT:$<STREQUAL:"${O3DE_STACK_CAPTURE_DEPTH}","">>:O3DE_STACK_CAPTURE_DEPTH=${O3DE_STACK_CAPTURE_DEPTH}>)
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         AzCore/Memory/OSAllocator.cpp
         AzCore/Memory/PoolAllocator.cpp
@@ -127,9 +128,9 @@ ly_add_source_properties(
     VALUES ${O3DE_STACK_CAPTURE_DEPTH_DEFINE}
 )
 
-if(LY_BUILD_WITH_ADDRESS_SANITIZER OR O3DE_SYSTEM_ALLOCATOR_USE_MALLOC)
+if(O3DE_BUILD_WITH_ADDRESS_SANITIZER OR O3DE_SYSTEM_ALLOCATOR_USE_MALLOC)
     # Default to use Malloc schema so ASan works well
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES AzCore/Memory/SystemAllocator.cpp
         PROPERTY COMPILE_DEFINITIONS
         VALUES AZCORE_SYSTEM_ALLOCATOR=AZCORE_SYSTEM_ALLOCATOR_MALLOC
@@ -140,7 +141,7 @@ endif()
 # Tests
 ################################################################################
 if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME AzCoreTestCommon STATIC
         NAMESPACE AZ
         FILES_CMAKE
@@ -156,7 +157,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
                 3rdParty::GoogleBenchmark
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME AzTestShared STATIC
         NAMESPACE AZ
         FILES_CMAKE
@@ -170,7 +171,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
                 AZ::AzCore
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME AzCoreTestDLL MODULE
         NAMESPACE AZ
         FILES_CMAKE
@@ -185,7 +186,7 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
 
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         o3de_pal_dir(pal_tests_dir ${CMAKE_CURRENT_LIST_DIR}/Tests/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
-        ly_add_target(
+        o3de_add_target(
             NAME AzCore.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE AZ
             FILES_CMAKE
@@ -208,24 +209,24 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             RUNTIME_DEPENDENCIES
                 AZ::AzCoreTestDLL
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzCore.Tests
             LABELS REQUIRES_tiaf
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzCore.Tests
             TEST_SUITE sandbox
         )
-        ly_add_googlebenchmark(
+        o3de_add_googlebenchmark(
             NAME AZ::AzCore.Benchmarks
             TARGET AZ::AzCore.Tests
         )
-        ly_add_source_properties(
+        o3de_add_source_properties(
             SOURCES Tests/Debug.cpp
             PROPERTY COMPILE_DEFINITIONS
             VALUES AZCORETEST_DLL_NAME=\"$<TARGET_FILE_NAME:AzCore.Tests>\"
         )
-        ly_add_target_files(
+        o3de_add_target_files(
             TARGETS AzCore.Tests
             FILES ${CMAKE_CURRENT_SOURCE_DIR}/Tests/Memory/AllocatorBenchmarkRecordings.bin
             OUTPUT_SUBDIRECTORY Tests/AzCore/Memory

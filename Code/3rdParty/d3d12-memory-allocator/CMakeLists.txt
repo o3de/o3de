@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME d3d12-memory-allocator STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -42,7 +42,7 @@ ly_add_target(
 
 set_target_properties(d3d12-memory-allocator PROPERTIES SYSTEM TRUE)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

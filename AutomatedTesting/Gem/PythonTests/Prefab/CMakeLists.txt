@@ -8,7 +8,7 @@
 
 ## Prefab ##
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PrefabTests_Main
         TEST_SUITE main
         TEST_SERIAL
@@ -20,7 +20,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
         LABELS REQUIRES_tiaf
     )
 
-    #ly_add_pytest(
+    #o3de_add_pytest(
     #    NAME AutomatedTesting::PrefabTests_Periodic
     #    TEST_SUITE periodic
     #    TEST_SERIAL
@@ -31,7 +31,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
     #        AutomatedTesting.Assets
     #)
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PrefabLauncherTests_Periodic
         TEST_SUITE periodic
         TEST_SERIAL
@@ -42,7 +42,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
             AutomatedTesting.Assets
     )
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::PrefabDPEOverridesTests_Periodic
         TEST_SUITE periodic
         TEST_SERIAL

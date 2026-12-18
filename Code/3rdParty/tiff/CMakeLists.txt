@@ -86,7 +86,7 @@ configure_file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME TIFF STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -113,7 +113,7 @@ if(UNIX OR MINGW)
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
-    ly_target_link_libraries(TIFF PRIVATE m)
+    o3de_target_link_libraries(TIFF PRIVATE m)
 endif()
 
 add_library(3rdParty::tiff ALIAS TIFF)
@@ -127,7 +127,7 @@ set_target_properties(TIFF PROPERTIES
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

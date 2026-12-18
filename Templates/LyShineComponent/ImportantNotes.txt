@@ -1,6 +1,6 @@
 To get my UI pieces to include the LyShine functionality I needed I had to edit my build package to include these things:
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.API STATIC
     NAMESPACE Gem
     FILES_CMAKE

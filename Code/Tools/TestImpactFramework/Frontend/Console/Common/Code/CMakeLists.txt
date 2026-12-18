@@ -7,7 +7,7 @@
 #
 
 set(common_dir "${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common/${PAL_TRAIT_COMPILER_ID}")
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Frontend.Console.Common.Headers HEADERONLY
     NAMESPACE AZ
     FILES_CMAKE
@@ -20,7 +20,7 @@ ly_add_target(
             AZ::AzCore
 )
 
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Frontend.Console.Common.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE

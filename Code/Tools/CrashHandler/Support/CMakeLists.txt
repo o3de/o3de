@@ -6,7 +6,7 @@
 #
 #
 
-ly_add_target(
+o3de_add_target(
     NAME CrashSupport STATIC
     NAMESPACE AZ
     FILES_CMAKE

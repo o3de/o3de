@@ -8,7 +8,7 @@
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
     # Metadata Relocation Tests only currently contain one periodic test (see TestSuite.py).
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::MetadataRelocation.Periodic
         TEST_SUITE periodic
         PYTEST_MARKS "SUITE_periodic"
@@ -21,5 +21,5 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
         COMPONENT
             MetadataRelocation
     )
-  
+
 endif()

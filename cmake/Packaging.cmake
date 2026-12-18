@@ -11,22 +11,25 @@ if(NOT PAL_TRAIT_BUILD_CPACK_SUPPORTED)
 endif()
 
 # public facing options will be used for conversion into cpack specific ones below.
-set(LY_INSTALLER_LICENSE_URL "" CACHE STRING "Optionally embed a link to the license instead of raw text")
+o3de_set_alias(O3DE_INSTALLER_LICENSE_URL LY_INSTALLER_LICENSE_URL)
+set(O3DE_INSTALLER_LICENSE_URL "" CACHE STRING "Optionally embed a link to the license instead of raw text")
 
-set(LY_INSTALLER_AUTO_GEN_TAG OFF CACHE BOOL
+o3de_set_alias(O3DE_INSTALLER_AUTO_GEN_TAG LY_INSTALLER_AUTO_GEN_TAG)
+set(O3DE_INSTALLER_AUTO_GEN_TAG OFF CACHE BOOL
 "Automatically generate a build tag based on the git repo and append it to the download/upload URLs.  \
 Format: <branch>/<commit_date>-<commit_hash>"
 )
 
-set(LY_INSTALLER_DOWNLOAD_URL "" CACHE STRING
+o3de_set_alias(O3DE_INSTALLER_DOWNLOAD_URL LY_INSTALLER_DOWNLOAD_URL)
+set(O3DE_INSTALLER_DOWNLOAD_URL "" CACHE STRING
 "Base URL embedded into the installer to download additional artifacts, the host target and version \
-number will automatically appended as '<version>/<host>'.  If LY_INSTALLER_AUTO_GEN_TAG is set, the \
+number will automatically appended as '<version>/<host>'.  If O3DE_INSTALLER_AUTO_GEN_TAG is set, the \
 full URL format will be: <base_url>/<build_tag>/<host>"
 )
 
 set(CPACK_UPLOAD_URL "" CACHE STRING
 "URL used to upload the installer artifacts after generation, the host target and version number \
-will automatically appended as '<version>/<host>'. If LY_INSTALLER_AUTO_GEN_TAG is set, the full URL \
+will automatically appended as '<version>/<host>'. If O3DE_INSTALLER_AUTO_GEN_TAG is set, the full URL \
 format will be: <base_url>/<build_tag>/<host>. Currently only accepts S3 URLs e.g. s3://<bucket>/<prefix>"
 )
 
@@ -72,7 +75,7 @@ set(DEFAULT_LICENSE_NAME "Apache-2.0")
 
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt")
 set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
-set(CPACK_LICENSE_URL ${LY_INSTALLER_LICENSE_URL})
+set(CPACK_LICENSE_URL ${O3DE_INSTALLER_LICENSE_URL})
 
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "${CPACK_PACKAGE_NAME}/${CPACK_PACKAGE_VERSION}")
 
@@ -83,7 +86,7 @@ set(CPACK_OUTPUT_FILE_PREFIX CPackUploads)
 
 # this config file allows the dynamic setting of cpack variables at cpack-time instead of cmake configure
 set(CPACK_PROJECT_CONFIG_FILE ${CPACK_SOURCE_DIR}/PackagingConfig.cmake)
-set(CPACK_AUTO_GEN_TAG ${LY_INSTALLER_AUTO_GEN_TAG})
+set(CPACK_AUTO_GEN_TAG ${O3DE_INSTALLER_AUTO_GEN_TAG})
 
 # attempt to apply platform specific settings
 o3de_pal_dir(pal_dir ${CPACK_SOURCE_DIR}/Platform/${PAL_HOST_PLATFORM_NAME} "${O3DE_ENGINE_RESTRICTED_PATH}" "${LY_ROOT_FOLDER}")
@@ -117,13 +120,13 @@ configure_file(${LY_ROOT_FOLDER}/cmake/Packaging/LicenseScan.cmake.in
     ${CPACK_BINARY_DIR}/LicenseScan.cmake
     @ONLY
 )
-ly_install(SCRIPT ${CPACK_BINARY_DIR}/LicenseScan.cmake
+o3de_install(SCRIPT ${CPACK_BINARY_DIR}/LicenseScan.cmake
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
 
 cmake_path(SET _destination_normalized NORMALIZE .)
 
-ly_install(FILES ${CPACK_3P_LICENSE_FILE} ${CPACK_3P_MANIFEST_FILE}
+o3de_install(FILES ${CPACK_3P_LICENSE_FILE} ${CPACK_3P_MANIFEST_FILE}
     DESTINATION ${_destination_normalized}
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
@@ -132,10 +135,10 @@ configure_file(${LY_ROOT_FOLDER}/cmake/Packaging/CMakeDownload.cmake.in
     ${CPACK_BINARY_DIR}/CMakeDownload.cmake
     @ONLY
 )
-ly_install(SCRIPT ${CPACK_BINARY_DIR}/CMakeDownload.cmake
+o3de_install(SCRIPT ${CPACK_BINARY_DIR}/CMakeDownload.cmake
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
-ly_install(FILES ${LY_CMAKE_PACKAGE_DOWNLOAD_PATH}
+o3de_install(FILES ${LY_CMAKE_PACKAGE_DOWNLOAD_PATH}
     DESTINATION Tools/Redistributables/CMake
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
@@ -164,7 +167,7 @@ include(CPackComponents.cmake)
 
 # Generate a file (CPackComponents.config) that we will include that defines the components 
 # for this build permutation. This way we can get components for other permutations being passed
-# through LY_INSTALL_EXTERNAL_BUILD_DIRS
+# through O3DE_INSTALL_EXTERNAL_BUILD_DIRS
 unset(cpack_components_contents)
 
 set(required "FALSE")
@@ -209,7 +212,7 @@ endforeach()
 file(WRITE "${CMAKE_BINARY_DIR}/CPackComponents.cmake" ${cpack_components_contents})
 
 # Inject other build directories 
-foreach(external_dir ${LY_INSTALL_EXTERNAL_BUILD_DIRS})
+foreach(external_dir ${O3DE_INSTALL_EXTERNAL_BUILD_DIRS})
     file(APPEND "${CPACK_OUTPUT_CONFIG_FILE}"
         "include(${external_dir}/CPackComponents.cmake)\n"
     )
@@ -228,12 +231,12 @@ function(strip_trailing_slash in_url out_url)
     endif()
 endfunction()
 
-if(LY_INSTALLER_DOWNLOAD_URL)
-    strip_trailing_slash(${LY_INSTALLER_DOWNLOAD_URL} LY_INSTALLER_DOWNLOAD_URL)
+if(O3DE_INSTALLER_DOWNLOAD_URL)
+    strip_trailing_slash(${O3DE_INSTALLER_DOWNLOAD_URL} O3DE_INSTALLER_DOWNLOAD_URL)
 
     # this will set the following variables: CPACK_DOWNLOAD_SITE, CPACK_DOWNLOAD_ALL, and CPACK_UPLOAD_DIRECTORY (local)
     cpack_configure_downloads(
-        ${LY_INSTALLER_DOWNLOAD_URL}
+        ${O3DE_INSTALLER_DOWNLOAD_URL}
         UPLOAD_DIRECTORY ${CMAKE_BINARY_DIR}/CPackUploads # to match the _CPack_Packages directory
         ALL
     )

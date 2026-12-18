@@ -36,14 +36,14 @@ get_property(O3DE_PROJECTS_NAME GLOBAL PROPERTY O3DE_PROJECTS_NAME)
 # when NO project is specified, for example, when creating a pre-built version of the engine,
 # create a generic launcher that can be shipped with the engine
 
-set(launcher_generator_LY_PROJECTS ${LY_PROJECTS})
+set(launcher_generator_LY_PROJECTS ${O3DE_PROJECTS})
 
 # the following generates "generic" launchers when no project is specified
 # this cannot happen in script only mode, since scripts-only mode requires a prebuilt installer
 # and the prebuilt installer always operates on a project, so will generally only happen
 # when building an installer from the o3de source code, or just compiling O3DE itself with no
 # project specified.
-if (NOT launcher_generator_LY_PROJECTS AND NOT LY_MONOLITHIC_GAME)
+if (NOT launcher_generator_LY_PROJECTS AND NOT O3DE_MONOLITHIC_GAME)
     # do not generate a stub O3DE Launcher in monolithic mode.
     # This stub O3DE Generic Launcher is only for script-only mode, which cannot function in monolithic
     # linkage mode, since it does not have a linker.
@@ -80,7 +80,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
                         EXEC_COMMAND $<GENEX_EVAL:$<TARGET_FILE:AZ::AssetProcessorBatch>>
                             --zeroAnalysisMode
                             --project-path="${project_real_path}"
-                            --platforms=${LY_ASSET_DEPLOY_ASSET_TYPE}
+                            --platforms=${O3DE_ASSET_DEPLOY_ASSET_TYPE}
             )
             set_target_properties(${project_name}.Assets
                 PROPERTIES
@@ -93,7 +93,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
     ################################################################################
     # Monolithic game
     ################################################################################
-    if(LY_MONOLITHIC_GAME)
+    if(O3DE_MONOLITHIC_GAME)
 
         # In the monolithic case, we need to register the gem modules, to do so we will generate a StaticModules.inl
         # file from StaticModules.in
@@ -166,7 +166,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
     ################################################################################
     # Game
     ################################################################################
-    ly_add_target(
+    o3de_add_target(
         NAME ${project_name}.GameLauncher ${PAL_TRAIT_LAUNCHERUNIFIED_LAUNCHER_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -194,7 +194,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
         RUNTIME_DEPENDENCIES
             ${game_runtime_dependencies}
     )
-    # Needs to be set manually after ly_add_target to prevent the default location overriding it
+    # Needs to be set manually after o3de_add_target to prevent the default location overriding it
     set_target_properties(${project_name}.GameLauncher
         PROPERTIES
             FOLDER ${project_name}
@@ -218,7 +218,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
     endif()
 
     # Associate the Clients Gem Variant with each projects GameLauncher
-    ly_set_gem_variant_to_load(TARGETS ${project_name}.GameLauncher VARIANTS Clients)
+    o3de_set_gem_variant_to_load(TARGETS ${project_name}.GameLauncher VARIANTS Clients)
 
     ################################################################################
     # Server
@@ -227,7 +227,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
 
         foreach(server_launcher_type ${SERVER_LAUNCHER_TYPES})
 
-            ly_add_target(
+            o3de_add_target(
                 NAME ${project_name}.${server_launcher_type} ${SERVER_LAUNCHERTYPE_${server_launcher_type}}
                 NAMESPACE AZ
                 FILES_CMAKE
@@ -254,7 +254,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
                 RUNTIME_DEPENDENCIES
                     ${SERVER_RUNTIME_DEPENDENCIES_${server_launcher_type}}
             )
-            # Needs to be set manually after ly_add_target to prevent the default location overriding it
+            # Needs to be set manually after o3de_add_target to prevent the default location overriding it
             set_target_properties(${project_name}.${server_launcher_type}
                 PROPERTIES
                     FOLDER ${project_name}
@@ -278,12 +278,12 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
             endif()
 
             # Associate the Servers Gem Variant with each projects ServerLauncher
-            ly_set_gem_variant_to_load(TARGETS ${project_name}.${server_launcher_type} VARIANTS ${SERVER_VARIANT_${server_launcher_type}})
+            o3de_set_gem_variant_to_load(TARGETS ${project_name}.${server_launcher_type} VARIANTS ${SERVER_VARIANT_${server_launcher_type}})
 
             # If the Editor is getting built, it should rebuild the ServerLauncher as well. The Editor's game mode will attempt
             # to launch it, and things can break if the two are out of sync.
             if(PAL_TRAIT_BUILD_HOST_TOOLS)
-                ly_add_dependencies(Editor ${project_name}.${server_launcher_type})
+                o3de_add_dependencies(Editor ${project_name}.${server_launcher_type})
             endif()
         endforeach()
     endif()
@@ -292,7 +292,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
     # Unified
     ################################################################################
     if(PAL_TRAIT_BUILD_UNIFIED_SUPPORTED)
-        ly_add_target(
+        o3de_add_target(
             NAME ${project_name}.UnifiedLauncher ${PAL_TRAIT_LAUNCHERUNIFIED_LAUNCHER_TYPE}
             NAMESPACE AZ
             FILES_CMAKE
@@ -320,7 +320,7 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
             RUNTIME_DEPENDENCIES
                 ${unified_runtime_dependencies}
         )
-        # Needs to be set manually after ly_add_target to prevent the default location overriding it
+        # Needs to be set manually after o3de_add_target to prevent the default location overriding it
         set_target_properties(${project_name}.UnifiedLauncher
             PROPERTIES
                 FOLDER ${project_name}
@@ -344,17 +344,17 @@ foreach(project_name project_path IN ZIP_LISTS O3DE_PROJECTS_NAME launcher_gener
         endif()
 
         # Associate the Unified Gem Variant with each projects UnfiedLauncher
-        ly_set_gem_variant_to_load(TARGETS ${project_name}.UnifiedLauncher VARIANTS Unified)
+        o3de_set_gem_variant_to_load(TARGETS ${project_name}.UnifiedLauncher VARIANTS Unified)
     endif()
 endforeach()
 
 #! Defer generation of the StaticModules.inl file needed in monolithic builds until after all the CMake targets are known
 #  This is that the GEM_MODULE target runtime dependencies can be parsed to discover the list of dependent modules
 #  to load
-function(ly_delayed_generate_static_modules_inl)
+function(o3de_delayed_generate_static_modules_inl)
 
     get_property(SERVER_LAUNCHER_TYPES GLOBAL PROPERTY SERVER_LAUNCHER_TYPES)
-    if(LY_MONOLITHIC_GAME)
+    if(O3DE_MONOLITHIC_GAME)
         get_property(launcher_unified_binary_dir GLOBAL PROPERTY LAUNCHER_UNIFIED_BINARY_DIR)
         get_property(project_names GLOBAL PROPERTY LY_STATIC_MODULE_PROJECTS_NAME)
         foreach(project_name ${project_names})
@@ -392,7 +392,7 @@ function(ly_delayed_generate_static_modules_inl)
                 ${launcher_unified_binary_dir}/${project_name}.GameLauncher/Includes/StaticModules.inl
             )
 
-            ly_target_link_libraries(${project_name}.GameLauncher PRIVATE ${all_game_gem_dependencies})
+            o3de_target_link_libraries(${project_name}.GameLauncher PRIVATE ${all_game_gem_dependencies})
             if(PAL_TRAIT_BUILD_SERVER_SUPPORTED)
                 foreach(server_launcher_type ${SERVER_LAUNCHER_TYPES})
 
@@ -425,7 +425,7 @@ function(ly_delayed_generate_static_modules_inl)
                         ${launcher_unified_binary_dir}/${project_name}.${server_launcher_type}/Includes/StaticModules.inl
                     )
 
-                    ly_target_link_libraries(${project_name}.${server_launcher_type} PRIVATE ${all_server_gem_dependencies})
+                    o3de_target_link_libraries(${project_name}.${server_launcher_type} PRIVATE ${all_server_gem_dependencies})
                 endforeach()
             endif()
 
@@ -459,8 +459,9 @@ function(ly_delayed_generate_static_modules_inl)
                     ${launcher_unified_binary_dir}/${project_name}.UnifiedLauncher/Includes/StaticModules.inl
                 )
 
-                ly_target_link_libraries(${project_name}.UnifiedLauncher PRIVATE ${all_unified_gem_dependencies})
+                o3de_target_link_libraries(${project_name}.UnifiedLauncher PRIVATE ${all_unified_gem_dependencies})
             endif()
         endforeach()
     endif()
 endfunction()
+o3de_command_alias(o3de_delayed_generate_static_modules_inl ly_delayed_generate_static_modules_inl)

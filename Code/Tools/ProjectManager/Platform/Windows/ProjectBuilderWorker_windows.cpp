@@ -23,7 +23,7 @@ namespace O3DE::ProjectManager
             ProjectCMakeCommand,
             "-B", targetBuildPath,
             "-S", m_projectInfo.m_path,
-            QString("-DLY_3RDPARTY_PATH=").append(thirdPartyPath) 
+            QString("-DO3DE_3RDPARTY_PATH=").append(thirdPartyPath)
             };
 
         if (m_projectInfo.m_isScriptOnly)

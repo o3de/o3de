@@ -30,7 +30,7 @@ find_package(Threads REQUIRED)
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME gtest STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -42,7 +42,7 @@ ly_add_target(
         PUBLIC ${CMAKE_THREAD_LIBS_INIT}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME gmock STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -73,10 +73,10 @@ target_compile_options(gmock
         ${O3DE_TARGET_COMPILE_OPTION_DISABLE_FAST_MATH}
 )
 
-ly_create_alias(NAME GTest NAMESPACE 3rdParty::googletest TARGETS 3rdParty::gtest)
-ly_create_alias(NAME GMock NAMESPACE 3rdParty::googletest TARGETS 3rdParty::gmock)
+o3de_create_alias(NAME GTest NAMESPACE 3rdParty::googletest TARGETS 3rdParty::gtest)
+o3de_create_alias(NAME GMock NAMESPACE 3rdParty::googletest TARGETS 3rdParty::gmock)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

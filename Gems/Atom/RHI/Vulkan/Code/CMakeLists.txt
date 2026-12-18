@@ -30,7 +30,7 @@ if(ANDROID_USE_OCULUS_OPENXR)
     set(DISABLE_TIMELINE_SEMAPHORES_DEFINE "DISABLE_TIMELINE_SEMAPHORES") # Disables Timeline Semaphores even if the device claims to support them. 
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Glad.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -49,7 +49,7 @@ ly_add_target(
             3rdParty::glad_vulkan
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Reflect STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -71,7 +71,7 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders.Static STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -90,7 +90,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::${gem_name}.Reflect
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders GEM_MODULE
 
         NAMESPACE Gem
@@ -117,7 +117,7 @@ endif()
 if(NOT PAL_TRAIT_ATOM_RHI_VULKAN_SUPPORTED)
 
     # Create alias for Atom RHI Vulkan private Gem Module
-    ly_create_alias(NAME ${gem_name}.Private NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Private NAMESPACE Gem)
 
     return() # Do not create the rest of the targets
 
@@ -125,7 +125,7 @@ endif()
 
 
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -157,7 +157,7 @@ ly_add_target(
             ${DISABLE_TIMELINE_SEMAPHORES_DEFINE}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Interface STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -174,7 +174,7 @@ ly_add_target(
             Gem::${gem_name}.Private.Static
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -194,7 +194,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/RHI/Module.cpp
     PROPERTY COMPILE_DEFINITIONS

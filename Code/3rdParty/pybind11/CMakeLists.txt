@@ -16,7 +16,7 @@ o3de_fetch_content(pybind11
 )
 FetchContent_MakeAvailable(pybind11)
 
-ly_add_target(
+o3de_add_target(
     NAME pybind11 HEADERONLY
     NAMESPACE 3rdParty
 )
@@ -27,7 +27,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     target_compile_options(pybind11 INTERFACE -fsized-deallocation)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

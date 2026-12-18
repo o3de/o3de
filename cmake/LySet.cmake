@@ -6,21 +6,24 @@
 #
 #
 
+include("${CMAKE_CURRENT_LIST_DIR}/Compatibility.cmake")
+
 get_directory_property(LY_PARENT_SCOPE PARENT_DIRECTORY)
 if(LY_PARENT_SCOPE)
     set(LY_PARENT_SCOPE ${LY_PARENT_SCOPE} PARENT_SCOPE)
 endif()
 
-#! ly_set: convenient function to set and export variable to the parent scope in scenarios
+#! o3de_set: convenient function to set and export variable to the parent scope in scenarios
 #          where CMAKE_SOURCE_DIR != CMAKE_CURRENT_LIST_DIR (e.g. when the engine's cmake 
 #          files are included from a project)
 #
-macro(ly_set name)
+macro(o3de_set name)
     set(${name} "${ARGN}")
     if(LY_PARENT_SCOPE)
         set(${name} "${ARGN}" PARENT_SCOPE)
     endif()
 endmacro()
+o3de_command_alias(o3de_set ly_set)
 
 #! o3de_set_from_env_with_default: convenient function to set a variable
 # from an environment variable or a default if the environment var is empty

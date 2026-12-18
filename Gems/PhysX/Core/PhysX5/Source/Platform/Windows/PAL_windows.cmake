@@ -8,4 +8,4 @@
 
 set(PAL_TRAIT_PHYSX_SUPPORTED TRUE)
 
-ly_associate_package(PACKAGE_NAME PhysX-5.1.1-rev4-windows TARGETS PhysX5 PACKAGE_HASH 79fdc7ae61e3f9beba05b2d5384c90fdf85130b7dc791d306439eda8af5f9336)
+o3de_associate_package(PACKAGE_NAME PhysX-5.1.1-rev4-windows TARGETS PhysX5 PACKAGE_HASH 79fdc7ae61e3f9beba05b2d5384c90fdf85130b7dc791d306439eda8af5f9336)

@@ -6,7 +6,7 @@
 #
 #
 
-ly_get_pal_tool_dirs(pal_tool_dirs ${CMAKE_CURRENT_LIST_DIR}/AssetBuilderSDK/Platform)
+o3de_get_pal_tool_dirs(pal_tool_dirs ${CMAKE_CURRENT_LIST_DIR}/AssetBuilderSDK/Platform)
 
 set(pal_files "")
 foreach(enabled_platform ${LY_PAL_TOOLS_ENABLED})
@@ -15,7 +15,7 @@ foreach(enabled_platform ${LY_PAL_TOOLS_ENABLED})
     list(APPEND pal_files ${pal_dir}/assetbuildersdk_${enabled_platform_lowercase}_files.cmake)
 endforeach()
 
-ly_add_target(
+o3de_add_target(
     NAME AssetBuilderSDK STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -34,7 +34,7 @@ ly_add_target(
             AZ::AzToolsFramework
             3rdParty::xxhash
 )
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES AssetBuilderSDK/AssetBuilderSDK.cpp
     PROPERTY COMPILE_DEFINITIONS 
     VALUES ${LY_PAL_TOOLS_DEFINES}

@@ -81,7 +81,7 @@ endif()
 set(VSCOMPAT_FILE ${LY_ROOT_FOLDER}/Code/Framework/AzCore/Platform/Common/VisualStudio/AzCore/Compat/VSCompat.h)
 cmake_path(NATIVE_PATH VSCOMPAT_FILE NORMALIZE VSCOMPAT_FILE)
 
-ly_append_configurations_options(
+o3de_append_configurations_options(
     DEFINES
         _ENABLE_EXTENDED_ALIGNED_STORAGE # Enables support for extended alignment for the MSVC std::aligned_storage class
         _SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING # Prevents triggering of STL4043 when checked iterators are used in 3rdParty libraries(QT and AWSNativeSDK)
@@ -170,10 +170,9 @@ ly_append_configurations_options(
         /incremental:no
 )
 
-set(LY_BUILD_WITH_ADDRESS_SANITIZER FALSE CACHE BOOL "Builds using AddressSanitizer (ASan). Will disable Edit/Continue, Incremental building and Run-Time checks (default = FALSE)")
-if(LY_BUILD_WITH_ADDRESS_SANITIZER)
-    set(LY_BUILD_WITH_INCREMENTAL_LINKING_DEBUG FALSE)
-    ly_append_configurations_options(
+if(O3DE_BUILD_WITH_ADDRESS_SANITIZER)
+    set(O3DE_BUILD_WITH_INCREMENTAL_LINKING_DEBUG FALSE)
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             /fsanitize=address
     )
@@ -182,7 +181,7 @@ if(LY_BUILD_WITH_ADDRESS_SANITIZER)
         ${link_tools_dir}/clang_rt.asan_dbg_dynamic-x86_64.dll
         DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG})
 else()
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             /RTCsu  # Run-Time Error Checks: c Reports when a value is assigned to a smaller data type and results in a data loss (Not supoported by the STL)
                     #                        s Enables stack frame run-time error checking
@@ -190,8 +189,9 @@ else()
     )
 endif()
 
-set(LY_BUILD_WITH_INCREMENTAL_LINKING_DEBUG FALSE CACHE BOOL "Indicates if incremental linking is used in debug configurations (default = FALSE)")
-if(LY_BUILD_WITH_INCREMENTAL_LINKING_DEBUG)
+o3de_set_alias(O3DE_BUILD_WITH_INCREMENTAL_LINKING_DEBUG LY_BUILD_WITH_INCREMENTAL_LINKING_DEBUG)
+set(O3DE_BUILD_WITH_INCREMENTAL_LINKING_DEBUG FALSE CACHE BOOL "Indicates if incremental linking is used in debug configurations (default = FALSE)")
+if(O3DE_BUILD_WITH_INCREMENTAL_LINKING_DEBUG)
     if(o3de_caching_compiler_launcher)
         message(WARNING
             "Incremental linking and caching compiler launchers are unsupported. "
@@ -199,13 +199,13 @@ if(LY_BUILD_WITH_INCREMENTAL_LINKING_DEBUG)
         )
     endif()
     
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             /ZI         # Enable Edit/Continue
     )
 else()
     # Disable incremental linking
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             ${O3DE_MSVC_DEBUG_INFORMATION_FORMAT}
 
@@ -217,7 +217,7 @@ endif()
 
 set(O3DE_BUILD_WITH_DEBUG_SYMBOLS_RELEASE FALSE CACHE BOOL "Add debug symbols when building in release configuration. (default = FALSE)")
 if(O3DE_BUILD_WITH_DEBUG_SYMBOLS_RELEASE)
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION_RELEASE
             /Od             # Disable optimizations for debugging
             ${O3DE_MSVC_DEBUG_INFORMATION_FORMAT}
@@ -228,7 +228,7 @@ if(O3DE_BUILD_WITH_DEBUG_SYMBOLS_RELEASE)
 endif()
 
 # Configure system includes
-ly_set(LY_CXX_SYSTEM_INCLUDE_CONFIGURATION_FLAG
+o3de_set(LY_CXX_SYSTEM_INCLUDE_CONFIGURATION_FLAG
     /experimental:external # Turns on "external" headers feature for MSVC compilers, required for MSVC < 16.10
     /external:W0 # Set warning level in external headers to 0. This is used to suppress warnings 3rdParty libraries which uses the "system_includes" option in their json configuration
 )
@@ -240,7 +240,7 @@ ly_set(LY_CXX_SYSTEM_INCLUDE_CONFIGURATION_FLAG
 # Once target_include_directories(... SYSTEM is supported, we can branch and use TargetIncludeSystemDirectories_supported.cmake
 # Reported this here: https://gitlab.kitware.com/cmake/cmake/-/issues/17904#note_1078281
 if(NOT CMAKE_INCLUDE_SYSTEM_FLAG_CXX)
-    ly_set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "/external:I")
+    o3de_set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "/external:I")
 else()
     string(STRIP ${CMAKE_INCLUDE_SYSTEM_FLAG_CXX} CMAKE_INCLUDE_SYSTEM_FLAG_CXX)
 endif()
@@ -250,7 +250,7 @@ include(cmake/Platform/Common/TargetIncludeSystemDirectories_unsupported.cmake)
 if(CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION VERSION_LESS_EQUAL "10.0.19041.0")
     # Suppresses warning C5105 which triggers with Windows 10 SDK 10.0.19041 and below when using the /Zc:preprocessor option
     # https://developercommunity.visualstudio.com/t/stdc17-generates-warning-compiling-windowsh/1249671
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION
             /wd5104
             /wd5105

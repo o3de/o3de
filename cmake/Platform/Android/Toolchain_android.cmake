@@ -10,20 +10,26 @@ if(LY_TOOLCHAIN_NDK_API_LEVEL)
   return()
 endif()
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../Compatibility.cmake")
+
 # Verify that the NDK environment is set and points to the support NDK
-if(NOT LY_NDK_DIR)
-    if(DEFINED ENV{LY_NDK_DIR})
-        set(LY_NDK_DIR $ENV{LY_NDK_DIR})
+o3de_set_alias(O3DE_NDK_DIR LY_NDK_DIR)
+set(O3DE_NDK_DIR "" CACHE PATH "Android NDK installation folder")
+if(NOT O3DE_NDK_DIR)
+    if(DEFINED ENV{O3DE_NDK_DIR})
+        set(O3DE_NDK_DIR "$ENV{O3DE_NDK_DIR}")
+    else()
+        set(O3DE_NDK_DIR "$ENV{LY_NDK_DIR}")
     endif()
 endif()
-file(TO_CMAKE_PATH "${LY_NDK_DIR}" LY_NDK_DIR)
-if(NOT LY_NDK_DIR)
+file(TO_CMAKE_PATH "${O3DE_NDK_DIR}" O3DE_NDK_DIR)
+if(NOT O3DE_NDK_DIR)
     message(FATAL_ERROR "Environment and cache var for NDK is empty. Could not find the NDK installation folder")
 endif()
 
-set(LY_ANDROID_NDK_TOOLCHAIN ${LY_NDK_DIR}/build/cmake/android.toolchain.cmake)
-if(NOT LY_NDK_DIR)
-    message(FATAL_ERROR "Invalid NDK Environment. Unable to locate android toolchain file: " ${LY_NDK_DIR})
+set(LY_ANDROID_NDK_TOOLCHAIN ${O3DE_NDK_DIR}/build/cmake/android.toolchain.cmake)
+if(NOT O3DE_NDK_DIR)
+    message(FATAL_ERROR "Invalid NDK Environment. Unable to locate android toolchain file: " ${O3DE_NDK_DIR})
 endif()
 
 
@@ -95,16 +101,16 @@ if(${LY_TOOLCHAIN_NDK_PKG_MAJOR} VERSION_LESS 27)
                     "Google Play requires 16 KB page size support for apps targeting Android 15+ (API 35+). Use NDK r27 or newer.")
 endif()
 
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES LY_NDK_DIR)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES O3DE_NDK_DIR)
 
 
 # The Native Activity Glue source file needs to be included in any project that will be loaded
 # through the android launcher APK. This source file resides directly in the NDK source folder structure
-# based on the configured NDK Path set with ${LY_NDK_DIR}
+# based on the configured NDK Path set with ${O3DE_NDK_DIR}
 
 
 # Locate and verify the source folder based on the NDK path
-set(LY_NDK_NATIVE_APP_GLUE_SRC_DIR "${LY_NDK_DIR}/sources/android/native_app_glue")
+set(LY_NDK_NATIVE_APP_GLUE_SRC_DIR "${O3DE_NDK_DIR}/sources/android/native_app_glue")
 file(TO_CMAKE_PATH ${LY_NDK_NATIVE_APP_GLUE_SRC_DIR} LY_NDK_NATIVE_APP_GLUE_SRC_DIR)
 if(NOT IS_DIRECTORY "${LY_NDK_NATIVE_APP_GLUE_SRC_DIR}")
     message(FATAL_ERROR "Could not find android native app glue directory: ${LY_NDK_NATIVE_APP_GLUE_SRC_DIR}")

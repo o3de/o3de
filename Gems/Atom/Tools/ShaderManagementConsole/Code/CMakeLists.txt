@@ -18,7 +18,7 @@ if(NOT PAL_TRAIT_ATOM_SHADER_MANAGEMENT_CONSOLE_APPLICATION_SUPPORTED)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ShaderManagementConsole APPLICATION
     NAMESPACE Gem
     AUTOMOC
@@ -45,18 +45,18 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(ShaderManagementConsole PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(ShaderManagementConsole PRIVATE AZ::ToolsCrashHandler)
 endif()
 
-ly_set_gem_variant_to_load(TARGETS ShaderManagementConsole VARIANTS Tools)
+o3de_set_gem_variant_to_load(TARGETS ShaderManagementConsole VARIANTS Tools)
 
 # Add a 'builders' alias to allow the ShaderManagementConsole root gem path to be added to the generated
 # cmake_dependencies.<project>.assetprocessor.setreg to allow the asset scan folder for it to be added
-ly_create_alias(NAME ShaderManagementConsole.Builders NAMESPACE Gem)
+o3de_create_alias(NAME ShaderManagementConsole.Builders NAMESPACE Gem)
 
 # Add build dependency to Editor for the ShaderManagementConsole application since
 # Editor opens up the ShaderManagementConsole
-ly_add_dependencies(Editor Gem::ShaderManagementConsole)
+o3de_add_dependencies(Editor Gem::ShaderManagementConsole)
 
 # Inject the project path into the ShaderManagementConsole VS debugger command arguments if the build system being invoked
 # in a project centric view

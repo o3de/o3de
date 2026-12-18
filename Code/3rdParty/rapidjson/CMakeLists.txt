@@ -21,7 +21,7 @@ file(
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME rapidjson HEADERONLY
     NAMESPACE 3rdParty
 )
@@ -30,9 +30,9 @@ target_include_directories(rapidjson SYSTEM
     INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_create_alias(NAME RapidJSON NAMESPACE 3rdParty TARGETS 3rdParty::rapidjson)
+o3de_create_alias(NAME RapidJSON NAMESPACE 3rdParty TARGETS 3rdParty::rapidjson)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

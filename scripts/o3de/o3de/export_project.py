@@ -46,7 +46,7 @@ if CURRENT_PLATFORM == 'windows':
     EXECUTABLE_EXTENSION = '.exe'
     O3DE_SCRIPT_NAME = 'o3de.bat'
     GENERATOR = None
-    CMAKE_GENERATOR_OPTIONS = ['-DLY_DISABLE_TEST_MODULES=ON']
+    CMAKE_GENERATOR_OPTIONS = ['-DO3DE_DISABLE_TEST_MODULES=ON']
     CMAKE_MULTI_CONFIGURATION_GENERATOR = True
     ADDITIONAL_PLATFORM_IGNORE_FILES = ['*.pdb', '*.lock']
 
@@ -67,7 +67,7 @@ elif CURRENT_PLATFORM == 'darwin':
 
     EXECUTABLE_EXTENSION = ""
     O3DE_SCRIPT_NAME = 'o3de.sh'
-    CMAKE_GENERATOR_OPTIONS = ['-DLY_DISABLE_TEST_MODULES=ON']
+    CMAKE_GENERATOR_OPTIONS = ['-DO3DE_DISABLE_TEST_MODULES=ON']
     ADDITIONAL_PLATFORM_IGNORE_FILES = ['*.dbg', '*.lock']
 
 elif CURRENT_PLATFORM == 'linux':
@@ -87,7 +87,7 @@ elif CURRENT_PLATFORM == 'linux':
 
     EXECUTABLE_EXTENSION = ""
     O3DE_SCRIPT_NAME = 'o3de.sh'
-    CMAKE_GENERATOR_OPTIONS = ['-DLY_DISABLE_TEST_MODULES=ON', '-DLY_STRIP_DEBUG_SYMBOLS=ON']
+    CMAKE_GENERATOR_OPTIONS = ['-DO3DE_DISABLE_TEST_MODULES=ON', '-DO3DE_STRIP_DEBUG_SYMBOLS=ON']
     ADDITIONAL_PLATFORM_IGNORE_FILES = ['*.dbg', '*.lock']
 
 else:
@@ -698,7 +698,7 @@ def build_export_toolchain(ctx: O3DEScriptExportContext,
     if not CMAKE_MULTI_CONFIGURATION_GENERATOR:
         cmake_configure_command.extend([f'-DCMAKE_BUILD_TYPE={tool_config}'])
     if engine_centric:
-        cmake_configure_command.extend([f'-DLY_PROJECTS={ctx.project_path}'])
+        cmake_configure_command.extend([f'-DO3DE_PROJECTS={ctx.project_path}'])
     if ctx.cmake_additional_configure_args:
         cmake_configure_command.extend(ctx.cmake_additional_configure_args)
     if logger:
@@ -791,12 +791,12 @@ def build_game_targets(ctx: O3DEScriptExportContext,
     if CMAKE_GENERATOR_OPTIONS:
         cmake_configure_command.extend(CMAKE_GENERATOR_OPTIONS)
     if engine_centric:
-        cmake_configure_command.extend([f'-DLY_PROJECTS={ctx.project_path}'])
+        cmake_configure_command.extend([f'-DO3DE_PROJECTS={ctx.project_path}'])
     if ctx.cmake_additional_configure_args:
         cmake_configure_command.extend(ctx.cmake_additional_configure_args)
 
     cmake_configure_command.extend([
-            f"-DLY_MONOLITHIC_GAME={'0' if not monolithic_build else '1'}",
+            f"-DO3DE_MONOLITHIC_GAME={'0' if not monolithic_build else '1'}",
             f"-DALLOW_SETTINGS_REGISTRY_DEVELOPMENT_OVERRIDES={'0' if not allow_registry_overrides else '1'}"
         ])
 

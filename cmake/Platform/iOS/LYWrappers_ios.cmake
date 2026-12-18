@@ -8,7 +8,7 @@
 
 include(cmake/Platform/Common/LYWrappers_default.cmake)
 
-function(ly_apply_platform_properties target)
+function(o3de_apply_platform_properties target)
     get_target_property(target_type ${target} TYPE)
 
     if(${target_type} STREQUAL "SHARED_LIBRARY")
@@ -34,3 +34,4 @@ function(ly_apply_platform_properties target)
         )
     endif()
 endfunction()
+o3de_command_alias(o3de_apply_platform_properties ly_apply_platform_properties)

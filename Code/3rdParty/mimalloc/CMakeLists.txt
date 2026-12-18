@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME mimalloc STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -42,7 +42,7 @@ target_include_directories(mimalloc SYSTEM
 o3de_enable_exceptions(mimalloc PUBLIC)
 
 if(WIN32)
-    ly_target_link_libraries(mimalloc PRIVATE advapi32)
+    o3de_target_link_libraries(mimalloc PRIVATE advapi32)
 endif()
 
 if(NOT MSVC)
@@ -50,7 +50,7 @@ if(NOT MSVC)
     target_compile_options(mimalloc PRIVATE -ftls-model=initial-exec)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

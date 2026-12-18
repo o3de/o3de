@@ -6,13 +6,13 @@
 #
 #
 
-if(LY_MONOLITHIC_GAME)
+if(O3DE_MONOLITHIC_GAME)
     return()
 endif()
 
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common)
 
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Frontend.Console.Native.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -30,7 +30,7 @@ ly_add_target(
             AZ::TestImpact.Frontend.Console.Common.Headers
 )
 
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Frontend.Console.Native EXECUTABLE
     OUTPUT_NAME tiaf_native
     NAMESPACE AZ

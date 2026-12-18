@@ -1657,22 +1657,22 @@ class AndroidProjectGenerator(object):
                 f'"-S{template_project_path if self._gradle_plugin_version >= Version("7.0") else str(self._engine_root.as_posix())}"',
                 f'"-DCMAKE_BUILD_TYPE={native_config_lower}"',
                 f'"-DCMAKE_TOOLCHAIN_FILE={template_engine_root}/cmake/Platform/Android/Toolchain_android.cmake"',
-                '"-DLY_DISABLE_TEST_MODULES=ON"',
+                '"-DO3DE_DISABLE_TEST_MODULES=ON"',
 
             ]
 
             if self._strip_debug_symbols:
-                cmake_argument_list.append('"-DLY_STRIP_DEBUG_SYMBOLS=ON"')
+                cmake_argument_list.append('"-DO3DE_STRIP_DEBUG_SYMBOLS=ON"')
 
             if self._asset_mode == ASSET_MODE_PAK:
-                cmake_argument_list.append('"-DLY_ARCHIVE_FILE_SEARCH_MODE=1"')
+                cmake_argument_list.append('"-DO3DE_ARCHIVE_FILE_SEARCH_MODE=1"')
 
             cmake_argument_list.extend([
                 f'"-DANDROID_NATIVE_API_LEVEL={self._android_platform_sdk_min_api_level}"',
-                f'"-DLY_NDK_DIR={template_ndk_path}"',
+                f'"-DO3DE_NDK_DIR={template_ndk_path}"',
                 '"-DANDROID_STL=c++_shared"',
                 '"-Wno-deprecated"',
-                '"-DLY_MONOLITHIC_GAME=ON"'
+                '"-DO3DE_MONOLITHIC_GAME=ON"'
             ])
             if self._ninja_path:
                 cmake_argument_list.append(f'"-DCMAKE_MAKE_PROGRAM={self._ninja_path.as_posix()}"')
@@ -1681,7 +1681,7 @@ class AndroidProjectGenerator(object):
                 cmake_argument_list.append('"-DANDROID_USE_OCULUS_OPENXR=ON"')
 
             if self._gradle_plugin_version < Version('7.0'):
-                cmake_argument_list.append(f'"-DLY_PROJECTS={template_project_path}"')
+                cmake_argument_list.append(f'"-DO3DE_PROJECTS={template_project_path}"')
 
             if self._extra_cmake_configure_args:
                 # Extra cmake configure arguments are passed in as a single string separated by spaces and wrapped in quotes.

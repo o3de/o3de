@@ -23,7 +23,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME astc-encoder STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -47,9 +47,9 @@ set_target_properties(astc-encoder PROPERTIES
 )
 
 find_package(Threads REQUIRED)
-ly_target_link_libraries(astc-encoder PUBLIC Threads::Threads)
+o3de_target_link_libraries(astc-encoder PUBLIC Threads::Threads)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

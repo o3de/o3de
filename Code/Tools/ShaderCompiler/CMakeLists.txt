@@ -9,7 +9,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ShaderCompiler STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -29,7 +29,7 @@ o3de_enable_exceptions(ShaderCompiler PUBLIC)
 add_subdirectory(Source/Grammar)
 target_sources(ShaderCompiler PRIVATE $<TARGET_OBJECTS:AZ::ShaderCompiler.Grammar>)
 
-ly_add_target(
+o3de_add_target(
     NAME Azslc EXECUTABLE
     OUTPUT_NAME azslc
     NAMESPACE AZ

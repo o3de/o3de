@@ -12,7 +12,7 @@ endif()
 
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
-ly_add_target(
+o3de_add_target(
     NAME AzQtComponents SHARED
     NAMESPACE AZ
     AUTOMOC
@@ -45,7 +45,7 @@ ly_add_target(
             AZ::AzCore
 )
 
-ly_add_target(
+o3de_add_target(
     NAME O3DEQtControlGallery APPLICATION
     NAMESPACE AZ
     AUTOMOC
@@ -66,7 +66,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ReflectedPropertyEditorStandalone APPLICATION
     NAMESPACE AZ
     FILES_CMAKE
@@ -77,7 +77,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME DPEDebugViewStandalone APPLICATION
     NAMESPACE AZ
     FILES_CMAKE
@@ -96,7 +96,7 @@ ly_add_target(
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME AzQtComponents.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -111,7 +111,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzQtComponents
                 AZ::AzTest
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::AzQtComponents.Tests
         LABELS REQUIRES_tiaf
     )

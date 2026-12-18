@@ -6,7 +6,7 @@
 #
 #
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Stub ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -21,7 +21,7 @@ ly_add_target(
 add_library(Gem::${gem_name} ALIAS ${gem_name}.Stub) 
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Stub GEM_MODULE
 
         NAMESPACE Gem
@@ -40,7 +40,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     add_library(Gem::${gem_name}.Editor ALIAS ${gem_name}.Editor.Stub) 
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/ModuleUnsupported.cpp
         PROPERTY COMPILE_DEFINITIONS

@@ -6,34 +6,34 @@
 #
 #
 
-#! ly_add_autogen: adds a code generation step to the specified target.
+#! o3de_add_autogen: adds a code generation step to the specified target.
 #
 # \arg:NAME name of the target
 # \arg:OUTPUT_NAME (optional) overrides the name of the output target. If not specified, the name will be used.
 # \arg:INCLUDE_DIRECTORIES list of directories to use as include paths
 # \arg:AUTOGEN_RULES a set of AutoGeneration rules to be passed to the AzAutoGen expansion system
 # \arg:ALLFILES list of all source files contained by the target
-function(ly_add_autogen)
+function(o3de_add_autogen)
 
     set(options)
     set(oneValueArgs NAME)
     set(multiValueArgs INCLUDE_DIRECTORIES AUTOGEN_RULES ALLFILES)
-    cmake_parse_arguments(ly_add_autogen "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
-    if(ly_add_autogen_AUTOGEN_RULES)
-        set(AZCG_INPUTFILES ${ly_add_autogen_ALLFILES})
+    if(arg_AUTOGEN_RULES)
+        set(AZCG_INPUTFILES ${arg_ALLFILES})
         list(FILTER AZCG_INPUTFILES INCLUDE REGEX ".*\.(xml|json|jinja)$")
-        # Writes AzAutoGen input files into tmp ${ly_add_autogen_NAME}_input_files.txt file to avoid long command error
-        set(input_files_path "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Temp/${ly_add_autogen_NAME}_input_files.txt")
+        # Writes AzAutoGen input files into tmp ${arg_NAME}_input_files.txt file to avoid long command error
+        set(input_files_path "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Temp/${arg_NAME}_input_files.txt")
         file(CONFIGURE OUTPUT "${input_files_path}" CONTENT [[@AZCG_INPUTFILES@]] @ONLY)
-        get_target_property(target_type ${ly_add_autogen_NAME} TYPE)
+        get_target_property(target_type ${arg_NAME} TYPE)
         if (target_type STREQUAL INTERFACE_LIBRARY)
-            target_include_directories(${ly_add_autogen_NAME} INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${ly_add_autogen_NAME}")
+            target_include_directories(${arg_NAME} INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${arg_NAME}")
         else()
-            target_include_directories(${ly_add_autogen_NAME} PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${ly_add_autogen_NAME}")
+            target_include_directories(${arg_NAME} PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${arg_NAME}")
         endif()
         execute_process(
-            COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/AzAutoGen.py" "${ly_add_autogen_NAME}" "${CMAKE_BINARY_DIR}/Azcg/TemplateCache/" "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${ly_add_autogen_NAME}/" "${CMAKE_CURRENT_SOURCE_DIR}" "${input_files_path}" "${ly_add_autogen_AUTOGEN_RULES}" "-n"
+            COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/AzAutoGen.py" "${arg_NAME}" "${CMAKE_BINARY_DIR}/Azcg/TemplateCache/" "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${arg_NAME}/" "${CMAKE_CURRENT_SOURCE_DIR}" "${input_files_path}" "${arg_AUTOGEN_RULES}" "-n"
             OUTPUT_VARIABLE AUTOGEN_OUTPUTS
             ERROR_VARIABLE AUTOGEN_ERROR
             RESULT_VARIABLE AUTOGEN_RESULT
@@ -41,7 +41,7 @@ function(ly_add_autogen)
         # Make sure the script exited with success status before proceeding.
         if(NOT AUTOGEN_RESULT EQUAL 0)
             message(FATAL_ERROR
-                "AutoGen expansion rules failed for target: ${ly_add_autogen_NAME}" "\n"
+                "AutoGen expansion rules failed for target: ${arg_NAME}" "\n"
                 "${AUTOGEN_ERROR}"
             )
         endif()
@@ -58,13 +58,14 @@ function(ly_add_autogen)
         add_custom_command(
             OUTPUT ${AUTOGEN_OUTPUTS}
             DEPENDS ${AZCG_DEPENDENCIES}
-            COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/AzAutoGen.py" "--prune" "${ly_add_autogen_NAME}" "${CMAKE_BINARY_DIR}/Azcg/TemplateCache/" "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${ly_add_autogen_NAME}/" "${CMAKE_CURRENT_SOURCE_DIR}" "${input_files_path}" "${ly_add_autogen_AUTOGEN_RULES}"
-            COMMENT "Running AutoGen for ${ly_add_autogen_NAME}"
+            COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/AzAutoGen.py" "--prune" "${arg_NAME}" "${CMAKE_BINARY_DIR}/Azcg/TemplateCache/" "${CMAKE_CURRENT_BINARY_DIR}/Azcg/Generated/${arg_NAME}/" "${CMAKE_CURRENT_SOURCE_DIR}" "${input_files_path}" "${arg_AUTOGEN_RULES}"
+            COMMENT "Running AutoGen for ${arg_NAME}"
             VERBATIM
         )
-        set_target_properties(${ly_add_autogen_NAME} PROPERTIES AUTOGEN_INPUT_FILES "${AZCG_INPUTFILES}")
-        set_target_properties(${ly_add_autogen_NAME} PROPERTIES AUTOGEN_OUTPUT_FILES "${AUTOGEN_OUTPUTS}")
-        target_sources(${ly_add_autogen_NAME} PRIVATE ${AUTOGEN_OUTPUTS})
+        set_target_properties(${arg_NAME} PROPERTIES AUTOGEN_INPUT_FILES "${AZCG_INPUTFILES}")
+        set_target_properties(${arg_NAME} PROPERTIES AUTOGEN_OUTPUT_FILES "${AUTOGEN_OUTPUTS}")
+        target_sources(${arg_NAME} PRIVATE ${AUTOGEN_OUTPUTS})
     endif()
 
 endfunction()
+o3de_command_alias(o3de_add_autogen ly_add_autogen)

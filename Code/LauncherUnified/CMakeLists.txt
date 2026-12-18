@@ -10,7 +10,7 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O
 
 include(${pal_dir}/LauncherUnified_traits_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
-ly_add_target(
+o3de_add_target(
     NAME Launcher.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -29,7 +29,7 @@ ly_add_target(
             Legacy::CryCommon
 )
 
-ly_add_target(
+o3de_add_target(
     NAME Launcher.Headless.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -49,7 +49,7 @@ ly_add_target(
 )
 
 
-ly_add_target(
+o3de_add_target(
     NAME Launcher.Game.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -67,7 +67,7 @@ ly_add_target(
 
 if(PAL_TRAIT_BUILD_SERVER_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME Launcher.Server.Static STATIC
         NAMESPACE AZ
         FILES_CMAKE
@@ -85,7 +85,7 @@ endif()
 
 if(PAL_TRAIT_BUILD_UNIFIED_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME Launcher.Unified.Static STATIC
         NAMESPACE AZ
         FILES_CMAKE
@@ -109,7 +109,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/launcher_generator.cmake)
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
     
-    ly_add_target(
+    o3de_add_target(
         NAME Launcher.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -126,7 +126,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
                 AZ::AzTest
                 AZ::Launcher.Static
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::Launcher.Tests
         LABELS REQUIRES_tiaf
     )
@@ -137,7 +137,7 @@ endif()
 # Install
 ################################################################################
 
-ly_install_files(
+o3de_install_files(
     FILES
         launcher_generator.cmake
         launcher_project_files.cmake
@@ -145,14 +145,14 @@ ly_install_files(
         StaticModules.in
     DESTINATION LauncherGenerator
 )
-ly_install_directory(
+o3de_install_directory(
     DIRECTORIES 
         Platform/${PAL_PLATFORM_NAME}
         Platform/Common
     DESTINATION LauncherGenerator/Platform
     VERBATIM
 )
-ly_install_files(
+o3de_install_files(
     FILES FindLauncherGenerator.cmake
     DESTINATION cmake
 )

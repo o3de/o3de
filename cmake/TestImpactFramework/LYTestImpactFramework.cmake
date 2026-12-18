@@ -70,12 +70,12 @@ set(LY_TEST_IMPACT_NATIVE_TEST_RUN_DIR "${GTEST_XML_OUTPUT_DIR}")
 # Path to the directory that the result of python runs will be stored in.
 set(LY_TEST_IMPACT_PYTHON_TEST_RUN_DIR "${PYTEST_XML_OUTPUT_DIR}")
 
-#! ly_test_impact_rebase_file_to_repo_root: rebases the relative and/or absolute path to be relative to repo root directory and places the resulting path in quotes.
+#! o3de_test_impact_rebase_file_to_repo_root: rebases the relative and/or absolute path to be relative to repo root directory and places the resulting path in quotes.
 #
 # \arg:INPUT_FILE the file to rebase
 # \arg:OUTPUT_FILE the file after rebasing
 # \arg:RELATIVE_DIR_ABS the absolute path that the file will be relatively rebased to
-function(ly_test_impact_rebase_file_to_repo_root INPUT_FILE OUTPUT_FILE RELATIVE_DIR_ABS)
+function(o3de_test_impact_rebase_file_to_repo_root INPUT_FILE OUTPUT_FILE RELATIVE_DIR_ABS)
     # Transform the file paths to absolute paths
     set(rebased_file ${INPUT_FILE})
     if(NOT IS_ABSOLUTE ${rebased_file})
@@ -88,17 +88,18 @@ function(ly_test_impact_rebase_file_to_repo_root INPUT_FILE OUTPUT_FILE RELATIVE
     file(RELATIVE_PATH rebased_file ${LY_ROOT_FOLDER} ${rebased_file})
     set(${OUTPUT_FILE} ${rebased_file} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_rebase_file_to_repo_root ly_test_impact_rebase_file_to_repo_root)
 
-#! ly_test_impact_rebase_files_to_repo_root: rebases the relative and/or absolute paths to be relative to repo root directory and places the resulting paths in quotes.
+#! o3de_test_impact_rebase_files_to_repo_root: rebases the relative and/or absolute paths to be relative to repo root directory and places the resulting paths in quotes.
 #
 # \arg:INPUT_FILEs the files to rebase
 # \arg:OUTPUT_FILEs the files after rebasing
 # \arg:RELATIVE_DIR_ABS the absolute path that the files will be relatively rebased to
-function(ly_test_impact_rebase_files_to_repo_root INPUT_FILES OUTPUT_FILES RELATIVE_DIR_ABS)
+function(o3de_test_impact_rebase_files_to_repo_root INPUT_FILES OUTPUT_FILES RELATIVE_DIR_ABS)
     # Rebase all paths in list to repo root
     set(rebased_files "")
     foreach(in_file IN LISTS INPUT_FILES)
-        ly_test_impact_rebase_file_to_repo_root(
+        o3de_test_impact_rebase_file_to_repo_root(
             ${in_file}
             out_file
             ${RELATIVE_DIR_ABS}
@@ -107,12 +108,13 @@ function(ly_test_impact_rebase_files_to_repo_root INPUT_FILES OUTPUT_FILES RELAT
     endforeach()
     set(${OUTPUT_FILES} ${rebased_files} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_rebase_files_to_repo_root ly_test_impact_rebase_files_to_repo_root)
 
-#! ly_test_impact_get_test_launch_method: gets the launch method (either standalone or testrunner) for the specified target.
+#! o3de_test_impact_get_test_launch_method: gets the launch method (either standalone or testrunner) for the specified target.
 #
 # \arg:TARGET_NAME name of the target
 # \arg:LAUNCH_METHOD the type string for the specified target
-function(ly_test_impact_get_test_launch_method TARGET_NAME LAUNCH_METHOD)
+function(o3de_test_impact_get_test_launch_method TARGET_NAME LAUNCH_METHOD)
     # Get the test impact framework-friendly launch method string
     get_target_property(target_type ${TARGET_NAME} TYPE)
     if("${target_type}" STREQUAL "SHARED_LIBRARY" OR "${target_type}" STREQUAL "MODULE_LIBRARY")
@@ -123,18 +125,19 @@ function(ly_test_impact_get_test_launch_method TARGET_NAME LAUNCH_METHOD)
         message(FATAL_ERROR "Cannot deduce test target launch method for the target ${TARGET_NAME} with type ${target_type}")
     endif()
 endfunction()
+o3de_command_alias(o3de_test_impact_get_test_launch_method ly_test_impact_get_test_launch_method)
 
 #! ly_test_impact_extract_google_test_name: extracts the google test name from the composite 'namespace::test_name' string
 #
 # \arg:COMPOSITE_TEST test in the form 'namespace::test'
 # \arg:TEST_NAME name of test
-function(ly_test_impact_extract_google_test COMPOSITE_TEST TEST_NAMESPACE TEST_NAME)
+function(o3de_test_impact_extract_google_test COMPOSITE_TEST TEST_NAMESPACE TEST_NAME)
     get_property(test_components GLOBAL PROPERTY LY_ALL_TESTS_${COMPOSITE_TEST}_TEST_NAME)
     # Namespace and test are mandatory
     string(REPLACE "::" ";" test_components ${test_components})
     list(LENGTH test_components num_test_components)
     if(num_test_components LESS 2)
-        message(FATAL_ERROR "The test ${test_components} appears to have been specified without a namespace, i.e.:\ly_add_googletest/benchmark(NAME ${test_components})\nInstead of (perhaps):\ly_add_googletest/benchmark(NAME Gem::${test_components})\nPlease add the missing namespace before proceeding.")
+        message(FATAL_ERROR "The test ${test_components} appears to have been specified without a namespace, i.e.:\o3de_add_googletest/benchmark(NAME ${test_components})\nInstead of (perhaps):\o3de_add_googletest/benchmark(NAME Gem::${test_components})\nPlease add the missing namespace before proceeding.")
     endif()
 
     list(GET test_components 0 test_namespace)
@@ -142,12 +145,13 @@ function(ly_test_impact_extract_google_test COMPOSITE_TEST TEST_NAMESPACE TEST_N
     set(${TEST_NAMESPACE} ${test_namespace} PARENT_SCOPE)
     set(${TEST_NAME} ${test_name} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_extract_google_test ly_test_impact_extract_google_test)
 
 #! ly_test_impact_extract_python_test_name: extracts the python test name from the composite 'namespace::test_name' string
 #
 # \arg:COMPOSITE_TEST test in form 'namespace::test' or 'test'
 # \arg:TEST_NAME name of test
-function(ly_test_impact_extract_python_test COMPOSITE_TEST TEST_NAME)
+function(o3de_test_impact_extract_python_test COMPOSITE_TEST TEST_NAME)
     get_property(test_components GLOBAL PROPERTY LY_ALL_TESTS_${COMPOSITE_TEST}_TEST_NAME)
     
     # namespace is optional, in which case this component will be simply the test name
@@ -161,21 +165,22 @@ function(ly_test_impact_extract_python_test COMPOSITE_TEST TEST_NAME)
 
     set(${TEST_NAME} ${test_name} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_extract_python_test ly_test_impact_extract_python_test)
 
-#! ly_test_impact_extract_google_test_params: extracts the suites for the given google test.
+#! o3de_test_impact_extract_google_test_params: extracts the suites for the given google test.
 #
 # \arg:COMPOSITE_TEST test in the form 'namespace::test'
 # \arg:COMPOSITE_SUITES composite list of suites for this target
 # \arg:TEST_NAMESPACE namespace of test
 # \arg:TEST_NAME name of test
 # \arg:TEST_SUITES extracted list of suites for this target in JSON format
-function(ly_test_impact_extract_google_test_params COMPOSITE_TEST COMPOSITE_SUITES TEST_NAMESPACE TEST_NAME TEST_SUITES)
+function(o3de_test_impact_extract_google_test_params COMPOSITE_TEST COMPOSITE_SUITES TEST_NAMESPACE TEST_NAME TEST_SUITES)
 
     # Namespace and test are mandatory
     string(REPLACE "::" ";" test_components ${COMPOSITE_TEST})
     list(LENGTH test_components num_test_components)
     if(num_test_components LESS 2)
-        message(FATAL_ERROR "The test ${test_components} appears to have been specified without a namespace, i.e.:\ly_add_googletest/benchmark(NAME ${test_components})\nInstead of (perhaps):\ly_add_googletest/benchmark(NAME Gem::${test_components})\nPlease add the missing namespace before proceeding.")
+        message(FATAL_ERROR "The test ${test_components} appears to have been specified without a namespace, i.e.:\o3de_add_googletest/benchmark(NAME ${test_components})\nInstead of (perhaps):\o3de_add_googletest/benchmark(NAME Gem::${test_components})\nPlease add the missing namespace before proceeding.")
     endif()
     
     list(GET test_components 0 test_namespace)
@@ -202,15 +207,16 @@ function(ly_test_impact_extract_google_test_params COMPOSITE_TEST COMPOSITE_SUIT
     string(REPLACE ";" ", " test_suites "${test_suites}")
     set(${TEST_SUITES} ${test_suites} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_extract_google_test_params ly_test_impact_extract_google_test_params)
 
-#! ly_test_impact_extract_python_test_params: extracts the python test name and relative script path parameters.
+#! o3de_test_impact_extract_python_test_params: extracts the python test name and relative script path parameters.
 #
 # \arg:COMPOSITE_TEST test in form 'namespace::test' or 'test'
 # \arg:COMPOSITE_SUITES composite list of suites for this target
 # \arg:TEST_NAMESPACE namespace of test
 # \arg:TEST_NAME name of test
 # \arg:TEST_SUITES extracted list of suites for this target in JSON format
-function(ly_test_impact_extract_python_test_params COMPOSITE_TEST COMPOSITE_SUITES TEST_NAMESPACE TEST_NAME TEST_SUITES)
+function(o3de_test_impact_extract_python_test_params COMPOSITE_TEST COMPOSITE_SUITES TEST_NAMESPACE TEST_NAME TEST_SUITES)
     get_property(script_path GLOBAL PROPERTY LY_ALL_TESTS_${COMPOSITE_TEST}_SCRIPT_PATH)
     get_property(test_command GLOBAL PROPERTY LY_ALL_TESTS_${COMPOSITE_TEST}_TEST_COMMAND)
 
@@ -244,7 +250,7 @@ function(ly_test_impact_extract_python_test_params COMPOSITE_TEST COMPOSITE_SUIT
         list(GET suite_components 2 test_timeout)
         list(GET suite_components 3 test_labels)
         # Get python script path relative to repo root
-        ly_test_impact_rebase_file_to_repo_root(
+        o3de_test_impact_rebase_file_to_repo_root(
             "${script_path}"
             script_path
             "${LY_ROOT_FOLDER}"
@@ -256,11 +262,12 @@ function(ly_test_impact_extract_python_test_params COMPOSITE_TEST COMPOSITE_SUIT
     string(REPLACE ";" ", " test_suites "${test_suites}")
     set(${TEST_SUITES} ${test_suites} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_test_impact_extract_python_test_params ly_test_impact_extract_python_test_params)
 
-#! ly_test_impact_write_test_enumeration_file: exports the main test list to file.
+#! o3de_test_impact_write_test_enumeration_file: exports the main test list to file.
 # 
 # \arg:TEST_ENUMERATION_TEMPLATE_FILE path to test enumeration template file
-function(ly_test_impact_write_test_enumeration_file TEST_ENUMERATION_TEMPLATE_FILE)
+function(o3de_test_impact_write_test_enumeration_file TEST_ENUMERATION_TEMPLATE_FILE)
     get_property(LY_ALL_TESTS GLOBAL PROPERTY LY_ALL_TESTS)
     # Enumerated tests for each type
     set(google_tests "")
@@ -277,20 +284,20 @@ function(ly_test_impact_write_test_enumeration_file TEST_ENUMERATION_TEMPLATE_FI
 
         if("${test_type}" STREQUAL "pytest")
             # Python tests
-            ly_test_impact_extract_python_test_params(${test} "${test_params}" test_namespace test_name test_suites)
+            o3de_test_impact_extract_python_test_params(${test} "${test_params}" test_namespace test_name test_suites)
             list(APPEND python_tests "        { \"namespace\": \"${test_namespace}\", \"name\": \"${test_name}\", \"suites\": [${test_suites}] }")
         elseif("${test_type}" STREQUAL "pytest_editor")
             # Python editor tests
-            ly_test_impact_extract_python_test_params(${test} "${test_params}" test_namespace test_name test_suites)
+            o3de_test_impact_extract_python_test_params(${test} "${test_params}" test_namespace test_name test_suites)
             list(APPEND python_editor_tests "        { \"namespace\": \"${test_namespace}\", \"name\": \"${test_name}\", \"suites\": [${test_suites}] }")
         elseif("${test_type}" STREQUAL "googletest")
             # Google tests
-            ly_test_impact_extract_google_test_params(${test} "${test_params}" test_namespace test_name test_suites)
-            ly_test_impact_get_test_launch_method(${test} launch_method)
+            o3de_test_impact_extract_google_test_params(${test} "${test_params}" test_namespace test_name test_suites)
+            o3de_test_impact_get_test_launch_method(${test} launch_method)
             list(APPEND google_tests "        { \"namespace\": \"${test_namespace}\", \"name\": \"${test_name}\", \"launch_method\": \"${launch_method}\", \"suites\": [${test_suites}] }")
         elseif("${test_type}" STREQUAL "googlebenchmark")
             # Google benchmarks
-            ly_test_impact_extract_google_test_params(${test} "${test_params}" test_namespace test_name test_suites)
+            o3de_test_impact_extract_google_test_params(${test} "${test_params}" test_namespace test_name test_suites)
             list(APPEND google_benchmarks "        { \"namespace\": \"${test_namespace}\", \"name\": \"${test_name}\", \"launch_method\": \"${launch_method}\", \"suites\": [${test_suites}] }")
         else()
             message("${test_name} is of unknown type (TEST_LIBRARY property is \"${test_type}\")")
@@ -307,11 +314,12 @@ function(ly_test_impact_write_test_enumeration_file TEST_ENUMERATION_TEMPLATE_FI
     # Write out the test enumeration file
     configure_file(${TEST_ENUMERATION_TEMPLATE_FILE} ${LY_TEST_IMPACT_TEST_TYPE_FILE})
 endfunction()
+o3de_command_alias(o3de_test_impact_write_test_enumeration_file ly_test_impact_write_test_enumeration_file)
 
-#! ly_test_impact_write_gem_target_enumeration_file: exports the main gem target list to file.
+#! o3de_test_impact_write_gem_target_enumeration_file: exports the main gem target list to file.
 #
 # \arg:GEM_TARGET_TEMPLATE_FILE path to source to gem target template file
-function(ly_test_impact_write_gem_target_enumeration_file GEM_TARGET_TEMPLATE_FILE)
+function(o3de_test_impact_write_gem_target_enumeration_file GEM_TARGET_TEMPLATE_FILE)
     get_property(LY_ALL_TARGETS GLOBAL PROPERTY LY_ALL_TARGETS)
 
     set(enumerated_gem_targets "")
@@ -319,7 +327,7 @@ function(ly_test_impact_write_gem_target_enumeration_file GEM_TARGET_TEMPLATE_FI
     foreach(aliased_target ${LY_ALL_TARGETS})
 
         unset(target)
-        ly_de_alias_target(${aliased_target} target)
+        o3de_de_alias_target(${aliased_target} target)
 
         get_target_property(gem_module ${target} GEM_MODULE)
         get_target_property(target_type ${target} TYPE)
@@ -334,11 +342,12 @@ function(ly_test_impact_write_gem_target_enumeration_file GEM_TARGET_TEMPLATE_FI
     set(mapping_path "${LY_TEST_IMPACT_GEM_TARGET_FILE}")
     configure_file(${GEM_TARGET_TEMPLATE_FILE} ${mapping_path})
 endfunction()
+o3de_command_alias(o3de_test_impact_write_gem_target_enumeration_file ly_test_impact_write_gem_target_enumeration_file)
 
-#! ly_extract_aliased_target_dependencies: recursively extracts the aliases of a target to retrieve the true de-aliased target.
+#! o3de_extract_aliased_target_dependencies: recursively extracts the aliases of a target to retrieve the true de-aliased target.
 #
 # \arg:TARGET target to de-alias
-function(ly_extract_aliased_target_dependencies TARGET DE_ALIASED_TARGETS)
+function(o3de_extract_aliased_target_dependencies TARGET DE_ALIASED_TARGETS)
     if(NOT ARGN)
         # Entry point of recursive call, set the parent target and clear any existing aliases
         set(PARENT_TARGET ${TARGET})
@@ -352,7 +361,7 @@ function(ly_extract_aliased_target_dependencies TARGET DE_ALIASED_TARGETS)
         get_property(aliased_targets GLOBAL PROPERTY O3DE_ALIASED_TARGETS_${TARGET})
         foreach(aliased_target ${aliased_targets})
             # Recursively extract any aliases of the alias of this target
-            ly_extract_aliased_target_dependencies(${aliased_target} empty ${PARENT_TARGET})
+            o3de_extract_aliased_target_dependencies(${aliased_target} empty ${PARENT_TARGET})
         endforeach()
     else()
         # No more aliases found for this target, add this target as an alias for the parent target
@@ -365,9 +374,10 @@ function(ly_extract_aliased_target_dependencies TARGET DE_ALIASED_TARGETS)
         set(${DE_ALIASED_TARGETS} ${de_aliased_targets} PARENT_SCOPE)
     endif()
 endfunction()
+o3de_command_alias(o3de_extract_aliased_target_dependencies ly_extract_aliased_target_dependencies)
 
-#! ly_extract_target_dependencies: extracts the target dependencies for the specified target as a comma separated list.
-function(ly_extract_target_dependencies INPUT_DEPENDENCY_LIST OUTPUT_DEPENDENCY_LIST)
+#! o3de_extract_target_dependencies: extracts the target dependencies for the specified target as a comma separated list.
+function(o3de_extract_target_dependencies INPUT_DEPENDENCY_LIST OUTPUT_DEPENDENCY_LIST)
     set(dependencies "")
     # Walk the dependency list
     foreach(qualified_target_name ${INPUT_DEPENDENCY_LIST})
@@ -387,7 +397,7 @@ function(ly_extract_target_dependencies INPUT_DEPENDENCY_LIST OUTPUT_DEPENDENCY_
                     set(target_to_add ${qualified_target_name})
                 endif()
                 # Extract the targets this target may alias
-                ly_extract_aliased_target_dependencies(${target_to_add} de_aliased_targets)
+                o3de_extract_aliased_target_dependencies(${target_to_add} de_aliased_targets)
                 foreach(de_aliased_target ${de_aliased_targets})
                     list(APPEND dependencies "\"${de_aliased_target}\"")
                 endforeach()
@@ -399,12 +409,13 @@ function(ly_extract_target_dependencies INPUT_DEPENDENCY_LIST OUTPUT_DEPENDENCY_
     string (REPLACE ";" ",\n" dependencies "${dependencies}")
     set(${OUTPUT_DEPENDENCY_LIST} ${dependencies} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_extract_target_dependencies ly_extract_target_dependencies)
 
-#! ly_get_target_type: retrieves the type of target (either production or test target).
+#! o3de_get_target_type: retrieves the type of target (either production or test target).
 #
 # \arg:TARGET target to get the type for
 # \arg:TARGET_TYPE the retrieved target type
-function(ly_get_target_type TARGET TARGET_TYPE)
+function(o3de_get_target_type TARGET TARGET_TYPE)
     get_property(O3DE_ALL_TESTS_DE_NAMESPACED GLOBAL PROPERTY O3DE_ALL_TESTS_DE_NAMESPACED)
     if(${target_name} IN_LIST O3DE_ALL_TESTS_DE_NAMESPACED)
         set(target_type "test")
@@ -415,18 +426,19 @@ function(ly_get_target_type TARGET TARGET_TYPE)
     set(${TARGET_TYPE} ${target_type} PARENT_SCOPE)
 
 endfunction()
+o3de_command_alias(o3de_get_target_type ly_get_target_type)
 
-#! ly_test_impact_export_source_target_mappings: exports the static source to target mappings to file.
+#! o3de_test_impact_export_source_target_mappings: exports the static source to target mappings to file.
 #
 # \arg:MAPPING_TEMPLATE_FILE path to source to target template file
-function(ly_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
+function(o3de_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
     get_property(LY_ALL_TARGETS GLOBAL PROPERTY LY_ALL_TARGETS)
 
     # Walk the build targets
     foreach(aliased_target ${LY_ALL_TARGETS})
 
         unset(target)
-        ly_de_alias_target(${aliased_target} target)
+        o3de_de_alias_target(${aliased_target} target)
 
         message(TRACE "Exporting static source file mappings for ${target}")
         
@@ -436,7 +448,7 @@ function(ly_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
         file(RELATIVE_PATH target_path ${LY_ROOT_FOLDER} ${target_path_abs})
 
         # Target type
-        ly_get_target_type(${target_name} target_type)
+        o3de_get_target_type(${target_name} target_type)
 
         # Output name
         get_target_property(target_output_name ${target} OUTPUT_NAME)
@@ -448,22 +460,22 @@ function(ly_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
         # Dependencies
         get_property(build_dependencies GLOBAL PROPERTY LY_ALL_TARGETS_${target}_BUILD_DEPENDENCIES)
         get_property(runtime_dependencies GLOBAL PROPERTY LY_ALL_TARGETS_${target}_RUNTIME_DEPENDENCIES)
-        ly_extract_target_dependencies("${build_dependencies}" build_dependencies)
-        ly_extract_target_dependencies("${runtime_dependencies}" runtime_dependencies)
+        o3de_extract_target_dependencies("${build_dependencies}" build_dependencies)
+        o3de_extract_target_dependencies("${runtime_dependencies}" runtime_dependencies)
 
         # Autogen source file mappings
         get_target_property(autogen_input_files ${target} AUTOGEN_INPUT_FILES)
         get_target_property(autogen_output_files ${target} AUTOGEN_OUTPUT_FILES)
         if(DEFINED autogen_input_files AND autogen_output_files)
             # Rebase input source file paths to repo root
-            ly_test_impact_rebase_files_to_repo_root(
+            o3de_test_impact_rebase_files_to_repo_root(
                 "${autogen_input_files}"
                 autogen_input_files
                 ${target_path_abs}
             )
             
             # Rebase output source file paths to repo root
-            ly_test_impact_rebase_files_to_repo_root(
+            o3de_test_impact_rebase_files_to_repo_root(
                 "${autogen_output_files}"
                 autogen_output_files
                 ${target_path_abs}
@@ -477,7 +489,7 @@ function(ly_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
         get_target_property(static_sources ${target} SOURCES)
 
         # Rebase static source files to repo root
-        ly_test_impact_rebase_files_to_repo_root(
+        o3de_test_impact_rebase_files_to_repo_root(
             "${static_sources}"
             static_sources
             ${target_path_abs}
@@ -493,12 +505,13 @@ function(ly_test_impact_export_source_target_mappings MAPPING_TEMPLATE_FILE)
         configure_file(${MAPPING_TEMPLATE_FILE} ${mapping_path})
     endforeach()
 endfunction()
+o3de_command_alias(o3de_test_impact_export_source_target_mappings ly_test_impact_export_source_target_mappings)
 
-#! ly_test_impact_write_config_file: writes out the test impact framework config file using the data derived from the build generation process.
+#! o3de_test_impact_write_config_file: writes out the test impact framework config file using the data derived from the build generation process.
 # 
 # \arg:CONFIG_TEMPLATE_FILE path to the runtime configuration template file
 # \arg:BIN_DIR path to repo binary output directory
-function(ly_test_impact_write_config_file CONFIG_TEMPLATE_FILE BIN_DIR)
+function(o3de_test_impact_write_config_file CONFIG_TEMPLATE_FILE BIN_DIR)
     # Platform this config file is being generated for
     set(platform ${PAL_PLATFORM_NAME})
 
@@ -583,7 +596,7 @@ function(ly_test_impact_write_config_file CONFIG_TEMPLATE_FILE BIN_DIR)
     endif()
     
     # Substitute config file template with above vars
-    ly_file_read("${CONFIG_TEMPLATE_FILE}" config_file)
+    o3de_file_read("${CONFIG_TEMPLATE_FILE}" config_file)
     string(CONFIGURE ${config_file} config_file)
     
     # Write out entire config contents to a file in the build directory of the test impact framework console target
@@ -594,15 +607,16 @@ function(ly_test_impact_write_config_file CONFIG_TEMPLATE_FILE BIN_DIR)
 
     message(DEBUG "Test impact framework post steps complete")
 endfunction()
+o3de_command_alias(o3de_test_impact_write_config_file ly_test_impact_write_config_file)
 
-#! ly_test_impact_write_pytest_file: writes out the test information utilised by our TIAF testing tools, using the data derived from the build generation process.
+#! o3de_test_impact_write_pytest_file: writes out the test information utilised by our TIAF testing tools, using the data derived from the build generation process.
 # 
 # \arg:CONFIGURATION_FILE path to the test data template file
-function(ly_test_impact_write_pytest_file CONFIGURATION_FILE)
+function(o3de_test_impact_write_pytest_file CONFIGURATION_FILE)
 
     # For each configuration type, compile the build info we need and add it to our array
     set(build_configs "")
-    foreach(config_type ${LY_CONFIGURATION_TYPES})
+    foreach(config_type ${O3DE_CONFIGURATION_TYPES})
         set(config_path "${LY_TEST_IMPACT_WORKING_DIR}/${config_type}/${LY_TEST_IMPACT_PERSISTENT_DIR}/${LY_TEST_IMPACT_CONFIG_FILE_NAME}")
         list(APPEND build_configs "\"${config_type}\" : { \"config\" : \"${config_path}\"}")
     endforeach()
@@ -611,7 +625,7 @@ function(ly_test_impact_write_pytest_file CONFIGURATION_FILE)
     string(REPLACE ";" ",\n" build_configs "${build_configs}")
 
     # Configure and write out our test data file
-    ly_file_read("${CONFIGURATION_FILE}" test_file)
+    o3de_file_read("${CONFIGURATION_FILE}" test_file)
     string(CONFIGURE ${test_file} test_file)
     file(GENERATE
         OUTPUT "${LY_TEST_IMPACT_PYTEST_FILE_PATH}/ly_test_impact_test_data.json"
@@ -619,17 +633,18 @@ function(ly_test_impact_write_pytest_file CONFIGURATION_FILE)
     )
 
 endfunction()
+o3de_command_alias(o3de_test_impact_write_pytest_file ly_test_impact_write_pytest_file)
 
-#! ly_test_impact_clean_directories: Removes the artifact directory, test output directory, temp directory
+#! o3de_test_impact_clean_directories: Removes the artifact directory, test output directory, temp directory
 #! and the persistent directories containing TIAF configs for each build configuration.
-function(ly_test_impact_clean_directories)
+function(o3de_test_impact_clean_directories)
 
     # Clean the output folders of native and python tests to ensure only the most current run is in there.
     file(REMOVE_RECURSE ${LY_TEST_IMPACT_NATIVE_TEST_RUN_DIR})
     file(REMOVE_RECURSE ${LY_TEST_IMPACT_PYTHON_TEST_RUN_DIR})
 
     # For each build configuration type, delete the persistent and temp folders
-    foreach(config_type ${LY_CONFIGURATION_TYPES})
+    foreach(config_type ${O3DE_CONFIGURATION_TYPES})
         file(REMOVE_RECURSE "${LY_TEST_IMPACT_WORKING_DIR}/${config_type}/${LY_TEST_IMPACT_PERSISTENT_DIR}")
         file(REMOVE_RECURSE "${LY_TEST_IMPACT_WORKING_DIR}/${config_type}/${LY_TEST_IMPACT_TEMP_DIR}")
     endforeach()
@@ -637,43 +652,44 @@ function(ly_test_impact_clean_directories)
     # Erase any existing artifact and non-persistent data to avoid getting test impact framework out of sync with current repo state
     file(REMOVE_RECURSE "${LY_TEST_IMPACT_ARTIFACT_DIR}")
 endfunction()
+o3de_command_alias(o3de_test_impact_clean_directories ly_test_impact_clean_directories)
 
-#! ly_test_impact_post_step: runs the post steps to be executed after all other cmake scripts have been executed.
-function(ly_test_impact_post_step)
+#! o3de_test_impact_post_step: runs the post steps to be executed after all other cmake scripts have been executed.
+function(o3de_test_impact_post_step)
     # TIAF not supported for monolithic games
-    if(LY_MONOLITHIC_GAME)
+    if(O3DE_MONOLITHIC_GAME)
         return()
     endif()
 
     # Clean temporary and persistent directories
-    ly_test_impact_clean_directories()
+    o3de_test_impact_clean_directories()
 
     # Directory for binaries built for this profile
     set(bin_dir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>")
 
     # Export the soruce to target mapping files
-    ly_test_impact_export_source_target_mappings(
+    o3de_test_impact_export_source_target_mappings(
         "cmake/TestImpactFramework/SourceToTargetMapping.in"
     )
 
     # Export the enumerated tests
-    ly_test_impact_write_test_enumeration_file(
+    o3de_test_impact_write_test_enumeration_file(
         "cmake/TestImpactFramework/EnumeratedTests.in"
     )
 
     # Export the enumerated gems
-    ly_test_impact_write_gem_target_enumeration_file(
+    o3de_test_impact_write_gem_target_enumeration_file(
         "cmake/TestImpactFramework/EnumeratedGemTargets.in"
     )
 
     # Write out the configuration file
-    ly_test_impact_write_config_file(
+    o3de_test_impact_write_config_file(
         "cmake/TestImpactFramework/ConsoleFrontendConfig.in"
         ${bin_dir}
     )
 
     # Write out required test data into config file.
-    ly_test_impact_write_pytest_file(
+    o3de_test_impact_write_pytest_file(
         "cmake/TestImpactFramework/LYTestImpactTestData.in"
     )
     
@@ -681,3 +697,4 @@ function(ly_test_impact_post_step)
     message(DEBUG "Test impact framework config file written")
     file(COPY "cmake/TestImpactFramework/CMakeGraphVizOptions.cmake" DESTINATION ${CMAKE_BINARY_DIR})
 endfunction()
+o3de_command_alias(o3de_test_impact_post_step ly_test_impact_post_step)

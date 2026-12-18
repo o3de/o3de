@@ -10,7 +10,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME EditorCore SHARED
     NAMESPACE Legacy
     AUTOMOC
@@ -40,7 +40,7 @@ ly_add_target(
 
 # Header only target to prevent linkage against editor libraries when is not needed. Eventually the targets that depend
 # on editor headers should cleanup dependencies and interact with the editor through buses or other mechanisms
-ly_add_target(
+o3de_add_target(
     NAME Editor.Headers HEADERONLY
     NAMESPACE Legacy
     FILES_CMAKE
@@ -62,9 +62,9 @@ foreach(enabled_platform ${LY_PAL_TOOLS_ENABLED})
     list(APPEND pal_cmake_files ${pal_cmake_dir}/editor_lib_${enabled_platform_lowercase}_files.cmake)
 endforeach()
 
-ly_get_pal_tool_dirs(pal_tool_dirs ${CMAKE_CURRENT_LIST_DIR}/Platform)
+o3de_get_pal_tool_dirs(pal_tool_dirs ${CMAKE_CURRENT_LIST_DIR}/Platform)
 
-ly_add_target(
+o3de_add_target(
     NAME EditorLib SHARED
     NAMESPACE Legacy
     AUTOMOC
@@ -120,10 +120,10 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(EditorLib PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(EditorLib PRIVATE AZ::ToolsCrashHandler)
 endif()
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES CryEdit.cpp
     PROPERTY COMPILE_DEFINITIONS 
     VALUES 
@@ -131,7 +131,7 @@ ly_add_source_properties(
         O3DE_BUILD_VERSION=${O3DE_INSTALL_BUILD_VERSION}
         ${LY_PAL_TOOLS_DEFINES}
 )
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         MainWindow.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -141,7 +141,7 @@ ly_add_source_properties(
 ################################################################################
 # Editor
 ################################################################################
-ly_add_target(
+o3de_add_target(
     NAME Editor APPLICATION
     NAMESPACE Legacy
     AUTORCC
@@ -161,7 +161,7 @@ ly_add_target(
         ProjectManager
 )
 
-ly_set_gem_variant_to_load(TARGETS Editor VARIANTS Tools)
+o3de_set_gem_variant_to_load(TARGETS Editor VARIANTS Tools)
 set_property(SOURCE
     CryEdit.cpp
     APPEND PROPERTY
@@ -176,7 +176,7 @@ set_property(SOURCE
 #         Translations/assetbrowser_en-us.ts 
 # )
 
-ly_add_dependencies(Editor AssetProcessor)
+o3de_add_dependencies(Editor AssetProcessor)
 
 if(LY_DEFAULT_PROJECT_PATH)
     set_property(TARGET Editor APPEND PROPERTY VS_DEBUGGER_COMMAND_ARGUMENTS "--project-path=\"${LY_DEFAULT_PROJECT_PATH}\"")
@@ -187,7 +187,7 @@ endif()
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME EditorCore.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Legacy
         FILES_CMAKE
@@ -204,12 +204,12 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Legacy::CryCommon
                 AZ::AzCore
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Legacy::EditorCore.Tests
         LABELS REQUIRES_tiaf
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME EditorLib.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Legacy
         AUTOMOC
@@ -241,7 +241,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             Gem::LmbrCentral
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Legacy::EditorLib.Tests
         LABELS REQUIRES_tiaf
     )

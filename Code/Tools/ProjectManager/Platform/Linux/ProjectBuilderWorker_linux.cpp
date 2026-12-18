@@ -28,7 +28,7 @@ namespace O3DE::ProjectManager
                                                       "-B", ProjectBuildPathPostfix,
                                                       "-S", ".",
                                                       QString("-G%1").arg(cmakeGenerator),
-                                                      QString("-DLY_3RDPARTY_PATH=").append(thirdPartyPath)};
+                                                      QString("-DO3DE_3RDPARTY_PATH=").append(thirdPartyPath)};
         if (!compileProfileOnBuild)
         {
             generateProjectArgs.append("-DCMAKE_BUILD_TYPE=profile");

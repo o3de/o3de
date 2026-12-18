@@ -10,7 +10,7 @@ o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLAT
 set(common_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common)
 
 # TODO(OBJECT-library): Change this target to an object library after Gradle was updated
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Object STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -40,7 +40,7 @@ ly_add_target(
         Gem::ImGui.imguilib
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Public ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -66,7 +66,7 @@ ly_add_target(
             Gem::Atom_Utils.Static
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -86,7 +86,7 @@ ly_add_target(
             Gem::${gem_name}.Private.Object
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Headless ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -112,7 +112,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/CommonModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -124,11 +124,11 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
     set(runtime_dependencies_tools ${pal_source_dir}/runtime_dependencies_tools.cmake)
     foreach(pal_tools_platform ${LY_PAL_TOOLS_ENABLED})
-        ly_get_list_relative_pal_filename(pal_runtime_dependencies_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${pal_tools_platform})
+        o3de_get_list_relative_pal_filename(pal_runtime_dependencies_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${pal_tools_platform})
         list(APPEND runtime_dependencies_tools ${pal_runtime_dependencies_source_dir}/runtime_dependencies_tools.cmake)
     endforeach()
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
 
         NAMESPACE Gem
@@ -161,7 +161,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     set(runtime_dependencies_builders ${pal_source_dir}/runtime_dependencies_builders.cmake)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders GEM_MODULE
 
         NAMESPACE Gem
@@ -180,7 +180,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/Builders/BuilderModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -193,7 +193,7 @@ endif()
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -211,7 +211,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Gem::${gem_name}.Private.Object
                 Gem::${gem_name}.Public
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         LABELS REQUIRES_tiaf
     )

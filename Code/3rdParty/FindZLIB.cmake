@@ -7,7 +7,7 @@
 
 o3de_resolve_3rdparty_target(3rdParty::zlib zlib_resolved)
 
-ly_de_alias_target(3rdParty::zlib zlib_target)
+o3de_de_alias_target(3rdParty::zlib zlib_target)
 
 if(NOT TARGET ZLIB::ZLIB)
     add_library(ZLIB::ZLIB ALIAS ${zlib_target})

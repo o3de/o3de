@@ -21,7 +21,7 @@ set(LY_TARGET_TYPES_WITH_RUNTIME_OUTPUTS UTILITY MODULE_LIBRARY SHARED_LIBRARY E
 # working output per target, so there will be duplication.
 # The Dependencies get stored in the following args:
 # \arg: COPY_DEPENDENCIES_VAR stores the encoded file dependency with the output subdirectory to copy the file dependency
-#        These dependencies are set via the `ly_add_target_files` command
+#        These dependencies are set via the `o3de_add_target_files` command
 # \arg: TARGET_DEPENDENCIES_VAR stores all MANUALLY_ADDED_DEPENDENCIES for the target by recursively visiting
 #       each target added dependencies
 #       These dependences are set via [add_dependencies](https://cmake.org/cmake/help/latest/command/add_dependencies.html)
@@ -35,24 +35,24 @@ function(o3de_get_dependencies_for_target)
     set(options)
     set(oneValueArgs TARGET COPY_DEPENDENCIES_VAR TARGET_DEPENDENCIES_VAR LINK_DEPENDENCIES_VAR IMPORTED_DEPENDENCIES_VAR)
     set(multiValueArgs)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(target "${${CMAKE_CURRENT_FUNCTION}_TARGET}")
-    set(copy_dependencies_var "${${CMAKE_CURRENT_FUNCTION}_COPY_DEPENDENCIES_VAR}")
-    set(target_dependencies_var "${${CMAKE_CURRENT_FUNCTION}_TARGET_DEPENDENCIES_VAR}")
-    set(link_dependencies_var "${${CMAKE_CURRENT_FUNCTION}_LINK_DEPENDENCIES_VAR}")
-    set(imported_dependencies_var "${${CMAKE_CURRENT_FUNCTION}_IMPORTED_DEPENDENCIES_VAR}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(target "${arg_TARGET}")
+    set(copy_dependencies_var "${arg_COPY_DEPENDENCIES_VAR}")
+    set(target_dependencies_var "${arg_TARGET_DEPENDENCIES_VAR}")
+    set(link_dependencies_var "${arg_LINK_DEPENDENCIES_VAR}")
+    set(imported_dependencies_var "${arg_IMPORTED_DEPENDENCIES_VAR}")
 
     # check to see if this target is a 3rdParty lib that was a downloaded package,
     # and if so, activate it.  This also calls find_package so there is no reason
     # to do so later.
 
-    ly_parse_third_party_dependencies(${target})
+    o3de_parse_third_party_dependencies(${target})
     # The above needs to be done before the below early out of this function!
     if(NOT TARGET ${target})
         return() # Nothing to do
     endif()
 
-    ly_de_alias_target(${target} target)
+    o3de_de_alias_target(${target} target)
 
     # To optimize the search, we are going to cache the dependencies for the targets we already walked through.
     # To do so, we will create several variables named target} which will contain a list
@@ -247,7 +247,7 @@ function(o3de_get_dependencies_for_target)
 
     endif()
 
-    # Add target files (these are the ones added with ly_add_target_files)
+    # Add target files (these are the ones added with o3de_add_target_files)
     get_target_property(interface_target_files ${target} INTERFACE_LY_TARGET_FILES)
     if(interface_target_files)
         list(APPEND all_copy_dependencies ${interface_target_files})
@@ -290,10 +290,10 @@ function(o3de_get_command_for_dependency)
     set(options)
     set(oneValueArgs DEPENDENCY COMMAND_VAR FILE_DEPENDENCY_VAR)
     set(multiValueArgs)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(dependency "${${CMAKE_CURRENT_FUNCTION}_DEPENDENCY}")
-    set(command_var "${${CMAKE_CURRENT_FUNCTION}_COMMAND_VAR}")
-    set(file_dependency_var "${${CMAKE_CURRENT_FUNCTION}_FILE_DEPENDENCY_VAR}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(dependency "${arg_DEPENDENCY}")
+    set(command_var "${arg_COMMAND_VAR}")
+    set(file_dependency_var "${arg_FILE_DEPENDENCY_VAR}")
 
     # To optimize this, we are going to cache the commands for the targets we requested. A lot of targets end up being
     # dependencies of other targets.
@@ -326,7 +326,7 @@ function(o3de_get_command_for_dependency)
             file(RELATIVE_PATH target_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} ${runtime_directory})
         endif()
 
-        # Query the SOURCE TYPE from the Target and pass it to the ly_copy command below
+        # Query the SOURCE TYPE from the Target and pass it to the o3de_copy command below
         get_property(source_type TARGET ${dependency} PROPERTY TYPE)
         # Also query if the source target is a gem module as well
         get_property(source_gem_module TARGET ${dependency} PROPERTY GEM_MODULE)
@@ -347,7 +347,7 @@ function(o3de_get_command_for_dependency)
     # including the ones we are building, need to be copied over. However, we add a check to prevent copying something
     # over itself. This detection cannot happen now because the target we are copying for varies.
     unset(runtime_command)
-    string(APPEND runtime_command "ly_copy(\"${source_file}\" \"${target_directory}\" TARGET_FILE_DIR \"@target_file_dir@\""
+    string(APPEND runtime_command "o3de_copy(\"${source_file}\" \"${target_directory}\" TARGET_FILE_DIR \"@target_file_dir@\""
         " SOURCE_TYPE \"${source_type}\" SOURCE_GEM_MODULE \"${source_gem_module}\")\n")
 
     set_property(GLOBAL PROPERTY O3DE_COMMAND_FOR_DEPENDENCY_${dependency} "${runtime_command}")
@@ -367,9 +367,9 @@ function(o3de_get_file_from_dependency)
     set(options)
     set(oneValueArgs SOURCE_FILE_VAR DEPENDENCY)
     set(multiValueArgs)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(dependency "${${CMAKE_CURRENT_FUNCTION}_DEPENDENCY}")
-    set(source_file_var "${${CMAKE_CURRENT_FUNCTION}_SOURCE_FILE_VAR}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(dependency "${arg_DEPENDENCY}")
+    set(source_file_var "${arg_SOURCE_FILE_VAR}")
     # Clear the variable pointed to by the source_file_var in the PARENT_SCOPE
     unset("${source_file_var}" PARENT_SCOPE)
 
@@ -397,9 +397,9 @@ function(o3de_transform_dependencies_to_files)
     set(options)
     set(oneValueArgs FILES_VAR)
     set(multiValueArgs DEPENDENCIES)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(dependencies "${${CMAKE_CURRENT_FUNCTION}_DEPENDENCIES}")
-    set(files_var "${${CMAKE_CURRENT_FUNCTION}_FILES_VAR}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(dependencies "${arg_DEPENDENCIES}")
+    set(files_var "${arg_FILES_VAR}")
     # Clear the variable output list variable in the PARENT_SCOPE
     unset("${files_var}" PARENT_SCOPE)
 
@@ -418,7 +418,7 @@ function(o3de_transform_dependencies_to_files)
     endif()
 endfunction()
 
-function(ly_delayed_generate_runtime_dependencies)
+function(o3de_delayed_generate_runtime_dependencies)
 
     get_property(additional_module_paths GLOBAL PROPERTY LY_ADDITIONAL_MODULE_PATH)
     list(APPEND CMAKE_MODULE_PATH ${additional_module_paths})
@@ -427,7 +427,7 @@ function(ly_delayed_generate_runtime_dependencies)
     foreach(aliased_target IN LISTS all_targets)
 
         unset(target)
-        ly_de_alias_target(${aliased_target} target)
+        o3de_de_alias_target(${aliased_target} target)
 
         # Exclude targets that dont produce runtime outputs
         get_target_property(target_type ${target} TYPE)
@@ -515,7 +515,7 @@ function(ly_delayed_generate_runtime_dependencies)
         set(LY_CURRENT_PYTHON_PACKAGE_PATH "${PYTHON_PACKAGES_ROOT_PATH}/${LY_PYTHON_PACKAGE_NAME}")
         cmake_path(NORMAL_PATH LY_CURRENT_PYTHON_PACKAGE_PATH )
 
-        ly_file_read(${LY_RUNTIME_DEPENDENCIES_TEMPLATE} template_file)
+        o3de_file_read(${LY_RUNTIME_DEPENDENCIES_TEMPLATE} template_file)
         string(CONFIGURE "${LY_COPY_COMMANDS}" LY_COPY_COMMANDS @ONLY)
         string(CONFIGURE "${template_file}" configured_template_file @ONLY)
         file(GENERATE
@@ -529,3 +529,4 @@ function(ly_delayed_generate_runtime_dependencies)
     endforeach()
 
 endfunction()
+o3de_command_alias(o3de_delayed_generate_runtime_dependencies ly_delayed_generate_runtime_dependencies)

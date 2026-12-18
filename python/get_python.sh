@@ -123,18 +123,15 @@ echo $(cmake --version)
 
 cd ..
 
-if [ "$LY_3RDPARTY_PATH" == "" ]
-then
-    LY_3RDPARTY_PATH=$HOME/.o3de/3rdParty
-fi
+O3DE_3RDPARTY_PATH="${O3DE_3RDPARTY_PATH:-${LY_3RDPARTY_PATH:-$HOME/.o3de/3rdParty}}"
 LY_ROOT_FOLDER=$DIR/..
 
-cmake -DPAL_PLATFORM_NAME:string=$PAL -DLY_3RDPARTY_PATH:string=$LY_3RDPARTY_PATH -DLY_ROOT_FOLDER="$LY_ROOT_FOLDER" -DLY_HOST_ARCHITECTURE_NAME_EXTENSION=$PAL_ARCH -P $DIR/get_python.cmake
+cmake -DPAL_PLATFORM_NAME:string=$PAL "-DO3DE_3RDPARTY_PATH:PATH=$O3DE_3RDPARTY_PATH" -DLY_ROOT_FOLDER="$LY_ROOT_FOLDER" -DLY_HOST_ARCHITECTURE_NAME_EXTENSION=$PAL_ARCH -P $DIR/get_python.cmake
 
 retVal=$?
 if [ $retVal -ne 0 ]; then
     echo Unable to fetch python using cmake.  
-    echo  - Is LY_PACKAGE_SERVER_URLS set?  
+    echo  - Is O3DE_PACKAGE_SERVER_URLS set?
     echo  - Do you have permission to access the packages?
     exit $retVal
 fi

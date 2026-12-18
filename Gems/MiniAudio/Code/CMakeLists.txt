@@ -20,7 +20,7 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} "${
 include(${pal_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
 # The MiniAudio.API target declares the common interface that users of this gem should depend on in their targets
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.API INTERFACE
     NAMESPACE Gem
     FILES_CMAKE
@@ -36,7 +36,7 @@ ly_add_target(
 
 # The MiniAudio.Private.Object target is an internal target
 # It should not be used outside of this Gems CMakeLists.txt
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Object STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -61,7 +61,7 @@ ly_add_target(
 # Here add MiniAudio target, it depends on the Private Object library and Public API interface
 # note that its illegal for a target name to have the same name as another target, and the 3rd party library
 # claims `miniaudio` as its own target name, so we use `O3DEMiniAudio` instead.
-ly_add_target(
+o3de_add_target(
     NAME O3DEMiniAudio ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -80,7 +80,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/Clients/MiniAudioModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -91,19 +91,19 @@ ly_add_source_properties(
 # By default, we will specify that the above target MiniAudio would be used by
 # Client and Server type targets when this gem is enabled.  If you don't want it
 # active in Clients or Servers by default, delete one of both of the following lines:
-ly_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
-ly_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
-ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
+o3de_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
+o3de_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
+o3de_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::O3DEMiniAudio)
 
 # For the Client and Server variants of MiniAudio Gem, an alias to the MiniAudio.API target will be made
-ly_create_alias(NAME ${gem_name}.Clients.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
-ly_create_alias(NAME ${gem_name}.Servers.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
-ly_create_alias(NAME ${gem_name}.Unified.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
+o3de_create_alias(NAME ${gem_name}.Clients.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
+o3de_create_alias(NAME ${gem_name}.Servers.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
+o3de_create_alias(NAME ${gem_name}.Unified.API NAMESPACE Gem TARGETS Gem::${gem_name}.API)
 
 # If we are on a host platform, we want to add the host tools targets like the MiniAudio.Editor MODULE target
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # The MiniAudio.Editor.API target can be used by other gems that want to interact with the MiniAudio.Editor module
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.API INTERFACE
         NAMESPACE Gem
         FILES_CMAKE
@@ -120,7 +120,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # The MiniAudio.Editor.Private.Object target is an internal target
     # which is only to be used by this gems CMakeLists.txt and any subdirectories
     # Other gems should not use this target
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Private.Object STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -140,7 +140,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                  3rdParty::miniaudio
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -160,12 +160,12 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # By default, we will specify that the above target MiniAudio would be used by
     # Tool and Builder type targets when this gem is enabled.  If you don't want it
     # active in Tools or Builders by default, delete one of both of the following lines:
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
     # For the Tools and Builders variants of MiniAudio Gem, an alias to the MiniAudio.Editor API target will be made
-    ly_create_alias(NAME ${gem_name}.Tools.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
-    ly_create_alias(NAME ${gem_name}.Builders.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
+    o3de_create_alias(NAME ${gem_name}.Tools.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
+    o3de_create_alias(NAME ${gem_name}.Builders.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
 
 endif()
 

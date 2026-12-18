@@ -13,7 +13,7 @@ if(NOT PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 endif()
 
 # Unit tests.
-ly_add_pytest(
+o3de_add_pytest(
     NAME RemoteConsole_UnitTests_main_no_gpu
     PATH ${CMAKE_CURRENT_LIST_DIR}/unit/
     LABELS REQUIRES_tiaf

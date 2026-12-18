@@ -11,7 +11,7 @@ o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLAT
 
 include(${pal_dir}/AtomRHITests_traits_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Profiler STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -28,10 +28,11 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_RENDERDOC_SUPPORTED)  
-    set(LY_RENDERDOC_ENABLED OFF CACHE BOOL "Enable RenderDoc integration. Use LY_RENDERDOC_PATH to specific the path to RenderDoc.")
-    if(LY_RENDERDOC_ENABLED)
+    o3de_set_alias(O3DE_RENDERDOC_ENABLED LY_RENDERDOC_ENABLED)
+    set(O3DE_RENDERDOC_ENABLED OFF CACHE BOOL "Enable RenderDoc integration. Use O3DE_RENDERDOC_PATH to specific the path to RenderDoc.")
+    if(O3DE_RENDERDOC_ENABLED)
         message(STATUS "Renderdoc found, enabling as a graphics debugger")
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Profiler.RenderDoc ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -55,8 +56,8 @@ if(PAL_TRAIT_BUILD_RENDERDOC_SUPPORTED)
 endif()
 
 if(PAL_TRAIT_PROF_PIX_SUPPORTED)
-    if(LY_PIX_ENABLED)
-        ly_add_target(
+    if(O3DE_PIX_ENABLED)
+        o3de_add_target(
             NAME ${gem_name}.Profiler.PIX ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -80,7 +81,7 @@ if(PAL_TRAIT_PROF_PIX_SUPPORTED)
     endif()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Reflect ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -99,7 +100,7 @@ ly_add_target(
             AZ::AzFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Public ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -123,7 +124,7 @@ ly_add_target(
             Gem::${gem_name}.Reflect
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Object OBJECT
     NAMESPACE Gem
     FILES_CMAKE
@@ -140,7 +141,7 @@ ly_add_target(
             Gem::${gem_name}.Public
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -161,7 +162,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/Module.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -171,7 +172,7 @@ ly_add_source_properties(
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
     if (ATOM_RHI_TRAIT_BUILD_SUPPORTS_EDIT)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Edit STATIC
             NAMESPACE Gem
             FILES_CMAKE
@@ -195,7 +196,7 @@ endif()
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
     if (ATOM_RHI_TRAIT_BUILD_SUPPORTS_TEST)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -212,12 +213,12 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                     Gem::${gem_name}.Public
                     Gem::Atom_Feature_Common.Public
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Tests
             LABELS REQUIRES_tiaf
         )
 
-        ly_add_target_files(
+        o3de_add_target_files(
             TARGETS
                 ${gem_name}.Tests
             FILES

@@ -30,7 +30,7 @@ file(COPY
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include/utf8"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME utf8cpp HEADERONLY
     NAMESPACE 3rdParty
 )
@@ -39,7 +39,7 @@ target_include_directories(utf8cpp SYSTEM
     INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

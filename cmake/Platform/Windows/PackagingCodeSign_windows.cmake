@@ -6,7 +6,7 @@
 #
 #
 
-function(ly_sign_binaries in_path in_path_type)
+function(o3de_sign_binaries in_path in_path_type)
     message(STATUS "Executing package signing...")
     file(REAL_PATH "${CPACK_SOURCE_DIR}/.." _root_path)
     unset(_signing_command)
@@ -54,3 +54,4 @@ function(ly_sign_binaries in_path in_path_type)
         message(STATUS "Signing complete!")
     endif()
 endfunction()
+o3de_command_alias(o3de_sign_binaries ly_sign_binaries)

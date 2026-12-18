@@ -27,7 +27,7 @@ check_include_file(unistd.h ZLIB_HAVE_UNISTD_H)
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME zlib STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -48,7 +48,7 @@ set_target_properties(zlib PROPERTIES
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

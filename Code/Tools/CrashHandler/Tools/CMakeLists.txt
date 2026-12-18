@@ -10,7 +10,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ToolsCrashHandler STATIC
     NAMESPACE AZ
     AUTOMOC
@@ -28,7 +28,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ToolsCrashUploader APPLICATION
     NAMESPACE AZ
     AUTOMOC
@@ -50,4 +50,4 @@ ly_add_target(
         Qt5_NO_LINK_QTMAIN TRUE
 )
 
-ly_add_dependencies(Editor ToolsCrashUploader)
+o3de_add_dependencies(Editor ToolsCrashUploader)

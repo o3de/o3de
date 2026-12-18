@@ -7,7 +7,7 @@
 #
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME SceneProcessingTests.PythonAssetBuilderTests
         TEST_SUITE main
         PATH  ${CMAKE_CURRENT_LIST_DIR}/pythonassetbuildertests.py
@@ -17,7 +17,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
         LABELS REQUIRES_tiaf
     )
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME SceneProcessingTests.ScriptingTests
         PATH ${CMAKE_CURRENT_LIST_DIR}/scene_scripting_tests.py
         TEST_SUITE sandbox
@@ -25,7 +25,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
             AZ::AssetProcessorBatch
     )
     
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AssetPipelineTests.Fbx_Tests
         PATH ${CMAKE_CURRENT_LIST_DIR}/fbx_tests.py
         TEST_SUITE sandbox

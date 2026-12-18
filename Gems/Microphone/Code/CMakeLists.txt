@@ -9,7 +9,7 @@
 o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 
 # Load the PAL trait file at top level so PAL_TRAIT_MICROPHONE_USES_LIBSAMPLERATE
-# is in scope for the conditional dependency below. ly_add_target also loads
+# is in scope for the conditional dependency below. o3de_add_target also loads
 # this file via PLATFORM_INCLUDE_FILES; re-loading at top scope is safe -- the
 # PAL files are pure variable-set scripts.
 include(${pal_source_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
@@ -27,7 +27,7 @@ if (PAL_TRAIT_MICROPHONE_USES_LIBSAMPLERATE)
     list(APPEND MICROPHONE_COMPILE_DEFINITIONS USE_LIBSAMPLERATE)
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -48,7 +48,7 @@ ly_add_target(
             ${MICROPHONE_COMPILE_DEFINITIONS}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -59,7 +59,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/MicrophoneModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -68,5 +68,5 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 
-ly_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name} Gem::AudioSystem)
-ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name} Gem::AudioSystem.Editor)
+o3de_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name} Gem::AudioSystem)
+o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name} Gem::AudioSystem.Editor)

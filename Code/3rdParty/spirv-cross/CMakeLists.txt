@@ -18,7 +18,7 @@ FetchContent_MakeAvailable(spirv-cross)
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME spirv-cross EXECUTABLE
     NAMESPACE 3rdParty
     NO_UNITY
@@ -30,7 +30,7 @@ set_target_properties(spirv-cross PROPERTIES SYSTEM TRUE)
 
 o3de_enable_exceptions(spirv-cross PUBLIC)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

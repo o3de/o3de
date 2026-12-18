@@ -25,7 +25,7 @@ cmake_path(NORMAL_PATH LY_PAL_PYTHON_PACKAGE_FILE_NAME)
 include(${LY_PAL_PYTHON_PACKAGE_FILE_NAME})
 
 # settings and globals
-ly_set(LY_PYTHON_DEFAULT_REQUIREMENTS_TXT "${LY_ROOT_FOLDER}/python/requirements.txt")
+o3de_set(LY_PYTHON_DEFAULT_REQUIREMENTS_TXT "${LY_ROOT_FOLDER}/python/requirements.txt")
 
 # The expected venv for python is based on an ID generated based on the path of the current
 # engine using the logic in cmake/CalculateEnginePathId.cmake. 
@@ -50,9 +50,9 @@ cmake_path(NORMAL_PATH PYTHON_PACKAGE_CACHE_ROOT_PATH )
 set(PYTHON_VENV_PATH "${PYTHON_ROOT_PATH}/venv/${ENGINE_SOURCE_PATH_ID}")
 cmake_path(NORMAL_PATH PYTHON_VENV_PATH )
 
-ly_set(LY_PYTHON_VENV_PATH ${PYTHON_VENV_PATH})
+o3de_set(LY_PYTHON_VENV_PATH ${PYTHON_VENV_PATH})
 
-function(ly_setup_python_venv)
+function(o3de_setup_python_venv)
 
     # Check if we need to setup a new venv.
     set(CREATE_NEW_VENV FALSE)
@@ -99,7 +99,7 @@ function(ly_setup_python_venv)
             message(FATAL_ERROR "Error creating a venv")
         endif()
 
-        ly_post_python_venv_install(${PYTHON_VENV_PATH})
+        o3de_post_python_venv_install(${PYTHON_VENV_PATH})
 
         # Manually install pip into the virtual environment
         message(STATUS "Installing pip into venv at ${PYTHON_VENV_PATH} (${PYTHON_VENV_PATH}/${LY_PYTHON_BIN_PATH})")
@@ -117,6 +117,7 @@ function(ly_setup_python_venv)
     endif()
     
 endfunction()
+o3de_command_alias(o3de_setup_python_venv ly_setup_python_venv)
 
 # update_pip_requirements
 #    param: requirements_file_path = path to a requirements.txt file.
@@ -142,7 +143,7 @@ function(update_pip_requirements requirements_file_path unique_name)
         # this means we more recently ran PIP than the requirements file was changed.
         # however, users may have deleted and reinstalled python.  If this happens
         # then the package will be newer than our stamp file, and we must not return.
-        ly_package_is_newer_than(${LY_PYTHON_PACKAGE_NAME} ${stamp_file} package_is_newer)
+        o3de_package_is_newer_than(${LY_PYTHON_PACKAGE_NAME} ${stamp_file} package_is_newer)
         if (NOT package_is_newer)
             # we can early out becuase the python installation is older than our stamp file
             # and the stamp file is newer than the requirements.txt
@@ -218,7 +219,7 @@ endfunction()
 # folder, instead, it will be linked from there.
 # the pip_package_name should be the name given to the package in setup.py so that
 # any old versions may be uninstalled using setuptools before we install the new one.
-function(ly_pip_install_local_package_editable package_folder_path pip_package_name)
+function(o3de_pip_install_local_package_editable package_folder_path pip_package_name)
     set(stamp_file ${LY_PYTHON_VENV_PATH}/packages/pip_installs/${pip_package_name}.stamp)
     get_filename_component(stamp_file_directory ${stamp_file} DIRECTORY)
     file(MAKE_DIRECTORY ${stamp_file_directory})
@@ -235,7 +236,7 @@ function(ly_pip_install_local_package_editable package_folder_path pip_package_n
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${package_folder_path}/setup.py)
 
     if(EXISTS ${stamp_file} AND ${stamp_file} IS_NEWER_THAN ${package_folder_path}/setup.py)
-        ly_package_is_newer_than(${LY_PYTHON_PACKAGE_NAME} ${stamp_file} package_is_newer)
+        o3de_package_is_newer_than(${LY_PYTHON_PACKAGE_NAME} ${stamp_file} package_is_newer)
         if (NOT package_is_newer)
             # no need to run the command again, as the package is older than the stamp file
             # and the stamp file exists.
@@ -325,6 +326,7 @@ function(ly_pip_install_local_package_editable package_folder_path pip_package_n
         unset(ENV{PYTHONNOUSERSITE})
     endif()
 endfunction()
+o3de_command_alias(o3de_pip_install_local_package_editable ly_pip_install_local_package_editable)
 
 # python is a special case of third party:
 #  * We download it into a folder in the build tree
@@ -336,11 +338,11 @@ endfunction()
 
 
 # We need to download the associated Python package early and install the venv 
-ly_associate_package(PACKAGE_NAME ${LY_PYTHON_PACKAGE_NAME} TARGETS "Python" PACKAGE_HASH ${LY_PYTHON_PACKAGE_HASH})
-ly_set_package_download_location(${LY_PYTHON_PACKAGE_NAME} ${PYTHON_PACKAGES_ROOT_PATH})
-ly_set_package_download_cache_location(${LY_PYTHON_PACKAGE_NAME} ${PYTHON_PACKAGE_CACHE_ROOT_PATH})
-ly_download_associated_package(Python)
-ly_setup_python_venv()
+o3de_associate_package(PACKAGE_NAME ${LY_PYTHON_PACKAGE_NAME} TARGETS "Python" PACKAGE_HASH ${LY_PYTHON_PACKAGE_HASH})
+o3de_set_package_download_location(${LY_PYTHON_PACKAGE_NAME} ${PYTHON_PACKAGES_ROOT_PATH})
+o3de_set_package_download_cache_location(${LY_PYTHON_PACKAGE_NAME} ${PYTHON_PACKAGE_CACHE_ROOT_PATH})
+o3de_download_associated_package(Python)
+o3de_setup_python_venv()
 
 if (NOT CMAKE_SCRIPT_MODE_FILE)
 
@@ -373,14 +375,14 @@ if (NOT CMAKE_SCRIPT_MODE_FILE)
 
         # we also need to make sure any custom packages are installed.
         # this costs a moment of time though, so we'll only do it based on stamp files.
-        ly_pip_install_local_package_editable(${LY_ROOT_FOLDER}/Tools/LyTestTools ly-test-tools)
-        ly_pip_install_local_package_editable(${LY_ROOT_FOLDER}/Tools/RemoteConsole/ly_remote_console ly-remote-console)
+        o3de_pip_install_local_package_editable(${LY_ROOT_FOLDER}/Tools/LyTestTools ly-test-tools)
+        o3de_pip_install_local_package_editable(${LY_ROOT_FOLDER}/Tools/RemoteConsole/ly_remote_console ly-remote-console)
         if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND NOT INSTALLED_ENGINE)
             # These are test tools private to the AutomatedTesting project itself, which is not relevant to the installer.
-            ly_pip_install_local_package_editable(${LY_ROOT_FOLDER}/AutomatedTesting/Gem/PythonTests/EditorPythonTestTools editor-python-test-tools)
+            o3de_pip_install_local_package_editable(${LY_ROOT_FOLDER}/AutomatedTesting/Gem/PythonTests/EditorPythonTestTools editor-python-test-tools)
         endif()
 
-        ly_pip_install_local_package_editable(${LY_ROOT_FOLDER}/scripts/o3de o3de)
+        o3de_pip_install_local_package_editable(${LY_ROOT_FOLDER}/scripts/o3de o3de)
     endif()
 endif()
 

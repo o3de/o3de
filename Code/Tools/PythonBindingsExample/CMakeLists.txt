@@ -10,7 +10,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME PythonBindingsExample.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -27,7 +27,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME PythonBindingsExample EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE
@@ -48,7 +48,7 @@ ly_add_target(
 # This allows both the PythonBindingsExample and PythonBindingsExample.Tests applications
 # to load the generated cmake_dependencies.PythonBindingsExample.PythonBindingsExample.setreg file
 # which contains the list of gem dependencies
-ly_add_target_dependencies(
+o3de_add_target_dependencies(
     TARGETS
         PythonBindingsExample
     DEPENDENCIES_FILES
@@ -71,7 +71,7 @@ else()
 endif()
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME PythonBindingsExample.Tests EXECUTABLE
         NAMESPACE AZ
         FILES_CMAKE
@@ -88,7 +88,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 PythonBindingsExample.Static
     )
 
-    ly_add_target_dependencies(
+    o3de_add_target_dependencies(
         TARGETS
             PythonBindingsExample.Tests
         DEPENDENCIES_FILES
@@ -109,7 +109,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             " Perhaps it has been renamed")
     endif()
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::PythonBindingsExample.Tests
         LABELS REQUIRES_tiaf
         TEST_COMMAND $<TARGET_FILE:AZ::PythonBindingsExample.Tests> --unittest

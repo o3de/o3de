@@ -11,11 +11,11 @@ include(AzFramework/feature_options.cmake)
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
 
-if(LY_PIX_ENABLED)
+if(O3DE_PIX_ENABLED)
     set(AZ_FRAMEWORK_NATIVEUI_PIX_BUILD_DEPENDENCIES 3rdParty::pix)
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME AzFramework ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE AZ
     FILES_CMAKE
@@ -41,7 +41,7 @@ ly_add_target(
             3rdParty::lz4
 )
 
-ly_add_target(
+o3de_add_target(
     NAME AzFramework.NativeUI ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE AZ
     FILES_CMAKE
@@ -65,9 +65,9 @@ ly_add_target(
             ${AZ_FRAMEWORK_NATIVEUI_PIX_BUILD_DEPENDENCIES}
 )
 
-set(LY_SEARCH_MODE_DEFINE $<$<BOOL:"${LY_ARCHIVE_FILE_SEARCH_MODE}">:LY_ARCHIVE_FILE_SEARCH_MODE=${LY_ARCHIVE_FILE_SEARCH_MODE}>)
+set(LY_SEARCH_MODE_DEFINE $<$<BOOL:"${O3DE_ARCHIVE_FILE_SEARCH_MODE}">:LY_ARCHIVE_FILE_SEARCH_MODE=${O3DE_ARCHIVE_FILE_SEARCH_MODE}>)
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         AzFramework/Archive/ArchiveVars.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -77,7 +77,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
     o3de_pal_dir(test_pal_dir ${CMAKE_CURRENT_LIST_DIR}/Tests/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
-    ly_add_target(
+    o3de_add_target(
         NAME AzFrameworkTestShared STATIC
         NAMESPACE AZ
         FILES_CMAKE
@@ -98,7 +98,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     
     if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
-        ly_add_target(
+        o3de_add_target(
             NAME ProcessLaunchTest EXECUTABLE
             NAMESPACE AZ
             FILES_CMAKE
@@ -112,7 +112,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                     AZ::AzFramework
         )
 
-        ly_add_target(
+        o3de_add_target(
             NAME AzFramework.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE AZ
             FILES_CMAKE
@@ -131,12 +131,12 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             RUNTIME_DEPENDENCIES
                 AZ::ProcessLaunchTest
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzFramework.Tests
             LABELS REQUIRES_tiaf;TIAF_shard_fixture
         )
 
-        ly_add_target(
+        o3de_add_target(
             NAME AzFramework.NativeUI.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE AZ
             FILES_CMAKE
@@ -155,7 +155,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             RUNTIME_DEPENDENCIES
                 AZ::ProcessLaunchTest
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzFramework.NativeUI.Tests
         )
 

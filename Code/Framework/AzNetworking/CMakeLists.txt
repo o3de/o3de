@@ -9,7 +9,7 @@
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
 
-ly_add_target(
+o3de_add_target(
     NAME AzNetworking STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -40,7 +40,7 @@ ly_add_target(
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME AzNetworking.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -60,12 +60,12 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzTest
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::AzNetworking.Tests
         LABELS REQUIRES_tiaf
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::AzNetworking.Tests.Sandbox
         TARGET AZ::AzNetworking.Tests
         TEST_SUITE sandbox

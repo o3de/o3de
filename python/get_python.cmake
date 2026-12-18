@@ -7,18 +7,13 @@
 
 # to use this script, invoke it using CMake script mode (-P option) 
 # with the cwd being the engine root folder (the one with cmake as a subfolder)
-# on the command line, define LY_3RDPARTY_PATH to a valid directory
+# on the command line, define O3DE_3RDPARTY_PATH to a valid directory
 # and PAL_PLATFORM_NAME to the platform you'd like to get or update python for.
 # defines must come before the script call.
 # example:
-# cmake -DPAL_PLATFORM_NAME:string=Windows -DLY_3RDPARTY_PATH:string=%CMD_DIR% -P get_python.cmake
+# cmake -DPAL_PLATFORM_NAME:string=Windows -DO3DE_3RDPARTY_PATH:string=%CMD_DIR% -P get_python.cmake
 
 cmake_minimum_required(VERSION 3.24)
-
-if(LY_3RDPARTY_PATH)
-    file(TO_CMAKE_PATH ${LY_3RDPARTY_PATH} LY_3RDPARTY_PATH)
-    cmake_path(NORMAL_PATH LY_3RDPARTY_PATH)
-endif()
 
 if (LY_ROOT_FOLDER)
     file(TO_CMAKE_PATH ${LY_ROOT_FOLDER} LY_ROOT_FOLDER)

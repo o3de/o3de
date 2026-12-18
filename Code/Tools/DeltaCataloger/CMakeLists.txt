@@ -11,7 +11,7 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
 endif()
 
 if(PAL_HOST_PLATFORM_NAME_LOWERCASE STREQUAL "windows")
-ly_add_target(
+o3de_add_target(
     NAME DeltaCataloger EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE
@@ -24,7 +24,7 @@ ly_add_target(
             AZ::AzToolsFramework
 )
 else()
-ly_add_target(
+o3de_add_target(
     NAME DeltaCataloger EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE
@@ -39,7 +39,7 @@ endif()
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME DeltaCataloger.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -53,7 +53,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzToolsFrameworkTestCommon
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::DeltaCataloger.Tests
         LABELS REQUIRES_tiaf
     )

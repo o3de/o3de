@@ -39,7 +39,7 @@ o3de_fixup_fetchcontent_targets(TARGETS freetype)
 add_library(3rdParty::Freetype ALIAS freetype)
 add_library(Freetype::Freetype ALIAS freetype)
 
-ly_install(
+o3de_install(
     DIRECTORY
         "${freetype_SOURCE_DIR}/include/"
         "${freetype_BINARY_DIR}/include/"
@@ -47,7 +47,7 @@ ly_install(
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

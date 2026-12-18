@@ -13,7 +13,7 @@
 o3de_pal_dir(pal_aztest_dir ${CMAKE_CURRENT_LIST_DIR}/AzTest/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
 if (PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME AzTest STATIC
         NAMESPACE AZ
         FILES_CMAKE

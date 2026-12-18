@@ -8,7 +8,7 @@
 
 # The ${gem_name}.Private.Object target is an internal target
 # It should not be used outside of this Gems CMakeLists.txt
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Object STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -30,7 +30,7 @@ ly_add_target(
 )
 
 # Here add ${gem_name} target, it depends on the Private Object library and Public API interface
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -50,7 +50,7 @@ ly_add_target(
 # This is to allow renaming of the gem to also cause
 # the CreateModuleClass_Gem_<gem-name> function which
 # is used to bootstrap the gem in monolithic builds to link to the new gem name
-ly_add_source_properties(
+o3de_add_source_properties(
 SOURCES
     Source/Clients/AFRModule.cpp
 PROPERTY COMPILE_DEFINITIONS
@@ -61,9 +61,9 @@ PROPERTY COMPILE_DEFINITIONS
 # By default, we will specify that the above target ${gem_name} would be used by
 # Client and Server type targets when this gem is enabled.  If you don't want it
 # active in Clients or Servers by default, delete one of both of the following lines:
-ly_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Servers NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified NAMESPACE Gem TARGETS Gem::${gem_name})
 
 # Add in CMake dependencies for each gem dependency listed in this gem's gem.json file
 # for the Clients, Servers, Unified gem variants
@@ -74,7 +74,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # The ${gem_name}.Editor.Private.Object target is an internal target
     # which is only to be used by this gems CMakeLists.txt and any subdirectories
     # Other gems should not use this target
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Private.Object STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -91,7 +91,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 ${gem_name}.Private.Object
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -111,7 +111,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # This is to allow renaming of the gem to also cause
     # the CreateModuleClass_Gem_<gem-name> function which
     # is used to bootstrap the gem in monolithic builds to link to the new gem name
-    ly_add_source_properties(
+    o3de_add_source_properties(
     SOURCES
         Source/Tools/AFREditorModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -122,12 +122,12 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     # By default, we will specify that the above target ${gem_name} would be used by
     # Tool and Builder type targets when this gem is enabled.  If you don't want it
     # active in Tools or Builders by default, delete one of both of the following lines:
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
     # For the Tools and Builders variants of ${gem_name} Gem, an alias to the ${gem_name}.Editor API target will be made
-    ly_create_alias(NAME ${gem_name}.Tools.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
-    ly_create_alias(NAME ${gem_name}.Builders.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
+    o3de_create_alias(NAME ${gem_name}.Tools.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
+    o3de_create_alias(NAME ${gem_name}.Builders.API NAMESPACE Gem TARGETS Gem::${gem_name}.Editor.API)
 
     # Add in CMake dependencies for each gem dependency listed in this gem's gem.json file
     # for the Tools and Builders gem variants
@@ -142,7 +142,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     # We globally support tests, see if we support tests on this platform for ${gem_name}.Tests
     if(PAL_TRAIT_AFR_TEST_SUPPORTED)
         # We support ${gem_name}.Tests on this platform, add dependency on the Private Object target
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -160,7 +160,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         )
 
         # Add ${gem_name}.Tests to googletest
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Tests
         )
     endif()
@@ -171,7 +171,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         if(PAL_TRAIT_AFR_EDITOR_TEST_SUPPORTED)
             # We support ${gem_name}.Editor.Tests on this platform, add ${gem_name}.Editor.Tests target which depends on
             # private ${gem_name}.Editor.Private.Object target
-            ly_add_target(
+            o3de_add_target(
                 NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
                 NAMESPACE Gem
                 FILES_CMAKE
@@ -188,7 +188,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
             )
 
             # Add ${gem_name}.Editor.Tests to googletest
-            ly_add_googletest(
+            o3de_add_googletest(
                 NAME Gem::${gem_name}.Editor.Tests
             )
         endif()

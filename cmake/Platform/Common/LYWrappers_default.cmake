@@ -7,11 +7,12 @@
 #
 
 
-function(ly_apply_platform_properties target)
+function(o3de_apply_platform_properties target)
     # Noop
 endfunction()
+o3de_command_alias(o3de_apply_platform_properties ly_apply_platform_properties)
 
-function(ly_handle_custom_output_directory target output_subdirectory)
+function(o3de_handle_custom_output_directory target output_subdirectory)
 
     if(output_subdirectory)
         set_target_properties(${target} PROPERTIES
@@ -30,7 +31,9 @@ function(ly_handle_custom_output_directory target output_subdirectory)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_handle_custom_output_directory ly_handle_custom_output_directory)
 
-function(ly_apply_debug_strip_options target)
+function(o3de_apply_debug_strip_options target)
     #Noop
 endfunction()
+o3de_command_alias(o3de_apply_debug_strip_options ly_apply_debug_strip_options)

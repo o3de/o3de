@@ -7,5 +7,5 @@
 #
 # This will export the ReferenceMaterials Buliders module to the generated "cmake_dependencies.<project>.assetbuilder.setreg"
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_create_alias(NAME ReferenceMaterials.Builders NAMESPACE Gem)
+    o3de_create_alias(NAME ReferenceMaterials.Builders NAMESPACE Gem)
 endif()

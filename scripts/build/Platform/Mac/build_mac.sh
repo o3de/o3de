@@ -20,7 +20,7 @@ pushd $OUTPUT_DIRECTORY
 LAST_CONFIGURE_CMD_FILE=ci_last_configure_cmd.txt
 CONFIGURE_CMD="cmake '${SOURCE_DIRECTORY}' ${CMAKE_OPTIONS} ${EXTRA_CMAKE_OPTIONS}"
 if [[ -n "$CMAKE_LY_PROJECTS" ]]; then
-    CONFIGURE_CMD="${CONFIGURE_CMD} -DLY_PROJECTS='${CMAKE_LY_PROJECTS}'"
+    CONFIGURE_CMD="${CONFIGURE_CMD} -DO3DE_PROJECTS='${CMAKE_LY_PROJECTS}'"
 fi
 if [[ ! -e "CMakeCache.txt" ]]; then
     echo [ci_build] First run, generating

@@ -40,7 +40,7 @@ draco_generate_features_h()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME draco STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -62,7 +62,7 @@ set_target_properties(draco PROPERTIES
 
 o3de_enable_exceptions(draco PUBLIC)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

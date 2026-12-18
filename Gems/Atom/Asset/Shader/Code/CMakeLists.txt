@@ -18,7 +18,7 @@ include(${pal_source_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake) #for PAL_TRA
 if(NOT PAL_TRAIT_BUILD_ATOM_ASSET_SHADER_SUPPORTED)
 
     # Create a stub
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders GEM_MODULE
 
         NAMESPACE Gem
@@ -33,7 +33,7 @@ if(NOT PAL_TRAIT_BUILD_ATOM_ASSET_SHADER_SUPPORTED)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/Platform/Common/Unimplemented/ModuleStub_Unimplemented.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -42,13 +42,13 @@ if(NOT PAL_TRAIT_BUILD_ATOM_ASSET_SHADER_SUPPORTED)
                 O3DE_GEM_VERSION=${gem_version})
     
     # Create an alias to the old Atom_Asset_Shader.Builders target for backwards compatiblity
-    ly_create_alias(NAME Atom_Asset_Shader.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Builders)
+    o3de_create_alias(NAME Atom_Asset_Shader.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Builders)
     return()
 
 endif()
 
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -86,7 +86,7 @@ foreach(enabled_platform ${LY_PAL_TOOLS_ENABLED})
     list(APPEND builder_tools_include_files ${builder_tools_source_dir}/platform_builders_${enabled_platform_lowercase}.cmake)
 endforeach()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Builders GEM_MODULE
 
     NAMESPACE Gem
@@ -111,7 +111,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/Editor/AzslShaderBuilderModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -120,14 +120,14 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # Create an alias to the old Atom_Asset_Shader.Builders target for backwards compatiblity
-ly_create_alias(NAME Atom_Asset_Shader.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Builders)
+o3de_create_alias(NAME Atom_Asset_Shader.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Builders)
 
 ################################################################################
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -148,7 +148,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Gem::Atom_RPI.Edit
                 Gem::${gem_name}.Static
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         LABELS REQUIRES_tiaf
     )

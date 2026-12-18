@@ -11,7 +11,7 @@
 # based on the directory of this CMakeLists.txt
 o3de_gem_setup("${Name}")
 
-ly_add_target(
+o3de_add_target(
     NAME ${Name}.Object OBJECT
     NAMESPACE ScriptCanvasNodes
     FILES_CMAKE

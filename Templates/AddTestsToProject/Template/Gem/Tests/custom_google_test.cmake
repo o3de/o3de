@@ -13,7 +13,7 @@
 # FALSE if the current platform (like IOS for example) does not support Google Test
 if (NOT DISABLE_GEM_TESTS AND PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
     # add the test cpp code (add new files in the _test_files.cmake file)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -27,7 +27,7 @@ if (NOT DISABLE_GEM_TESTS AND PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
     # eg, ctest -P <build-config> --test-dir <path-to-your-build-dir>
     # eg, ctest -P profile --test-dir build/windows
     # eg, ctest -P debug --test-dir build\linux
-    ly_add_googletest(
+    o3de_add_googletest(
             NAME Gem::${gem_name}.Tests
         # optional parameters: 
         # TEST_SUITE "main" or "sandbox" or "smoke"

@@ -6,7 +6,7 @@
 #
 #
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Public HEADERONLY
     NAMESPACE Gem
     FILES_CMAKE
@@ -16,7 +16,7 @@ ly_add_target(
             Include
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -32,7 +32,7 @@ ly_add_target(
             Gem::${gem_name}.Public
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -46,7 +46,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/AtomImGuiToolsModule.cpp
     PROPERTY COMPILE_DEFINITIONS

@@ -11,7 +11,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
 
 ## Periodic Tests ##
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME APTests.AssetBundler
         PATH ${CMAKE_CURRENT_LIST_DIR}/asset_bundler_batch_tests.py
         TEST_SERIAL 
@@ -31,7 +31,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED AND PAL_TRAIT_BUILD_HOST_TOOLS)
 
 ## Periodic Tests ##
 
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME APTests.BundleMode
         PATH ${CMAKE_CURRENT_LIST_DIR}/bundle_mode_tests.py
         TEST_SERIAL
