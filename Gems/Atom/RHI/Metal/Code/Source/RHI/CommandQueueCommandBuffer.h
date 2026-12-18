@@ -14,6 +14,8 @@ namespace AZ
 {
     namespace Metal
     {        
+        bool IsGpuLost();
+
         class CommandQueueCommandBuffer
         {
         public:
