@@ -20,6 +20,7 @@
 #include <QCloseEvent>
 #include <QLayout>
 #include <QApplication>
+#include <QMenuBar>
 #include <QRect>
 #include <QMessageBox>
 #include <QRubberBand>
@@ -300,6 +301,12 @@ DockWidget::DockWidget(QWidget* widget, QtViewPane* pane, [[maybe_unused]] QSett
 
     QString objectNameForSave = pane->m_options.saveKeyName.length() > 0 ? pane->m_options.saveKeyName : pane->m_name;
     setObjectName(objectNameForSave);
+
+    // Keep a pane's menus from replacing the host editor's native application menu.
+    for (QMenuBar* menuBar : widget->findChildren<QMenuBar*>())
+    {
+        menuBar->setNativeMenuBar(false);
+    }
 
     setWidget(widget);
     setFocusPolicy(Qt::StrongFocus);
