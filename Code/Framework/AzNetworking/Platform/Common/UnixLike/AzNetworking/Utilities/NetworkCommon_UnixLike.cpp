@@ -48,6 +48,11 @@ namespace AzNetworking
             return true;
         }
 
+        bool SetSocketUdpConnReset([[maybe_unused]] SocketFd socketFd, [[maybe_unused]] bool enable)
+        {
+            return true;
+        }
+
         void CloseSocket(SocketFd socketFd)
         {
             close(int32_t(socketFd));
