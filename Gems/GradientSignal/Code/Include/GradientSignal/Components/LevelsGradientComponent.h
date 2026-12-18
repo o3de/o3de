@@ -12,6 +12,7 @@
 #include <AzCore/std/parallel/shared_mutex.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
 #include <GradientSignal/Ebuses/LevelsGradientRequestBus.h>
+#include <AzCore/std/smart_ptr/shared_ptr.h>
 #include <GradientSignal/GradientSampler.h>
 #include <LmbrCentral/Dependency/DependencyMonitor.h>
 
@@ -23,6 +24,8 @@ namespace LmbrCentral
 
 namespace GradientSignal
 {
+    class FastNoiseModifierGraph;
+
     class LevelsGradientConfig
         : public AZ::ComponentConfig
     {
@@ -94,8 +97,11 @@ namespace GradientSignal
         GradientSampler& GetGradientSampler() override;
 
     private:
+        void UpdateGraph();
+
         LevelsGradientConfig m_configuration;
         LmbrCentral::DependencyMonitor m_dependencyMonitor;
+        AZStd::shared_ptr<const FastNoiseModifierGraph> m_graph;
         mutable AZStd::shared_mutex m_queryMutex;
     };
 }

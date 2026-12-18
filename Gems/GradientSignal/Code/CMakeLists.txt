@@ -17,6 +17,8 @@ ly_add_target(
         PUBLIC
             Include
     BUILD_DEPENDENCIES
+        PRIVATE
+            3rdParty::FastNoise
         PUBLIC
             AZ::AzCore
             AZ::AzFramework

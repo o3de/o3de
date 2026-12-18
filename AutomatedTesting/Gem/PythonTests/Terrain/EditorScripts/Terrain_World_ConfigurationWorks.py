@@ -42,7 +42,7 @@ def Terrain_World_ConfigurationWorks():
      5) Set the base Terrain World values
      6) Change the Axis Aligned Box Shape dimensions
      7) Set the Shape Reference to terrain_spawner_entity
-     8) Set the FastNoise Gradient frequency to 0.01
+     8) Set the Perlin Noise Gradient frequency to 0.01
      9) Set the Gradient List to height_provider_entity
      10) Disable and Enable the Terrain Gradient List so that it is recognised
      11) Check terrain exists at a known position in the world
@@ -79,7 +79,7 @@ def Terrain_World_ConfigurationWorks():
  
         # 4) Create 2 test entities, one parent at 512.0, 512.0, 50.0 and one child at the default position and add the required components
         entity1_components_to_add = ["Axis Aligned Box Shape", "Terrain Layer Spawner", "Terrain Height Gradient List", "Terrain Physics Heightfield Collider"]
-        entity2_components_to_add = ["Shape Reference", "Gradient Transform Modifier", "FastNoise Gradient"]
+        entity2_components_to_add = ["Shape Reference", "Gradient Transform Modifier", "Perlin Noise Gradient"]
         terrain_spawner_entity = hydra.Entity("TerrainEntity")
         terrain_spawner_entity.create_entity(azmath.Vector3(512.0, 512.0, 50.0), entity1_components_to_add)
         Report.result(Tests.create_terrain_spawner_entity, terrain_spawner_entity.id.IsValid())
@@ -115,7 +115,7 @@ def Terrain_World_ConfigurationWorks():
         entityId = hydra.get_component_property_value(height_provider_entity.components[0], "Configuration|Shape Entity Id")
         Report.result(Tests.shape_changed, entityId == terrain_spawner_entity.id)
 
-        # 8) Set the FastNoise Gradient frequency to 0.01
+        # 8) Set the Perlin Noise Gradient frequency to 0.01
         frequency = 0.01
         height_provider_entity.get_set_test(2, "Configuration|Frequency", frequency)
         frequencyVal = hydra.get_component_property_value(height_provider_entity.components[2], "Configuration|Frequency")

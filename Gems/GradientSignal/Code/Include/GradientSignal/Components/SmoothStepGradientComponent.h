@@ -13,6 +13,7 @@
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
 #include <GradientSignal/Ebuses/SmoothStepGradientRequestBus.h>
 #include <GradientSignal/Ebuses/SmoothStepRequestBus.h>
+#include <AzCore/std/smart_ptr/shared_ptr.h>
 #include <GradientSignal/GradientSampler.h>
 #include <GradientSignal/SmoothStep.h>
 #include <LmbrCentral/Dependency/DependencyMonitor.h>
@@ -30,6 +31,8 @@ namespace LmbrCentral
 
 namespace GradientSignal
 {
+    class FastNoiseModifierGraph;
+
     class SmoothStepGradientConfig
         : public AZ::ComponentConfig
     {
@@ -95,8 +98,11 @@ namespace GradientSignal
         GradientSampler& GetGradientSampler() override;
 
     private:
+        void UpdateGraph();
+
         SmoothStepGradientConfig m_configuration;
         LmbrCentral::DependencyMonitor m_dependencyMonitor;
+        AZStd::shared_ptr<const FastNoiseModifierGraph> m_graph;
         mutable AZStd::shared_mutex m_queryMutex;
     };
 }

@@ -18,7 +18,7 @@
 #include <AzFramework/Asset/AssetCatalogBus.h>
 
 #include <AzFramework/Components/TransformComponent.h>
-#include <GradientSignal/Components/ConstantGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseConstantGradientComponent.h>
 #include <GradientSignal/Components/GradientSurfaceDataComponent.h>
 #include <LmbrCentral/Shape/BoxShapeComponentBus.h>
 #include <LmbrCentral/Shape/SphereShapeComponentBus.h>
@@ -37,7 +37,7 @@ namespace UnitTest
     // --------------------------------------------------------------------------------------
     // Base Gradients
 
-    BENCHMARK_DEFINE_F(GradientGetValues, BM_ConstantGradient)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(GradientGetValues, BM_FastNoiseConstantGradient)(benchmark::State& state)
     {
         auto entity = BuildTestConstantGradient(TestShapeHalfBounds);
         GradientSignalTestHelpers::RunGetValueOrGetValuesBenchmark(state, entity->GetId());
@@ -50,13 +50,13 @@ namespace UnitTest
     }
 
 
-    BENCHMARK_DEFINE_F(GradientGetValues, BM_PerlinGradient)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(GradientGetValues, BM_FastNoisePerlinGradient)(benchmark::State& state)
     {
         auto entity = BuildTestPerlinGradient(TestShapeHalfBounds);
         GradientSignalTestHelpers::RunGetValueOrGetValuesBenchmark(state, entity->GetId());
     }
 
-    BENCHMARK_DEFINE_F(GradientGetValues, BM_RandomGradient)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(GradientGetValues, BM_FastNoiseWhiteGradient)(benchmark::State& state)
     {
         auto entity = BuildTestRandomGradient(TestShapeHalfBounds);
         GradientSignalTestHelpers::RunGetValueOrGetValuesBenchmark(state, entity->GetId());
@@ -68,10 +68,10 @@ namespace UnitTest
         GradientSignalTestHelpers::RunGetValueOrGetValuesBenchmark(state, entity->GetId());
     }
 
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_ConstantGradient);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_FastNoiseConstantGradient);
     GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_ImageGradient);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_PerlinGradient);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_RandomGradient);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_FastNoisePerlinGradient);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_FastNoiseWhiteGradient);
     GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(GradientGetValues, BM_ShapeAreaFalloffGradient);
 
     // --------------------------------------------------------------------------------------
@@ -221,9 +221,9 @@ namespace UnitTest
                 auto transform = modifier->CreateComponent<AzFramework::TransformComponent>();
                 transform->SetWorldTM(AZ::Transform::CreateTranslation(worldPos));
 
-                GradientSignal::ConstantGradientConfig gradientConfig;
+                GradientSignal::FastNoiseConstantGradientConfig gradientConfig;
                 gradientConfig.m_value = 0.75f;
-                modifier->CreateComponent<GradientSignal::ConstantGradientComponent>(gradientConfig);
+                modifier->CreateComponent<GradientSignal::FastNoiseConstantGradientComponent>(gradientConfig);
 
                 LmbrCentral::SphereShapeConfig sphereConfig;
                 sphereConfig.m_radius = halfWorldSize;

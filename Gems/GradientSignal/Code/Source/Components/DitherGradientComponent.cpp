@@ -7,6 +7,7 @@
  */
 
 #include <GradientSignal/Components/DitherGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Debug/Profiler.h>
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
@@ -140,6 +141,7 @@ namespace GradientSignal
 
     void DitherGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -148,6 +150,12 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void DitherGradientComponent::UpdateGraph()
+    {
+        const int patternSize = (m_configuration.m_patternType == DitherGradientConfig::BayerPatternType::PATTERN_SIZE_8x8) ? 8 : 4;
+        m_graph.reset(FastNoiseModifierGraph::CreateDither(patternSize).release());
     }
 
     void DitherGradientComponent::Deactivate()
@@ -180,53 +188,6 @@ namespace GradientSignal
         return false;
     }
 
-    int DitherGradientComponent::ScaledPositionToPatternIndex(const AZ::Vector3& scaledPosition, int patternSize)
-    {
-        // The input position is expected to be scaled up so that each integer value is a unique point in our dither pattern, and
-        // the fractional value is just the amount within the point.  The output is the specific index into an NxN pattern to use
-        // for the dither comparison value.
-
-        // Get the floor before casting to int because we want fractional negative values to go "down" to the next negative value.
-        AZ::Vector3 flooredScaledPosition = scaledPosition.GetFloor();
-
-        // For a pattern of 4, we want our indices to go 0, 1, 2, 3, 0, 1, 2, 3, etc. However, we want it continuous across
-        // negative and positive positions so we can't just use mod with abs(). Instead, we use a double-mod which gives us
-        // a result that's continuous across all coordinate space.
-        const int x = ((static_cast<int>(flooredScaledPosition.GetX()) % patternSize) + patternSize) % patternSize;
-        const int y = ((static_cast<int>(flooredScaledPosition.GetY()) % patternSize) + patternSize) % patternSize;
-
-        return (patternSize * y + x);
-    }
-
-    float DitherGradientComponent::GetDitherValue4x4(const AZ::Vector3& scaledPosition)
-    {
-        constexpr int patternSize = 4;
-        constexpr float indexMatrix[] = {
-             0.0f / 16.0f,  8.0f / 16.0f,  2.0f / 16.0f, 10.0f / 16.0f,
-            12.0f / 16.0f,  4.0f / 16.0f, 14.0f / 16.0f,  6.0f / 16.0f,
-             3.0f / 16.0f, 11.0f / 16.0f,  1.0f / 16.0f,  9.0f / 16.0f,
-            15.0f / 16.0f,  7.0f / 16.0f, 13.0f / 16.0f,  5.0f / 16.0f };
-
-        return indexMatrix[ScaledPositionToPatternIndex(scaledPosition, patternSize)];
-    }
-
-    float DitherGradientComponent::GetDitherValue8x8(const AZ::Vector3& scaledPosition)
-    {
-        constexpr int patternSize = 8;
-        constexpr float indexMatrix[] = {
-             0.0f / 64.0f, 32.0f / 64.0f,  8.0f / 64.0f, 40.0f / 64.0f,  2.0f / 64.0f, 34.0f / 64.0f, 10.0f / 64.0f, 42.0f / 64.0f,
-            48.0f / 64.0f, 16.0f / 64.0f, 56.0f / 64.0f, 24.0f / 64.0f, 50.0f / 64.0f, 18.0f / 64.0f, 58.0f / 64.0f, 26.0f / 64.0f,
-            12.0f / 64.0f, 44.0f / 64.0f,  4.0f / 64.0f, 36.0f / 64.0f, 14.0f / 64.0f, 46.0f / 64.0f,  6.0f / 64.0f, 38.0f / 64.0f,
-            60.0f / 64.0f, 28.0f / 64.0f, 52.0f / 64.0f, 20.0f / 64.0f, 62.0f / 64.0f, 30.0f / 64.0f, 54.0f / 64.0f, 22.0f / 64.0f,
-             3.0f / 64.0f, 35.0f / 64.0f, 11.0f / 64.0f, 43.0f / 64.0f,  1.0f / 64.0f, 33.0f / 64.0f,  9.0f / 64.0f, 41.0f / 64.0f,
-            51.0f / 64.0f, 19.0f / 64.0f, 59.0f / 64.0f, 27.0f / 64.0f, 49.0f / 64.0f, 17.0f / 64.0f, 57.0f / 64.0f, 25.0f / 64.0f,
-            15.0f / 64.0f, 47.0f / 64.0f,  7.0f / 64.0f, 39.0f / 64.0f, 13.0f / 64.0f, 45.0f / 64.0f,  5.0f / 64.0f, 37.0f / 64.0f,
-            63.0f / 64.0f, 31.0f / 64.0f, 55.0f / 64.0f, 23.0f / 64.0f, 61.0f / 64.0f, 29.0f / 64.0f, 53.0f / 64.0f, 21.0f / 64.0f
-        };
-
-        return indexMatrix[ScaledPositionToPatternIndex(scaledPosition, patternSize)];
-    }
-
     float DitherGradientComponent::GetCalculatedPointsPerUnit() const
     {
         float pointsPerUnit = m_configuration.m_pointsPerUnit;
@@ -235,23 +196,6 @@ namespace GradientSignal
             SectorDataRequestBus::Broadcast(&SectorDataRequestBus::Events::GetPointsPerMeter, pointsPerUnit);
         }
         return AZ::GetMax(pointsPerUnit, 0.0001f);
-    }
-
-    float DitherGradientComponent::GetDitherValue(const AZ::Vector3& scaledPosition, float value) const
-    {
-        float d = 0.0f;
-        switch (m_configuration.m_patternType)
-        {
-        default:
-        case DitherGradientConfig::BayerPatternType::PATTERN_SIZE_4x4:
-            d = GetDitherValue4x4(scaledPosition + m_configuration.m_patternOffset);
-            break;
-        case DitherGradientConfig::BayerPatternType::PATTERN_SIZE_8x8:
-            d = GetDitherValue8x8(scaledPosition + m_configuration.m_patternOffset);
-            break;
-        }
-
-        return (value > d) ? 1.0f : 0.0f;
     }
 
     float DitherGradientComponent::GetValue(const GradientSampleParams& sampleParams) const
@@ -269,7 +213,8 @@ namespace GradientSignal
         adjustedSampleParams.m_position = flooredCoordinate;
         float value = m_configuration.m_gradientSampler.GetValue(adjustedSampleParams);
 
-        return GetDitherValue(scaledCoordinate, value);
+        const AZ::Vector3 patternPosition = scaledCoordinate + m_configuration.m_patternOffset;
+        return m_graph->GetDitherValue(patternPosition.GetX(), patternPosition.GetY(), value);
     }
 
     void DitherGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -294,12 +239,16 @@ namespace GradientSignal
 
         m_configuration.m_gradientSampler.GetValues(flooredCoordinates, outValues);
 
-        // For each gradient value, turn it into a 0 or 1 based on the location and the dither pattern.
+        // Turn each gradient value into a 0 or 1 based on its location in the dither pattern.
+        AZStd::vector<float> patternX(positions.size());
+        AZStd::vector<float> patternY(positions.size());
         for (size_t index = 0; index < positions.size(); index++)
         {
-            AZ::Vector3 scaledCoordinate = positions[index] * pointsPerUnit;
-            outValues[index] = GetDitherValue(scaledCoordinate, outValues[index]);
+            const AZ::Vector3 patternPosition = positions[index] * pointsPerUnit + m_configuration.m_patternOffset;
+            patternX[index] = patternPosition.GetX();
+            patternY[index] = patternPosition.GetY();
         }
+        m_graph->GetDitherValues(patternX.data(), patternY.data(), outValues.data(), outValues.size());
     }
 
     bool DitherGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const
@@ -373,6 +322,7 @@ namespace GradientSignal
         {
             AZStd::unique_lock lock(m_queryMutex);
             m_configuration.m_patternType = (DitherGradientConfig::BayerPatternType)type;
+            UpdateGraph();
         }
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
     }

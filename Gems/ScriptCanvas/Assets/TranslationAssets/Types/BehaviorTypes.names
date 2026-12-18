@@ -833,14 +833,6 @@
             }
         },
         {
-            "base": "{B0216514-46B5-4A57-9D9D-8D9EC94C3702}",
-            "context": "BehaviorType",
-            "variant": "",
-            "details": {
-                "name": "ConstantGradientConfig"
-            }
-        },
-        {
             "base": "{F4460210-024D-4B3B-A10A-04B669C34230}",
             "context": "BehaviorType",
             "variant": "",
@@ -974,14 +966,6 @@
             "variant": "",
             "details": {
                 "name": "ShaderCollectionItem"
-            }
-        },
-        {
-            "base": "{A746CFD0-7288-42F4-837D-1CDE2EAA6923}",
-            "context": "BehaviorType",
-            "variant": "",
-            "details": {
-                "name": "PerlinGradientConfig"
             }
         },
         {
@@ -1270,14 +1254,6 @@
             "variant": "",
             "details": {
                 "name": "Tag"
-            }
-        },
-        {
-            "base": "{A435F06D-A148-4B5F-897D-39996495B6F4}",
-            "context": "BehaviorType",
-            "variant": "",
-            "details": {
-                "name": "RandomGradientConfig"
             }
         },
         {

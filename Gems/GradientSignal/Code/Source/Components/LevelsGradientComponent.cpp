@@ -7,13 +7,13 @@
  */
 
 #include <GradientSignal/Components/LevelsGradientComponent.h>
+#include "FastNoiseModifierGraph.h"
 #include <AzCore/Debug/Profiler.h>
 #include <AzCore/Math/MathUtils.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/EditContext.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzFramework/Translation/TranslationDef.h>
-#include <GradientSignal/Util.h>
 
 namespace GradientSignal
 {
@@ -137,6 +137,7 @@ namespace GradientSignal
 
     void LevelsGradientComponent::Activate()
     {
+        UpdateGraph();
         m_dependencyMonitor.Reset();
         m_dependencyMonitor.ConnectOwner(GetEntityId());
         m_dependencyMonitor.ConnectDependency(m_configuration.m_gradientSampler.m_gradientId);
@@ -144,6 +145,16 @@ namespace GradientSignal
 
         // Connect to GradientRequestBus last so that everything is initialized before listening for gradient queries.
         GradientRequestBus::Handler::BusConnect(GetEntityId());
+    }
+
+    void LevelsGradientComponent::UpdateGraph()
+    {
+        m_graph.reset(FastNoiseModifierGraph::CreateLevels(
+            m_configuration.m_inputMid,
+            m_configuration.m_inputMin,
+            m_configuration.m_inputMax,
+            m_configuration.m_outputMin,
+            m_configuration.m_outputMax).release());
     }
 
     void LevelsGradientComponent::Deactivate()
@@ -181,13 +192,7 @@ namespace GradientSignal
 
         float output = 0.0f;
 
-        output = GetLevels(
-            m_configuration.m_gradientSampler.GetValue(sampleParams),
-            m_configuration.m_inputMid,
-            m_configuration.m_inputMin,
-            m_configuration.m_inputMax,
-            m_configuration.m_outputMin,
-            m_configuration.m_outputMax);
+        output = m_graph->GetValue(m_configuration.m_gradientSampler.GetValue(sampleParams));
 
         return output;
     }
@@ -204,9 +209,7 @@ namespace GradientSignal
 
         m_configuration.m_gradientSampler.GetValues(positions, outValues);
 
-        GetLevels(outValues, 
-                m_configuration.m_inputMid, m_configuration.m_inputMin, m_configuration.m_inputMax,
-                m_configuration.m_outputMin, m_configuration.m_outputMax);
+        m_graph->GetValues(outValues.data(), outValues.size());
     }
 
     bool LevelsGradientComponent::IsEntityInHierarchy(const AZ::EntityId& entityId) const
@@ -230,6 +233,7 @@ namespace GradientSignal
             if (m_configuration.m_inputMin != value)
             {
                 m_configuration.m_inputMin = value;
+                UpdateGraph();
                 valueChanged = true;
             }
         }
@@ -257,6 +261,7 @@ namespace GradientSignal
             if (m_configuration.m_inputMid != value)
             {
                 m_configuration.m_inputMid = value;
+                UpdateGraph();
                 valueChanged = true;
             }
         }
@@ -284,6 +289,7 @@ namespace GradientSignal
             if (m_configuration.m_inputMax != value)
             {
                 m_configuration.m_inputMax = value;
+                UpdateGraph();
                 valueChanged = true;
             }
         }
@@ -311,6 +317,7 @@ namespace GradientSignal
             if (m_configuration.m_outputMin != value)
             {
                 m_configuration.m_outputMin = value;
+                UpdateGraph();
                 valueChanged = true;
             }
         }
@@ -338,6 +345,7 @@ namespace GradientSignal
             if (m_configuration.m_outputMax != value)
             {
                 m_configuration.m_outputMax = value;
+                UpdateGraph();
                 valueChanged = true;
             }
         }

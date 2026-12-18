@@ -108,7 +108,7 @@ def Terrain_ExistingSetups_GraphSuccessfully():
         "TerrainSurfaceGradientListNode": surf_grad_list_nodes,
         "TerrainHeightGradientListNode": height_grad_list_nodes,
         "TerrainLayerSpawnerNode": spawner_nodes,
-        "PerlinNoiseGradientNode": gradient_nodes
+        "FastNoisePerlinGradientNode": gradient_nodes
     }
     for node_name in nodes.keys():
         node_found = (
@@ -133,9 +133,9 @@ def Terrain_ExistingSetups_GraphSuccessfully():
         )
         Report.result(connection_found, connected)
 
-    are_slots_connected("PerlinNoiseGradientNode", outbound_grad_slot, "TerrainHeightGradientListNode",
+    are_slots_connected("FastNoisePerlinGradientNode", outbound_grad_slot, "TerrainHeightGradientListNode",
                         inbound_grad_slot)
-    are_slots_connected("PerlinNoiseGradientNode", outbound_grad_slot, "TerrainSurfaceGradientListNode",
+    are_slots_connected("FastNoisePerlinGradientNode", outbound_grad_slot, "TerrainSurfaceGradientListNode",
                         inbound_grad_slot)
     are_slots_connected("AxisAlignedBoxShapeNode", bounds_slot, "ReferenceShapeNode", inbound_shape_slot)
 

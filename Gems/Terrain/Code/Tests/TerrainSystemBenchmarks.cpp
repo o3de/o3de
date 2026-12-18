@@ -20,7 +20,7 @@
 #include <AzFramework/Terrain/TerrainDataRequestBus.h>
 #include <AzTest/AzTest.h>
 
-#include <GradientSignal/Components/RandomGradientComponent.h>
+#include <GradientSignal/Components/FastNoiseWhiteGradientComponent.h>
 #include <GradientSignal/Components/GradientTransformComponent.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
 

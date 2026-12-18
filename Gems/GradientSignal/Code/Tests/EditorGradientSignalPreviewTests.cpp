@@ -8,7 +8,7 @@
 
 #include <Tests/GradientSignalTestFixtures.h>
 #include <GradientSignal/Editor/EditorGradientPreviewRenderer.h>
-#include <Editor/EditorConstantGradientComponent.h>
+#include <Editor/EditorFastNoiseConstantGradientComponent.h>
 
 #include <AzTest/AzTest.h>
 #include <AzCore/Memory/Memory.h>
@@ -29,7 +29,7 @@ namespace UnitTest
             GradientSignalTestEnvironment::AddGemsAndComponents();
 
             AddComponentDescriptors({
-                GradientSignal::EditorConstantGradientComponent::CreateDescriptor(),
+                GradientSignal::EditorFastNoiseConstantGradientComponent::CreateDescriptor(),
             });
         }
     };
@@ -219,7 +219,7 @@ namespace UnitTest
         // Create an Editor Constant Gradient Component with arbitrary parameters. We need the Editor version so that it has
         // a gradient previewer.
         auto entity = CreateTestEntity(shapeHalfBounds);
-        entity->CreateComponent<GradientSignal::EditorConstantGradientComponent>();
+        entity->CreateComponent<GradientSignal::EditorFastNoiseConstantGradientComponent>();
         ActivateEntity(entity.get());
 
         // Verify that by default, the gradient previewer is hooked up to the entity that it exists on.

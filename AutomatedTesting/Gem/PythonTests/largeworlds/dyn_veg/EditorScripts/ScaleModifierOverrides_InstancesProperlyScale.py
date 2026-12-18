@@ -29,7 +29,7 @@ def ScaleModifierOverrides_InstancesProperlyScale():
     """
     Summary:
     A level is created, then as simple vegetation area is created. Vegetation Scale Modifier component is
-    added to the vegetation area. A new child entity is created with Random Noise Gradient Generator,
+    added to the vegetation area. A new child entity is created with White Noise Gradient Generator,
     Gradient Transform Modifier, and Box Shape. Child entity is set as gradient entity id in Vegetation
     Scale Modifier, and scale of instances is validated to fall within expected range.
 
@@ -140,7 +140,7 @@ def ScaleModifierOverrides_InstancesProperlyScale():
     gradient_entity = hydra.Entity("Gradient Entity")
     gradient_entity.create_entity(
         entity_position,
-        ["Random Noise Gradient", "Gradient Transform Modifier", "Box Shape"],
+        ["White Noise Gradient", "Gradient Transform Modifier", "Box Shape"],
         parent_id=spawner_entity.id
     )
     Report.result(Tests.gradient_entity_created, gradient_entity.id.IsValid())

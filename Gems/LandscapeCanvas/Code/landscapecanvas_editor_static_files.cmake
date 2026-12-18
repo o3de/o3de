@@ -66,18 +66,30 @@ set(FILES
     Source/Editor/Nodes/Gradients/AltitudeGradientNode.h
     Source/Editor/Nodes/Gradients/BaseGradientNode.cpp
     Source/Editor/Nodes/Gradients/BaseGradientNode.h
-    Source/Editor/Nodes/Gradients/ConstantGradientNode.cpp
-    Source/Editor/Nodes/Gradients/ConstantGradientNode.h
-    Source/Editor/Nodes/Gradients/FastNoiseGradientNode.cpp
-    Source/Editor/Nodes/Gradients/FastNoiseGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoisePerlinGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseValueGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseValueGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseWhiteGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseWhiteGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseCheckerboardGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseConstantGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseCheckerboardGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseConstantGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseSineWaveGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseSineWaveGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseCellularValueGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseCellularValueGradientNode.h
+    Source/Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.cpp
+    Source/Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.h
     Source/Editor/Nodes/Gradients/GradientBakerNode.cpp
     Source/Editor/Nodes/Gradients/GradientBakerNode.h
     Source/Editor/Nodes/Gradients/ImageGradientNode.cpp
     Source/Editor/Nodes/Gradients/ImageGradientNode.h
-    Source/Editor/Nodes/Gradients/PerlinNoiseGradientNode.cpp
-    Source/Editor/Nodes/Gradients/PerlinNoiseGradientNode.h
-    Source/Editor/Nodes/Gradients/RandomNoiseGradientNode.cpp
-    Source/Editor/Nodes/Gradients/RandomNoiseGradientNode.h
     Source/Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.cpp
     Source/Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.h
     Source/Editor/Nodes/Gradients/SlopeGradientNode.cpp

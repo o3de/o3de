@@ -84,12 +84,18 @@
 #include <Editor/Nodes/AreaModifiers/SlopeAlignmentModifierNode.h>
 #include <Editor/Nodes/AreaSelectors/AssetWeightSelectorNode.h>
 #include <Editor/Nodes/Gradients/AltitudeGradientNode.h>
-#include <Editor/Nodes/Gradients/ConstantGradientNode.h>
-#include <Editor/Nodes/Gradients/FastNoiseGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoisePerlinGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSimplexGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSuperSimplexGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseValueGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseWhiteGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCheckerboardGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseConstantGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseSineWaveGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCellularValueGradientNode.h>
+#include <Editor/Nodes/Gradients/FastNoiseCellularDistanceGradientNode.h>
 #include <Editor/Nodes/Gradients/GradientBakerNode.h>
 #include <Editor/Nodes/Gradients/ImageGradientNode.h>
-#include <Editor/Nodes/Gradients/PerlinNoiseGradientNode.h>
-#include <Editor/Nodes/Gradients/RandomNoiseGradientNode.h>
 #include <Editor/Nodes/Gradients/ShapeAreaFalloffGradientNode.h>
 #include <Editor/Nodes/Gradients/SlopeGradientNode.h>
 #include <Editor/Nodes/Gradients/SurfaceMaskGradientNode.h>
@@ -335,21 +341,22 @@ namespace LandscapeCanvasEditor
         GraphCanvas::IconDecoratedNodePaletteTreeItem* gradientCategory = rootItem->CreateChildNode<GraphCanvas::IconDecoratedNodePaletteTreeItem>("Gradients", editorId);
         gradientCategory->SetTitlePalette("GradientNodeTitlePalette");
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, AltitudeGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, ConstantGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, GradientBakerNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, ImageGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, PerlinNoiseGradientNode, editorId);
-        REGISTER_NODE_PALETTE_ITEM(gradientCategory, RandomNoiseGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, ShapeAreaFalloffGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, SlopeGradientNode, editorId);
         REGISTER_NODE_PALETTE_ITEM(gradientCategory, SurfaceMaskGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoisePerlinGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSimplexGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSuperSimplexGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseValueGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseWhiteGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCheckerboardGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseConstantGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseSineWaveGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCellularValueGradientNode, editorId);
+        REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseCellularDistanceGradientNode, editorId);
 
-        // Don't give the option for the Fast Noise Gradient if the gem isn't present.
-        bool fastNoiseGemIsPresent = AzToolsFramework::IsComponentWithServiceRegistered(AZ_CRC_CE("FastNoiseService"));
-        if (fastNoiseGemIsPresent)
-        {
-            REGISTER_NODE_PALETTE_ITEM(gradientCategory, FastNoiseGradientNode, editorId);
-        }
 
         // Gradient Modifiers
         GraphCanvas::IconDecoratedNodePaletteTreeItem* gradientModifierCategory = rootItem->CreateChildNode<GraphCanvas::IconDecoratedNodePaletteTreeItem>("Gradient Modifiers", editorId);
