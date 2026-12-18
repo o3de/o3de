@@ -39,7 +39,7 @@ $<$<NOT:$<CONFIG:Release>>:
 >
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}Debugger STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -64,13 +64,13 @@ ly_add_target(
 
 # the script canvas debugger is an optional gem module
 # To Enable it, associate it with a project
-ly_create_alias(NAME ${gem_name}Debugger.Builders NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
-ly_create_alias(NAME ${gem_name}Debugger.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
-ly_create_alias(NAME ${gem_name}Debugger.Clients  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
-ly_create_alias(NAME ${gem_name}Debugger.Servers  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
-ly_create_alias(NAME ${gem_name}Debugger.Unified  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
+o3de_create_alias(NAME ${gem_name}Debugger.Builders NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
+o3de_create_alias(NAME ${gem_name}Debugger.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
+o3de_create_alias(NAME ${gem_name}Debugger.Clients  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
+o3de_create_alias(NAME ${gem_name}Debugger.Servers  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
+o3de_create_alias(NAME ${gem_name}Debugger.Unified  NAMESPACE Gem TARGETS Gem::${gem_name}Debugger)
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Extensions STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -84,7 +84,7 @@ ly_add_target(
             AZ::AzFramework
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.API STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -126,7 +126,7 @@ ly_add_target(
         Gem::${gem_name}Debugger
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -154,7 +154,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/ScriptCanvasGem.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -163,13 +163,13 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # the "${gem_name}" target is active in Clients and Servers
-ly_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Servers  NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Servers  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified  NAMESPACE Gem TARGETS Gem::${gem_name})
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Static STATIC
         NAMESPACE Gem
         AUTOMOC
@@ -212,7 +212,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             Gem::${gem_name}
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -249,7 +249,7 @@ if(SCRIPTCANVAS_BUILD_STANDALONE_APPLICATION)
 
     o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Application/Platform/${PAL_PLATFORM_NAME} "${gem_restricted_path}" "${gem_path}" "${gem_parent_relative_path}")
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}Application APPLICATION
         NAMESPACE Gem
         AUTORCC
@@ -281,7 +281,7 @@ if(SCRIPTCANVAS_BUILD_STANDALONE_APPLICATION)
     )
 
     # Inject target name for dependency resolution
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Application/ScriptCanvasApplication.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -289,13 +289,13 @@ if(SCRIPTCANVAS_BUILD_STANDALONE_APPLICATION)
                 LY_CMAKE_TARGET="${gem_name}Application")
 
     if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-        ly_target_link_libraries(${gem_name}Application PRIVATE AZ::ToolsCrashHandler)
+        o3de_target_link_libraries(${gem_name}Application PRIVATE AZ::ToolsCrashHandler)
     endif()
 
 endif()
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Editor/ScriptCanvasEditorGem.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -304,16 +304,16 @@ endif()
                 O3DE_GEM_VERSION=${gem_version})
 
     # the "${gem_name}.Editor" target is active in all dev tools:
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
 if(SCRIPTCANVAS_BUILD_STANDALONE_APPLICATION)
     
-    ly_set_gem_variant_to_load(TARGETS ${gem_name}Application VARIANTS Tools)
+    o3de_set_gem_variant_to_load(TARGETS ${gem_name}Application VARIANTS Tools)
     
     # Add build dependency to Editor for the ScriptCanvas application since
     # Editor opens up the ScriptCanvas
-    ly_add_dependencies(Editor Gem::${gem_name}Application)
+    o3de_add_dependencies(Editor Gem::${gem_name}Application)
 
     # Inject the project path into the ScriptCanvas VS debugger command arguments if the build system being invoked
     # in a project centric view
@@ -329,7 +329,7 @@ endif()
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -346,12 +346,12 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzTest
                 Gem::${gem_name}.API
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
     )
 
     if(PAL_TRAIT_BUILD_HOST_TOOLS)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Tests MODULE
             NAMESPACE Gem
             FILES_CMAKE
@@ -367,7 +367,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                     Gem::${gem_name}.API
                     Gem::${gem_name}.Editor.Static
         )
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Editor.Tests
         )
     endif()

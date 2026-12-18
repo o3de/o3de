@@ -38,7 +38,7 @@ endif()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME png STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -56,10 +56,10 @@ ly_add_target(
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
-    ly_target_link_libraries(png PUBLIC m)
+    o3de_target_link_libraries(png PUBLIC m)
 endif()
 
-ly_create_alias(
+o3de_create_alias(
     NAME PNG
     NAMESPACE 3rdParty
     TARGETS 3rdParty::png
@@ -71,7 +71,7 @@ set_target_properties(png PROPERTIES
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

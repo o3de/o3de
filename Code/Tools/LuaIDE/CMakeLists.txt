@@ -12,7 +12,7 @@ endif()
 
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 
-ly_add_target(
+o3de_add_target(
     NAME LuaIDE APPLICATION
     NAMESPACE AZ
     AUTOMOC
@@ -40,8 +40,8 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(LuaIDE PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(LuaIDE PRIVATE AZ::ToolsCrashHandler)
 endif()
 
-ly_set_gem_variant_to_load(TARGETS LuaIDE VARIANTS LuaTools)
-ly_add_dependencies(Editor LuaIDE)
+o3de_set_gem_variant_to_load(TARGETS LuaIDE VARIANTS LuaTools)
+o3de_add_dependencies(Editor LuaIDE)

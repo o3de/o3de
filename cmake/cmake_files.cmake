@@ -9,6 +9,7 @@
 set(FILES
     3rdParty.cmake
     3rdPartyPackages.cmake
+    3rdPartyPath.cmake
     AzAutoGen.py
     CalculateEnginePathId.cmake
     CMakeFiles.cmake
@@ -29,6 +30,7 @@ set(FILES
     LYPython.cmake
     LYWrappers.cmake
     Monolithic.cmake
+    Compatibility.cmake
     O3DEJson.cmake
     OutputDirectory.cmake
     Packaging.cmake

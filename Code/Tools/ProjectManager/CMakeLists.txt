@@ -11,14 +11,14 @@ if(NOT PAL_TRAIT_BUILD_HOST_TOOLS)
 endif()
 
 # This will set python_package_name to whatever the package 'Python' is associated with
-ly_get_package_association(Python python_package_name)
+o3de_get_package_association(Python python_package_name)
 if (NOT python_package_name)
     set(python_package_name "python-no-package-assocation-found")
-    message(WARNING "Python was not found in the package assocation list.  Did someone call ly_associate_package(xxxxxxx Python) ?")
+    message(WARNING "Python was not found in the package assocation list.  Did someone call o3de_associate_package(xxxxxxx Python) ?")
 endif()
 
 
-ly_add_target(
+o3de_add_target(
     NAME ProjectManager.Static STATIC
     NAMESPACE AZ
     AUTOMOC
@@ -48,10 +48,10 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(ProjectManager.Static PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(ProjectManager.Static PRIVATE AZ::ToolsCrashHandler)
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ProjectManager APPLICATION
     OUTPUT_NAME o3de
     NAMESPACE AZ
@@ -76,7 +76,7 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ProjectManager.Tests EXECUTABLE
         NAMESPACE AZ
         FILES_CMAKE
@@ -101,7 +101,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzToolsFramework
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::ProjectManager.Tests
         LABELS REQUIRES_tiaf
         TEST_COMMAND $<TARGET_FILE:AZ::ProjectManager.Tests> --unittest

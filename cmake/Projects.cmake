@@ -10,11 +10,12 @@
 
 include_guard()
 
-# Passing ${LY_PROJECTS} as the default since in project-centric LY_PROJECTS is defined by the project and
+# Passing ${O3DE_PROJECTS} as the default since in project-centric O3DE_PROJECTS is defined by the project and
 # we want to pick up that one as the value of the variable.
-# Ideally this cache variable would be defined before the project sets LY_PROJECTS, but that would mean 
+# Ideally this cache variable would be defined before the project sets O3DE_PROJECTS, but that would mean
 # it would have to be defined in each project.
-set(LY_PROJECTS "${LY_PROJECTS}" CACHE STRING "List of projects to enable, this can be a relative path to the engine root or an absolute path")
+o3de_set_alias(O3DE_PROJECTS LY_PROJECTS)
+set(O3DE_PROJECTS "${O3DE_PROJECTS}" CACHE STRING "List of projects to enable, this can be a relative path to the engine root or an absolute path")
 
 
 # o3de_find_ancestor_project_root: Searches for the nearest project root from input source_dir
@@ -59,7 +60,7 @@ function(o3de_find_ancestor_project_root output_project_root output_project_name
     endif()
 endfunction()
 
-#! ly_add_target_dependencies: adds module load dependencies for this target.
+#! o3de_add_target_dependencies: adds module load dependencies for this target.
 #
 #  Each target may have dependencies on gems. To properly define these dependencies, users provides
 #  this build target a list of dependencies that need to load dynamically when this target executes
@@ -74,27 +75,27 @@ endfunction()
 # \arg:GEM_VARIANT variant associated with TARGETS dependencies are being added to
 #      Some variant values are "Clients", "Servers", "Tools", "Builders", "Unified"
 #
-function(ly_add_target_dependencies)
+function(o3de_add_target_dependencies)
 
     set(options)
     set(oneValueArgs PREFIX GEM_VARIANT)
     set(multiValueArgs TARGETS DEPENDENCIES_FILES DEPENDENT_TARGETS)
 
-    cmake_parse_arguments(ly_add_gem_dependencies "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     # Validate input arguments
-    if(NOT ly_add_gem_dependencies_TARGETS)
+    if(NOT arg_TARGETS)
         message(FATAL_ERROR "You must provide at least one target to associate the dependencies with")
     endif()
 
-    if(NOT ly_add_gem_dependencies_DEPENDENCIES_FILES AND NOT ly_add_gem_dependencies_DEPENDENT_TARGETS)
+    if(NOT arg_DEPENDENCIES_FILES AND NOT arg_DEPENDENT_TARGETS)
         message(FATAL_ERROR "DEPENDENCIES_FILES parameter missing. It must be supplied unless the DEPENDENT_TARGETS parameter is set")
     endif()
 
 
-    set(gem_variant ${ly_add_gem_dependencies_GEM_VARIANT})
+    set(gem_variant ${arg_GEM_VARIANT})
     unset(ALL_GEM_DEPENDENCIES)
-    foreach(dependency_file ${ly_add_gem_dependencies_DEPENDENCIES_FILES})
+    foreach(dependency_file ${arg_DEPENDENCIES_FILES})
         #unset any GEM_DEPENDENCIES and include the dependencies file, that should populate GEM_DEPENDENCIES
         unset(GEM_DEPENDENCIES)
         include(${dependency_file})
@@ -102,16 +103,16 @@ function(ly_add_target_dependencies)
     endforeach()
 
     # Append the DEPENDENT_TARGETS to the list of ALL_GEM_DEPENDENCIES
-    list(APPEND ALL_GEM_DEPENDENCIES ${ly_add_gem_dependencies_DEPENDENT_TARGETS})
+    list(APPEND ALL_GEM_DEPENDENCIES ${arg_DEPENDENT_TARGETS})
 
     # for each target, add the dependencies and set a global property that maps
     # the prefix, target name and gem variant to that list of dependencies to load
     # This list is iterated in [SettingsRegistry.cmake](./SettingsRegistry.cmake)
     # to generate json with the list of active gem modules to load
-    foreach(target ${ly_add_gem_dependencies_TARGETS})
-        ly_add_dependencies(${target} ${ALL_GEM_DEPENDENCIES})
+    foreach(target ${arg_TARGETS})
+        o3de_add_dependencies(${target} ${ALL_GEM_DEPENDENCIES})
 
-        set(delayed_load_dependency_key "${ly_add_gem_dependencies_PREFIX},${target},${gem_variant}")
+        set(delayed_load_dependency_key "${arg_PREFIX},${target},${gem_variant}")
         # Add the target to the LY_DELAYED_LOAD_DEPENDENCIES if it isn't already on the list
         get_property(load_dependencies_set GLOBAL PROPERTY LY_DELAYED_LOAD_DEPENDENCIES)
         if(NOT "${delayed_load_dependency_key}" IN_LIST load_dependencies_set)
@@ -119,7 +120,7 @@ function(ly_add_target_dependencies)
         endif()
         foreach(gem_target ${ALL_GEM_DEPENDENCIES})
             # Add the list of gem dependencies to the
-            # LY_TARGET_DELAYED_DEPENDENCIES_${ly_add_gem_dependencies_PREFIX},${target},${variant} property
+            # LY_TARGET_DELAYED_DEPENDENCIES_${arg_PREFIX},${target},${variant} property
             get_property(target_load_dependencies GLOBAL PROPERTY LY_DELAYED_LOAD_"${delayed_load_dependency_key}")
             if(NOT "${gem_target}" IN_LIST target_load_dependencies)
                 set_property(GLOBAL APPEND PROPERTY LY_DELAYED_LOAD_"${delayed_load_dependency_key}" ${gem_target})
@@ -127,6 +128,7 @@ function(ly_add_target_dependencies)
         endforeach()
     endforeach()
 endfunction()
+o3de_command_alias(o3de_add_target_dependencies ly_add_target_dependencies)
 
 
 #template for generating the project build_path setreg
@@ -144,7 +146,7 @@ set(project_build_path_template [[
 }]]
 )
 
-#! ly_generate_project_build_path_setreg: Generates a .setreg file that contains an absolute path to the ${CMAKE_BINARY_DIR}
+#! o3de_generate_project_build_path_setreg: Generates a .setreg file that contains an absolute path to the ${CMAKE_BINARY_DIR}
 #  This allows us to locate the directory where the project binaries are built to be located within the engine.
 #  Which are the shared libraries and launcher executables
 #  When a pre-built engine application runs from a directory other than the project build directory, it needs
@@ -158,7 +160,7 @@ set(project_build_path_template [[
 #       Furthermore the pre-built SDK engine applications such as the Editor and AssetProcessor
 #       can only run on the host platform
 # \arg:project_real_path Full path to the o3de project directory
-function(ly_generate_project_build_path_setreg project_real_path)
+function(o3de_generate_project_build_path_setreg project_real_path)
     # The build path isn't needed on any non-host platforms
     if (NOT PAL_TRAIT_BUILD_HOST_TOOLS)
         return()
@@ -171,6 +173,7 @@ function(ly_generate_project_build_path_setreg project_real_path)
     set(project_user_build_path_setreg_file ${project_real_path}/user/Registry/Platform/${PAL_PLATFORM_NAME}/build_path.setreg)
     file(GENERATE OUTPUT ${project_user_build_path_setreg_file} CONTENT "${project_build_path_setreg_content}")
 endfunction()
+o3de_command_alias(o3de_generate_project_build_path_setreg ly_generate_project_build_path_setreg)
 
 function(install_project_asset_artifacts project_real_path)
     # The cmake tar command has a bit of a flaw
@@ -190,14 +193,14 @@ function(install_project_asset_artifacts project_real_path)
     set(install_engine_pak_template [=[
 if("${CMAKE_INSTALL_CONFIG_NAME}" MATCHES "^([Rr][Ee][Ll][Ee][Aa][Ss][Ee])$")
     set(install_output_folder "${CMAKE_INSTALL_PREFIX}/@install_base_runtime_output_directory@/@PAL_PLATFORM_NAME@/${CMAKE_INSTALL_CONFIG_NAME}/@LY_BUILD_PERMUTATION@")
-    set(install_pak_output_folder "${install_output_folder}/Cache/@LY_ASSET_DEPLOY_ASSET_TYPE@")
+    set(install_pak_output_folder "${install_output_folder}/Cache/@O3DE_ASSET_DEPLOY_ASSET_TYPE@")
     set(runtime_output_directory_RELEASE @CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE@)
-    if(NOT DEFINED LY_ASSET_DEPLOY_ASSET_TYPE)
-        set(LY_ASSET_DEPLOY_ASSET_TYPE @LY_ASSET_DEPLOY_ASSET_TYPE@)
+    if(NOT DEFINED O3DE_ASSET_DEPLOY_ASSET_TYPE)
+        set(O3DE_ASSET_DEPLOY_ASSET_TYPE @O3DE_ASSET_DEPLOY_ASSET_TYPE@)
     endif()
-    message(STATUS "Generating ${install_pak_output_folder}/engine.pak from @project_real_path@/Cache/${LY_ASSET_DEPLOY_ASSET_TYPE}")
+    message(STATUS "Generating ${install_pak_output_folder}/engine.pak from @project_real_path@/Cache/${O3DE_ASSET_DEPLOY_ASSET_TYPE}")
     file(MAKE_DIRECTORY "${install_pak_output_folder}")
-    cmake_path(SET cache_product_path "@project_real_path@/Cache/${LY_ASSET_DEPLOY_ASSET_TYPE}")
+    cmake_path(SET cache_product_path "@project_real_path@/Cache/${O3DE_ASSET_DEPLOY_ASSET_TYPE}")
     # Copy the generated cmake_dependencies.*.setreg files for loading gems in non-monolithic to the cache
     file(GLOB gem_source_paths_setreg "${runtime_output_directory_RELEASE}/Registry/*.setreg")
     # The MergeSettingsToRegistry_TargetBuildDependencyRegistry function looks for lowercase "registry" directory
@@ -230,7 +233,7 @@ endif()
 ]=])
 
     string(CONFIGURE "${install_engine_pak_template}" install_engine_pak_code @ONLY)
-    ly_install_run_code("${install_engine_pak_code}")
+    o3de_install_run_code("${install_engine_pak_code}")
 endfunction()
 
 #! Updates a generated <project-path>/user/cmake/engine/CMakePresets.json
@@ -242,9 +245,9 @@ function(update_cmake_presets_for_project)
     set(options)
     set(oneValueArgs PROJECT_PATH ENGINE_PATH)
     set(multiValueArgs)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(project_path "${${CMAKE_CURRENT_FUNCTION}_PROJECT_PATH}")
-    set(engine_path "${${CMAKE_CURRENT_FUNCTION}_ENGINE_PATH}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(project_path "${arg_PROJECT_PATH}")
+    set(engine_path "${arg_ENGINE_PATH}")
 
     execute_process(COMMAND
         ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/scripts/o3de/o3de/cmake.py" "update-cmake-presets-for-project" -pp "${project_path}" -ep "${engine_path}"
@@ -259,7 +262,7 @@ function(update_cmake_presets_for_project)
 endfunction()
 
 # Add the projects here so the above function is found
-foreach(project ${LY_PROJECTS})
+foreach(project ${O3DE_PROJECTS})
     file(REAL_PATH ${project} full_directory_path BASE_DIRECTORY ${CMAKE_SOURCE_DIR})
     string(SHA256 full_directory_hash ${full_directory_path})
 
@@ -274,7 +277,7 @@ foreach(project ${LY_PROJECTS})
     list(APPEND LY_PROJECTS_FOLDER_NAME ${project_folder_name})
     # Generate a setreg file with the path to cmake binary directory
     # into <project-path>/user/Registry/Platform/<Platform> directory
-    ly_generate_project_build_path_setreg(${full_directory_path})
+    o3de_generate_project_build_path_setreg(${full_directory_path})
 
     # Get project name
     o3de_read_json_key(project_name ${full_directory_path}/project.json "project_name")
@@ -296,11 +299,11 @@ foreach(project ${LY_PROJECTS})
 endforeach()
 
 # If just one project is defined we pass it as a parameter to the applications
-list(LENGTH LY_PROJECTS projects_length)
+list(LENGTH O3DE_PROJECTS projects_length)
 if(projects_length EQUAL "1")
-    list(GET LY_PROJECTS 0 project)
+    list(GET O3DE_PROJECTS 0 project)
     file(REAL_PATH ${project} full_directory_path BASE_DIRECTORY ${CMAKE_SOURCE_DIR})
-    ly_set(LY_DEFAULT_PROJECT_PATH ${full_directory_path})
+    o3de_set(LY_DEFAULT_PROJECT_PATH ${full_directory_path})
 endif()
 
-ly_set(LY_PROJECTS_FOLDER_NAME ${LY_PROJECTS_FOLDER_NAME})
+o3de_set(LY_PROJECTS_FOLDER_NAME ${LY_PROJECTS_FOLDER_NAME})

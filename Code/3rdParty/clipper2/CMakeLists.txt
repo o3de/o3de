@@ -23,7 +23,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME clipper2 STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -46,7 +46,7 @@ set_target_properties(clipper2 PROPERTIES
 
 o3de_enable_exceptions(clipper2 PUBLIC)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

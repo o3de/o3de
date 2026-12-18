@@ -19,12 +19,12 @@ else()
         PROPERTIES 
             LY_SYSTEM_LIBRARY TRUE)
 
-    # include Install.cmake to get access to the ly_install function
+    # include Install.cmake to get access to the o3de_install function
     include(cmake/Install.cmake)
 
     # Copies over the libunwind_linux.cmake to the same location in the SDK layout.
     cmake_path(RELATIVE_PATH CMAKE_CURRENT_LIST_DIR BASE_DIRECTORY ${LY_ROOT_FOLDER} OUTPUT_VARIABLE libunwind_linux_cmake_rel_directory)
-    ly_install(FILES "${CMAKE_CURRENT_LIST_FILE}"
+    o3de_install(FILES "${CMAKE_CURRENT_LIST_FILE}"
         DESTINATION "${libunwind_linux_cmake_rel_directory}"
         COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
     )

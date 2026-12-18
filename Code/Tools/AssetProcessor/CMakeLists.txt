@@ -15,7 +15,7 @@ endif()
 add_subdirectory(AssetBuilderSDK)
 add_subdirectory(AssetBuilder)
 
-ly_add_target(
+o3de_add_target(
     NAME AssetProcessor.Static STATIC
     NAMESPACE AZ
     AUTOMOC
@@ -48,13 +48,13 @@ ly_add_target(
 # Aggregates all combined AssetBuilders into a single LY_ASSET_BUILDERS #define
 get_property(asset_builders GLOBAL PROPERTY LY_ASSET_BUILDERS)
 string (REPLACE ";" "," asset_builders "${asset_builders}")
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES native/utilities/ApplicationManager.cpp
     PROPERTY COMPILE_DEFINITIONS
     VALUES LY_ASSET_BUILDERS="${asset_builders}"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME AssetProcessor APPLICATION
     NAMESPACE AZ
     AUTOMOC
@@ -78,14 +78,14 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_EXTERNAL_CRASH_HANDLER_SUPPORTED)
-    ly_target_link_libraries(AssetProcessor PRIVATE AZ::ToolsCrashHandler)
+    o3de_target_link_libraries(AssetProcessor PRIVATE AZ::ToolsCrashHandler)
 endif()
 
 # Adds the AssetProcessor target as a C preprocessor define so that it can be used as a Settings Registry
 # specialization in order to look up the generated .setreg which contains the dependencies
 # specified for the target.
 if(TARGET AssetProcessor)
-    ly_set_gem_variant_to_load(TARGETS AssetProcessor VARIANTS Builders)
+    o3de_set_gem_variant_to_load(TARGETS AssetProcessor VARIANTS Builders)
     set_source_files_properties(
         native/AssetProcessorBuildTarget.cpp
         PROPERTIES
@@ -97,7 +97,7 @@ else()
         " Perhaps it has been renamed")
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME AssetProcessorBatch.Static STATIC
     NAMESPACE AZ
     AUTOMOC
@@ -112,7 +112,7 @@ ly_add_target(
         PUBLIC
             AZ::AssetProcessor.Static
 )
-ly_add_target(
+o3de_add_target(
     NAME AssetProcessorBatch EXECUTABLE
     NAMESPACE AZ
     FILES_CMAKE
@@ -136,7 +136,7 @@ endif()
 # specialization in order to look up the generated .setreg which contains the dependencies
 # specified for the target.
 if(TARGET AssetProcessorBatch)
-    ly_set_gem_variant_to_load(TARGETS AssetProcessorBatch VARIANTS Builders)
+    o3de_set_gem_variant_to_load(TARGETS AssetProcessorBatch VARIANTS Builders)
     set_source_files_properties(
         native/AssetProcessorBatchBuildTarget.cpp
         PROPERTIES
@@ -153,7 +153,7 @@ endif()
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-    ly_add_target(
+    o3de_add_target(
         NAME AssetProcessor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         AUTOMOC
@@ -169,18 +169,18 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AssetProcessorBatch.Static
                 AZ::AzToolsFrameworkTestCommon
     )
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES native/tests/assetBuilderSDK/assetBuilderSDKTest.cpp
         PROPERTY COMPILE_DEFINITIONS
         VALUES ${LY_PAL_TOOLS_DEFINES}
     )
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES native/unittests/AssetProcessorManagerUnitTests.cpp
         PROPERTY COMPILE_DEFINITIONS
         VALUES LY_CMAKE_BINARY_DIR="${CMAKE_BINARY_DIR}"
     )
 
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -188,7 +188,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_broken_badplatform
         )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -196,7 +196,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_broken_noscans
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -204,7 +204,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_broken_recognizers
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -212,7 +212,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_broken_noplatform
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -220,7 +220,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_regular
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -228,7 +228,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/config_regular_platform_scanfolder
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -236,7 +236,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/EmptyDummyProject
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -244,7 +244,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             testdata/DummyProject
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             AssetProcessor.Tests
         FILES
@@ -269,19 +269,19 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     endif()
 
     # there are some tests in the main suite, and some in periodic.
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::AssetProcessor.Tests
         LABELS REQUIRES_tiaf
     )
-    ly_add_googletest(NAME AZ::AssetProcessor.Tests.Periodic
+    o3de_add_googletest(NAME AZ::AssetProcessor.Tests.Periodic
         TARGET AZ::AssetProcessor.Tests 
         TEST_SUITE periodic)
     # Sandbox the tests that fail intermittently
-    ly_add_googletest(NAME AZ::AssetProcessor.Tests.Sandbox
+    o3de_add_googletest(NAME AZ::AssetProcessor.Tests.Sandbox
         TARGET AZ::AssetProcessor.Tests 
         TEST_SUITE sandbox)
 
-    ly_add_googlebenchmark(
+    o3de_add_googlebenchmark(
         NAME AZ::AssetProcessor.Benchmarks
         TARGET AZ::AssetProcessor.Tests
     )

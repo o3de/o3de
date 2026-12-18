@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME meshoptimizer STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -32,7 +32,7 @@ ly_add_target(
 
 target_include_directories(meshoptimizer SYSTEM PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include")
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

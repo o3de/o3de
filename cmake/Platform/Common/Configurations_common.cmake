@@ -20,22 +20,25 @@ set(O3DE_EXTRA_LINK_OPTIONS ""  CACHE STRING "Additional link options to apply g
 # will be undefined behavior and cannot be detected or dealt with.
 set(USE_FAST_MATH OFF CACHE BOOL "Use fp:precise (MSVC) or -ffast-math (Clang/GCC) to allow aggressive, lossy floating-point optimizations")
 
-ly_set(CMAKE_C_FLAGS "${O3DE_EXTRA_C_FLAGS}")
-ly_set(CMAKE_CXX_FLAGS "${O3DE_EXTRA_CXX_FLAGS}")
-ly_set(LINK_OPTIONS "${O3DE_EXTRA_LINK_OPTIONS}")
+o3de_set_alias(O3DE_BUILD_WITH_ADDRESS_SANITIZER LY_BUILD_WITH_ADDRESS_SANITIZER)
+set(O3DE_BUILD_WITH_ADDRESS_SANITIZER FALSE CACHE BOOL "Enable AddressSanitizer in debug builds on supported compilers")
+
+o3de_set(CMAKE_C_FLAGS "${O3DE_EXTRA_C_FLAGS}")
+o3de_set(CMAKE_CXX_FLAGS "${O3DE_EXTRA_CXX_FLAGS}")
+o3de_set(LINK_OPTIONS "${O3DE_EXTRA_LINK_OPTIONS}")
 foreach(conf ${CMAKE_CONFIGURATION_TYPES})
     string(TOUPPER ${conf} UCONF)
     set(O3DE_EXTRA_C_FLAGS_${UCONF} ""       CACHE STRING "Additional C Compiler flags to add globally when compiling in ${conf}")
     set(O3DE_EXTRA_CXX_FLAGS_${UCONF} ""     CACHE STRING "Additional Cxx Compiler flags to add globally when compiling in ${conf}")
     set(O3DE_EXTRA_LINK_OPTIONS_${UCONF} ""  CACHE STRING "Additional link options to add globally when linking in ${conf}")
-    ly_set(CMAKE_C_FLAGS_${UCONF} "${O3DE_EXTRA_C_FLAGS_${UCONF}}")
-    ly_set(CMAKE_CXX_FLAGS_${UCONF} "${O3DE_EXTRA_CXX_FLAGS_${UCONF}}")
-    ly_set(LINK_OPTIONS_${UCONF} "${O3DE_EXTRA_LINK_OPTIONS_${UCONF}}")
-    ly_set(LY_BUILD_CONFIGURATION_TYPE_${UCONF} ${conf})
+    o3de_set(CMAKE_C_FLAGS_${UCONF} "${O3DE_EXTRA_C_FLAGS_${UCONF}}")
+    o3de_set(CMAKE_CXX_FLAGS_${UCONF} "${O3DE_EXTRA_CXX_FLAGS_${UCONF}}")
+    o3de_set(LINK_OPTIONS_${UCONF} "${O3DE_EXTRA_LINK_OPTIONS_${UCONF}}")
+    o3de_set(LY_BUILD_CONFIGURATION_TYPE_${UCONF} ${conf})
 endforeach()
 
 # Common configurations
-ly_append_configurations_options(
+o3de_append_configurations_options(
     DEFINES
         _HAS_EXCEPTIONS=$<BOOL:$<TARGET_PROPERTY:ENABLE_EXCEPTIONS>>
     DEFINES_DEBUG
@@ -61,16 +64,18 @@ ly_append_configurations_options(
 
 # Ninja: parallel compile and link pool settings
 if(CMAKE_GENERATOR MATCHES "Ninja")
-    set(LY_PARALLEL_COMPILE_JOBS "" CACHE STRING "Number of compile jobs to use (Defaults to not set)")
-    set(LY_PARALLEL_LINK_JOBS "" CACHE STRING "Number of link jobs to use (Defaults to not set)")
+    o3de_set_alias(O3DE_PARALLEL_COMPILE_JOBS LY_PARALLEL_COMPILE_JOBS)
+    set(O3DE_PARALLEL_COMPILE_JOBS "" CACHE STRING "Number of compile jobs to use (Defaults to not set)")
+    o3de_set_alias(O3DE_PARALLEL_LINK_JOBS LY_PARALLEL_LINK_JOBS)
+    set(O3DE_PARALLEL_LINK_JOBS "" CACHE STRING "Number of link jobs to use (Defaults to not set)")
 
-    if(LY_PARALLEL_COMPILE_JOBS)
-        set_property(GLOBAL APPEND PROPERTY JOB_POOLS compile_job_pool=${LY_PARALLEL_COMPILE_JOBS})
-        ly_set(CMAKE_JOB_POOL_COMPILE compile_job_pool)
+    if(O3DE_PARALLEL_COMPILE_JOBS)
+        set_property(GLOBAL APPEND PROPERTY JOB_POOLS compile_job_pool=${O3DE_PARALLEL_COMPILE_JOBS})
+        o3de_set(CMAKE_JOB_POOL_COMPILE compile_job_pool)
     endif()
-    if(LY_PARALLEL_LINK_JOBS)
-        set_property(GLOBAL APPEND PROPERTY JOB_POOLS link_job_pool=${LY_PARALLEL_LINK_JOBS})
-        ly_set(CMAKE_JOB_POOL_LINK link_job_pool)
+    if(O3DE_PARALLEL_LINK_JOBS)
+        set_property(GLOBAL APPEND PROPERTY JOB_POOLS link_job_pool=${O3DE_PARALLEL_LINK_JOBS})
+        o3de_set(CMAKE_JOB_POOL_LINK link_job_pool)
     endif()
 endif()
 
@@ -78,7 +83,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION
     # Workaround for a googletest bug with char conversions recognized by Clang 21+
     # See https://github.com/google/googletest/issues/4762
     # TODO: remove when googletest is updated
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         COMPILATION
             -Wno-character-conversion
     )

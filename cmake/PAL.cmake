@@ -46,7 +46,7 @@ function(o3de_read_manifest o3de_manifest_json_data)
     #get the manifest path
     o3de_get_manifest_path(o3de_manifest_path)
     if(EXISTS ${o3de_manifest_path})
-        ly_file_read(${o3de_manifest_path} json_data)
+        o3de_file_read(${o3de_manifest_path} json_data)
         set(${o3de_manifest_json_data} ${json_data} PARENT_SCOPE)
     endif()
 endfunction()
@@ -110,7 +110,7 @@ endfunction()
 # \arg:restricted returns the restricted element of the json
 function(o3de_json_restricted json_path restricted)
     if(EXISTS ${json_path})
-        ly_file_read(${json_path} json_data)
+        o3de_file_read(${json_path} json_data)
         string(JSON restricted_entry ERROR_VARIABLE json_error GET ${json_data} "restricted")
         if(json_error)
             # Restricted fields can never be a requirement so no warning is issued
@@ -210,7 +210,7 @@ function(o3de_find_restricted_folder restricted_name restricted_path)
                          "        o3de register --remove -rp \"${restricted_entry}\"")
             continue()
         endif()
-        ly_file_read(${restricted_json_file} restricted_json)
+        o3de_file_read(${restricted_json_file} restricted_json)
         string(JSON this_restricted_name ERROR_VARIABLE json_error GET ${restricted_json} "restricted_name")
         if(json_error)
             message(WARNING "Unable to read restricted_name from '${restricted_json_file}', error: ${json_error}")
@@ -265,20 +265,20 @@ foreach(detection_file ${detection_files})
     include(${detection_file})
 endforeach()
 
-ly_set(PAL_PLATFORM_NAME ${LY_PLATFORM_DETECTION_${CMAKE_SYSTEM_NAME}})
+o3de_set(PAL_PLATFORM_NAME ${LY_PLATFORM_DETECTION_${CMAKE_SYSTEM_NAME}})
 string(TOLOWER ${PAL_PLATFORM_NAME} PAL_PLATFORM_NAME_LOWERCASE)
-ly_set(PAL_PLATFORM_NAME_LOWERCASE, ${PAL_PLATFORM_NAME_LOWERCASE})
+o3de_set(PAL_PLATFORM_NAME_LOWERCASE, ${PAL_PLATFORM_NAME_LOWERCASE})
 
-ly_set(PAL_HOST_PLATFORM_NAME ${LY_HOST_PLATFORM_DETECTION_${CMAKE_SYSTEM_NAME}})
+o3de_set(PAL_HOST_PLATFORM_NAME ${LY_HOST_PLATFORM_DETECTION_${CMAKE_SYSTEM_NAME}})
 string(TOLOWER ${PAL_HOST_PLATFORM_NAME} PAL_HOST_PLATFORM_NAME_LOWERCASE)
-ly_set(PAL_HOST_PLATFORM_NAME_LOWERCASE ${PAL_HOST_PLATFORM_NAME_LOWERCASE})
+o3de_set(PAL_HOST_PLATFORM_NAME_LOWERCASE ${PAL_HOST_PLATFORM_NAME_LOWERCASE})
 
 # In addition to platform name, set the platform architecture if supported
 if (LY_ARCHITECTURE_DETECTION_${PAL_PLATFORM_NAME})
-    ly_set(LY_ARCHITECTURE_NAME_EXTENSION "_${LY_ARCHITECTURE_DETECTION_${PAL_PLATFORM_NAME}}")
+    o3de_set(LY_ARCHITECTURE_NAME_EXTENSION "_${LY_ARCHITECTURE_DETECTION_${PAL_PLATFORM_NAME}}")
 endif()
 if (LY_HOST_ARCHITECTURE_DETECTION_${PAL_HOST_PLATFORM_NAME})
-    ly_set(LY_HOST_ARCHITECTURE_NAME_EXTENSION "_${LY_HOST_ARCHITECTURE_DETECTION_${PAL_HOST_PLATFORM_NAME}}")
+    o3de_set(LY_HOST_ARCHITECTURE_NAME_EXTENSION "_${LY_HOST_ARCHITECTURE_DETECTION_${PAL_HOST_PLATFORM_NAME}}")
 endif()
 
 
@@ -299,10 +299,10 @@ foreach(pal_restricted_file ${pal_restricted_files})
 endforeach()
 list(REMOVE_DUPLICATES PAL_RESTRICTED_PLATFORMS)
 
-ly_set(PAL_RESTRICTED_PLATFORMS ${PAL_RESTRICTED_PLATFORMS})
+o3de_set(PAL_RESTRICTED_PLATFORMS ${PAL_RESTRICTED_PLATFORMS})
 
-function(ly_get_absolute_pal_filename out_name in_name)
-    message(DEPRECATION "ly_get_list_relative_pal_filename is being deprecated, change your code to use o3de_pal_dir instead.")
+function(o3de_get_absolute_pal_filename out_name in_name)
+    message(DEPRECATION "${CMAKE_CURRENT_FUNCTION} is being deprecated, change your code to use o3de_pal_dir instead.")
 
     # parent relative path is optional
     if(${ARGC} GREATER 4)
@@ -336,6 +336,7 @@ function(ly_get_absolute_pal_filename out_name in_name)
     endif()
     set(${out_name} ${abs_name} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_get_absolute_pal_filename ly_get_absolute_pal_filename)
 
 function(o3de_pal_dir out_name in_name object_restricted_path object_path) #parent_relative_path)
     set(full_name ${in_name})
@@ -403,8 +404,8 @@ function(o3de_pal_dir out_name in_name object_restricted_path object_path) #pare
     set(${out_name} ${full_name} PARENT_SCOPE)
 endfunction()
 
-function(ly_get_list_relative_pal_filename out_name in_name)
-    message(DEPRECATION "ly_get_list_relative_pal_filename is being deprecated, change your code to use o3de_pal_dir instead.")
+function(o3de_get_list_relative_pal_filename out_name in_name)
+    message(DEPRECATION "${CMAKE_CURRENT_FUNCTION} is being deprecated, change your code to use o3de_pal_dir instead.")
 
     # parent relative path is optional
     if(${ARGC} GREATER 4)
@@ -440,18 +441,20 @@ function(ly_get_list_relative_pal_filename out_name in_name)
     cmake_path(RELATIVE_PATH abs_name BASE_DIRECTORY ${CMAKE_CURRENT_LIST_DIR} OUTPUT_VARIABLE relative_name)
     set(${out_name} ${relative_name} PARENT_SCOPE)
 endfunction()
+o3de_command_alias(o3de_get_list_relative_pal_filename ly_get_list_relative_pal_filename)
 
 o3de_pal_dir(pal_cmake_dir ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Platform/${PAL_PLATFORM_NAME} "${O3DE_ENGINE_RESTRICTED_PATH}" "${LY_ROOT_FOLDER}")
 
-ly_include_cmake_file_list(${pal_cmake_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake)
+o3de_include_cmake_file_list(${pal_cmake_dir}/platform_${PAL_PLATFORM_NAME_LOWERCASE}_files.cmake)
 
 include(${pal_cmake_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 include(${pal_cmake_dir}/Toolchain_${PAL_PLATFORM_NAME_LOWERCASE}.cmake OPTIONAL)
 
-set(LY_DISABLE_TEST_MODULES FALSE CACHE BOOL "Option to forcibly disable the inclusion of test targets in the build")
+o3de_set_alias(O3DE_DISABLE_TEST_MODULES LY_DISABLE_TEST_MODULES)
+set(O3DE_DISABLE_TEST_MODULES FALSE CACHE BOOL "Option to forcibly disable the inclusion of test targets in the build")
 
-if(LY_DISABLE_TEST_MODULES OR NOT PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
+if(O3DE_DISABLE_TEST_MODULES OR NOT PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
     # AzTest library, which requires google test, is not supported on this platform
     # so none of the tests can build either.
-    ly_set(PAL_TRAIT_BUILD_TESTS_SUPPORTED FALSE)
+    o3de_set(PAL_TRAIT_BUILD_TESTS_SUPPORTED FALSE)
 endif()

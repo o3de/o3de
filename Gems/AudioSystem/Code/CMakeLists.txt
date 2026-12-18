@@ -15,7 +15,7 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} "${
 ################################################################################
 # Client Targets
 ################################################################################
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.API INTERFACE
     NAMESPACE Gem
     FILES_CMAKE
@@ -28,7 +28,7 @@ ly_add_target(
             AZ::AzCore
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Object STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -55,7 +55,7 @@ ly_add_target(
             Legacy::CryCommon # Temporary, needs to be removed
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -75,7 +75,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/AudioSystemModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -84,17 +84,17 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # AudioSystem aliases for Clients and Unified launchers (no Servers)
-ly_create_alias(NAME ${gem_name}.Clients        NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Clients.API    NAMESPACE Gem TARGETS Gem::${gem_name}.API)
-ly_create_alias(NAME ${gem_name}.Unified        NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified.API    NAMESPACE Gem TARGETS Gem::${gem_name}.API)
+o3de_create_alias(NAME ${gem_name}.Clients        NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients.API    NAMESPACE Gem TARGETS Gem::${gem_name}.API)
+o3de_create_alias(NAME ${gem_name}.Unified        NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified.API    NAMESPACE Gem TARGETS Gem::${gem_name}.API)
 
 ################################################################################
 # Tests
 ################################################################################
 if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/Common)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -113,13 +113,13 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Legacy::CryCommon   # Temporary, needs to be removed
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
     )
 
     list(APPEND testTargets ${gem_name}.Tests)
 
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -127,7 +127,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/Legacy/MultipleMultiple
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -135,7 +135,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/Legacy/MultipleOne
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -143,7 +143,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/Legacy/OneMultiple
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -151,7 +151,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/Legacy/OneOne
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -159,7 +159,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/MultipleMultiple
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -167,7 +167,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/MultipleOne
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -175,7 +175,7 @@ if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         OUTPUT_SUBDIRECTORY
             Test.Assets/Gems/AudioSystem/ATLData/OneMultiple
     )
-    ly_add_target_files(
+    o3de_add_target_files(
         TARGETS
             ${testTargets}
         FILES
@@ -191,7 +191,7 @@ endif() # PAL_TRAIT_BUILD_TESTS_SUPPORTED
 # Editor
 ################################################################################
 if (PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.API INTERFACE
         NAMESPACE Gem
         FILES_CMAKE
@@ -204,7 +204,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                 AZ::AzCore
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Private.Object STATIC
         NAMESPACE Gem
         AUTOMOC
@@ -238,7 +238,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                 3rdParty::Qt::Gui
     )
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
         NAMESPACE Gem
         FILES_CMAKE
@@ -261,11 +261,11 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # use the above "Editor" target in tools and builders:
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 
     if (PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -287,7 +287,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                     Gem::${gem_name}.Editor.Private.Object
         )
 
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::AudioSystem.Editor.Tests
             LABELS REQUIRES_tiaf
         )

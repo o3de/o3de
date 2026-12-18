@@ -19,7 +19,7 @@ file(COPY "${mikktspace_SOURCE_DIR}/mikktspace.h" DESTINATION "${CMAKE_CURRENT_B
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME mikktspace STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -29,10 +29,10 @@ ly_add_target(
 target_include_directories(mikktspace SYSTEM PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include")
 
 if(UNIX)
-    ly_target_link_libraries(mikktspace PUBLIC m)
+    o3de_target_link_libraries(mikktspace PUBLIC m)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

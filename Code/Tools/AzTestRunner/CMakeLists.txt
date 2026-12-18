@@ -15,13 +15,13 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O
 
 include(${pal_dir}/platform_traits_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
-# note that LY_DISABLE_TEST_MODULES is a CMake variable that controls whether
+# note that O3DE_DISABLE_TEST_MODULES is a CMake variable that controls whether
 # test modules are built or not and it should be interpreted as "build our own
 # tests"... not as "support no testing at all if set".
 # We still need to build and ship AzTestRunner as part of the engine and installer
 # so that people using the installer can run their OWN tests.
 if(PAL_TRAIT_AZTESTRUNNER_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME AzTestRunner ${PAL_TRAIT_AZTESTRUNNER_LAUNCHER_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -40,7 +40,7 @@ if(PAL_TRAIT_AZTESTRUNNER_SUPPORTED)
     
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
     
-        ly_add_target(
+        o3de_add_target(
             NAME AzTestRunner.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE AZ
             FILES_CMAKE
@@ -50,7 +50,7 @@ if(PAL_TRAIT_AZTESTRUNNER_SUPPORTED)
                     AZ::AzTest
         )
 
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME AZ::AzTestRunner.Tests
         )
 

@@ -10,7 +10,7 @@ if (NOT PAL_TRAIT_BUILD_HOST_TOOLS)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME SceneCore SHARED
     NAMESPACE AZ
     FILES_CMAKE
@@ -29,7 +29,7 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME SceneCore.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -44,7 +44,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzFramework
                 AZ::AzToolsFramework
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME AZ::SceneCore.Tests
         LABELS REQUIRES_tiaf
     )

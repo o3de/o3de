@@ -21,7 +21,7 @@ file(COPY
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include/mapbox"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME earcut HEADERONLY
     NAMESPACE 3rdParty
 )
@@ -30,7 +30,7 @@ target_include_directories(earcut SYSTEM
     INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

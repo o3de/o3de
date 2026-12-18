@@ -80,7 +80,7 @@ check_symbol_exists(lrint "math.h" OPUS_HAVE_LRINT)
 check_symbol_exists(lrintf "math.h" OPUS_HAVE_LRINTF)
 cmake_pop_check_state()
 
-ly_add_target(
+o3de_add_target(
     NAME opus STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -116,16 +116,16 @@ set_target_properties(opus PROPERTIES
 add_library(Opus::opus ALIAS opus)
 
 if(UNIX)
-    ly_target_link_libraries(opus PRIVATE m)
+    o3de_target_link_libraries(opus PRIVATE m)
 endif()
 
-ly_install(
+o3de_install(
     DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Include/opus"
     DESTINATION include
     COMPONENT CORE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

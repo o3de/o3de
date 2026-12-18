@@ -419,7 +419,7 @@ function(get_all_external_subdirectories_for_o3de_object output_subdirs object_t
     # Ensure all gems from "gem_names" are included in the settings registry 
     # file used to load runtime gems libraries
     if(gem_names)
-        ly_enable_gems(GEMS ${gem_names} PROJECT_NAME ${object_name})
+        o3de_enable_gems(GEMS ${gem_names} PROJECT_NAME ${object_name})
 
         add_registered_gems_to_external_subdirs(object_gem_reference_dirs "${gem_names}")
         list(APPEND subdirs_for_object ${object_gem_reference_dirs})
@@ -492,7 +492,7 @@ endfunction()
 
 #! Visit all external subdirectories that are in use by the engine and each project
 #! This visits "external_subdirectories" listed in the engine.json,
-#! the "external_subdirectories" listed in the each LY_PROJECTS project.json,
+#! the "external_subdirectories" listed in the each O3DE_PROJECTS project.json,
 #! and the "external_subdirectories" listed o3de_manifest.json in which the engine.json/project.json
 #! references in their "gem_names" key.
 function(add_subdirectory_on_external_subdirs)

@@ -108,7 +108,7 @@ def test_compile_project_fixture(test_create_project_fixture, context):
     assert (context.project_bin_path_profile / f'{launcher_target}.exe').is_file(), 'No test project binary was created'
 
     # configure monolithic 
-    result = context.run([str(cmake_path),'-B', str(context.project_build_path_release), '-S', '.','-DLY_MONOLITHIC_GAME=1'], cwd=context.project_path)
+    result = context.run([str(cmake_path),'-B', str(context.project_build_path_release), '-S', '.','-DO3DE_MONOLITHIC_GAME=1'], cwd=context.project_path)
     assert result.returncode == 0, 'Failed to configure the test project monolithic build'
     assert (context.project_build_path_release / f'{project_name}.sln').is_file(), 'No project solution file was created'
 

@@ -51,7 +51,7 @@ endif()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME assimp STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -99,23 +99,23 @@ set_target_properties(assimp PROPERTIES
 o3de_enable_exceptions(assimp PUBLIC)
 
 if(UNIX AND NOT APPLE AND assimp_rt_library)
-    ly_target_link_libraries(assimp PRIVATE "${assimp_rt_library}")
+    o3de_target_link_libraries(assimp PRIVATE "${assimp_rt_library}")
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json
     DESTINATION Code/3rdParty/assimp
 )
 
-ly_install(
+o3de_install(
     FILES licenses/clipper.txt
     DESTINATION 3rdParty/clipper
     RENAME LICENSE.txt
 )
 
-ly_install(
+o3de_install(
     FILES licenses/open3dgc.txt
     DESTINATION 3rdParty/open3dgc
     RENAME LICENSE.txt

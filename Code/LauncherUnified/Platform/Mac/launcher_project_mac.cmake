@@ -43,9 +43,9 @@ set(layout_tool_dir ${LY_ROOT_FOLDER}/cmake/Tools)
 add_custom_command(TARGET ${project_name}.GameLauncher POST_BUILD
     COMMAND ${LY_PYTHON_CMD} layout_tool.py
         -p Mac
-        -a ${LY_ASSET_DEPLOY_ASSET_TYPE}
+        -a ${O3DE_ASSET_DEPLOY_ASSET_TYPE}
         --project-path ${project_real_path}
-        -m ${LY_ASSET_DEPLOY_MODE}
+        -m ${O3DE_ASSET_DEPLOY_MODE}
         --create-layout-root
         -l $<TARGET_BUNDLE_DIR:${project_name}.GameLauncher>/Contents/Resources/assets
         --build-config $<CONFIG>

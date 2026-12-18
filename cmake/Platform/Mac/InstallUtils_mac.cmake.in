@@ -75,7 +75,7 @@ endfunction()
 
 function(codesign_file file entitlement_file)
 
-    if (NOT @LY_ENABLE_HARDENED_RUNTIME@)
+    if (NOT @O3DE_ENABLE_HARDENED_RUNTIME@)
         return()
     endif()
 
@@ -102,7 +102,7 @@ endfunction()
 
 function(codesign_python_framework_binaries framework_path)
 
-    if (NOT @LY_ENABLE_HARDENED_RUNTIME@)
+    if (NOT @O3DE_ENABLE_HARDENED_RUNTIME@)
         return()
     endif()
 
@@ -135,14 +135,14 @@ function(codesign_python_framework_binaries framework_path)
 
 endfunction()
 
-function(ly_copy source_files relative_target_directory)
+function(o3de_copy source_files relative_target_directory)
     set(options)
     set(oneValueArgs TARGET_FILE_DIR SOURCE_TYPE SOURCE_GEM_MODULE)
     set(multiValueArgs)
-    cmake_parse_arguments("${CMAKE_CURRENT_FUNCTION}" "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-    set(target_file_dir "${${CMAKE_CURRENT_FUNCTION}_TARGET_FILE_DIR}")
-    set(source_type "${${CMAKE_CURRENT_FUNCTION}_SOURCE_TYPE}")
-    set(source_is_gem "${${CMAKE_CURRENT_FUNCTION}_SOURCE_GEM_MODULE}")
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    set(target_file_dir "${arg_TARGET_FILE_DIR}")
+    set(source_type "${arg_SOURCE_TYPE}")
+    set(source_is_gem "${arg_SOURCE_GEM_MODULE}")
 
     # Create the full path to the target directory
     cmake_path(APPEND target_directory "${target_file_dir}" "${relative_target_directory}")
@@ -179,8 +179,8 @@ function(ly_copy source_files relative_target_directory)
     endforeach()
 endfunction()
 
-function(ly_download_and_codesign_sdk_python)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -DPAL_PLATFORM_NAME=Mac "-DLY_3RDPARTY_PATH=${CMAKE_INSTALL_PREFIX}/python" -P "${CMAKE_INSTALL_PREFIX}/python/get_python.cmake"
+function(o3de_download_and_codesign_sdk_python)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -DPAL_PLATFORM_NAME=Mac "-DO3DE_3RDPARTY_PATH=${CMAKE_INSTALL_PREFIX}/python" -P "${CMAKE_INSTALL_PREFIX}/python/get_python.cmake"
         WORKING_DIRECTORY "${CMAKE_INSTALL_PREFIX}"
     )
     fixup_python_framework("${CMAKE_INSTALL_PREFIX}/python/runtime/@LY_PYTHON_PACKAGE_NAME@/Python.framework")
@@ -188,6 +188,6 @@ function(ly_download_and_codesign_sdk_python)
     codesign_file("${CMAKE_INSTALL_PREFIX}/python/runtime/@LY_PYTHON_PACKAGE_NAME@/Python.framework" "@LY_ROOT_FOLDER@/python/Platform/Mac/PythonEntitlements.plist")
 endfunction()
 
-function(ly_codesign_sdk)
+function(o3de_codesign_sdk)
     codesign_file("${LY_INSTALL_PATH_ORIGINAL}/O3DE_SDK.app" "none")
 endfunction()

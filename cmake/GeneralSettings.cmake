@@ -15,4 +15,4 @@ set(CMAKE_WARN_DEPRECATED ON CACHE BOOL "" FORCE)
 set(O3DE_EXTERNAL_SUBDIRS "" CACHE STRING "Additional list of subdirectory to recurse into via the cmake `add_subdirectory()` command. \
     The subdirectories are included after the restricted platform folders have been visited by a call to `add_subdirectory(restricted/\${restricted_platform})`")
 
-ly_set(LY_ROOT_FOLDER ${CMAKE_CURRENT_SOURCE_DIR})
+o3de_set(LY_ROOT_FOLDER ${CMAKE_CURRENT_SOURCE_DIR})

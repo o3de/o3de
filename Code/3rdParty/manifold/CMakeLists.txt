@@ -34,7 +34,7 @@ configure_file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME manifold STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -76,9 +76,9 @@ else()
     endif()
 endif()
 
-ly_create_alias(NAME Manifold NAMESPACE 3rdParty TARGETS 3rdParty::manifold)
+o3de_create_alias(NAME Manifold NAMESPACE 3rdParty TARGETS 3rdParty::manifold)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

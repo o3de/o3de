@@ -77,17 +77,17 @@ def _pyside6_engine_root() -> Optional[Path]:
 def _pyside6_package_folders() -> List[Tuple[Path, str]]:
     """Candidate 3rdParty 'packages' folders, each paired with where it came from.
 
-    Mirrors how the engine's CMake picks LY_3RDPARTY_PATH
-    (get_default_third_party_folder in cmake/3rdParty.cmake), so the wizard looks
+    Mirrors how the engine's CMake picks O3DE_3RDPARTY_PATH
+    (get_default_third_party_folder in cmake/3rdPartyPath.cmake), so the wizard looks
     where the packages were actually unpacked:
-      1. the LY_3RDPARTY_PATH environment variable
+      1. the O3DE_3RDPARTY_PATH environment variable, falling back to LY_3RDPARTY_PATH
       2. "default_third_party_folder" in ~/.o3de/o3de_manifest.json
       3. ~/.o3de/3rdParty
     All of them are returned, in that order, rather than only the first.
 
-    CMake's LY_3RDPARTY_PATH cache variable outranks all three, but it is recorded
+    CMake's O3DE_3RDPARTY_PATH cache variable outranks all three, but it is recorded
     only in the build's CMakeCache.txt, which does not exist at runtime, so a
-    folder passed ONLY as -DLY_3RDPARTY_PATH cannot be named here. That case is
+    folder passed ONLY as -DO3DE_3RDPARTY_PATH cannot be named here. That case is
     covered by _pyside6_site_packages_on_path() instead, for as long as the venv
     still registers the package.
 
@@ -95,9 +95,11 @@ def _pyside6_package_folders() -> List[Tuple[Path, str]]:
     always returns ~/.o3de/3rdParty and never reads the manifest entry above."""
     candidates = []
 
-    env_folder = os.environ.get("LY_3RDPARTY_PATH")
-    if env_folder:
-        candidates.append((Path(env_folder), "LY_3RDPARTY_PATH environment variable"))
+    for name in ("O3DE_3RDPARTY_PATH", "LY_3RDPARTY_PATH"):
+        env_folder = os.environ.get(name)
+        if env_folder:
+            candidates.append((Path(env_folder), f"{name} environment variable"))
+            break
 
     manifest_path = Path.home() / ".o3de" / "o3de_manifest.json"
     try:
@@ -134,9 +136,9 @@ def _natural_key(name: str) -> List[Any]:
     return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)]
 
 
-# ly_associate_package(PACKAGE_NAME <name> TARGETS <target> PACKAGE_HASH <hash>)
+# o3de_associate_package(PACKAGE_NAME <name> TARGETS <target> PACKAGE_HASH <hash>)
 _PACKAGE_PIN_RE = re.compile(
-    r"ly_associate_package\s*\(\s*PACKAGE_NAME\s+(?P<name>\S+)\s+TARGETS\s+(?P<target>\S+)",
+    r"(?:o3de|ly)_associate_package\s*\(\s*PACKAGE_NAME\s+(?P<name>\S+)\s+TARGETS\s+(?P<target>\S+)",
     re.IGNORECASE)
 
 
@@ -199,7 +201,7 @@ def _pyside6_site_packages_on_path(py_tag: str) -> Optional[Path]:
 
     CMake configure registers the package in the venv (pyside6.egg-link) by its
     absolute path, so this finds it even when its 3rdParty folder is unknowable
-    at runtime -- one passed only as -DLY_3RDPARTY_PATH. find_spec() locates the
+    at runtime -- one passed only as -DO3DE_3RDPARTY_PATH. find_spec() locates the
     package without running it. Only a package in the engine's own
     PySide6-*-<py_tag>-* layout is accepted, because the native-library preload
     that follows depends on that layout."""
@@ -341,7 +343,7 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
                                              f"PySide6-*-{py_tag}-", site_packages_subpath)
     if site_packages is None or not (site_packages / "PySide6").is_dir():
         # Not in any folder we can name, but Python may still find the package on
-        # its own path -- e.g. a 3rdParty folder passed only as -DLY_3RDPARTY_PATH.
+        # its own path -- e.g. a 3rdParty folder passed only as -DO3DE_3RDPARTY_PATH.
         site_packages = _pyside6_site_packages_on_path(py_tag)
         report.lines.append(f"On the interpreter's own path: {site_packages}" if site_packages
                             else "Not on the interpreter's own path either.")
@@ -365,8 +367,8 @@ def _bootstrap_pyside6(embedded_editor: bool = False) -> _PySide6BootstrapReport
         else:
             report.lines.append("No PySide6 package in any of the folders above.")
             report.hint = ("If this engine's 3rdParty packages were unpacked somewhere else "
-                           "(a custom LY_3RDPARTY_PATH), set \"default_third_party_folder\" in "
-                           "~/.o3de/o3de_manifest.json, or the LY_3RDPARTY_PATH environment "
+                           "(a custom O3DE_3RDPARTY_PATH), set \"default_third_party_folder\" in "
+                           "~/.o3de/o3de_manifest.json, or the O3DE_3RDPARTY_PATH environment "
                            "variable, to that 3rdParty folder (the one containing 'packages').")
         return report
 

@@ -6,4 +6,4 @@
 #
 #
 
-ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-ios-simulator-a64 TARGETS OpenSSL PACKAGE_HASH 5a1aa26b9acdefd18d76e869fc74217f96225320ef698294d65e659c93b110cc)
+o3de_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-ios-simulator-a64 TARGETS OpenSSL PACKAGE_HASH 5a1aa26b9acdefd18d76e869fc74217f96225320ef698294d65e659c93b110cc)

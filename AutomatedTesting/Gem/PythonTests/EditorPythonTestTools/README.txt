@@ -28,7 +28,7 @@ Assuming CMake is already setup on your operating system, below are some sample 
     cd /path/to/od3e/
     mkdir windows
     cd windows
-    cmake .. -G "Visual Studio 16 2019" -DLY_PROJECTS=AutomatedTesting
+    cmake .. -G "Visual Studio 16 2019" -DO3DE_PROJECTS=AutomatedTesting
 
 To manually install the project in development mode using your own installed Python interpreter:
     cd /path/to/od3e/AutomatedTesting/Gem/PythonTests/EditorPythonTestTools

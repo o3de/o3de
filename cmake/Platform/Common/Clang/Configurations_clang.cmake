@@ -53,7 +53,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSIO
     add_compile_definitions(O3DE_DISABLE_CONDITIONAL_EXPLICIT=1)
 endif()
 
-ly_append_configurations_options(
+o3de_append_configurations_options(
     DEFINES_PROFILE
         _FORTIFY_SOURCE=2
     DEFINES_RELEASE
@@ -99,8 +99,8 @@ ly_append_configurations_options(
         -O2
 )
 
-if(LY_BUILD_WITH_ADDRESS_SANITIZER)
-    ly_append_configurations_options(
+if(O3DE_BUILD_WITH_ADDRESS_SANITIZER)
+    o3de_append_configurations_options(
         COMPILATION_DEBUG
             -fsanitize=address
             -fno-omit-frame-pointer

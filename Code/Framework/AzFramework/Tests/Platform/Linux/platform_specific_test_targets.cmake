@@ -11,7 +11,7 @@ if (PAL_TRAIT_LINUX_WINDOW_MANAGER_XCB)
     # in order to allow tests to run in the absence of a running X server.
     # These have to be in a separate library, so that the normal AzFramework
     # tests do not need to set up a mock Xcb interface.
-    ly_add_target(
+    o3de_add_target(
         NAME AzFramework.Xcb.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE AZ
         FILES_CMAKE
@@ -39,7 +39,7 @@ if (PAL_TRAIT_LINUX_WINDOW_MANAGER_XCB)
     # out the xcp related code to its own static library and create a test module for that in order
     # to be able to mock the xcb function. Once we can mock the xcb calls that are made in the
     # Linux version of AzFramework.NativeUI, then re-enable the following google test.
-    #ly_add_googletest(
+    #o3de_add_googletest(
     #    NAME AZ::AzFramework.Xcb.Tests
     #)
 endif()

@@ -64,12 +64,12 @@ To set up a project-centric source engine, complete the following steps. For oth
 
 1.  Configure the engine source into a solution using this command line, replacing `<your build path>`, `<your source path>`, and `<3rdParty package path>` with the paths you've created:
     ```
-    cmake -B <your build path> -S <your source path> -G "Visual Studio 16" -DLY_3RDPARTY_PATH=<3rdParty package path>
+    cmake -B <your build path> -S <your source path> -G "Visual Studio 16" -DO3DE_3RDPARTY_PATH=<3rdParty package path>
     ```
     
     Example:
     ```
-    cmake -B C:\o3de\build\windows -S C:\o3de -G "Visual Studio 16" -DLY_3RDPARTY_PATH=C:\o3de-packages
+    cmake -B C:\o3de\build\windows -S C:\o3de -G "Visual Studio 16" -DO3DE_3RDPARTY_PATH=C:\o3de-packages
     ```
     
     > Note:  Do not use trailing slashes for the <3rdParty package path>.
@@ -80,8 +80,8 @@ To set up a project-centric source engine, complete the following steps. For oth
     1.  Select the local path of the repo under "Where is the source code".
     1.  Select a path where to build binaries under "Where to build the binaries".
     1.  Click **Add Entry** and add a cache entry for the <3rdParty package path> folder you created, using the following values:
-        1.  **Name:** LY_3RDPARTY_PATH
-        1.  **Type:** STRING
+        1.  **Name:** O3DE_3RDPARTY_PATH
+        1.  **Type:** PATH
         1.  **Value:** `<3rdParty package path>`
     1.  Click **Configure**.
     1.  Wait for the key values to populate. Update or add any additional fields that are needed for your project.

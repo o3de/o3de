@@ -32,7 +32,7 @@ endif()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME zstd STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -56,7 +56,7 @@ ly_add_target(
 if(NOT EMSCRIPTEN)
     target_compile_definitions(zstd PRIVATE ZSTD_MULTITHREAD)
     if(UNIX AND NOT ANDROID)
-        ly_target_link_libraries(zstd PRIVATE pthread)
+        o3de_target_link_libraries(zstd PRIVATE pthread)
     endif()
 endif()
 
@@ -67,7 +67,7 @@ set_target_properties(zstd PROPERTIES
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

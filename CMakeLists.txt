@@ -142,11 +142,11 @@ if(NOT INSTALLED_ENGINE)
     add_subdirectory(Tools)
 
     # Invoke add_subdirectory on all external subdirectories
-    # that is in use by the union of projects specified by path in LY_PROJECTS
+    # that is in use by the union of projects specified by path in O3DE_PROJECTS
     add_subdirectory_on_external_subdirs()
 
 else()
-    ly_find_o3de_packages()
+    o3de_find_o3de_packages()
     add_subdirectory_on_external_subdirs()
 endif()
 
@@ -162,48 +162,48 @@ list(APPEND CMAKE_MESSAGE_INDENT "  ")
 # Most of these post processing steps are nearly instantaneous, so no point in displaying a message
 # but if any of them take a time, we can add a message.
 
-# 1. Add any dependencies registered via ly_enable_gems
-ly_enable_gems_delayed()
+# 1. Add any dependencies registered via o3de_enable_gems
+o3de_enable_gems_delayed()
 
 # 2. Defer generation of the StaticModules.inl file which is needed to create the AZ::Module derived class in monolithic
 #    builds until after all the targets are known and all the gems are enabled
-ly_delayed_generate_static_modules_inl()
+o3de_delayed_generate_static_modules_inl()
 
-# 3. generate a settings registry .setreg file for all ly_add_project_dependencies() and ly_add_target_dependencies() calls
+# 3. generate a settings registry .setreg file for all o3de_add_target_dependencies() calls
 #    to provide applications with the filenames of gem modules to load
-#    This must be done before ly_delayed_target_link_libraries() as that inserts BUILD_DEPENDENCIES as MANUALLY_ADDED_DEPENDENCIES
+#    This must be done before o3de_delayed_target_link_libraries() as that inserts BUILD_DEPENDENCIES as MANUALLY_ADDED_DEPENDENCIES
 #    if the build dependency is a MODULE_LIBRARY. That would cause a false load dependency to be generated
-ly_delayed_generate_settings_registry()
+o3de_delayed_generate_settings_registry()
 
 # 4. link targets where the dependency was yet not declared, we need to have the declaration so we do different
 #    linking logic depending on the type of target
-ly_delayed_target_link_libraries()
+o3de_delayed_target_link_libraries()
 
 # 5. generate a registry file for unit testing for platforms that support unit testing
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_delayed_generate_unit_test_module_registry()
+    o3de_delayed_generate_unit_test_module_registry()
 endif()
 
 # 5. inject runtime dependencies to the targets. We need to do this after (1) since we are going to walk through
 #    the dependencies
 #    This step takes a bit of time, so we display a message
 message(STATUS "Computing Runtime Dependencies (files to copy to the target's output directory)...")
-ly_delayed_generate_runtime_dependencies()
+o3de_delayed_generate_runtime_dependencies()
 
 # 6. Perform test impact framework post steps once all of the targets have been enumerated
 if(O3DE_TEST_IMPACT_NATIVE_TEST_TARGETS_ENABLED OR O3DE_TEST_IMPACT_PYTHON_TEST_TARGETS_ENABLED)
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-        ly_test_impact_post_step()
+        o3de_test_impact_post_step()
     endif()
 endif()
 
 list(POP_BACK CMAKE_MESSAGE_INDENT)
 
 # 7. Generate the O3DE find file and setup install locations for scripts, tools, assets etc., required by the engine
-if(LY_INSTALL_ENABLED)
+if(O3DE_INSTALL_ENABLED)
     # 8. Generate the O3DE find file and setup install locations for scripts, tools, assets etc., required by the engine
-    ly_setup_o3de_install()
+    o3de_setup_o3de_install()
     # 9. CPack information (to be included after install)
     include(cmake/Packaging.cmake)
 endif()
@@ -211,4 +211,8 @@ endif()
 # 8. Add registry setting in User folder to prevent AssetProcessor from scanning build directory
 if (PAL_TRAIT_BUILD_HOST_TOOLS)
     o3de_exclude_build_dir_from_asset_processor(${CMAKE_SOURCE_DIR})
+endif()
+
+if(LY_PARENT_SCOPE)
+    o3de_export_cache_aliases()
 endif()

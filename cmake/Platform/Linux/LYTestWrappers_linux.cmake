@@ -6,6 +6,6 @@
 #
 #
 
-if(${ly_add_test_TEST_LIBRARY} MATCHES "google(test|benchmark)" )
-    ly_set(PAL_TEST_COMMAND_ARGS --platform minimal)
+if(arg_TEST_LIBRARY MATCHES "google(test|benchmark)")
+    o3de_set(PAL_TEST_COMMAND_ARGS --platform minimal)
 endif()

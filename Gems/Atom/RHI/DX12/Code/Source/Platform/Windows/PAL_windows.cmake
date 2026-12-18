@@ -20,9 +20,10 @@ endif()
 
 unset(pix3_header CACHE)
 
-set(LY_AFTERMATH_PATH "" CACHE PATH "Path to Aftermath.")
-if (NOT "${LY_AFTERMATH_PATH}" STREQUAL "")
-    set(ATOM_AFTERMATH_PATH_CMAKE_FORMATTED "${LY_AFTERMATH_PATH}")
+o3de_set_alias(O3DE_AFTERMATH_PATH LY_AFTERMATH_PATH)
+set(O3DE_AFTERMATH_PATH "" CACHE PATH "Path to Aftermath.")
+if (NOT "${O3DE_AFTERMATH_PATH}" STREQUAL "")
+    set(ATOM_AFTERMATH_PATH_CMAKE_FORMATTED "${O3DE_AFTERMATH_PATH}")
 endif()
 
 set(PAL_TRAIT_AFTERMATH_AVAILABLE FALSE)
@@ -41,7 +42,7 @@ if(aftermath_header)
     set(PAL_TRAIT_AFTERMATH_AVAILABLE TRUE)
 endif()
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/RHI.Builders/ShaderPlatformInterfaceSystemComponent.cpp
     PROPERTY COMPILE_DEFINITIONS 

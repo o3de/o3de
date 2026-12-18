@@ -12,7 +12,7 @@ string(TIMESTAMP current_year "%Y")
 set(O3DE_COPYRIGHT_YEAR ${current_year} CACHE STRING "Open 3D Engine's copyright year")
 
 # avoid reading engine.json multiple times 
-ly_file_read("${LY_ROOT_FOLDER}/engine.json" tmp_json_data)
+o3de_file_read("${LY_ROOT_FOLDER}/engine.json" tmp_json_data)
 set_property(GLOBAL PROPERTY O3DE_ENGINE_JSON_DATA ${tmp_json_data})
 unset(tmp_json_data)
 
@@ -109,7 +109,7 @@ macro(o3de_read_engine_default output_value key default_value)
         set(tmp_value ${default_value})
     endif()
 
-    ly_set(${output_value} ${tmp_value})
+    o3de_set(${output_value} ${tmp_value})
     set_property(GLOBAL PROPERTY ${output_value} ${tmp_value})
 
     # unset tmp_value because we're in a macro

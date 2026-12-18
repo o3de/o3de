@@ -26,7 +26,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         set(_android_api_define __ANDROID_API__=${LY_TOOLCHAIN_NDK_API_LEVEL})
     endif()
 
-    ly_append_configurations_options(
+    o3de_append_configurations_options(
         DEFINES
             LINUX64
             _LINUX
@@ -69,11 +69,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
             -shared
 
     )
-    ly_set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fms-extensions -fno-aligned-allocation -stdlib=libc++")
+    o3de_set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fms-extensions -fno-aligned-allocation -stdlib=libc++")
 
     list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
 
-    ly_set(CMAKE_CXX_EXTENSIONS OFF)
+    o3de_set(CMAKE_CXX_EXTENSIONS OFF)
 
     include(cmake/Platform/Common/TargetIncludeSystemDirectories_supported.cmake)
 else()

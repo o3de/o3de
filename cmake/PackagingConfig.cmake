@@ -6,6 +6,8 @@
 #
 #
 
+include("${CMAKE_CURRENT_LIST_DIR}/Compatibility.cmake")
+
 set(_target_name ${CMAKE_HOST_SYSTEM_NAME})
 if(${_target_name} STREQUAL Darwin)
     set(_target_name Mac)

@@ -12,7 +12,7 @@ o3de_pal_dir(pal_source_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLAT
 include(${pal_source_dir}/PAL2_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
 if(NOT PAL_TRAIT_ATOM_RHI_METAL_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Private ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -30,7 +30,7 @@ if(NOT PAL_TRAIT_ATOM_RHI_METAL_SUPPORTED)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
         Source/Platform/Common/Unimplemented/ModuleStub_Unimplemented.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -39,7 +39,7 @@ if(NOT PAL_TRAIT_ATOM_RHI_METAL_SUPPORTED)
                 O3DE_GEM_VERSION=${gem_version})
 
     if(PAL_TRAIT_BUILD_HOST_TOOLS)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Builders GEM_MODULE
             NAMESPACE Gem
             FILES_CMAKE
@@ -62,7 +62,7 @@ if(NOT PAL_TRAIT_ATOM_RHI_METAL_SUPPORTED)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Reflect STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -77,7 +77,7 @@ ly_add_target(
             Gem::Atom_RHI.Reflect
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -101,7 +101,7 @@ ly_add_target(
             Gem::${gem_name}.Reflect
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Private ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -124,7 +124,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/RHI/Module.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -134,7 +134,7 @@ ly_add_source_properties(
 
 if (PAL_TRAIT_BUILD_HOST_TOOLS)
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Builders.Static STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -156,7 +156,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::${gem_name}.Reflect
     )
 
-   ly_add_target(
+   o3de_add_target(
         NAME ${gem_name}.Builders GEM_MODULE
 
         NAMESPACE Gem
@@ -178,7 +178,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/RHI.Builders/BuilderModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -188,7 +188,7 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
 
     if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
 
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Builders.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -209,14 +209,14 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                     Gem::${gem_name}.Builders.Static
         )
 
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Builders.Tests
         )
     endif()
 endif()
 
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -237,7 +237,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Gem::${gem_name}.Private.Static
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
     )
 endif()

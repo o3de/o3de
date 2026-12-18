@@ -9,24 +9,24 @@
 # Setup the Python global variables and download and associate python to the correct package
 
 # Python package info
-ly_set(LY_PYTHON_VERSION 3.15.3)
-ly_set(LY_PYTHON_VERSION_MAJOR_MINOR 3.15)
-ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.3-rev1-linux-a64)
-ly_set(LY_PYTHON_PACKAGE_HASH c270b1846ac17c3672659fd47b22bf013ce7bb85177b1ea03a0395e7ebf62a09)
+o3de_set(LY_PYTHON_VERSION 3.15.3)
+o3de_set(LY_PYTHON_VERSION_MAJOR_MINOR 3.15)
+o3de_set(LY_PYTHON_PACKAGE_NAME python-3.15.3-rev1-linux-a64)
+o3de_set(LY_PYTHON_PACKAGE_HASH c270b1846ac17c3672659fd47b22bf013ce7bb85177b1ea03a0395e7ebf62a09)
 
 # Python package relative paths
-ly_set(LY_PYTHON_BIN_PATH "python/bin")
-ly_set(LY_PYTHON_LIB_PATH "python/lib")
-ly_set(LY_PYTHON_EXECUTABLE "python")
-ly_set(LY_PYTHON_SHARED_LIB "libpython3.15.so.1.0")
+o3de_set(LY_PYTHON_BIN_PATH "python/bin")
+o3de_set(LY_PYTHON_LIB_PATH "python/lib")
+o3de_set(LY_PYTHON_EXECUTABLE "python")
+o3de_set(LY_PYTHON_SHARED_LIB "libpython3.15.so.1.0")
 
 # Python venv relative paths
-ly_set(LY_PYTHON_VENV_BIN_PATH "bin")
-ly_set(LY_PYTHON_VENV_LIB_PATH "lib")
-ly_set(LY_PYTHON_VENV_SITE_PACKAGES "${LY_PYTHON_VENV_LIB_PATH}/python3.15/site-packages")
-ly_set(LY_PYTHON_VENV_PYTHON "${LY_PYTHON_VENV_BIN_PATH}/python")
+o3de_set(LY_PYTHON_VENV_BIN_PATH "bin")
+o3de_set(LY_PYTHON_VENV_LIB_PATH "lib")
+o3de_set(LY_PYTHON_VENV_SITE_PACKAGES "${LY_PYTHON_VENV_LIB_PATH}/python3.15/site-packages")
+o3de_set(LY_PYTHON_VENV_PYTHON "${LY_PYTHON_VENV_BIN_PATH}/python")
 
-function(ly_post_python_venv_install venv_path)
+function(o3de_post_python_venv_install venv_path)
 
     # We need to create a symlink to the shared library in the venv
     execute_process(COMMAND ln -s -f "${PYTHON_PACKAGES_ROOT_PATH}/${LY_PYTHON_PACKAGE_NAME}/${LY_PYTHON_LIB_PATH}/${LY_PYTHON_SHARED_LIB}" ${LY_PYTHON_SHARED_LIB}
@@ -37,3 +37,4 @@ function(ly_post_python_venv_install venv_path)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_post_python_venv_install ly_post_python_venv_install)

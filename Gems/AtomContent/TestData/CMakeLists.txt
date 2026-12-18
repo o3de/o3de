@@ -13,9 +13,9 @@ o3de_gem_setup("Atom_TestData")
 # which is generated when cmake is run
 # This path is the gem root directory
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
     # Allows Tool applications to have this gem be active as well
     # This allows @gemroot:${gem_name}@ alias to be used to resolve the path to this gem
-    ly_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem)
 endif()
 

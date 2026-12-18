@@ -40,7 +40,7 @@ file(COPY
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include/stb"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME stb HEADERONLY
     NAMESPACE 3rdParty
 )
@@ -49,13 +49,13 @@ target_include_directories(stb SYSTEM
     INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_install(
+o3de_install(
     FILES "${CMAKE_CURRENT_BINARY_DIR}/Include/stb/stb_vorbis.c"
     DESTINATION Code/3rdParty/stb/Include/stb
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

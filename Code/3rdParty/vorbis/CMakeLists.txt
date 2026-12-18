@@ -23,7 +23,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME vorbis STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -41,10 +41,10 @@ set_target_properties(vorbis PROPERTIES
 )
 
 if(UNIX)
-    ly_target_link_libraries(vorbis PRIVATE m)
+    o3de_target_link_libraries(vorbis PRIVATE m)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

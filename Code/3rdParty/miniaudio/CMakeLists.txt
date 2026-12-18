@@ -49,7 +49,7 @@ if(APPLE)
     )
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME miniaudio STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -82,7 +82,7 @@ set_target_properties(miniaudio PROPERTIES
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    ly_target_link_libraries(miniaudio PRIVATE
+    o3de_target_link_libraries(miniaudio PRIVATE
         "$<LINK_LIBRARY:FRAMEWORK,AudioToolbox>"
         "$<LINK_LIBRARY:FRAMEWORK,AVFoundation>"
         "$<LINK_LIBRARY:FRAMEWORK,CoreAudio>"
@@ -90,13 +90,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     )
 endif()
 
-ly_install(
+o3de_install(
     FILES "${miniaudio_SOURCE_DIR}/LICENSE"
     DESTINATION include/miniaudio
     COMPONENT CORE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

@@ -16,7 +16,7 @@ endif()
 
 add_subdirectory(Support)
 
-ly_add_target(
+o3de_add_target(
     NAME CrashHandler STATIC
     NAMESPACE AZ
     FILES_CMAKE
@@ -56,7 +56,7 @@ else()
     set(EXE_VERSION_INFO_3 0)
 endif()
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES Shared/CrashHandler.cpp
     PROPERTY COMPILE_DEFINITIONS 
     VALUES
@@ -67,7 +67,7 @@ ly_add_source_properties(
         EXE_VERSION_INFO_3=${EXE_VERSION_INFO_3}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME CrashUploaderSupport STATIC
     NAMESPACE AZ
     FILES_CMAKE

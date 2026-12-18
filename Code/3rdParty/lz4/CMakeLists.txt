@@ -35,7 +35,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME lz4 STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -45,9 +45,9 @@ ly_add_target(
 )
 
 set_target_properties(lz4 PROPERTIES SYSTEM TRUE)
-ly_target_link_libraries(lz4 PUBLIC 3rdParty::xxhash)
+o3de_target_link_libraries(lz4 PUBLIC 3rdParty::xxhash)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

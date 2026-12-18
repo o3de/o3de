@@ -6,8 +6,8 @@
 #
 #
 
-ly_set(IOS_FRAMEWORK_TARGET_TYPES MODULE_LIBRARY SHARED_LIBRARY)
-ly_set(LY_TARGET_TYPES_WITH_RUNTIME_OUTPUTS MODULE_LIBRARY SHARED_LIBRARY EXECUTABLE)
+o3de_set(IOS_FRAMEWORK_TARGET_TYPES MODULE_LIBRARY SHARED_LIBRARY)
+o3de_set(LY_TARGET_TYPES_WITH_RUNTIME_OUTPUTS MODULE_LIBRARY SHARED_LIBRARY EXECUTABLE)
 
 include(cmake/Platform/Common/RuntimeDependencies_common.cmake)
 
@@ -45,7 +45,7 @@ function(o3de_get_filtered_dependencies_for_target dependencies target)
             if (dealiased_targets)
                 foreach(dealiased_target ${dealiased_targets})
                     unset(dealiased_dependencies)
-                    ly_get_filtered_runtime_dependencies(dealiased_dependencies ${dealiased_target})
+                    o3de_get_filtered_dependencies_for_target(dealiased_dependencies ${dealiased_target})
                     list(APPEND filtered_dependencies ${dealiased_dependencies})
                 endforeach()
             endif()
@@ -56,10 +56,10 @@ function(o3de_get_filtered_dependencies_for_target dependencies target)
     set(${dependencies} ${filtered_dependencies} PARENT_SCOPE)
 endfunction()
 
-function(ly_delayed_generate_runtime_dependencies)
+function(o3de_delayed_generate_runtime_dependencies)
 
     # For each (non-monolithic) game project, find runtime dependencies and tell XCode to embed/sign them
-    if(NOT LY_MONOLITHIC_GAME)
+    if(NOT O3DE_MONOLITHIC_GAME)
         get_property(project_names GLOBAL PROPERTY O3DE_PROJECTS_NAME)
         foreach(project_name IN LISTS project_names)
 
@@ -85,7 +85,7 @@ function(ly_delayed_generate_runtime_dependencies)
     foreach(aliased_target IN LISTS all_targets)
 
         unset(target)
-        ly_de_alias_target(${aliased_target} target)
+        o3de_de_alias_target(${aliased_target} target)
 
         # Exclude targets that dont produce runtime outputs
         get_target_property(target_type ${target} TYPE)
@@ -121,3 +121,4 @@ function(ly_delayed_generate_runtime_dependencies)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_delayed_generate_runtime_dependencies ly_delayed_generate_runtime_dependencies)

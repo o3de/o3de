@@ -36,7 +36,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME poly2tri STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -54,7 +54,7 @@ set_target_properties(poly2tri PROPERTIES
     SYSTEM TRUE
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

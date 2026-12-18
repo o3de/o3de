@@ -32,7 +32,7 @@ cmake_pop_check_state()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME opusfile STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -55,10 +55,10 @@ set_target_properties(opusfile PROPERTIES
 )
 
 if(UNIX)
-    ly_target_link_libraries(opusfile PRIVATE m)
+    o3de_target_link_libraries(opusfile PRIVATE m)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

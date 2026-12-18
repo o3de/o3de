@@ -9,7 +9,7 @@
 # DEPRECATED: The contents of AtomCore have been relocated into AzCore.
 # This target now exists only as a set of forwarding-header shims that redirect to their <AzCore/...> counterparts,
 # plus an interface dependency on AZ::AzCore so existing consumers of AZ::AtomCore keep resolving.
-ly_add_target(
+o3de_add_target(
     NAME AtomCore HEADERONLY
     NAMESPACE AZ
     FILES_CMAKE

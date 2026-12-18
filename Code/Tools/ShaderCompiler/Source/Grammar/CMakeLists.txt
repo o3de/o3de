@@ -7,7 +7,7 @@
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME ShaderCompiler.Grammar OBJECT
     NAMESPACE AZ
     NO_UNITY

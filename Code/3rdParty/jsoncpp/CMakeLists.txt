@@ -20,7 +20,7 @@ file(COPY "${jsoncpp_SOURCE_DIR}/include/json" DESTINATION "${CMAKE_CURRENT_BINA
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME jsoncpp STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -29,7 +29,7 @@ ly_add_target(
 target_include_directories(jsoncpp SYSTEM PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include")
 o3de_enable_exceptions(jsoncpp PUBLIC)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

@@ -27,7 +27,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME lua STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -46,15 +46,15 @@ ly_add_target(
 set_target_properties(lua PROPERTIES SYSTEM TRUE)
 
 if(CMAKE_DL_LIBS)
-    ly_target_link_libraries(lua PUBLIC ${CMAKE_DL_LIBS})
+    o3de_target_link_libraries(lua PUBLIC ${CMAKE_DL_LIBS})
 endif()
 if(UNIX)
-    ly_target_link_libraries(lua PUBLIC m)
+    o3de_target_link_libraries(lua PUBLIC m)
 endif()
 
-ly_create_alias(NAME Lua NAMESPACE 3rdParty TARGETS 3rdParty::lua)
+o3de_create_alias(NAME Lua NAMESPACE 3rdParty TARGETS 3rdParty::lua)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

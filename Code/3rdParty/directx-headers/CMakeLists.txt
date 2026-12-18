@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME directx-headers STATIC
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -39,7 +39,7 @@ endif()
 
 set_target_properties(directx-headers PROPERTIES SYSTEM TRUE)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

@@ -27,7 +27,7 @@ find_package(Threads REQUIRED)
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME antlr4 STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -45,12 +45,12 @@ target_include_directories(antlr4 SYSTEM
 )
 
 if(APPLE)
-    ly_target_link_libraries(antlr4 PUBLIC "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
+    o3de_target_link_libraries(antlr4 PUBLIC "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
 endif()
 
 o3de_enable_exceptions(antlr4 PUBLIC)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

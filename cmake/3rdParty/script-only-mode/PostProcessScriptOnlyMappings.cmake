@@ -91,7 +91,7 @@ function(o3de_process_script_only_target target_name copy_dependencies_source_fi
                 set(file_name "${installer_binaries}/${file_name}")
             endif()
             string(APPEND final_data 
-                    "    ly_add_target_files(TARGETS ${target_name}\n\
+                    "    o3de_add_target_files(TARGETS ${target_name}\n\
                         FILES\n\
                             \"${file_name}\"\n\
                         OUTPUT_SUBDIRECTORY \"${relative_path}\")\n\n")

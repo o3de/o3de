@@ -6,8 +6,10 @@
 #
 #
 
-set(LY_STRIP_DEBUG_SYMBOLS FALSE CACHE BOOL "Flag to strip debug symbols from the (non-debug) output binaries")
-set(LY_DEBUG_SYMBOLS_FILE_EXTENSION "dbg" CACHE STRING "Extension for generated debug symbol files")
+o3de_set_alias(O3DE_STRIP_DEBUG_SYMBOLS LY_STRIP_DEBUG_SYMBOLS)
+set(O3DE_STRIP_DEBUG_SYMBOLS FALSE CACHE BOOL "Flag to strip debug symbols from the (non-debug) output binaries")
+o3de_set_alias(O3DE_DEBUG_SYMBOLS_FILE_EXTENSION LY_DEBUG_SYMBOLS_FILE_EXTENSION)
+set(O3DE_DEBUG_SYMBOLS_FILE_EXTENSION "dbg" CACHE STRING "Extension for generated debug symbol files")
 
 # in script only mode, we have no compiler or compiler tools and are always in a situation
 # where a project is being built versus a pre-built version of the engine.  This means that
@@ -30,11 +32,12 @@ if (NOT O3DE_SCRIPT_ONLY)
 endif()
 
 
-function(ly_apply_platform_properties target)
+function(o3de_apply_platform_properties target)
     # Noop
 endfunction()
+o3de_command_alias(o3de_apply_platform_properties ly_apply_platform_properties)
 
-function(ly_handle_custom_output_directory target output_subdirectory)
+function(o3de_handle_custom_output_directory target output_subdirectory)
 
     if(output_subdirectory)
         set_target_properties(${target} PROPERTIES
@@ -63,11 +66,12 @@ function(ly_handle_custom_output_directory target output_subdirectory)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_handle_custom_output_directory ly_handle_custom_output_directory)
 
-#! ly_apply_debug_strip_options: Apply debug stripping options to the target output for non-debug configurations.
+#! o3de_apply_debug_strip_options: Apply debug stripping options to the target output for non-debug configurations.
 #
 #\arg:target Name of the target to perform a post-build stripping of any debug symbol)
-function(ly_apply_debug_strip_options target)
+function(o3de_apply_debug_strip_options target)
 
     if (NOT GNU_STRIP_TOOL OR NOT GNU_OBJCOPY)
         return()
@@ -91,7 +95,7 @@ function(ly_apply_debug_strip_options target)
         return()
     endif()
 
-    if (${LY_STRIP_DEBUG_SYMBOLS})
+    if (${O3DE_STRIP_DEBUG_SYMBOLS})
         set(DETACH_DEBUG_OPTION "DISCARD")
     else()
         set(DETACH_DEBUG_OPTION "DETACH")
@@ -102,7 +106,7 @@ function(ly_apply_debug_strip_options target)
                 ${GNU_STRIP_TOOL}
                 ${GNU_OBJCOPY}
                 "$<TARGET_FILE:${target}>"
-                ${LY_DEBUG_SYMBOLS_FILE_EXTENSION}
+                ${O3DE_DEBUG_SYMBOLS_FILE_EXTENSION}
                 ${target_type}
                 ${DETACH_DEBUG_OPTION}
         COMMENT "Processing debug symbols ..."
@@ -110,3 +114,4 @@ function(ly_apply_debug_strip_options target)
     )
 
 endfunction()
+o3de_command_alias(o3de_apply_debug_strip_options ly_apply_debug_strip_options)

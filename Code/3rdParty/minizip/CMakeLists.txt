@@ -57,7 +57,7 @@ configure_file(
     @ONLY
 )
 
-ly_add_target(
+o3de_add_target(
     NAME minizip STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -85,7 +85,7 @@ set_target_properties(minizip PROPERTIES
     C_STANDARD_REQUIRED ON
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

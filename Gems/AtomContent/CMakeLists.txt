@@ -7,5 +7,5 @@
 #
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_create_alias(NAME AtomContent.Builders NAMESPACE Gem TARGETS Gem::ReferenceMaterials.Builders Gem::Sponza.Builders)
+    o3de_create_alias(NAME AtomContent.Builders NAMESPACE Gem TARGETS Gem::ReferenceMaterials.Builders Gem::Sponza.Builders)
 endif()

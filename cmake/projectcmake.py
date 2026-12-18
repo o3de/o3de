@@ -17,7 +17,7 @@ import waffiles2cmake
 import gemcmake
 
 def getProjectGemCMakeListsTemplate():
-    return """ly_add_target(
+    return """o3de_add_target(
     NAME {GEM_NAME}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -32,7 +32,7 @@ def getProjectGemCMakeListsTemplate():
             #AZ::AzCore
 )
 
-ly_add_target(
+o3de_add_target(
     NAME {GEM_NAME} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -48,7 +48,7 @@ ly_add_target(
 )
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME {GEM_NAME}.Editor GEM_MODULE
 
         NAMESPACE Gem
@@ -68,8 +68,8 @@ endif()
 ################################################################################
 # Gem dependencies
 ################################################################################
-ly_add_project_dependencies(
-    PROJECT_NAME
+o3de_add_target_dependencies(
+    PREFIX
         {GEM_NAME}
     TARGETS
         {GEM_NAME}.GameLauncher
@@ -78,8 +78,8 @@ ly_add_project_dependencies(
 )
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_project_dependencies(
-        PROJECT_NAME
+    o3de_add_target_dependencies(
+        PREFIX
             {GEM_NAME}
         TARGETS
             AssetBuilder
@@ -95,7 +95,7 @@ endif()
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME {GEM_NAME}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -108,7 +108,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ::AzTest
                 Gem::{GEM_NAME}.Static
     )
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME {GEM_NAME}.Tests
     )
 endif()

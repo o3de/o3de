@@ -10,4 +10,4 @@ o3de_gem_setup("Atom_RHI_Metal")
 
 add_subdirectory(Code)
 
-ly_create_alias(NAME ${gem_name}.HeadlessServers NAMESPACE Gem)
+o3de_create_alias(NAME ${gem_name}.HeadlessServers NAMESPACE Gem)

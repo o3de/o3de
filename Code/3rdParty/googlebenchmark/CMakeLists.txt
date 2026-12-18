@@ -45,7 +45,7 @@ endif()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME GoogleBenchmark STATIC
     NAMESPACE 3rdParty
     OUTPUT_NAME benchmark
@@ -75,12 +75,12 @@ set_target_properties(GoogleBenchmark PROPERTIES
 o3de_enable_exceptions(GoogleBenchmark)
 
 if(WIN32)
-    ly_target_link_libraries(GoogleBenchmark PRIVATE shlwapi)
+    o3de_target_link_libraries(GoogleBenchmark PRIVATE shlwapi)
 elseif(O3DE_BENCHMARK_HAS_LIB_RT)
-    ly_target_link_libraries(GoogleBenchmark PRIVATE rt)
+    o3de_target_link_libraries(GoogleBenchmark PRIVATE rt)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

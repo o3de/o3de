@@ -10,7 +10,7 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} ${O
 
 add_subdirectory(XML)
 
-ly_add_target(
+o3de_add_target(
     NAME CrySystem.Static STATIC
     NAMESPACE Legacy
     FILES_CMAKE
@@ -36,13 +36,13 @@ ly_add_target(
             Gem::AudioSystem.API
 )
 
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES SystemInit.cpp
     PROPERTY COMPILE_DEFINITIONS 
     VALUES ${LY_PAL_TOOLS_DEFINES}
 )
 
-ly_add_target(
+o3de_add_target(
     NAME CrySystem ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE Legacy
     FILES_CMAKE

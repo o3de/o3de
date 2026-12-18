@@ -8,7 +8,8 @@
 
 include(cmake/Platform/Common/LYWrappers_default.cmake)
 
-set(LY_ENABLE_HARDENED_RUNTIME OFF CACHE BOOL "Enable hardened runtime capability for Mac builds. This should be ON when building the engine for notarization/distribution.")
+o3de_set_alias(O3DE_ENABLE_HARDENED_RUNTIME LY_ENABLE_HARDENED_RUNTIME)
+set(O3DE_ENABLE_HARDENED_RUNTIME OFF CACHE BOOL "Enable hardened runtime capability for Mac builds. This should be ON when building the engine for notarization/distribution.")
 
 define_property(TARGET PROPERTY ENTITLEMENT_FILE_PATH
     BRIEF_DOCS "Path to the entitlement file"
@@ -19,7 +20,7 @@ define_property(TARGET PROPERTY ENTITLEMENT_FILE_PATH
     ]]
 )
 
-function(ly_apply_platform_properties target)
+function(o3de_apply_platform_properties target)
 
     set_target_properties(${target} PROPERTIES
         BUILD_WITH_INSTALL_RPATH TRUE
@@ -28,7 +29,7 @@ function(ly_apply_platform_properties target)
     )
 
     get_property(is_imported TARGET ${target} PROPERTY IMPORTED)
-    if((NOT is_imported) AND (LY_ENABLE_HARDENED_RUNTIME))
+    if((NOT is_imported) AND (O3DE_ENABLE_HARDENED_RUNTIME))
         get_property(target_type TARGET ${target} PROPERTY TYPE)
         set(runtime_types_list "MODULE_LIBRARY" "SHARED_LIBRARY" "EXECUTABLE")
         if (target_type IN_LIST runtime_types_list)
@@ -40,9 +41,10 @@ function(ly_apply_platform_properties target)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_apply_platform_properties ly_apply_platform_properties)
 
 
-function(ly_handle_custom_output_directory target output_subdirectory)
+function(o3de_handle_custom_output_directory target output_subdirectory)
 
     if(output_subdirectory)
         set_target_properties(${target} PROPERTIES
@@ -61,38 +63,39 @@ function(ly_handle_custom_output_directory target output_subdirectory)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_handle_custom_output_directory ly_handle_custom_output_directory)
 
-#! ly_add_bundle_resources: add resource files to the current bundle application (if any) in the bundle's resource folder
+#! o3de_add_bundle_resources: add resource files to the current bundle application (if any) in the bundle's resource folder
 #  if a bundle is specified for the supporting platform.
 #
 # \arg:FILES files to copy to the resources
 #
-function(ly_add_bundle_resources)
+function(o3de_add_bundle_resources)
 
     set(options)
     set(oneValueArgs TARGET)
     set(multiValueArgs FILES)
 
-    cmake_parse_arguments(ly_add_bundle_resources "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     # Validate input arguments
-    if(NOT ly_add_bundle_resources_TARGET)
+    if(NOT arg_TARGET)
         message(FATAL_ERROR "You must provide a TARGET")
     endif()
 
-    if(NOT ly_add_bundle_resources_FILES)
+    if(NOT arg_FILES)
         message(FATAL_ERROR "You must provide at least a file to copy")
     endif()
 
-    if (TARGET ${ly_add_bundle_resources_TARGET})
+    if (TARGET ${arg_TARGET})
 
-        set(destination_location $<TARGET_BUNDLE_CONTENT_DIR:${ly_add_bundle_resources_TARGET}>/Resources)
+        set(destination_location $<TARGET_BUNDLE_CONTENT_DIR:${arg_TARGET}>/Resources)
 
-        foreach(file ${ly_add_bundle_resources_FILES})
+        foreach(file ${arg_FILES})
 
             get_filename_component(filename ${file} NAME)
             add_custom_command(
-                TARGET ${ly_add_bundle_resources_TARGET} POST_BUILD
+                TARGET ${arg_TARGET} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E make_directory ${destination_location}
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different ${file} ${destination_location}
                 DEPENDS ${file}
@@ -105,3 +108,4 @@ function(ly_add_bundle_resources)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_add_bundle_resources ly_add_bundle_resources)

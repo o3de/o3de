@@ -8,21 +8,22 @@
 
 message(STATUS "Executing packaging postbuild...")
 
-# ly_is_s3_url
+# o3de_is_s3_url
 # if the given URL is a s3 url of thr form "s3://(stuff)" then sets
 # the output_variable_name to TRUE otherwise unsets it.
-function (ly_is_s3_url download_url output_variable_name)
+function (o3de_is_s3_url download_url output_variable_name)
     if ("${download_url}" MATCHES "s3://.*")
         set(${output_variable_name} TRUE PARENT_SCOPE)
     else()
         unset(${output_variable_name} PARENT_SCOPE)
     endif()
 endfunction()
+o3de_command_alias(o3de_is_s3_url ly_is_s3_url)
 
-function(ly_upload_to_url in_url in_local_path in_file_regex)
+function(o3de_upload_to_url in_url in_local_path in_file_regex)
 
     message(STATUS "Uploading ${in_local_path}/${in_file_regex} artifacts to ${in_url}")
-    ly_is_s3_url(${in_url} _is_s3_bucket)
+    o3de_is_s3_url(${in_url} _is_s3_bucket)
     if(NOT _is_s3_bucket)
         message(FATAL_ERROR "Only S3 installer uploading is supported at this time")
     endif()
@@ -66,8 +67,9 @@ function(ly_upload_to_url in_url in_local_path in_file_regex)
         message(FATAL_ERROR "An error occurred uploading to s3.\n  Output: ${_upload_output}\n\  Error: ${_upload_error}")
     endif()
 endfunction()
+o3de_command_alias(o3de_upload_to_url ly_upload_to_url)
 
-function(ly_upload_to_latest in_url in_path)
+function(o3de_upload_to_latest in_url in_path)
 
     message(STATUS "Updating latest tagged build")
 
@@ -101,7 +103,7 @@ function(ly_upload_to_latest in_url in_path)
         latest_upload_url ${in_url}
     )
 
-    ly_upload_to_url(
+    o3de_upload_to_url(
         ${latest_upload_url}
         ${temp_dir}
         ".*(${non_versioned_in_path_filename}|build_tag.txt)$"
@@ -112,3 +114,4 @@ function(ly_upload_to_latest in_url in_path)
     message(STATUS "Latest build update complete!")
 
 endfunction()
+o3de_command_alias(o3de_upload_to_latest ly_upload_to_latest)

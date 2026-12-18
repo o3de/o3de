@@ -21,7 +21,7 @@ file(
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME v-hacd HEADERONLY
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -29,7 +29,7 @@ ly_add_target(
 
 target_include_directories(v-hacd SYSTEM INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/Include")
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

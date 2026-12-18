@@ -8,7 +8,7 @@
 o3de_resolve_3rdparty_target(3rdParty::TIFF tiff_resolved)
 
 if(NOT TARGET TIFF::TIFF)
-    ly_de_alias_target(3rdParty::TIFF tiff_target)
+    o3de_de_alias_target(3rdParty::TIFF tiff_target)
     add_library(TIFF::TIFF ALIAS ${tiff_target})
     add_library(TIFF::tiff ALIAS ${tiff_target})
     add_library(3rdParty::tiff ALIAS ${tiff_target})

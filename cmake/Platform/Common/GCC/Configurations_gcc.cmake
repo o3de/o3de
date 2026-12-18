@@ -37,17 +37,19 @@ set(O3DE_COMPILE_OPTION_DISABLE_FAST_MATH -fno-fast-math)
 set(O3DE_TARGET_COMPILE_OPTION_ENABLE_FAST_MATH PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_FAST_MATH})
 set(O3DE_TARGET_COMPILE_OPTION_DISABLE_FAST_MATH PRIVATE ${O3DE_COMPILE_OPTION_DISABLE_FAST_MATH})
 
-set(LY_GCC_BUILD_FOR_GCOV FALSE CACHE BOOL "Flag to enable the build for gcov usage")
-if(LY_GCC_BUILD_FOR_GCOV)
+o3de_set_alias(O3DE_GCC_BUILD_FOR_GCOV LY_GCC_BUILD_FOR_GCOV)
+set(O3DE_GCC_BUILD_FOR_GCOV FALSE CACHE BOOL "Flag to enable the build for gcov usage")
+if(O3DE_GCC_BUILD_FOR_GCOV)
     set(LY_GCC_GCOV_FLAGS "--coverage")
 endif()
 
-set(LY_GCC_BUILD_FOR_GPROF FALSE CACHE BOOL "Flag to enable the build for gprof usage")
-if(LY_GCC_BUILD_FOR_GPROF)
+o3de_set_alias(O3DE_GCC_BUILD_FOR_GPROF LY_GCC_BUILD_FOR_GPROF)
+set(O3DE_GCC_BUILD_FOR_GPROF FALSE CACHE BOOL "Flag to enable the build for gprof usage")
+if(O3DE_GCC_BUILD_FOR_GPROF)
     set(LY_GCC_GPROF_FLAGS "-pg")
 endif()
 
-ly_append_configurations_options(
+o3de_append_configurations_options(
     DEFINES_PROFILE
         _FORTIFY_SOURCE=2
     DEFINES_RELEASE

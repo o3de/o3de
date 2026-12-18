@@ -32,7 +32,7 @@ check_symbol_exists(strerror_r "string.h" SQLITE_HAVE_STRERROR_R)
 
 find_package(Threads REQUIRED)
 
-ly_add_target(
+o3de_add_target(
     NAME sqlite STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -69,9 +69,9 @@ target_link_libraries(sqlite PUBLIC
 )
 set_target_properties(sqlite PROPERTIES C_VISIBILITY_PRESET hidden)
 
-ly_create_alias(NAME SQLite NAMESPACE 3rdParty TARGETS 3rdParty::sqlite)
+o3de_create_alias(NAME SQLite NAMESPACE 3rdParty TARGETS 3rdParty::sqlite)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME libsamplerate STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -52,7 +52,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
     target_link_libraries(libsamplerate PRIVATE m)
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

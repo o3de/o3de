@@ -51,18 +51,17 @@ IF NOT !ERRORLEVEL!==0 (
     )
 )
 
-REM If the %LY_3RDPARTY_PATH% is not set, then default it to %USERPROFILE%/.o3de/3rdParty
-IF "" == "%LY_3RDPARTY_PATH%" (
-    SET LY_3RDPARTY_PATH=%USERPROFILE%\.o3de\3rdParty
-)
+IF NOT DEFINED O3DE_3RDPARTY_PATH SET "O3DE_3RDPARTY_PATH=%LY_3RDPARTY_PATH%"
+REM If the %O3DE_3RDPARTY_PATH% is not set, then default it to %USERPROFILE%/.o3de/3rdParty
+IF NOT DEFINED O3DE_3RDPARTY_PATH SET "O3DE_3RDPARTY_PATH=%USERPROFILE%\.o3de\3rdParty"
 
 REM output the version number for forensic logging
 cmake --version
-cmake -DPAL_PLATFORM_NAME:string=Windows -D "LY_3RDPARTY_PATH:string=%LY_3RDPARTY_PATH%" -D "LY_ROOT_FOLDER=%CMD_DIR%\.." -P "%CMD_DIR%\get_python.cmake"
+cmake -DPAL_PLATFORM_NAME:string=Windows -D "O3DE_3RDPARTY_PATH:PATH=%O3DE_3RDPARTY_PATH%" -D "LY_ROOT_FOLDER=%CMD_DIR%\.." -P "%CMD_DIR%\get_python.cmake"
 
 if ERRORLEVEL 1 (
     ECHO ERROR: Unable to fetch python using cmake.  
-    ECHO  - Is LY_PACKAGE_SERVER_URLS set?  
+    ECHO  - Is O3DE_PACKAGE_SERVER_URLS set?
     ECHO  - Do you have permission to access the packages?
     EXIT /b 1
 )

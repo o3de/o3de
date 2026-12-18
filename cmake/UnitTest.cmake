@@ -35,9 +35,9 @@ set(CTEST_RUN_FLAGS ${CTEST_RUN_FLAGS_STRING} CACHE STRING "Command line argumen
 # before we append this value:
 set(CMAKE_CTEST_ARGUMENTS ${CTEST_RUN_FLAGS} -LE SUITE_benchmark)
 
-#! ly_add_suite_build_and_run_targets - Add CMake Targets for associating dependencies with each
+#! o3de_add_suite_build_and_run_targets - Add CMake Targets for associating dependencies with each
 #  suite of test supported by Open 3D Engine
-function(ly_add_suite_build_and_run_targets)
+function(o3de_add_suite_build_and_run_targets)
     if(NOT PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         return()
     endif()
@@ -52,6 +52,7 @@ function(ly_add_suite_build_and_run_targets)
         )
     endforeach()
 endfunction()
+o3de_command_alias(o3de_add_suite_build_and_run_targets ly_add_suite_build_and_run_targets)
 
 
 
@@ -74,7 +75,7 @@ set(test_module_template [[
 
 #! ly_delayed_generate_test_runner_registry: Generates a .json file for all the test modules that aztestrunner can process
 #
-function(ly_delayed_generate_unit_test_module_registry)
+function(o3de_delayed_generate_unit_test_module_registry)
 
     if(NOT PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         return()
@@ -89,7 +90,7 @@ function(ly_delayed_generate_unit_test_module_registry)
     foreach(namespace_and_target ${ly_delayed_aztestrunner_test_modules})
 
          # Strip target namespace from test targets before configuring them into the json template
-        ly_strip_target_namespace(TARGET ${namespace_and_target} OUTPUT_VARIABLE stripped_test_target)
+        o3de_strip_target_namespace(TARGET ${namespace_and_target} OUTPUT_VARIABLE stripped_test_target)
 
         string(CONFIGURE ${test_module_template} target_module_json @ONLY)
         list(APPEND target_test_dependencies_names ${target_module_json})
@@ -102,3 +103,4 @@ function(ly_delayed_generate_unit_test_module_registry)
     file(GENERATE OUTPUT ${dependencies_setreg} CONTENT "${testrunner_json}")
 
 endfunction()
+o3de_command_alias(o3de_delayed_generate_unit_test_module_registry ly_delayed_generate_unit_test_module_registry)

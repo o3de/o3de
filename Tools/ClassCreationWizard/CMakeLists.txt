@@ -33,4 +33,4 @@ set_target_properties(ClassWizard PROPERTIES
 )
 
 # Ship the wizard with the installed SDK.
-ly_install_directory(DIRECTORIES .)
+o3de_install_directory(DIRECTORIES .)

@@ -14,8 +14,8 @@ o3de_gem_setup("${Name}")
 # Also tooling applications such as the Editor needs the CMake alias
 # to see the gem as active
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
-    ly_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem)
+    o3de_create_alias(NAME ${gem_name}.Tools NAMESPACE Gem)
 
     # Add in CMake dependencies for each gem dependency listed in this gem's gem.json file
     # for the Tools and Builders gem variants

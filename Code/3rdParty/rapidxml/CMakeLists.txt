@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 
-ly_add_target(
+o3de_add_target(
     NAME rapidxml HEADERONLY
     NAMESPACE 3rdParty
     FILES_CMAKE files.cmake
@@ -15,9 +15,9 @@ ly_add_target(
 
 set_target_properties(rapidxml PROPERTIES SYSTEM TRUE)
 
-ly_create_alias(NAME RapidXML NAMESPACE 3rdParty TARGETS 3rdParty::rapidxml)
+o3de_create_alias(NAME RapidXML NAMESPACE 3rdParty TARGETS 3rdParty::rapidxml)
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

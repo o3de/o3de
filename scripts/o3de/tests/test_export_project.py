@@ -254,7 +254,7 @@ def test_build_export_toolchain(tmp_path, engine_centric, additional_cmake_confi
         expected_generate_args.extend(test_generator_options)
         if engine_centric:
             expected_generate_args.extend([
-                f'-DLY_PROJECTS={test_project_path}'
+                f'-DO3DE_PROJECTS={test_project_path}'
             ])
         if additional_cmake_configure_options:
             expected_generate_args.extend(additional_cmake_configure_options)
@@ -351,11 +351,11 @@ def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_s
             expected_generate_args.extend(test_generator_options)
             if engine_centric:
                 expected_generate_args.extend([
-                    f'-DLY_PROJECTS={test_project_path}'
+                    f'-DO3DE_PROJECTS={test_project_path}'
                 ])
             expected_generate_args.extend(
                 [
-                    '-DLY_MONOLITHIC_GAME=1',
+                    '-DO3DE_MONOLITHIC_GAME=1',
                     '-DALLOW_SETTINGS_REGISTRY_DEVELOPMENT_OVERRIDES=1',
                 ]
             )
@@ -593,34 +593,34 @@ def test_validate_project_artifact_paths(tmp_path, project_path, create_files, c
 
 @pytest.mark.parametrize("input_args, expected_export_args, expected_cca, expected_cba" ,[
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
-                  '-assets', '-ll', 'INFO', '-cca', '-DLY_STRIP_DEBUG_SYMBOLS=ON', '/', '-cba', '--', '/m:20'],
+                  '-assets', '-ll', 'INFO', '-cca', '-DO3DE_STRIP_DEBUG_SYMBOLS=ON', '/', '-cba', '--', '/m:20'],
                  ['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO'],
-                 ['-DLY_STRIP_DEBUG_SYMBOLS=ON'],
+                 ['-DO3DE_STRIP_DEBUG_SYMBOLS=ON'],
                  ['--', '/m:20'], id='case 1'),
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
-                  '-assets', '-ll', 'INFO', '--cmake-configure-arg', '-DLY_STRIP_DEBUG_SYMBOLS=ON', '/', '--cmake-build-arg', '--', '/m:20'],
+                  '-assets', '-ll', 'INFO', '--cmake-configure-arg', '-DO3DE_STRIP_DEBUG_SYMBOLS=ON', '/', '--cmake-build-arg', '--', '/m:20'],
                  ['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO'],
-                 ['-DLY_STRIP_DEBUG_SYMBOLS=ON'],
+                 ['-DO3DE_STRIP_DEBUG_SYMBOLS=ON'],
                  ['--', '/m:20'], id='case 2'),
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-cca',
-                  '-DLY_STRIP_DEBUG_SYMBOLS=ON', '/', '-nounified', '-gl', '-assets', '-ll', 'INFO', '-cba', '--', '/m:20'],
+                  '-DO3DE_STRIP_DEBUG_SYMBOLS=ON', '/', '-nounified', '-gl', '-assets', '-ll', 'INFO', '-cba', '--', '/m:20'],
                  ['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO'],
-                 ['-DLY_STRIP_DEBUG_SYMBOLS=ON'],
+                 ['-DO3DE_STRIP_DEBUG_SYMBOLS=ON'],
                  ['--', '/m:20'], id='case 3'),
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-cba',
-                  '--', '/m:20', '-cca', '-DLY_STRIP_DEBUG_SYMBOLS=ON', '/', '-nounified', '-gl', '-assets', '-ll', 'INFO'],
+                  '--', '/m:20', '-cca', '-DO3DE_STRIP_DEBUG_SYMBOLS=ON', '/', '-nounified', '-gl', '-assets', '-ll', 'INFO'],
                  ['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO'],
-                 ['-DLY_STRIP_DEBUG_SYMBOLS=ON'],
+                 ['-DO3DE_STRIP_DEBUG_SYMBOLS=ON'],
                  ['--', '/m:20'], id='case 4'),
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
-                  '-assets', '-ll', 'INFO', '-cca', '-DLY_STRIP_DEBUG_SYMBOLS=ON', '/'],
+                  '-assets', '-ll', 'INFO', '-cca', '-DO3DE_STRIP_DEBUG_SYMBOLS=ON', '/'],
                  ['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO'],
-                 ['-DLY_STRIP_DEBUG_SYMBOLS=ON'],
+                 ['-DO3DE_STRIP_DEBUG_SYMBOLS=ON'],
                  [], id='case 5'),
     pytest.param(['-pp', 'o3de', '-es', 'export_mps.py', '-out', 'export', '-cfg', 'profile', '-a', 'zip', '-nounified', '-gl',
                   '-assets', '-ll', 'INFO', '-cba', '--', '/m:20'],

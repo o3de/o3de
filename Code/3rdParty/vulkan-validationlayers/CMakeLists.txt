@@ -23,7 +23,7 @@ file(
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME vulkan-validationlayers MODULE
     NAMESPACE 3rdParty
     NO_UNITY
@@ -94,7 +94,7 @@ elseif(ANDROID)
         target_link_options(vulkan-validationlayers PRIVATE "--target=${vvl_android_target}")
     endif()
 
-    ly_target_link_libraries(vulkan-validationlayers PRIVATE
+    o3de_target_link_libraries(vulkan-validationlayers PRIVATE
         log
         android
     )
@@ -111,7 +111,7 @@ else()
     set(JSON_LIBRARY_PATH "./libVkLayer_khronos_validation.so")
 endif()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json
@@ -130,18 +130,18 @@ configure_file(
     @ONLY
 )
 
-ly_add_target_files(
+o3de_add_target_files(
     TARGETS vulkan-validationlayers
     FILES "${CMAKE_CURRENT_BINARY_DIR}/VkLayer_khronos_validation.json"
 )
 
-ly_install_files(
+o3de_install_files(
     FILES "${CMAKE_CURRENT_BINARY_DIR}/VkLayer_khronos_validation.json"
     DESTINATION Code/3rdParty/vulkan-validationlayers/Platform/${PAL_PLATFORM_NAME}
 )
 
 set_property(DIRECTORY APPEND_STRING PROPERTY O3DE_SUBDIRECTORY_INSTALL_CODE [[
-cmake_language(DEFER CALL ly_add_target_files
+cmake_language(DEFER CALL o3de_add_target_files
     TARGETS vulkan-validationlayers
     FILES "${LY_ROOT_FOLDER}/Code/3rdParty/vulkan-validationlayers/Platform/${PAL_PLATFORM_NAME}/VkLayer_khronos_validation.json"
 )

@@ -9,7 +9,7 @@
 o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/${PAL_PLATFORM_NAME} ${O3DE_ENGINE_RESTRICTED_PATH} ${LY_ROOT_FOLDER})
 set(common_dir ${CMAKE_CURRENT_LIST_DIR}/Source/Platform/Common)
 
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Runtime.Common.Headers HEADERONLY
     NAMESPACE AZ
     FILES_CMAKE
@@ -22,7 +22,7 @@ ly_add_target(
             AZ::AzCore
 )
 
-ly_add_target(
+o3de_add_target(
     NAME TestImpact.Runtime.Common.Static STATIC
     NAMESPACE AZ
     FILES_CMAKE

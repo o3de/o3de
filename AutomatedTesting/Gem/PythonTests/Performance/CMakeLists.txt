@@ -14,7 +14,7 @@ o3de_pal_dir(pal_dir ${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME} "${
 include(${pal_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 
 if(PAL_TRAIT_EDITOR_LEVEL_PERF_DX12_TESTS_SUPPORTED)
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::EditorLevelLoadingPerfTests_DX12
         TEST_SUITE periodic
         TEST_REQUIRES gpu
@@ -30,7 +30,7 @@ if(PAL_TRAIT_EDITOR_LEVEL_PERF_DX12_TESTS_SUPPORTED)
 endif()
 
 if(PAL_TRAIT_EDITOR_LEVEL_PERF_VULKAN_TESTS_SUPPORTED)
-    ly_add_pytest(
+    o3de_add_pytest(
         NAME AutomatedTesting::EditorLevelLoadingPerfTests_Vulkan
         TEST_SUITE periodic
         TEST_REQUIRES gpu

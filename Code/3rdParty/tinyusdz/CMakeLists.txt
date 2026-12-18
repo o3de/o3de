@@ -30,7 +30,7 @@ file(COPY
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME tinyusdz STATIC
     NAMESPACE 3rdParty
     NO_UNITY
@@ -58,7 +58,7 @@ set_target_properties(tinyusdz PROPERTIES
 
 o3de_enable_exceptions(tinyusdz PUBLIC)
 
-ly_install(
+o3de_install(
     DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Include/"
     DESTINATION Code/3rdParty/tinyusdz/Include
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
@@ -67,7 +67,7 @@ ly_install(
         PATTERN "*.inc"
 )
 
-ly_install(
+o3de_install(
     DIRECTORY "${tinyusdz_SOURCE_DIR}/src/"
     DESTINATION Code/3rdParty/tinyusdz/Notices
     COMPONENT ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}
@@ -76,7 +76,7 @@ ly_install(
         PATTERN "*COPYING*"
 )
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         NOTICES.txt

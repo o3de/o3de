@@ -7,7 +7,7 @@
 
 # This script will get the current python package hash. To use this script, invoke it using CMake 
 # script mode (-P option) with the cwd being the engine root folder (the one with cmake as a subfolder)
-# on the command line, define LY_3RDPARTY_PATH to a valid directory
+# on the command line, define O3DE_3RDPARTY_PATH to a valid directory
 # and PAL_PLATFORM_NAME to the platform you'd like to get or update python for.
 # defines must come before the script call.
 # example:
@@ -22,19 +22,9 @@ if(${CMAKE_ARGC} LESS 5)
     message(FATAL_ERROR "Missing required platform name argument.")
 endif()
 
-#! ly_set: override the ly_set macro that the Python_<platform>.cmake file will use to set 
-#          the environments. 
+#! o3de_associate_package: Stub out since this script is only reading the package hash
 #
-macro(ly_set name)
-    set(${name} "${ARGN}")
-    if(LY_PARENT_SCOPE)
-        set(${name} "${ARGN}" PARENT_SCOPE)
-    endif()
-endmacro()
-
-#! ly_associate_package: Stub out since this script is only reading the package hash
-#
-macro("ly_associate_package")
+macro("o3de_associate_package")
 endmacro()
 
 # The first required argument is the platform name
@@ -48,6 +38,7 @@ endif()
 
 string(TOLOWER ${PAL_PLATFORM_NAME} PAL_PLATFORM_NAME_LOWERCASE)
 
+include("${ENGINE_ROOT}/cmake/LySet.cmake")
 include(${ENGINE_ROOT}/cmake/3rdParty/Platform/${PAL_PLATFORM_NAME}/Python_${PAL_PLATFORM_NAME_LOWERCASE}${PLATFORM_ARCH}.cmake)
 
 # Note: using 'message(STATUS ..' will print to STDOUT, but will always include a double hyphen '--'. Instead we will 

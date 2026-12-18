@@ -14,7 +14,7 @@ include(${pal_source_dir}/PAL_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
 # note to maintainers
 # it is not necessary to make fake empty targets for platforms that are unsupported.
 # The gem system will only load modules if you declare 
-# ly_create_alias(NAME ${gem_name}.xxxxxx  NAMESPACE Gem TARGETS Gem::${gem_name})
+# o3de_create_alias(NAME ${gem_name}.xxxxxx  NAMESPACE Gem TARGETS Gem::${gem_name})
 # If you don't declare any aliases with ${gem_name}.${variant}, then it communicates to the system
 # that no such module exists for that platform, and it will not be loaded.
 
@@ -28,7 +28,7 @@ if(NOT PAL_TRAIT_WHITEBOX_SUPPORTED)
     return()
 endif()
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name}.Static STATIC
     NAMESPACE Gem
     FILES_CMAKE
@@ -47,7 +47,7 @@ ly_add_target(
             Legacy::CryCommon
 )
 
-ly_add_target(
+o3de_add_target(
     NAME ${gem_name} ${PAL_TRAIT_MONOLITHIC_DRIVEN_MODULE_TYPE}
     NAMESPACE Gem
     FILES_CMAKE
@@ -63,7 +63,7 @@ ly_add_target(
 )
 
 # Inject the gem name into the Module source file
-ly_add_source_properties(
+o3de_add_source_properties(
     SOURCES
         Source/WhiteBoxModule.cpp
     PROPERTY COMPILE_DEFINITIONS
@@ -72,12 +72,12 @@ ly_add_source_properties(
             O3DE_GEM_VERSION=${gem_version})
 
 # use the above ${gem_name} module in runtimes:
-ly_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Servers  NAMESPACE Gem TARGETS Gem::${gem_name})
-ly_create_alias(NAME ${gem_name}.Unified  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Clients  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Servers  NAMESPACE Gem TARGETS Gem::${gem_name})
+o3de_create_alias(NAME ${gem_name}.Unified  NAMESPACE Gem TARGETS Gem::${gem_name})
 
 if(PAL_TRAIT_BUILD_HOST_TOOLS)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor.Static STATIC
         NAMESPACE Gem
         FILES_CMAKE
@@ -105,7 +105,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
 
     target_compile_options(${gem_name}.Editor.Static ${O3DE_COMPILE_OPTION_DISABLE_DEPRECATED_ENUM_ENUM_CONVERSION})
 
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Editor GEM_MODULE
 
         NAMESPACE Gem
@@ -122,7 +122,7 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
     )
 
     # Inject the gem name into the Module source file
-    ly_add_source_properties(
+    o3de_add_source_properties(
         SOURCES
             Source/${gem_name}EditorModule.cpp
         PROPERTY COMPILE_DEFINITIONS
@@ -131,15 +131,15 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 O3DE_GEM_VERSION=${gem_version})
 
     # use the above ${gem_name}.Editor module in dev tools:
-    ly_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
-    ly_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Tools    NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
+    o3de_create_alias(NAME ${gem_name}.Builders NAMESPACE Gem TARGETS Gem::${gem_name}.Editor)
 endif()
 
 ################################################################################
 # Tests
 ################################################################################
 if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
-    ly_add_target(
+    o3de_add_target(
         NAME ${gem_name}.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
         NAMESPACE Gem
         FILES_CMAKE
@@ -155,13 +155,13 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Gem::${gem_name}.Static
     )
 
-    ly_add_googletest(
+    o3de_add_googletest(
         NAME Gem::${gem_name}.Tests
         LABELS REQUIRES_tiaf
     )
 
     if (PAL_TRAIT_BUILD_HOST_TOOLS)
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -177,11 +177,11 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                     Gem::${gem_name}.Editor.Static
         )
 
-        ly_add_googletest(
+        o3de_add_googletest(
             NAME Gem::${gem_name}.Editor.Tests
         )
 
-        ly_add_target(
+        o3de_add_target(
             NAME ${gem_name}.Editor.Physics.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
             NAMESPACE Gem
             FILES_CMAKE
@@ -199,7 +199,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 Gem::PhysX5.Editor
         )
 
-        ly_add_googletest(NAME Gem::${gem_name}.Editor.Physics.Tests)
+        o3de_add_googletest(NAME Gem::${gem_name}.Editor.Physics.Tests)
 
     endif()
 endif()

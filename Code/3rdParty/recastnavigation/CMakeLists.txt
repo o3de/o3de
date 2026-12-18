@@ -25,7 +25,7 @@ endforeach()
 
 o3de_disable_warnings()
 
-ly_add_target(
+o3de_add_target(
     NAME Recast STATIC
     NAMESPACE 3rdParty::RecastNavigation
     NO_UNITY
@@ -34,7 +34,7 @@ ly_add_target(
         PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/Include/Recast"
 )
 
-ly_add_target(
+o3de_add_target(
     NAME Detour STATIC
     NAMESPACE 3rdParty::RecastNavigation
     NO_UNITY
@@ -45,7 +45,7 @@ ly_add_target(
         PUBLIC DT_POLYREF64
 )
 
-ly_add_target(
+o3de_add_target(
     NAME DetourCrowd STATIC
     NAMESPACE 3rdParty::RecastNavigation
     NO_UNITY
@@ -56,7 +56,7 @@ ly_add_target(
         PUBLIC 3rdParty::RecastNavigation::Detour
 )
 
-ly_add_target(
+o3de_add_target(
     NAME DetourTileCache STATIC
     NAMESPACE 3rdParty::RecastNavigation
     NO_UNITY
@@ -67,7 +67,7 @@ ly_add_target(
         PUBLIC 3rdParty::RecastNavigation::Detour
 )
 
-ly_add_target(
+o3de_add_target(
     NAME DebugUtils STATIC
     NAMESPACE 3rdParty::RecastNavigation
     NO_UNITY
@@ -92,7 +92,7 @@ foreach(target IN ITEMS Recast Detour DetourCrowd DetourTileCache DebugUtils)
     add_library(RecastNavigation::${target} ALIAS ${target})
 endforeach()
 
-ly_install_files(
+o3de_install_files(
     FILES
         LICENSE.txt
         PackageInfo.json

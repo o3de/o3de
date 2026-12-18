@@ -6,7 +6,8 @@
 #
 #
 
-set(LY_STRIP_DEBUG_SYMBOLS FALSE CACHE BOOL "Flag to strip debug symbols from the (non-debug) output binaries")
+o3de_set_alias(O3DE_STRIP_DEBUG_SYMBOLS LY_STRIP_DEBUG_SYMBOLS)
+set(O3DE_STRIP_DEBUG_SYMBOLS FALSE CACHE BOOL "Flag to strip debug symbols from the (non-debug) output binaries")
 
 # Check if 'llvm-strip' is available so that debug symbols can be stripped from output libraries and executables.
 find_program(LLVM_STRIP_TOOL llvm-strip)
@@ -15,11 +16,12 @@ if (NOT LLVM_STRIP_TOOL)
                     "Debug symbols will not be removed from output libraries and executables.")
 endif()
 
-function(ly_apply_platform_properties target)
+function(o3de_apply_platform_properties target)
     # Noop
 endfunction()
+o3de_command_alias(o3de_apply_platform_properties ly_apply_platform_properties)
 
-function(ly_handle_custom_output_directory target output_subdirectory)
+function(o3de_handle_custom_output_directory target output_subdirectory)
 
     if(output_subdirectory)
         set_target_properties(${target} PROPERTIES
@@ -38,17 +40,18 @@ function(ly_handle_custom_output_directory target output_subdirectory)
     endif()
 
 endfunction()
+o3de_command_alias(o3de_handle_custom_output_directory ly_handle_custom_output_directory)
 
-#! ly_apply_debug_strip_options: Apply debug stripping options to the target output for non-debug configurations.
+#! o3de_apply_debug_strip_options: Apply debug stripping options to the target output for non-debug configurations.
 #
 #\arg:target Name of the target to perform a post-build stripping of any debug symbol)
-function(ly_apply_debug_strip_options target)
+function(o3de_apply_debug_strip_options target)
 
     if (NOT LLVM_STRIP_TOOL)
         return()
     endif()
 
-    if (NOT LY_STRIP_DEBUG_SYMBOLS)
+    if (NOT O3DE_STRIP_DEBUG_SYMBOLS)
         return()
     endif()
 
@@ -79,3 +82,4 @@ function(ly_apply_debug_strip_options target)
     )
 
 endfunction()
+o3de_command_alias(o3de_apply_debug_strip_options ly_apply_debug_strip_options)
