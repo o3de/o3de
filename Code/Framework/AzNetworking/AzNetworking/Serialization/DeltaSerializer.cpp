@@ -55,6 +55,12 @@ namespace AzNetworking
         m_deltaBytes.Resize(size);
     }
 
+    void SerializerDelta::Clear()
+    {
+        m_dirtyBits.Clear();
+        m_deltaBytes.Resize(0);
+    }
+
     bool SerializerDelta::Serialize(ISerializer& serializer)
     {
         return serializer.Serialize(m_dirtyBits, "DirtyBits")
@@ -68,21 +74,7 @@ namespace AzNetworking
         ;
     }
 
-    DeltaSerializerCreate::~DeltaSerializerCreate()
-    {
-        // Delete any left over records that might be hanging around
-        for (auto iter : m_records)
-        {
-            if (iter)
-            {
-                // this will probably trigger ASAN, since we don't know what the type is.
-                // But it should also only happen in scenarios where we are crashing or have already asserted/warned
-                // about mismatched serialize/deserialize.
-                delete iter;  
-            }
-        }
-        m_records.clear();
-    }
+    DeltaSerializerCreate::~DeltaSerializerCreate() = default;
 
     SerializerMode DeltaSerializerCreate::GetSerializerMode() const
     {
@@ -200,67 +192,38 @@ namespace AzNetworking
     template <typename T>
     bool DeltaSerializerCreate::SerializeHelper(T& value, uint32_t bufferCapacity, bool isString, uint32_t& outSize, const char* name)
     {
-        // The way this functions is that it expects its operation to be done in two phases:
-        // First, it gathers records into the m_records vector for each object being serialized, representing the prior state
-        // Then it expects to be called again, on objects in exactly the same order but with the new state.
-        // It will then compare the two states and generate a delta in m_delta for the differences.
-        // Once it has done this, the value stored in m_records is no longer required, and can be deleted while we still
-        // are in a templated function that knows the type of T and can thus invoke the correct delete operator.
-
-        // if this starts be a bottleneck or memory hotspot, consider using a static frame buffer for m_records, the kind of datastructure
-        // that runs on pre-allocated memory and resets it every frame instead of frees it, to avoid needing to delete.
-
-        typedef AbstractValue::ValueT<T> ValueType;
-
-        uint32_t objectPos = m_objectCounter;
-        AbstractValue::BaseValue* baseValue = m_records.size() > m_objectCounter ? m_records[m_objectCounter] : nullptr;
-        ++m_objectCounter;
-
-        // If we are in the gather records phase, just save off the value records
         if (m_gatheringRecords)
         {
-            AZ_Assert(baseValue == nullptr, "Expected to create a new record but found a pre-existing one at index %d", m_objectCounter - 1);
-            baseValue = new ValueType(value);
-            m_records.push_back(baseValue);
-        }
-        else // If we are not gathering records, then we are comparing them
-        {
-            bool different = false;
-
-            if (baseValue)
+            if (m_records.size() >= m_delta.m_dirtyBits.GetCapacity())
             {
-                // This record must match the same type that was pushed into the list during the gathering phase
-                ValueType* typedValue = static_cast<ValueType*>(baseValue);
-                // Are the two values different?
-                different = typedValue->GetValue() != value;
-            }
-            else
-            {
-                // No record? Then definitely different
-                different = true;
-            }
-
-            // Record a bit to track this information
-            if (!m_delta.InsertDirtyBit(different))
-            {
-                AZ_Assert(false, "Ran out of bits in DeltaSerializerCreate. You are probably trying to serialize an object with too many fields. Consider resizing the bitset in DeltaSerializerCreate");
+                Invalidate();
                 return false;
             }
-
-            // If different, also write the data into the delta's buffer
-            if (different)
-            {
-                if (!SerializeHelperImpl(value, bufferCapacity, isString, outSize, name))
-                {
-                    return false;
-                }
-            }
-
-            // once we get here, we don't need the record anymore, so discard it while we know what the type is.
-            delete static_cast<ValueType*>(baseValue);
-            m_records[objectPos] = nullptr;
+            m_records.emplace_back(value);
+            return true;
+        }
+        if (m_objectCounter >= m_records.size())
+        {
+            Invalidate();
+            return false;
         }
 
+        // A changed serialization layout can put a different field at this position.
+        const T* baseValue = AZStd::get_if<T>(&m_records[m_objectCounter++]);
+        if (!baseValue)
+        {
+            Invalidate();
+            return false;
+        }
+        const bool different = *baseValue != value;
+        if (!m_delta.InsertDirtyBit(different))
+        {
+            return false;
+        }
+        if (different)
+        {
+            return SerializeHelperImpl(value, bufferCapacity, isString, outSize, name);
+        }
         return true;
     }
 
@@ -408,6 +371,7 @@ namespace AzNetworking
         // If we have run out of delta records, something has gone wrong
         if (m_nextDirtyBit >= m_delta.GetNumDirtyBits())
         {
+            Invalidate();
             return false;
         }
 
