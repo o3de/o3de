@@ -61,6 +61,7 @@ namespace AzFramework
         virtual void BuildVisibleGeometry(const AZ::Aabb& bounds, VisibleGeometryContainer& geometryContainer) const = 0;
 
         //! GetVisibleGeometry is being deprecated in favor of BuildVisibleGeometry.
+        AZ_DEPRECATED("Use BuildVisibleGeometry() instead.")
         virtual void GetVisibleGeometry(const AZ::Aabb& bounds, VisibleGeometryContainer& geometryContainer) const
         {
             BuildVisibleGeometry(bounds, geometryContainer);

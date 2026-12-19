@@ -73,6 +73,7 @@ namespace AzToolsFramework
         //! events don't allow the cursor to escape. This can be used for typical camera controls
         //! like a dolly or rotation, where mouse movement is important but cursor location is not.
         //! @deprecated Use #SetCursorMode()
+        AZ_DEPRECATED("Use SetCursorMode() instead.")
         void SetCursorCaptureEnabled(bool enabled);
 
         //! Set the cursor mode.

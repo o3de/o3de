@@ -47,7 +47,8 @@ namespace ScriptCanvas
         ConnectionContainer m_connections;
         DependentScriptEvent m_scriptEventAssets;
 
-        using DependentAssets = AZStd::unordered_map<AZ::Data::AssetId, AZStd::pair<AZ::EntityId, AZ::Data::AssetType>>; // DEPRECATED
+        using DependentAssets AZ_DEPRECATED("This map type is only used to convert legacy graph dependencies.") = AZStd::unordered_map<AZ::Data::AssetId, AZStd::pair<AZ::EntityId, AZ::Data::AssetType>>; // DEPRECATED
+        AZ_DEPRECATED("This map is only used to convert legacy graph dependencies.")
         DependentAssets m_dependentAssets; // DEPRECATED
 
         // An endpoint(NodeId, SlotId Pair) is represents one end of a potential connection

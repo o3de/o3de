@@ -121,7 +121,7 @@ namespace UnitTest
             AzFramework::SetCameraTransform(
                 cameraState,
                 AZ::Transform::CreateFromQuaternionAndTranslation(
-                    AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.0f)));
+                    AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.0f)));
         }
 
         AZ::EntityId m_entityId1;
@@ -1330,7 +1330,7 @@ namespace UnitTest
         AzFramework::SetCameraTransform(
             m_cameraState,
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 14.5, 11.0f)));
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 14.5, 11.0f)));
 
         SetTransformMode(EditorTransformComponentSelectionRequestBus::Events::Mode::Translation);
 
@@ -1437,7 +1437,7 @@ namespace UnitTest
         AzFramework::SetCameraTransform(
             m_cameraState,
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 14.5, 11.0f)));
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 14.5, 11.0f)));
 
         SetTransformMode(EditorTransformComponentSelectionRequestBus::Events::Mode::Translation);
 
@@ -1566,7 +1566,7 @@ namespace UnitTest
         AzFramework::SetCameraTransform(
             m_cameraState,
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.1f)));
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.1f)));
 
         SetTransformMode(EditorTransformComponentSelectionRequestBus::Events::Mode::Scale);
 
@@ -1681,7 +1681,7 @@ namespace UnitTest
         AzFramework::SetCameraTransform(
             m_cameraState,
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 12.0f)));
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 12.0f)));
 
         SetTransformMode(EditorTransformComponentSelectionRequestBus::Events::Mode::Translation);
 
@@ -1752,7 +1752,7 @@ namespace UnitTest
         AzFramework::SetCameraTransform(
             m_cameraState,
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.1f)));
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 0.0f, 90.0f)), AZ::Vector3(10.0f, 15.0f, 10.1f)));
 
         SetTransformMode(EditorTransformComponentSelectionRequestBus::Events::Mode::Scale);
 

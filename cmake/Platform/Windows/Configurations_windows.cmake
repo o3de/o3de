@@ -43,7 +43,6 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         COMPILATION
             -msse3
             -mf16c
-            -Wno-deprecated-declarations
     )
     ly_set(CMAKE_CXX_EXTENSIONS OFF)
 

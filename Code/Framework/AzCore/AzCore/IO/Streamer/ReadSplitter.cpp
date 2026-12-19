@@ -104,7 +104,7 @@ namespace AZ::IO
     {
         if (m_buffer)
         {
-            AZ::AllocatorInstance<AZ::SystemAllocator>::Get().DeAllocate(m_buffer, m_bufferSize, m_memoryAlignment);
+            AZ::AllocatorInstance<AZ::SystemAllocator>::Get().deallocate(m_buffer, m_bufferSize, m_memoryAlignment);
         }
     }
 
@@ -395,7 +395,7 @@ namespace AZ::IO
         // Lazy initialization to avoid allocating memory if it's not needed.
         if (m_bufferSize != 0 && m_buffer == nullptr)
         {
-            m_buffer = reinterpret_cast<u8*>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().Allocate(
+            m_buffer = static_cast<u8*>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().allocate(
                 m_bufferSize, m_memoryAlignment));
         }
     }

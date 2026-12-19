@@ -77,9 +77,9 @@ namespace AZ
             DescriptorNotRegistered,    ///< A component descriptor was not registered with the AZ::ComponentApplication.
 
             // Deprecated values
-            DSR_OK = Success,
-            DSR_MISSING_REQUIRED = MissingRequiredService,
-            DSR_CYCLIC_DEPENDENCY = HasCyclicDependency,
+            DSR_OK AZ_DEPRECATED("Use Success instead.") = Success,
+            DSR_MISSING_REQUIRED AZ_DEPRECATED("Use MissingRequiredService instead.") = MissingRequiredService,
+            DSR_CYCLIC_DEPENDENCY AZ_DEPRECATED("Use HasCyclicDependency instead.") = HasCyclicDependency,
         };
 
         /**
@@ -235,6 +235,7 @@ namespace AZ
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met. 
         template<class ComponentType>
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         ComponentType* CreateComponentIfReady()
         {
             return static_cast<ComponentType*>(CreateComponentIfReady(AzTypeInfo<ComponentType>::Uuid()));
@@ -244,6 +245,7 @@ namespace AZ
         /// @cond EXCLUDE_DOCS 
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met.
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         Component* CreateComponentIfReady(const Uuid& componentTypeId);
         /// @endcond
 
@@ -262,18 +264,24 @@ namespace AZ
         /// @cond EXCLUDE_DOCS 
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met.
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         bool IsComponentReadyToAdd(const Component* component, ComponentDescriptor::DependencyArrayType* servicesNeededToBeAdded = nullptr, ComponentArrayType* incompatibleComponents = nullptr)
         {
+            AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
             return IsComponentReadyToAdd(component->RTTI_GetType(), component, servicesNeededToBeAdded, incompatibleComponents);
+            AZ_POP_DISABLE_WARNING
         }
         /// @endcond
 
         /// @cond EXCLUDE_DOCS 
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met.
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         bool IsComponentReadyToAdd(const Uuid& componentTypeId, ComponentDescriptor::DependencyArrayType* servicesNeededToBeAdded = nullptr, ComponentArrayType* incompatibleComponents = nullptr)
         {
+            AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
             return IsComponentReadyToAdd(componentTypeId, nullptr, servicesNeededToBeAdded, incompatibleComponents);
+            AZ_POP_DISABLE_WARNING
         }
         /// @endcond
 
@@ -286,6 +294,7 @@ namespace AZ
         /// @cond EXCLUDE_DOCS 
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met.
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         bool IsComponentReadyToRemove(Component* component, ComponentArrayType* componentsNeededToBeRemoved = nullptr);
         /// @endcond
 
@@ -417,6 +426,7 @@ namespace AZ
         /// @cond EXCLUDE_DOCS 
         //! @deprecated In tools, use AzToolsFramework::EntityCompositionRequestBus 
         //! to ensure component requirements are met.
+        AZ_DEPRECATED("Use AzToolsFramework::EntityCompositionRequestBus in tools to enforce component requirements.")
         bool IsComponentReadyToAdd(const Uuid& componentTypeId, const Component* instance, ComponentDescriptor::DependencyArrayType* servicesNeededToBeAdded, ComponentArrayType* incompatibleComponents);
         /// @endcond
 

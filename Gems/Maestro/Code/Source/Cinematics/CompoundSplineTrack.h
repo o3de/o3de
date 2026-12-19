@@ -227,6 +227,7 @@ namespace Maestro
         void SetTimeRange(const Range& timeRange) override;
         Range GetTimeRange() const override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks = true) override;
 
         bool SerializeSelection(XmlNodeRef& xmlNode, bool bLoading, bool bCopySelected = false, float fTimeOffset = 0) override;

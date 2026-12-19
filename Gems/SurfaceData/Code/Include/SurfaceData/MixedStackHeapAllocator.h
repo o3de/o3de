@@ -110,7 +110,7 @@ namespace SurfaceData
         size_type max_size() const
         {
             // Since we allow both stack and heap allocations, the max allocation size for this container is the heap's maximum.
-            return AZ::AllocatorInstance<AZ::SystemAllocator>::Get().GetMaxContiguousAllocationSize();
+            return AZ::AllocatorInstance<AZ::SystemAllocator>::Get().max_size();
         }
 
         size_type NumAllocatedBytes() const

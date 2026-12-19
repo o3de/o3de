@@ -139,7 +139,8 @@ namespace EMotionFX
          * Get the maximum time of this motion.
          * @result The maximum time of this motion, in seconds.
          */
-        AZ_DEPRECATED(float GetMaxTime() const, "This method has been deprecated. Please use MotionInstance::GetDuration() instead.");
+        AZ_DEPRECATED("Use GetDuration() instead.")
+        float GetMaxTime() const;
 
         /**
          * Get the duration of the motion, which is the difference between the clip start and end time.
@@ -827,7 +828,8 @@ namespace EMotionFX
         void CalcGlobalTransform(const AZStd::vector<size_t>& hierarchyPath, float timeValue, Transform* outTransform) const;
         void ResetTimes();
 
-        AZ_DEPRECATED(void CalcNewTimeAfterUpdate(float timePassed, float* outNewTime) const, "MotionInstance::CalcNewTimeAfterUpdate has been deprecated, please use MotionInstance::CalcPlayStateAfterUpdate(timeDelta).m_currentTime instead.");
+        AZ_DEPRECATED("Use CalcPlayStateAfterUpdate(timePassed).m_currentTime instead.")
+        void CalcNewTimeAfterUpdate(float timePassed, float* outNewTime) const;
         PlayStateOut CalcPlayStateAfterUpdate(float timePassed) const;
 
         PlayStateIn ConstructInputPlayState() const;

@@ -736,7 +736,7 @@ namespace AZ
             IAllocator* allocator = GetAllocator(i);
             const char* name = allocator->GetName();
             size_t usedBytes = allocator->NumAllocatedBytes();
-            size_t reservedBytes = allocator->Capacity();
+            size_t reservedBytes = allocator->max_size();
             size_t consumedBytes = reservedBytes;
             const char* parentName = "";
             if (auto childAllocatorSchema = azrtti_cast<AZ::ChildAllocatorSchemaBase*>(allocator);
@@ -780,7 +780,7 @@ namespace AZ
         {
             IAllocator* allocator = GetAllocator(i);
             allocatedBytes += allocator->NumAllocatedBytes();
-            capacityBytes += allocator->Capacity();
+            capacityBytes += allocator->max_size();
 
             if (outStats)
             {
@@ -790,7 +790,7 @@ namespace AZ
                     auto parentAllocator = childAllocatorSchema->GetParentAllocator();
                     parentName = parentAllocator != nullptr ? parentAllocator->GetName() : "";
                 }
-                outStats->emplace(outStats->end(), allocator->GetName(), parentName, allocator->NumAllocatedBytes(), allocator->Capacity());
+                outStats->emplace(outStats->end(), allocator->GetName(), parentName, allocator->NumAllocatedBytes(), allocator->max_size());
             }
         }
     }

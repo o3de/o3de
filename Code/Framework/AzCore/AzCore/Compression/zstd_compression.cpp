@@ -42,13 +42,13 @@ ZStd::~ZStd()
 void* ZStd::AllocateMem(void* userData, size_t size)
 {
     IAllocator* allocator = reinterpret_cast<IAllocator*>(userData);
-    return allocator->Allocate(size, 4);
+    return allocator->allocate(size, 4);
 }
 
 void ZStd::FreeMem(void* userData, void* address)
 {
     IAllocator* allocator = reinterpret_cast<IAllocator*>(userData);
-    allocator->DeAllocate(address);
+    allocator->deallocate(address);
 }
 
 void ZStd::StartCompressor(unsigned int compressionLevel)

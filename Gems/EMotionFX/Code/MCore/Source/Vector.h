@@ -17,7 +17,8 @@
 
 namespace MCore
 {
-    //! @deprecated Use AZ::Vector3::NormalizeSafeWithLength()
+    //! @deprecated Use AZ::Vector3::GetLength() and handle near-zero lengths explicitly.
+    AZ_DEPRECATED("Use AZ::Vector3::GetLength() and handle near-zero lengths explicitly.")
     inline float SafeLength(const AZ::Vector3& rhs)
     {
         const float lenSq = rhs.Dot(rhs);
@@ -25,6 +26,7 @@ namespace MCore
     }
 
     //! @deprecated Use AZ::Vector3::GetNormalizedSafe()
+    AZ_DEPRECATED("Use AZ::Vector3::GetNormalizedSafe() instead.")
     inline AZ::Vector3 SafeNormalize(const AZ::Vector3& rhs)
     {
         AZ::Vector3 result(0.0f);
@@ -45,7 +47,8 @@ namespace MCore
         return AZ::Vector3(vec.GetX() - fac * n.GetX(), vec.GetY() - fac * n.GetY(), vec.GetZ() - fac * n.GetZ());
     }
 
-    //! @deprecated Use AZ::Vector3::Project()
+    //! @deprecated Use AZ::Vector3::GetProjected() for nonzero target vectors.
+    AZ_DEPRECATED("Use AZ::Vector3::GetProjected() for nonzero target vectors.")
     MCORE_INLINE AZ::Vector3 Projected(const AZ::Vector3& vec, const AZ::Vector3& projectOnto)
     {
         AZ::Vector3 result = projectOnto;
@@ -65,6 +68,7 @@ namespace MCore
 
     //! @deprecated Use AZ::Vector3::Lerp()
     template <>
+    AZ_DEPRECATED("Use AZ::Vector3::Lerp() instead.")
     MCORE_INLINE AZ::Vector3 LinearInterpolate(const AZ::Vector3& source, const AZ::Vector3& target, float timeValue)
     {
         return source * (1.0f - timeValue) + timeValue * target;

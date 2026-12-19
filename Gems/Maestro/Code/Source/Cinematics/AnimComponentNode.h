@@ -96,6 +96,7 @@ namespace Maestro
         // EditorSequenceAgentComponentNotificationBus::Handler Interface
         void OnSequenceAgentConnected() override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
         void InitPostLoad(IAnimSequence* sequence) override; // additional checks after loading a prefab
 

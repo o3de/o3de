@@ -81,7 +81,7 @@ namespace GraphCanvas
 
         virtual void RefreshAction();
 
-        // Deprecated function I don't want to actually deprecate just yet
+        AZ_DEPRECATED("Override RefreshAction() and use GetGraphId() and GetTargetId() instead.")
         virtual void RefreshAction(const GraphId& graphId, const AZ::EntityId& targetId);
 
     private:

@@ -16,5 +16,5 @@ namespace UnitTest
     // The UnitTest::ScopedTemporaryDirectory was another implementation
     // of a temporary directory workflow, but in AzFrameworkTestShared instead of
     // AzTestShared
-    using ScopedTemporaryDirectory = AZ::Test::ScopedAutoTempDirectory;
+    using ScopedTemporaryDirectory AZ_DEPRECATED("Use AZ::Test::ScopedAutoTempDirectory instead.") = AZ::Test::ScopedAutoTempDirectory;
 }

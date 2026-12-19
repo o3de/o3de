@@ -35,7 +35,7 @@ struct ILevelInfo
  * @deprecated. Deprecated, use AzFramework::LevelSystemLifecycleNotificationBus instead
  * Extend this class and call ILevelSystem::AddListener() to receive level system related events.
  */
-struct ILevelSystemListener
+struct AZ_DEPRECATED("Use AzFramework::LevelSystemLifecycleNotificationBus instead.") ILevelSystemListener
 {
     virtual ~ILevelSystemListener() = default;
     //! Called when loading a level fails due to it not being found.
@@ -69,11 +69,13 @@ struct ILevelSystem
     //! Deprecated.
     //! @deprecated ILevelSystem is part of the legacy CryCommon module, please use AzFramework::LevelSystemLifecycleInterface::Get()->IsLevelLoaded instead.
     //! O3DE_DEPRECATION_NOTICE(GHI-12715)
+    AZ_DEPRECATED("Use AzFramework::LevelSystemLifecycleInterface::Get()->IsLevelLoaded() instead.")
     virtual bool IsLevelLoaded() const = 0;
 
     //! Deprecated.
     //! @deprecated ILevelSystem is part of the legacy CryCommon module, please use AzFramework::LevelSystemLifecycleInterface::Get()->GetCurrentLevelName instead.
     //! O3DE_DEPRECATION_NOTICE(GHI-12715)
+    AZ_DEPRECATED("Use AzFramework::LevelSystemLifecycleInterface::Get()->GetCurrentLevelName() instead.")
     virtual const char* GetCurrentLevelName() const = 0;
 
     // If the level load failed then we need to have a different shutdown procedure vs when a level is naturally unloaded
@@ -88,9 +90,13 @@ struct ILevelSystem
     }
 
     // [LYN-2376] Deprecated methods, to be removed once slices are removed:
+    AZ_DEPRECATED("This method is only needed for legacy slice levels.")
     virtual void Rescan(const char* levelsFolder) = 0;
+    AZ_DEPRECATED("This method is only needed for legacy slice levels.")
     virtual int GetLevelCount() = 0;
+    AZ_DEPRECATED("This method is only needed for legacy slice levels.")
     virtual ILevelInfo* GetLevelInfo(int level) = 0;
+    AZ_DEPRECATED("This method is only needed for legacy slice levels.")
     virtual ILevelInfo* GetLevelInfo(const char* levelName) = 0;
 
 protected:

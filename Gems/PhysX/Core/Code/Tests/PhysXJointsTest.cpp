@@ -348,7 +348,7 @@ namespace PhysX
         const AZ::Vector3 followerInitialLinearVelocity(10.0f, 10.0f, 0.0f);
 
         const AZ::Vector3 jointLocalPosition(0.0f, 0.0f, 2.0f);
-        const AZ::Quaternion jointLocalRotation = AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(0.0f, 180.0f, 90.0f));
+        const AZ::Quaternion jointLocalRotation = AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(0.0f, 180.0f, 90.0f));
         const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(jointLocalRotation, jointLocalPosition);
 
         // do not set the lead entity as that makes this a global constraint

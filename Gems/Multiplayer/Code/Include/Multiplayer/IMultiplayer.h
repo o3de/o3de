@@ -161,9 +161,11 @@ namespace Multiplayer
         virtual void AddNetworkInitHandler(NetworkInitEvent::Handler& handler) = 0;
 
         //! @deprecated If looking for an event when a multiplayer session is created, use SessionNotificationBus::OnCreateSessionBegin or SessionNotificationBus::OnCreateSessionEnd
+        AZ_DEPRECATED("Handle OnCreateSessionBegin() or OnCreateSessionEnd() on SessionNotificationBus instead.")
         virtual void AddSessionInitHandler(SessionInitEvent::Handler& handler) = 0;
 
         //! @deprecated If looking for an event when a multiplayer session ends, use SessionNotificationBus::OnDestroySessionBegin or SessionNotificationBus::OnDestroySessionEnd.
+        AZ_DEPRECATED("Handle OnDestroySessionBegin() or OnDestroySessionEnd() on SessionNotificationBus instead.")
         virtual void AddSessionShutdownHandler(SessionShutdownEvent::Handler& handler) = 0;
 
         //! Adds a LevelLoadBlockedEvent Handler which is invoked whenever the multiplayer system blocks a level load.

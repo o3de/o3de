@@ -112,7 +112,7 @@ namespace ScriptCanvas
             };
 
             //! Deprecated: kept here for version conversion
-            class OperatorArithmeticUnary : public OperatorArithmetic
+            class AZ_DEPRECATED("This operator is only used to convert older graphs.") OperatorArithmeticUnary : public OperatorArithmetic
             {
             public:
 

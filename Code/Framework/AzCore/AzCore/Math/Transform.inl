@@ -245,6 +245,7 @@ namespace AZ
         return !operator==(rhs);
     }
 
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     AZ_MATH_INLINE Vector3 Transform::GetEulerDegrees() const
     {
         return m_rotation.GetEulerDegrees();
@@ -254,17 +255,18 @@ namespace AZ
     {
         return m_rotation.GetEulerRadians();
     }
+    AZ_POP_DISABLE_WARNING
 
     AZ_MATH_INLINE void Transform::SetFromEulerDegrees(const Vector3& eulerDegrees)
     {
         m_translationScale = Simd::Vec4::LoadImmediate(0.0f, 0.0f, 0.0f, 1.0f);
-        m_rotation.SetFromEulerDegrees(eulerDegrees);
+        m_rotation = Quaternion::CreateFromEulerDegreesXYZ(eulerDegrees);
     }
 
     AZ_MATH_INLINE void Transform::SetFromEulerRadians(const Vector3& eulerRadians)
     {
         m_translationScale = Simd::Vec4::LoadImmediate(0.0f, 0.0f, 0.0f, 1.0f);
-        m_rotation.SetFromEulerRadians(eulerRadians);
+        m_rotation = Quaternion::CreateFromEulerRadiansXYZ(eulerRadians);
     }
 
     AZ_MATH_INLINE bool Transform::IsFinite() const
