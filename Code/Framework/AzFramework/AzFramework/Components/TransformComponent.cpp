@@ -342,7 +342,7 @@ namespace AzFramework
     void TransformComponent::SetWorldRotation(const AZ::Vector3& eulerAnglesRadian)
     {
         AZ::Transform newWorldTransform = m_worldTM;
-        newWorldTransform.SetRotation(AZ::Quaternion::CreateFromEulerAnglesRadians(eulerAnglesRadian));
+        newWorldTransform.SetRotation(AZ::Quaternion::CreateFromEulerRadiansXYZ(eulerAnglesRadian));
         SetWorldTM(newWorldTransform);
     }
 
@@ -366,7 +366,7 @@ namespace AzFramework
     void TransformComponent::SetLocalRotation(const AZ::Vector3& eulerRadianAngles)
     {
         AZ::Transform newLocalTM = m_localTM;
-        newLocalTM.SetRotation(AZ::Quaternion::CreateFromEulerAnglesRadians(eulerRadianAngles));
+        newLocalTM.SetRotation(AZ::Quaternion::CreateFromEulerRadiansXYZ(eulerRadianAngles));
         SetLocalTM(newLocalTM);
     }
 

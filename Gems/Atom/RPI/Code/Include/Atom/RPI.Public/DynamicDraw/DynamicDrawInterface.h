@@ -64,6 +64,7 @@ namespace AZ
             //! Submits a DrawPacket to the renderer.
             //! Note that ownership of the DrawPacket pointer is passed to the dynamic draw system.
             //! (it will be cleaned up correctly since the DrawPacket keeps track of the allocator that was used when it was built)
+            AZ_DEPRECATED("Use the AddDrawPacket() overload that takes ConstPtr<RHI::DrawPacket> instead.")
             virtual void AddDrawPacket(Scene* scene, AZStd::unique_ptr<const RHI::DrawPacket> drawPacket) = 0;
             
             //! Submits a DrawPacket to the scene.

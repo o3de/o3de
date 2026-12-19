@@ -65,6 +65,7 @@ namespace AZ
 
             //! O3DE_DEPRECATION_NOTICE(GHI-12058)
             //! @deprecated use GetSystemStreamingPool()
+            AZ_DEPRECATED("Use GetSystemStreamingPool() instead.")
             virtual const Data::Instance<StreamingImagePool>& GetStreamingPool() const = 0;
 
             //! Returns the system attachment image pool. Use this if you do not need a custom pool for your allocation.

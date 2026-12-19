@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <AzCore/PlatformDef.h>
+
 //////////////////////////////////////////////////////////////////////////
 //! Node-Types
 //
@@ -36,7 +38,7 @@ enum class AnimNodeType
     ShadowSetup               = 0x17,
     Alembic                   = 0x18,       // Used in cinebox, added so nobody uses that number
     GeomCache                 = 0x19,
-    ScreenDropsSetup,                       // deprecated Jan 2016
+    ScreenDropsSetup AZ_DEPRECATED("This node type is reserved for legacy sequences."),                       // deprecated Jan 2016
     AzEntity,
     Component,
     Num

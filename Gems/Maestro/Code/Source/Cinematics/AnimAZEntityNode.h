@@ -67,6 +67,7 @@ namespace Maestro
         Vec3 GetScale() override;
         //////////////////////////////////////////////////////////////////////////
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
 
         // this is an unfortunate hold-over from legacy entities - used when a SceneNode overrides the camera animation so

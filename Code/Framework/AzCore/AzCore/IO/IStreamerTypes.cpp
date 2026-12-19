@@ -43,12 +43,13 @@ namespace AZ::IO::IStreamerTypes
 
     RequestMemoryAllocatorResult DefaultRequestMemoryAllocator::Allocate([[maybe_unused]] u64 minimalSize, u64 recommendedSize, size_t alignment)
     {
-        RequestMemoryAllocatorResult result;
+        RequestMemoryAllocatorResult result{};
         result.m_size = recommendedSize;
         result.m_type = MemoryType::ReadWrite;
-        result.m_address = (recommendedSize > 0) ?
-            m_allocator.Allocate(recommendedSize, alignment) :
-            nullptr;
+        if (recommendedSize > 0)
+        {
+            result.m_address = m_allocator.allocate(recommendedSize, alignment);
+        }
 
 #ifdef AZ_ENABLE_TRACING
         if (result.m_address)
@@ -68,7 +69,7 @@ namespace AZ::IO::IStreamerTypes
             m_allocationCounter--;
 #endif
 
-            m_allocator.DeAllocate(address);
+            m_allocator.deallocate(address);
         }
     }
 

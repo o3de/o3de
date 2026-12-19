@@ -67,7 +67,9 @@ namespace AzToolsFramework
             bool GetIsAssetBrowserMainView();
 
             // O3DE_DEPRECATED
+            AZ_DEPRECATED("Use InitializeTreeViewSaving() and ApplyTreeViewSnapshot() instead.")
             void LoadState(const QString& name);
+            AZ_DEPRECATED("Use CaptureTreeViewSnapshot() instead.")
             void SaveState() const;
 
             //! Gets the selected entries.  if includeProducts is false, it will only

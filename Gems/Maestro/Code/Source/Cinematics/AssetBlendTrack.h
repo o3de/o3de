@@ -30,9 +30,11 @@ namespace Maestro
         //////////////////////////////////////////////////////////////////////////
         // Overrides of IAnimTrack.
         //////////////////////////////////////////////////////////////////////////
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
 
         void GetKeyInfo(int keyIndex, const char*& description, float& duration) const override;
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void SerializeKey(AZ::IAssetBlendKey& key, XmlNodeRef& keyNode, bool bLoading) override;
 
         //! Gets the duration of an animation key. If it's a looped animation,

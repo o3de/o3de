@@ -84,7 +84,7 @@ enum class AnimParamType;
 //! Flags that can be set on animation node.
 enum EAnimNodeFlags
 {
-    eAnimNodeFlags_Expanded                 = BIT(0), //!< Deprecated, handled by sandbox now
+    eAnimNodeFlags_Expanded AZ_DEPRECATED("The editor manages node expansion.")                 = BIT(0), //!< Deprecated, handled by sandbox now
     eAnimNodeFlags_EntitySelected           = BIT(1), //!< Set if the referenced entity is selected in the editor
     eAnimNodeFlags_CanChangeName            = BIT(2), //!< Set if this node allow changing of its name.
     eAnimNodeFlags_Disabled                 = BIT(3), //!< Disable this node.
@@ -408,6 +408,7 @@ struct IAnimTrack
     virtual Range GetTimeRange() const = 0;
 
     //! @deprecated - IAnimTracks use AZ::Serialization now. Legacy - Serialize this animation track to XML.
+    AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
     virtual bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks = true) = 0;
     virtual bool SerializeSelection(XmlNodeRef& xmlNode, bool bLoading, bool bCopySelected = false, float fTimeOffset = 0) = 0;
 
@@ -680,12 +681,14 @@ public:
      * O3DE_DEPRECATION_NOTICE(GHI-9326)
      * Serialization for Sequence data in Component Entity Sequences now occurs through AZ::SerializeContext and the Sequence Component
      **/
+    AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
     virtual void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) = 0;
 
     /**
      * O3DE_DEPRECATION_NOTICE(GHI-9326)
      * Serialization for Sequence data in Component Entity Sequences now occurs through AZ::SerializeContext and the Sequence Component
      **/
+    AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
     virtual void SerializeAnims(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) = 0;
 
     // Sets up internal pointers post load from Sequence Component
@@ -816,7 +819,7 @@ struct IAnimSequence
         eSeqFlags_OutOfRangeConstant  = BIT(1),   //!< Constant Out-Of-Range,time continues normally past sequence time range.
         eSeqFlags_OutOfRangeLoop      = BIT(2),   //!< Loop Out-Of-Range,time wraps back to the start of range when reaching end of range.
         eSeqFlags_CutScene            = BIT(3),   //!< Cut scene sequence.
-        eSeqFlags_NoHUD               = BIT(4),   //!< @deprecated - Don`t display HUD
+        eSeqFlags_NoHUD AZ_DEPRECATED("Control HUD visibility directly instead of using a sequence flag.")               = BIT(4),   //!< @deprecated - Don`t display HUD
         eSeqFlags_NoPlayer            = BIT(5),   //!< Disable input and drawing of player
         eSeqFlags_NoGameSounds        = BIT(9),   //!< Suppress all game sounds.
         eSeqFlags_NoSeek              = BIT(10), //!< Cannot seek in sequence.

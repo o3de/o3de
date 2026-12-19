@@ -44,6 +44,7 @@ namespace MaterialCanvas
         void PreprocessTemplatesForCurrentNode();
         void BuildInstructionsForCurrentNode(const GraphModel::ConstNodePtr& currentNode);
         //! @deprecated Material SRG members are created by the Material-Pipeline.
+        AZ_DEPRECATED("The material pipeline creates material SRG members.")
         void BuildMaterialSrgForCurrentNode();
         bool BuildMaterialTypeForCurrentNode(const GraphModel::ConstNodePtr& currentNode);
         bool ExportTemplatesMatchingRegex(const AZStd::string& pattern);

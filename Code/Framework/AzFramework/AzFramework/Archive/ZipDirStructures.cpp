@@ -27,13 +27,13 @@ namespace AZ::IO::ZipDir::ZipDirStructuresInternal
     static void* ZlibAlloc(void* userData, uint32_t item, uint32_t size)
     {
         auto allocator = reinterpret_cast<AZ::IAllocator*>(userData);
-        return allocator->Allocate(item * size, alignof(uint8_t), 0, "ZLibAlloc");
+        return allocator->allocate(item * size, alignof(uint8_t));
     }
 
     static void ZlibFree(void* userData, void* ptr)
     {
         auto allocator = reinterpret_cast<AZ::IAllocator*>(userData);
-        allocator->DeAllocate(ptr);
+        allocator->deallocate(ptr);
     }
 
     static void ZlibInflateElement_Impl(const void* pCompressed, void* pUncompressed, size_t compressedSize, size_t nUnCompressedSize, size_t* pUncompressedSize, int* pReturnCode);
@@ -431,9 +431,9 @@ namespace AZ::IO::ZipDir
             AZ::IAllocator& allocator = AZ::AllocatorInstance<AZ::OSAllocator>::Get();
             if (m_pReadTarget)
             {
-                allocator.DeAllocate(m_pReadTarget);
+                allocator.deallocate(m_pReadTarget);
             }
-            m_pReadTarget = allocator.Allocate(128 * 1024, m_nSectorSize);
+            m_pReadTarget = allocator.allocate(128 * 1024, m_nSectorSize);
             return true;
         }
 

@@ -533,7 +533,7 @@ namespace AZ::IO
                 // the BlockCache's prolog and epilog are read into aligned buffers.
                 size_t offsetAdjustment = info.m_offset - AZ_SIZE_ALIGN_DOWN(info.m_offset, aznumeric_cast<size_t>(m_alignment));
                 size_t bufferSize = AZ_SIZE_ALIGN_UP((info.m_compressedSize + offsetAdjustment), aznumeric_cast<size_t>(m_alignment));
-                m_readBuffers[i] = reinterpret_cast<Buffer>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().Allocate(
+                m_readBuffers[i] = static_cast<Buffer>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().allocate(
                     bufferSize, m_alignment));
                 m_memoryUsage += bufferSize;
 
@@ -591,7 +591,7 @@ namespace AZ::IO
 
             if (m_readBuffers[readSlot] != nullptr)
             {
-                AZ::AllocatorInstance<AZ::SystemAllocator>::Get().DeAllocate(m_readBuffers[readSlot], bufferSize, m_alignment);
+                AZ::AllocatorInstance<AZ::SystemAllocator>::Get().deallocate(m_readBuffers[readSlot], bufferSize, m_alignment);
                 m_readBuffers[readSlot] = nullptr;
             }
             m_readRequests[readSlot] = nullptr;
@@ -714,7 +714,7 @@ namespace AZ::IO
             endTime - jobInfo.m_jobStartTime).count());
         m_bytesDecompressed.PushEntry(data->m_compressionInfo.m_compressedSize);
 
-        AZ::AllocatorInstance<AZ::SystemAllocator>::Get().DeAllocate(jobInfo.m_compressedData, bufferSize, m_alignment);
+        AZ::AllocatorInstance<AZ::SystemAllocator>::Get().deallocate(jobInfo.m_compressedData, bufferSize, m_alignment);
         jobInfo.m_compressedData = nullptr;
         AZ_Assert(m_numRunningJobs > 0, "About to complete a decompression job, but the internal count doesn't see a running job.");
         --m_numRunningJobs;

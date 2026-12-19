@@ -17,7 +17,7 @@ namespace AzToolsFramework
     {
         // @deprecated - SelectionComponent has been deprecated and is no longer instantiated.
         // This type is being retained to handle legacy data serialization.
-        class AZTF_API SelectionComponent : public EditorComponentBase
+        class AZ_DEPRECATED("This component is only used to load legacy data.") AZTF_API SelectionComponent : public EditorComponentBase
         {
         public:
             AZ_COMPONENT(SelectionComponent, "{A7CBE7BC-9B4A-47DC-962F-1BFAE85DBF3A}", EditorComponentBase)

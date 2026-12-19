@@ -128,13 +128,13 @@ namespace AZ
     using SliceEntityHierarchyRequestBus = AZ::EBus<SliceEntityHierarchyInterface>;
 
     /// @deprecated Use SliceComponent.
-    using PrefabComponent = SliceComponent;
+    using PrefabComponent AZ_DEPRECATED("Use SliceComponent instead.") = SliceComponent;
 
     /// @deprecated Use SliceEvents.
-    using PrefabEvents = SliceEvents;
+    using PrefabEvents AZ_DEPRECATED("Use SliceEvents instead.") = SliceEvents;
 
     /// @deprecated Use SliceBus.
-    using PrefabBus = SliceBus;
+    using PrefabBus AZ_DEPRECATED("Use SliceBus instead.") = SliceBus;
 } // namespace AZ
 
 AZ_DECLARE_EBUS_SINGLE_ADDRESS(AZCORE_API, AZ::SliceInstanceEvents);

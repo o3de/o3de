@@ -113,6 +113,7 @@ namespace AZ
 
             // @deprecated: Don't use "properties" in JSON, use "propertyValues" instead.
             using PropertyGroupMap = AZStd::unordered_map<Name, PropertyValueMap>;
+            AZ_DEPRECATED("Use m_propertyValues instead.")
             PropertyGroupMap m_propertiesOld;
 
             PropertyValueMap m_propertyValues;

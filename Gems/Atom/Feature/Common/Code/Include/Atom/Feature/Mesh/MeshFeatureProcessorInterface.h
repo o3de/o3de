@@ -241,6 +241,7 @@ namespace AZ
 
             //! This function provides insight into what materials, shaders, etc. are actively being used to render the model.
             //! Useful for custom feature processors that work in tandem with the MeshFeatureProcessor.
+            AZ_DEPRECATED("A mesh handle does not guarantee access to draw packets.")
             virtual const RPI::MeshDrawPacketLods& GetDrawPackets(const MeshHandle& meshHandle) const = 0;
 
             //! Gets the ObjectSrgs for a meshHandle.

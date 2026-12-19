@@ -232,6 +232,7 @@ namespace AZ
         //! @deprecated GetLocalScale is deprecated, and is left only to allow migration of legacy vector scale.
         //! Get the legacy vector scale value in local space.
         //! @return The scale value in local space.
+        AZ_DEPRECATED("Use GetLocalUniformScale() instead.")
         virtual AZ::Vector3 GetLocalScale() { return AZ::Vector3(FLT_MAX); }
 
         //! Set the uniform scale value in local space.
@@ -312,7 +313,7 @@ namespace AZ
 
     //! @deprecated Use AZ::Event notifications on the main transform interface.
     //! Interface for AZ::TransformNotificationBus, which is the EBus that dispatches transform changes to listeners.
-    class TransformNotification
+    class AZ_DEPRECATED("Use AZ::Event notifications on the transform interface instead.") TransformNotification
         : public ComponentBus
     {
     public:
@@ -359,7 +360,9 @@ namespace AZ
 
     //! The EBus for transform notification events.
     //! The events are defined in the AZ::TransformNotification class.
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     using TransformNotificationBus = AZ::EBus<TransformNotification>;
+    AZ_POP_DISABLE_WARNING
 
     //! The typeId of game component AzFramework::TransformComponent.
     static constexpr TypeId TransformComponentTypeId{ AZStd::string_view("{22B10178-39B6-4C12-BB37-77DB45FDD3B6}") };
@@ -418,14 +421,17 @@ namespace AZ
 
         //! @deprecated
         //! Whether the transform can be synced over the network.
+        AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
         bool m_netSyncEnabled = true;
 
         //! @deprecated
         //! Behavior for smoothing of position between network updates.
+        AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
         InterpolationMode m_interpolatePosition = InterpolationMode::NoInterpolation;
 
         //! @deprecated
         //! Behavior for smoothing of rotation between network updates.
+        AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
         InterpolationMode m_interpolateRotation = InterpolationMode::NoInterpolation;
 
         //! Whether the transform is static.
@@ -435,6 +441,7 @@ namespace AZ
         /// @cond EXCLUDE_DOCS
 
         /// @deprecated Deprecated, access properties directly.
+        AZ_DEPRECATED("Set m_localTransform and m_worldTransform directly.")
         void SetTransform(const Transform& transform)
         {
             m_localTransform = transform;
@@ -442,6 +449,7 @@ namespace AZ
         }
 
         /// @deprecated Deprecated, access properties directly.
+        AZ_DEPRECATED("Set m_localTransform and m_worldTransform directly.")
         void SetLocalAndWorldTransform(const Transform& localTransform, const Transform& worldTransform)
         {
             m_localTransform = localTransform;
@@ -449,9 +457,11 @@ namespace AZ
         }
 
         /// @deprecated Deprecated, access property directly.
+        AZ_DEPRECATED("Use m_localTransform directly.")
         const Transform& GetLocalTransform() const { return m_localTransform; }
 
         /// @deprecated Deprecated, access property directly.
+        AZ_DEPRECATED("Use m_worldTransform directly.")
         const Transform& GetWorldTransform() const { return m_worldTransform; }
 
         /// @endcond
@@ -491,5 +501,7 @@ namespace AZ
 }
 
 AZ_DECLARE_EBUS_SINGLE_ADDRESS(AZCORE_API, AZ::TransformInterface);
+AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 AZ_DECLARE_EBUS_MULTI_ADDRESS(AZCORE_API, AZ::TransformNotification);
+AZ_POP_DISABLE_WARNING
 AZ_DECLARE_EBUS_MULTI_ADDRESS(AZCORE_API, AZ::TransformHierarchyInformation);

@@ -127,7 +127,7 @@ namespace AZ
 
         // Kept for backwards-compatibility reasons
         /////////////////////////////////////////////
-        AZ_DEPRECATED_MESSAGE("Use GetAllocated instead")
+        AZ_DEPRECATED("Use GetAllocated() instead.")
         size_type NumAllocatedBytes() const override
         {
             return GetAllocated();

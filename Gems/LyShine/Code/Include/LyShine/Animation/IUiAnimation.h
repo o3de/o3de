@@ -77,7 +77,7 @@ enum EUiAnimNodeType
 //! Flags that can be set on animation node.
 enum EUiAnimNodeFlags
 {
-    eUiAnimNodeFlags_Expanded               = BIT(0), //!< Deprecated, handled by sandbox now
+    eUiAnimNodeFlags_Expanded AZ_DEPRECATED("The editor manages node expansion.")               = BIT(0), //!< Deprecated, handled by sandbox now
     eUiAnimNodeFlags_EntitySelected         = BIT(1), //!< Set if the referenced entity is selected in the editor
     eUiAnimNodeFlags_CanChangeName          = BIT(2), //!< Set if this node allow changing of its name.
     eUiAnimNodeFlags_Disabled               = BIT(3), //!< Disable this node.
@@ -864,7 +864,7 @@ struct IUiAnimSequence
         eSeqFlags_OutOfRangeConstant   = BIT(1),   //!< Constant Out-Of-Range,time continues normally past sequence time range.
         eSeqFlags_OutOfRangeLoop       = BIT(2),   //!< Loop Out-Of-Range,time wraps back to the start of range when reaching end of range.
         eSeqFlags_CutScene             = BIT(3),   //!< Cut scene sequence.
-        eSeqFlags_NoHUD                = BIT(4),   //!< @deprecated - Don`t display HUD
+        eSeqFlags_NoHUD AZ_DEPRECATED("Control HUD visibility directly instead of using a sequence flag.")                = BIT(4),   //!< @deprecated - Don`t display HUD
         eSeqFlags_NoPlayer             = BIT(5),   //!< Disable input and drawing of player
         eSeqFlags_16To9                = BIT(8),   //!< 16:9 bars in sequence
         eSeqFlags_NoGameSounds         = BIT(9),   //!< Suppress all game sounds.

@@ -36,7 +36,9 @@ namespace AzFramework
 
         if (AZ::BehaviorContext* behaviorContext = azrtti_cast<AZ::BehaviorContext*>(context))
         {
-            behaviorContext->Method("Terminate", &AZ::Debug::Trace::Terminate, nullptr, "Terminates the process with the specified exit code")
+            behaviorContext->Method(
+                "Terminate", &AZ::Debug::Trace::Terminate, AZ::BehaviorParameterOverridesArray<decltype(&AZ::Debug::Trace::Terminate)>{},
+                "Terminates the process with the specified exit code")
                 ->Attribute(AZ::Script::Attributes::Scope, AZ::Script::Attributes::ScopeFlags::Automation)
                 ->Attribute(AZ::Script::Attributes::Module, "framework")
                 ;

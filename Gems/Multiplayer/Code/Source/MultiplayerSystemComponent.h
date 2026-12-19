@@ -142,10 +142,12 @@ namespace Multiplayer
 
         //! @deprecated If looking for an event when a multiplayer session is created, use SessionNotificationBus::OnCreateSessionBegin or
         //! SessionNotificationBus::OnCreateSessionEnd.
+        AZ_DEPRECATED("Handle OnCreateSessionBegin() or OnCreateSessionEnd() on SessionNotificationBus instead.")
         void AddSessionInitHandler(SessionInitEvent::Handler&) override {}
 
         //! @deprecated If looking for an event when the multiplayer session ends, use SessionNotificationBus::OnDestroySessionBegin or
         //! SessionNotificationBus::OnDestroySessionEnd.
+        AZ_DEPRECATED("Handle OnDestroySessionBegin() or OnDestroySessionEnd() on SessionNotificationBus instead.")
         void AddSessionShutdownHandler(SessionShutdownEvent::Handler&) override {}
 
         void AddLevelLoadBlockedHandler(LevelLoadBlockedEvent::Handler& handler) override;

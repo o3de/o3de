@@ -61,7 +61,7 @@ namespace ScriptCanvas
             {
                 if (entity->GetState() == AZ::Entity::State::Active)
                 {
-                    AZ::Quaternion rotation = AZ::ConvertEulerDegreesToQuaternion(angles);
+                    AZ::Quaternion rotation = AZ::Quaternion::CreateFromEulerDegreesXYZ(angles);
 
                     AZ::Transform transform = AZ::Transform::CreateIdentity();
                     AZ::TransformBus::EventResult(transform, targetEntity, &AZ::TransformInterface::GetWorldTM);

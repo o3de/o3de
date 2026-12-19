@@ -120,7 +120,7 @@ namespace AZ
         {
             m_allocator->deallocate(ptr, byteSize, alignment);
         }
-        size_type                   max_size() const { return m_allocator->GetMaxContiguousAllocationSize(); }
+        size_type                   max_size() const { return m_allocator->max_size(); }
         size_type                   get_allocated_size() const { return m_allocator->NumAllocatedBytes(); }
 
         AZ_FORCE_INLINE bool operator==(const AZStdIAllocator& rhs) const { return m_allocator == rhs.m_allocator; }
@@ -162,7 +162,7 @@ namespace AZ
         {
             m_allocatorFunctor().deallocate(ptr, byteSize, alignment);
         }
-        size_type max_size() const { return m_allocatorFunctor().GetMaxContiguousAllocationSize(); }
+        size_type max_size() const { return m_allocatorFunctor().max_size(); }
         size_type get_allocated_size() const { return m_allocatorFunctor().NumAllocatedBytes(); }
 
         constexpr bool operator==(const AZStdFunctorAllocator& rhs) const { return m_allocatorFunctor == rhs.m_allocatorFunctor; }
