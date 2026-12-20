@@ -5,8 +5,3 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 #
-
-find_library(FOUNDATION_LIBRARY Foundation)
-find_library(OPENGL_LIBRARY OpenGL)
-find_library(CORE_GRAPHICS_LIBRARY CoreGraphics)
-find_library(CORE_SERVICES_LIBRARY CoreServices)

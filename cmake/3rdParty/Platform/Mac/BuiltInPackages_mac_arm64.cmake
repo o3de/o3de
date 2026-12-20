@@ -14,5 +14,5 @@ ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-mac-a64                
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-mac-a64                              TARGETS OpenEXR                  PACKAGE_HASH c05f8c816d310129703e1024a87f4e0971b81fa9c5bb9db8c5580453e18a4fd8)
 ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev2-mac-a64                        TARGETS OpenImageIO              PACKAGE_HASH 9307c2d7d4be6f63f38214004478f3c83b3a38e989f2980cd99ba5857f2cacdf)
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-mac-a64                              TARGETS OpenSSL                  PACKAGE_HASH e00f1c655fea465507f54a772b3761634b84833762c3cc6c9783a4dbde07fb8d)
-ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev1-mac-arm64                    TARGETS PySide6                  PACKAGE_HASH 146b300f1509a77e598f6aef19713d513d6c9109aebfe198f3d6ad9b683722d2)
-ly_associate_package(PACKAGE_NAME qt-6.12.1-rev4-mac-arm64                                TARGETS Qt                       PACKAGE_HASH a223d789ac33339c3619f1b135373e1b04791ac5abcd78ac77ac4f20624be849)
+ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-mac-arm64                    TARGETS PySide6                  PACKAGE_HASH 47781dccdcca818a7eeb403eea7de10b867e65c3d933c70f414764a0100ad6ec)
+ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-mac-arm64                                TARGETS Qt                       PACKAGE_HASH 504ec5348ee6a0c33258746fa6130b393a85d13e494c7d117857b4a78140d6bb)

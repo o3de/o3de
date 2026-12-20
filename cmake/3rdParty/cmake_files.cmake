@@ -8,7 +8,6 @@
 
 set(FILES
     BuiltInPackages.cmake
-    FindOpenGLInterface.cmake
     FindPIX.cmake
     FindVkValidation.cmake
     FindWwise.cmake

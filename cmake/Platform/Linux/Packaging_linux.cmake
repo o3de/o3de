@@ -40,7 +40,6 @@ elseif("$ENV{O3DE_PACKAGE_TYPE}" STREQUAL "DEB")
         "clang (>=12.0)"                        # Clang required (minimum version 12.0)
         ninja-build
         # Build Libraries
-        libglu1-mesa-dev                        # For Qt (GL dependency)
         libxcb-xinerama0                        # For Qt plugins at runtime
         libxcb-xinput0                          # For Qt plugins at runtime
         libfontconfig1-dev                      # For Qt plugins at runtime
@@ -53,7 +52,6 @@ elseif("$ENV{O3DE_PACKAGE_TYPE}" STREQUAL "DEB")
         libxcb-keysyms1-dev
         libpcre2-16-0
         zlib1g-dev
-        mesa-common-dev
         libunwind-dev
         pkg-config
         # Project Manager helper tools (editor bundled-Python GUI)

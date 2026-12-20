@@ -19,10 +19,10 @@
         <gpu gpuName="Mali.T760"/>
     </Config>
     
-    Or loading Adreno530.cfg if the GPU description contains Adreno 530 and the 
-    API Contains OpenGL ES 3.1
+    Or loading Adreno530.cfg if the GPU description contains Adreno 530 and the
+    API contains Vulkan 1.1
     <Config file="Adreno530.cfg">
-        <gpu gpuName="Adreno.*530" apiVersion="OpenGL.*ES.*3\.1"/>
+        <gpu gpuName="Adreno.*530" apiVersion="Vulkan.*1\.1"/>
     </Config>
     -->
 </GPUList>

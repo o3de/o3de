@@ -196,7 +196,7 @@ namespace AZ
 
             AAssetManager* m_assetManager; //!< Global pointer to the Android asset manager, used for APK file i/o
             AConfiguration* m_configuration; //!< Global pointer to the configuration of the device, e.g. orientation, screen density, locale, etc.
-            ANativeWindow* m_window; //!< Global pointer to the window surface created by Android, used for creating GL contexts
+            ANativeWindow* m_window; //!< Native window provided by Android.
 
             AZ::OSString m_appPrivateStoragePath; //!< Access restricted location. E.G. /data/data/<package_name>/files
             AZ::OSString m_appPublicStoragePath; //!< Public storage specifically for the application. E.G. <public_storage>/Android/data/<package_name>/files
