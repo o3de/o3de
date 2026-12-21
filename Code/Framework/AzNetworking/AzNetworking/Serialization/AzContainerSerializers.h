@@ -48,22 +48,31 @@ namespace AzNetworking
             // Dynamic containers require different read/write serialization interfaces
             if (write)
             {
+                if (!success || size > container.max_size())
+                {
+                    // A size beyond the container's capacity means the stream is corrupt or malicious
+                    serializer.Invalidate();
+                    return false;
+                }
                 container.clear();
                 AzNetworking::AzContainerHelper::ReserveContainer<TYPE>(container, size);
                 ValueType element;
                 for (uint32_t i = 0; i < size; ++i)
                 {
-                    success &= serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str());
+                    if (!serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str()))
+                    {
+                        serializer.Invalidate();
+                        return false;
+                    }
                     container.insert(container.end(), element);
                 }
+                return true;
             }
-            else
+
+            uint32_t i = 0;
+            for (auto it = container.begin(); it != container.end(); ++it, ++i)
             {
-                uint32_t i = 0;
-                for (auto it = container.begin(); it != container.end(); ++it, ++i)
-                {
-                    success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
-                }
+                success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
             }
             return success;
         }
@@ -106,22 +115,30 @@ namespace AzNetworking
 
             if (write)
             {
+                if (!success || size > container.max_size())
+                {
+                    // A size beyond the container's capacity means the stream is corrupt or malicious
+                    serializer.Invalidate();
+                    return false;
+                }
                 container.clear();
                 ValueType element;
                 for (uint32_t i = 0; i < size; ++i)
                 {
-                    success &= serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str());
+                    if (!serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str()))
+                    {
+                        serializer.Invalidate();
+                        return false;
+                    }
                     container.insert(element);
-
                 }
+                return true;
             }
-            else
+
+            uint32_t i = 0;
+            for (auto it = container.begin(); it != container.end(); ++it, ++i)
             {
-                uint32_t i = 0;
-                for (auto it = container.begin(); it != container.end(); ++it, ++i)
-                {
-                    success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
-                }
+                success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
             }
             return success;
         }
@@ -145,22 +162,30 @@ namespace AzNetworking
 
             if (write)
             {
+                if (!success || size > container.max_size())
+                {
+                    // A size beyond the container's capacity means the stream is corrupt or malicious
+                    serializer.Invalidate();
+                    return false;
+                }
                 container.clear();
                 ValueType element;
                 for (uint32_t i = 0; i < size; ++i)
                 {
-                    success &= serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str());
+                    if (!serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str()))
+                    {
+                        serializer.Invalidate();
+                        return false;
+                    }
                     container.insert(element);
-
                 }
+                return true;
             }
-            else
+
+            uint32_t i = 0;
+            for (auto it = container.begin(); it != container.end(); ++it, ++i)
             {
-                uint32_t i = 0;
-                for (auto it = container.begin(); it != container.end(); ++it, ++i)
-                {
-                    success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
-                }
+                success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
             }
             return success;
         }
@@ -183,21 +208,29 @@ namespace AzNetworking
 
             if (write)
             {
+                if (!success)
+                {
+                    serializer.Invalidate();
+                    return false;
+                }
                 container.clear();
                 ValueType element;
                 for (uint32_t i = 0; i < size; ++i)
                 {
-                    success &= serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str());
+                    if (!serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str()))
+                    {
+                        serializer.Invalidate();
+                        return false;
+                    }
                     container.insert(element);
                 }
+                return true;
             }
-            else
+
+            uint32_t i = 0;
+            for (auto it = container.begin(); it != container.end(); ++it, ++i)
             {
-                uint32_t i = 0;
-                for (auto it = container.begin(); it != container.end(); ++it, ++i)
-                {
-                    success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
-                }
+                success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
             }
             return success;
         }
@@ -242,11 +275,20 @@ namespace AzNetworking
             SizeType size = aznumeric_cast<SizeType>(value.length());
             uint32_t outBytes = static_cast<uint32_t>(size);
 
-            bool success = serializer.Serialize(size, "Size");
+            if (!serializer.Serialize(size, "Size") || size > MaxElementCount)
+            {
+                // A length beyond the string's capacity means the stream is corrupt or malicious
+                serializer.Invalidate();
+                return false;
+            }
             value.resize_no_construct(size);
-            success &= serializer.SerializeBytes(reinterpret_cast<uint8_t*>(value.data()), static_cast<uint32_t>(size), true, outBytes, "String");
+            if (!serializer.SerializeBytes(reinterpret_cast<uint8_t*>(value.data()), static_cast<uint32_t>(size), true, outBytes, "String") || outBytes != size)
+            {
+                serializer.Invalidate();
+                return false;
+            }
 
-            return success && outBytes == size;
+            return true;
         }
     };
 
