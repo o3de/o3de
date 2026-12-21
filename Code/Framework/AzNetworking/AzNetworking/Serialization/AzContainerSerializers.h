@@ -14,6 +14,8 @@
 #include <AzCore/std/containers/array.h>
 #include <AzCore/std/containers/fixed_unordered_map.h>
 #include <AzCore/std/containers/map.h>
+#include <AzCore/std/containers/node_handle.h>
+#include <AzCore/std/containers/set.h>
 #include <AzCore/std/string/string.h>
 #include <AzCore/Math/Vector2.h>
 #include <AzCore/Math/Vector3.h>
@@ -45,8 +47,9 @@ namespace AzNetworking
             uint32_t size = static_cast<uint32_t>(container.size());
             bool success = serializer.Serialize(size, "Size");
 
-            // Dynamic containers require different read/write serialization interfaces
-            if (write)
+            // Delta decoding skips unchanged fields. Reuse existing sequence elements at their original positions.
+            constexpr bool isSequence = requires { container.resize(size); };
+            if (write && (!isSequence || size != container.size()))
             {
                 container.clear();
                 AzNetworking::AzContainerHelper::ReserveContainer<TYPE>(container, size);
@@ -166,44 +169,106 @@ namespace AzNetworking
         }
     };
 
-    // Multimap
-    template <class Key, class MappedType, class Compare, class Allocator>
-    struct SerializeAzContainer<AZStd::multimap<Key, MappedType, Compare, Allocator>>
+    // Ordered maps and sets
+    template<class Container, class SizeType = uint32_t>
+    struct SerializeOrderedContainer
     {
-        using TYPE = AZStd::multimap<Key, MappedType, Compare, Allocator>;
-        static bool Serialize(ISerializer& serializer, TYPE& container)
+        static bool Serialize(ISerializer& serializer, Container& container)
         {
-            using SizeType = typename TYPE::size_type;
-            using ValueType = typename TYPE::value_type;
-            constexpr uint32_t max = std::numeric_limits<uint32_t>::max(); // Limit to uint32 max elements
-            const bool write = (serializer.GetSerializerMode() == SerializerMode::WriteToObject);
-
-            SizeType size = static_cast<uint32_t>(container.size());
-            bool success = serializer.Serialize(size, "Size");
-
-            if (write)
+            constexpr uint32_t max = std::numeric_limits<uint32_t>::max();
+            SizeType size = aznumeric_cast<SizeType>(container.size());
+            if (!serializer.Serialize(size, "Size"))
             {
-                container.clear();
-                ValueType element;
-                for (uint32_t i = 0; i < size; ++i)
+                return false;
+            }
+
+            SizeType index = 0;
+            if (serializer.GetSerializerMode() != SerializerMode::WriteToObject)
+            {
+                for (typename Container::value_type& entry : container)
                 {
-                    success &= serializer.Serialize(element, GenerateIndexLabel<max>(i).c_str());
-                    container.insert(element);
+                    if (!serializer.Serialize(entry, GenerateIndexLabel<max>(index++).c_str()))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            if (size == container.size())
+            {
+                // Deltas skip unchanged fields by position.
+                // Keep unread entries separate so a new key cannot reorder or overwrite an entry we still need to read.
+                Container baseline(container.key_comp(), container.get_allocator());
+                baseline.swap(container);
+                while (!baseline.empty())
+                {
+                    typename Container::node_type node = baseline.extract(baseline.begin());
+                    if (!DeserializeNode(serializer, node, GenerateIndexLabel<max>(index++).c_str()))
+                    {
+                        return false;
+                    }
+                    container.insert(container.end(), AZStd::move(node));
                 }
             }
             else
             {
-                uint32_t i = 0;
-                for (auto it = container.begin(); it != container.end(); ++it, ++i)
+                container.clear();
+                for (; index < size; ++index)
                 {
-                    success &= serializer.Serialize(*it, GenerateIndexLabel<max>(i).c_str());
+                    typename Container::value_type entry{};
+                    if (!serializer.Serialize(entry, GenerateIndexLabel<max>(index).c_str()))
+                    {
+                        return false;
+                    }
+                    container.insert(AZStd::move(entry));
                 }
             }
-            return success;
+            return container.size() == size;
+        }
+
+    private:
+        template<class Traits>
+        static bool DeserializeNode(ISerializer& serializer, AZStd::map_node_handle<Traits>& node, const char* label)
+        {
+            // Serialize the detached key and value as a pair without copying either field.
+            AZStd::pair<typename Traits::key_type&, typename Traits::mapped_type&> entry(node.key(), node.mapped());
+            return serializer.Serialize(entry, label);
+        }
+
+        template<class Traits>
+        static bool DeserializeNode(ISerializer& serializer, AZStd::set_node_handle<Traits>& node, const char* label)
+        {
+            return serializer.Serialize(node.value(), label);
         }
     };
 
-    
+    template<class Key, class Value, class Compare, class Allocator>
+    struct SerializeAzContainer<AZStd::map<Key, Value, Compare, Allocator>>
+        : SerializeOrderedContainer<AZStd::map<Key, Value, Compare, Allocator>>
+    {
+    };
+
+    // Preserve the existing multimap wire format, which uses the container's native size_type.
+    template<class Key, class Value, class Compare, class Allocator>
+    struct SerializeAzContainer<AZStd::multimap<Key, Value, Compare, Allocator>>
+        : SerializeOrderedContainer<AZStd::multimap<Key, Value, Compare, Allocator>,
+            typename AZStd::multimap<Key, Value, Compare, Allocator>::size_type>
+    {
+    };
+
+    template<class Key, class Compare, class Allocator>
+    struct SerializeAzContainer<AZStd::set<Key, Compare, Allocator>>
+        : SerializeOrderedContainer<AZStd::set<Key, Compare, Allocator>>
+    {
+    };
+
+    template<class Key, class Compare, class Allocator>
+    struct SerializeAzContainer<AZStd::multiset<Key, Compare, Allocator>>
+        : SerializeOrderedContainer<AZStd::multiset<Key, Compare, Allocator>>
+    {
+    };
+
     // Pair
     template<class KeyType, class ValueType>
     struct SerializeObjectHelper<AZStd::pair<KeyType, ValueType>>
