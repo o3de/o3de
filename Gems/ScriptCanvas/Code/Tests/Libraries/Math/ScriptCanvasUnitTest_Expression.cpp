@@ -276,6 +276,11 @@ namespace ScriptCanvasUnitTest
         {
             SetOwningScriptCanvasId(graph.GetScriptCanvasId());
         }
+        void CancelInput(const ScriptCanvas::SlotId& id)
+        {
+            DeleteSlot(id);
+            ExtensionCancelled(GetExtensionId());
+        }
         bool IsValid()
         {
             ScriptCanvas::ValidationResults results;
@@ -395,6 +400,24 @@ namespace ScriptCanvasUnitTest
         expectXValue(9.0);
         ASSERT_TRUE(node->GetSlot(x)->ConvertToValue());
         expectXValue(17.0);
+    }
+
+    TEST_F(ScriptCanvasMathExpressionTests, CancellingFirstInputRestoresEmptyExpression)
+    {
+        AZ::Entity entity("Math Expression");
+        auto* node = aznew EditableMathExpression;
+        entity.AddComponent(node);
+        node->ConfigureSlots();
+        node->Restore();
+        const auto pin = node->AddInput();
+        ASSERT_TRUE(pin.IsValid());
+        node->CancelInput(pin);
+        EXPECT_TRUE(node->GetRawFormat().empty());
+        EXPECT_TRUE(node->GetSlotsByName().empty());
+        EXPECT_FALSE(node->IsValid());
+        EXPECT_TRUE(node->AddInput().IsValid());
+        node->FinishInput();
+        EXPECT_TRUE(node->IsValid());
     }
 
     TEST_F(ScriptCanvasMathExpressionTests, VersionConversionDiscardsOnlyTheOldParserCache)

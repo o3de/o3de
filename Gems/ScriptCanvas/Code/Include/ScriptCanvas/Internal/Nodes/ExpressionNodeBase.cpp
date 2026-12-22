@@ -164,6 +164,13 @@ namespace ScriptCanvas
                     m_format = m_format.substr(0, m_format.length() - seperator.size());
                     m_stringInterface.SignalDataChanged();
                 }
+                else
+                {
+                    m_slotToVariableMap.clear();
+                    m_slotsByVariables.clear();
+                    m_expression = {};
+                    ParseExpression();
+                }
 
                 m_handlingExtension = false;
             }
