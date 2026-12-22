@@ -42,6 +42,11 @@ namespace ScriptCanvas
                     return m_expression;
                 }
 
+                AZStd::string_view GetParseError() const
+                {
+                    return m_parseError;
+                }
+
             protected:
                 // The string formatting string used on the node, any value within brackets creates an input slot
                 AZStd::string m_format = "";

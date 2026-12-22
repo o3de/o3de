@@ -262,6 +262,11 @@ namespace ScriptCanvas
             using namespace ParsingMetaDataCPP;
 
             auto mathNode = azrtti_cast<const Nodes::Math::MathExpression*>(expression->GetId().m_node);
+            if (!mathNode->GetParseError().empty())
+            {
+                model.AddError(expression, aznew Internal::ParseError(mathNode->GetEntityId(), mathNode->GetParseError()));
+                return;
+            }
             const auto& slotIdsByName = mathNode->GetSlotsByName();
             const auto& parsed = mathNode->GetExpression();
 
