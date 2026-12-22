@@ -79,7 +79,6 @@ bool FileWatcher::PlatformStart()
     if (!m_startedSignal)
     {
         AZ_Error("FileWatcher", false, "FSEventStreamStart failed. No file events will be reported.");
-        PlatformStop();
         return false;
     }
     return true;
@@ -87,6 +86,11 @@ bool FileWatcher::PlatformStart()
 
 void FileWatcher::PlatformStop()
 {
+    if (!m_platformImpl->m_stream)
+    {
+        return;
+    }
+
     DEBUG_FILEWATCHER("Stopped watching for file events\n");
     if (m_startedSignal)
     {

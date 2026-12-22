@@ -527,14 +527,12 @@ bool GUIApplicationManager::Activate()
 
 bool GUIApplicationManager::PostActivate()
 {
-    if (!ApplicationManagerBase::PostActivate())
+    if (!ApplicationManagerBase::PostActivate() || !m_fileWatcher->StartWatching())
     {
         m_startupErrorCollector = nullptr;
         m_startedSuccessfully = false;
         return false;
     }
-
-    m_fileWatcher->StartWatching();
 
     m_startupErrorCollector = nullptr;
     return true;

@@ -43,7 +43,7 @@ namespace AssetProcessorMessagesTests
     public:
         MOCK_METHOD2(AddFolderWatch, void(QString, bool));
         MOCK_METHOD0(ClearFolderWatches, void());
-        MOCK_METHOD0(StartWatching, void());
+        MOCK_METHOD0(StartWatching, bool());
         MOCK_METHOD0(StopWatching, void());
         MOCK_METHOD2(InstallDefaultExclusionRules, void(QString, QString));
         MOCK_METHOD1(AddExclusion, void(const AssetBuilderSDK::FilePatternMatcher&));

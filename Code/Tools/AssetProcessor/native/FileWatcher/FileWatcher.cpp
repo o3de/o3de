@@ -148,20 +148,21 @@ void FileWatcher::ClearFolderWatches()
     m_folderWatchRoots.clear();
 }
 
-void FileWatcher::StartWatching()
+bool FileWatcher::StartWatching()
 {
     if (m_startedWatching)
     {
         AZ_Warning("FileWatcher", false, "StartWatching() called when already watching for file changes.");
-        return;
+        return true;
     }
 
     m_shutdownThreadSignal = false;
     m_startedSignal = false;
     if (!PlatformStart())
     {
+        PlatformStop();
         AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring failed to start.\n");
-        return;
+        return false;
     }
 
     // Platforms with their own event queue can start delivering events in PlatformStart.
@@ -178,6 +179,7 @@ void FileWatcher::StartWatching()
 
     m_startedWatching = true;
     AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring started.\n");
+    return true;
 }
 
 void FileWatcher::StopWatching()

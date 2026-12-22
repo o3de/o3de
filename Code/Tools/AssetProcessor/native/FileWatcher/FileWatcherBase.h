@@ -47,7 +47,7 @@ public:
     virtual void AddFolderWatch(QString directory, bool recursive = true) = 0;
     virtual void ClearFolderWatches() = 0;
 
-    virtual void StartWatching() = 0;
+    virtual bool StartWatching() = 0;
     virtual void StopWatching() = 0;
 
     //! Note that on some platforms, it is cheaper to exclude folders by not watching for

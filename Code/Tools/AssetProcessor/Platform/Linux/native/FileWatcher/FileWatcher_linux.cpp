@@ -62,20 +62,19 @@ static constexpr size_t s_inotifyReadBufferSize = s_inotifyMaxEntries * s_inotif
 
 bool FileWatcher::PlatformImplementation::Initialize()
 {
+    // The CLOEXEC flag prevents the inotify watchers from copying on fork/exec
+    m_inotifyHandle = inotify_init1(IN_CLOEXEC);
     if (m_inotifyHandle < 0)
     {
-        // The CLOEXEC flag prevents the inotify watchers from copying on fork/exec
-        m_inotifyHandle = inotify_init1(IN_CLOEXEC);
-
         [[maybe_unused]] const auto err = errno;
         [[maybe_unused]] AZStd::fixed_string<255> errorString;
-        AZ_Warning("FileWatcher", (m_inotifyHandle >= 0), "Unable to initialize inotify, file monitoring will not be available: %s\n", strerror_r(err, errorString.data(), errorString.capacity()));
+        AZ_Warning("FileWatcher", false, "Unable to initialize inotify, file monitoring will not be available: %s\n", strerror_r(err, errorString.data(), errorString.capacity()));
+        return false;
     }
 
     // create a handle that you can write to, in order to wake up the listening thread immediately.
     m_wakeThreadHandle = eventfd(0, EFD_CLOEXEC | EFD_SEMAPHORE);
-
-    return (m_inotifyHandle >= 0);
+    return m_wakeThreadHandle >= 0;
 }
 
 void FileWatcher::PlatformImplementation::CloseMainWatchHandle()
@@ -90,7 +89,7 @@ void FileWatcher::PlatformImplementation::CloseMainWatchHandle()
 
     // signal the thread to awaken in case its blocked on read.
     AZ::u64 flagValue = 1;
-    if (write(m_wakeThreadHandle, &flagValue, sizeof(flagValue)) != sizeof(flagValue))
+    if (m_wakeThreadHandle >= 0 && write(m_wakeThreadHandle, &flagValue, sizeof(flagValue)) != sizeof(flagValue))
     {
         AZ_ErrorOnce("FileWatcher", false, "Was unable to write to the wake-up-the-thread handle, this may cause timeouts and deadlocks.\n");
     }
@@ -296,7 +295,7 @@ bool FileWatcher::PlatformStart()
 
     AZ_TracePrintf("FileWatcher", "Using %i file watch handles.\n", static_cast<int>(m_platformImpl->m_handleToFolderMap.size()));
 
-    return true;
+    return !m_platformImpl->m_handleToFolderMap.isEmpty();
 }
 
 void FileWatcher::PlatformStop()
