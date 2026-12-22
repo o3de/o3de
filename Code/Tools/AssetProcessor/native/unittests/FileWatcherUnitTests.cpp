@@ -107,7 +107,7 @@ namespace FileWatcherTests
 
         SetupWatches();
 
-        m_fileWatcher->StartWatching();
+        ASSERT_TRUE(m_fileWatcher->StartWatching());
 
         m_addFileConnection = QObject::connect(m_fileWatcher.get(), &FileWatcher::fileAdded, [&](QString filename)
             {
@@ -237,6 +237,39 @@ namespace FileWatcherTests
         EXPECT_TRUE(m_filesModified.contains(testFileName));
     }
     
+    TEST_F(FileWatcherUnitTest, RestartWithoutFolders_CanStartAgainAfterAddingFolder)
+    {
+        m_fileWatcher->StopWatching();
+        m_fileWatcher->ClearFolderWatches();
+        ASSERT_FALSE(m_fileWatcher->StartWatching());
+
+        m_fileWatcher->AddFolderWatch(m_assetRootPath);
+        ASSERT_TRUE(m_fileWatcher->StartWatching());
+        Flush();
+        EXPECT_TRUE(m_fenceFileFound);
+    }
+
+    TEST_F(FileWatcherUnitTest, RestartWatching_ReportsRecreatedFile)
+    {
+        const QString path = QDir::toNativeSeparators(QDir(m_assetRootPath).filePath("restart.tif"));
+        QFile file(path);
+        ASSERT_TRUE(file.open(QFile::WriteOnly));
+        file.close();
+        WatchUntilNoMoreEvents(1, 0, 0);
+        ASSERT_TRUE(m_filesAdded.contains(path));
+
+        m_fileWatcher->StopWatching();
+        ASSERT_TRUE(file.remove());
+        ASSERT_TRUE(m_fileWatcher->StartWatching());
+        Flush();
+        ASSERT_TRUE(m_fenceFileFound);
+
+        ASSERT_TRUE(file.open(QFile::WriteOnly));
+        file.close();
+        WatchUntilNoMoreEvents(1, 0, 0);
+        EXPECT_TRUE(m_filesAdded.contains(path));
+    }
+
     TEST_F(FileWatcherUnitTest, WatchFileDeletion_RemoveTestAsset_FileChangeFound)
     {
         QString fileName = QDir::toNativeSeparators(QDir(m_assetRootPath).absoluteFilePath("test.tif"));

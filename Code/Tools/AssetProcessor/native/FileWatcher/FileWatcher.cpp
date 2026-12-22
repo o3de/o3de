@@ -148,36 +148,38 @@ void FileWatcher::ClearFolderWatches()
     m_folderWatchRoots.clear();
 }
 
-void FileWatcher::StartWatching()
+bool FileWatcher::StartWatching()
 {
     if (m_startedWatching)
     {
         AZ_Warning("FileWatcher", false, "StartWatching() called when already watching for file changes.");
-        return;
+        return true;
     }
 
     m_shutdownThreadSignal = false;
+    m_startedSignal = false;
+    if (!PlatformStart())
+    {
+        PlatformStop();
+        AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring failed to start.\n");
+        return false;
+    }
 
-    if (PlatformStart())
+    // Platforms with their own event queue can start delivering events in PlatformStart.
+    if (!m_startedSignal)
     {
         m_thread = AZStd::thread({/*.name=*/ "AssetProcessor FileWatcher thread"}, [this]{
             WatchFolderLoop();
         });
-        AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring started.\n");
-    }
-    else
-    {
-        AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring failed to start.\n");
-    }
-    
-    while(!m_startedSignal)
-    {
-        // wait for the thread to signal that it is completely ready.  This should
-        // take a very short amount of time, so yield for it (not sleep).
-        AZStd::this_thread::yield();
+        while (!m_startedSignal)
+        {
+            AZStd::this_thread::yield();
+        }
     }
 
     m_startedWatching = true;
+    AZ_TracePrintf(AssetProcessor::ConsoleChannel, "File Change Monitoring started.\n");
+    return true;
 }
 
 void FileWatcher::StopWatching()

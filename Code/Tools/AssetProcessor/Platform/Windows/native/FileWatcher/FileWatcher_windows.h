@@ -61,5 +61,5 @@ public:
 
     AZStd::unordered_map<LPOVERLAPPED, FolderRootWatch> m_folderRootWatches;
 
-    HandleUniquePtr m_ioHandle{CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, /*CompletionKey =*/ static_cast<ULONG_PTR>(EventType::FileRead), 1)};
+    HandleUniquePtr m_ioHandle;
 };

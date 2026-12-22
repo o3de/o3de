@@ -381,7 +381,7 @@ namespace AZ
 
         AZ_MATH_INLINE bool Vec2::CmpAllEq(Int32ArgType arg1, Int32ArgType arg2)
         {
-            return Sse::CmpAllEq(arg1, arg2, 0x000F);
+            return Sse::CmpAllEq(arg1, arg2, 0b0011);
         }
 
         AZ_MATH_INLINE Vec2::FloatType Vec2::Select(FloatArgType arg1, FloatArgType arg2, FloatArgType mask)

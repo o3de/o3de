@@ -16,15 +16,20 @@
 
 bool FileWatcher::PlatformStart()
 {
-    bool allSucceeded = true;
+    m_platformImpl->m_ioHandle.reset(::CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 1));
+    if (!m_platformImpl->m_ioHandle)
+    {
+        return false;
+    }
+
     for (const auto& [directory, recursive] : m_folderWatchRoots)
     {
-        if (QDir(directory).exists())
+        if (QDir(directory).exists() && !m_platformImpl->AddWatchFolder(directory, recursive))
         {
-            allSucceeded &= m_platformImpl->AddWatchFolder(directory, recursive);
+            return false;
         }
     }
-    return allSucceeded;
+    return !m_platformImpl->m_folderRootWatches.empty();
 }
 
 bool FileWatcher::PlatformImplementation::AddWatchFolder(QString root, bool recursive)
@@ -61,7 +66,13 @@ bool FileWatcher::PlatformImplementation::AddWatchFolder(QString root, bool recu
         return false;
     }
 
-    return folderWatch->second.ReadChanges();
+    if (!folderWatch->second.ReadChanges())
+    {
+        m_folderRootWatches.erase(idp);
+        return false;
+    }
+
+    return true;
 }
 
 bool FileWatcher::PlatformImplementation::FolderRootWatch::ReadChanges()
@@ -81,13 +92,31 @@ bool FileWatcher::PlatformImplementation::FolderRootWatch::ReadChanges()
 
 void FileWatcher::PlatformStop()
 {
-    // Send a special signal to the child thread, that is blocked in a GetQueuedCompletionStatus call, with a completion
-    // key set to Shutdown. The child thread will stop its processing when it receives this value for the completion key
-    PostQueuedCompletionStatus(m_platformImpl->m_ioHandle.get(), 0, /*CompletionKey =*/ static_cast<ULONG_PTR>(PlatformImplementation::EventType::Shutdown), nullptr);
     if (m_thread.joinable())
     {
-        m_thread.join(); // wait for the thread to finish
+        // Wake the worker if it is blocked in GetQueuedCompletionStatus.
+        ::PostQueuedCompletionStatus(m_platformImpl->m_ioHandle.get(), 0, static_cast<ULONG_PTR>(PlatformImplementation::EventType::Shutdown), nullptr);
+        m_thread.join();
     }
+
+    // Each remaining watch owns one outstanding read.
+    // Keep its buffer alive until completion, even on cancellation.
+    auto& watches = m_platformImpl->m_folderRootWatches;
+    for (const auto& [id, watch] : watches)
+    {
+        ::CancelIoEx(watch.m_directoryHandle.get(), id);
+    }
+    while (!watches.empty())
+    {
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        LPOVERLAPPED id = nullptr;
+        // Canceled reads return FALSE with a valid id.
+        // A queued shutdown message has no id.
+        ::GetQueuedCompletionStatus(m_platformImpl->m_ioHandle.get(), &bytes, &key, &id, INFINITE);
+        watches.erase(id);
+    }
+    m_platformImpl->m_ioHandle.reset();
 }
 
 void FileWatcher::WatchFolderLoop()
@@ -100,17 +129,13 @@ void FileWatcher::WatchFolderLoop()
     while (!m_shutdownThreadSignal)
     {
         DWORD dwByteCount = 0;
-        if (::GetQueuedCompletionStatus(m_platformImpl->m_ioHandle.get(), &dwByteCount, &completionKey, &directoryId, INFINITE))
+        const bool completed = ::GetQueuedCompletionStatus(m_platformImpl->m_ioHandle.get(), &dwByteCount, &completionKey, &directoryId, INFINITE) != 0;
+        if (!directoryId)
         {
-            if (m_shutdownThreadSignal || completionKey == static_cast<ULONG_PTR>(PlatformImplementation::EventType::Shutdown))
-            {
-                break;
-            }
-            if (dwByteCount == 0)
-            {
-                continue;
-            }
-
+            break;
+        }
+        if (completed && !m_shutdownThreadSignal)
+        {
             const auto foundFolderRoot = m_platformImpl->m_folderRootWatches.find(directoryId);
             if (foundFolderRoot == end(m_platformImpl->m_folderRootWatches))
             {
@@ -118,8 +143,8 @@ void FileWatcher::WatchFolderLoop()
             }
 
             PlatformImplementation::FolderRootWatch& folderRoot = foundFolderRoot->second;
-            // Initialize offset to 1 to ensure that the first iteration is always processed
-            DWORD offset = 1;
+            // An empty completion has no records to process, but the watch still needs another read.
+            DWORD offset = dwByteCount;
             for (
                 const FILE_NOTIFY_INFORMATION* pFileNotifyInformation = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>(&folderRoot.m_fileNotifyInformationList);
                 offset;
@@ -148,7 +173,11 @@ void FileWatcher::WatchFolderLoop()
                 offset = pFileNotifyInformation->NextEntryOffset;
             }
 
-            folderRoot.ReadChanges();
+            if (folderRoot.ReadChanges())
+            {
+                continue;
+            }
         }
+        m_platformImpl->m_folderRootWatches.erase(directoryId);
     }
 }
