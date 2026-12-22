@@ -761,6 +761,27 @@ namespace ScriptCanvasUnitTest
         }
     }
 
+    TEST_F(ExpressionEvaluatorTests, EditedInstructionsResolveOperationsByName)
+    {
+        auto program = Parse("max(3+1,5)");
+        ASSERT_TRUE(program) << program.m_error.c_str();
+        auto& instructions = program.m_value.m_instructions;
+        ASSERT_EQ(instructions.size(), 5);
+        instructions[2].m_text = "-";
+        instructions.back().m_text = "min";
+        const auto result = Evaluate(program.m_value, {});
+        ASSERT_TRUE(result) << result.m_error.c_str();
+        EXPECT_DOUBLE_EQ(result.m_value, 2);
+
+        instructions.back().m_index = std::numeric_limits<size_t>::max();
+        const auto fallback = Evaluate(program.m_value, {});
+        ASSERT_TRUE(fallback) << fallback.m_error.c_str();
+        EXPECT_DOUBLE_EQ(fallback.m_value, 2);
+
+        instructions.back().m_text = "unknown";
+        EXPECT_FALSE(Evaluate(program.m_value, {}));
+    }
+
     TEST_F(ExpressionEvaluatorTests, ShuntingYardProducesRpnForLegacySimpleAndComplexTrees)
     {
         const auto simple = Parse("3+1");

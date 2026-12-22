@@ -28,7 +28,7 @@ namespace ScriptCanvas::Expression
     {
         struct Operation
         {
-            const char* m_name;
+            AZStd::string_view m_name;
             int m_precedence; //!< Zero denotes a named function.
             int m_arity;
             double (*m_apply)(double, double);
@@ -330,6 +330,7 @@ namespace ScriptCanvas::Expression
                             return { {}, "Unknown function: " + token.m_text };
                         }
                         token.m_kind = Kind::Function;
+                        token.m_index = static_cast<size_t>(fn - Operations);
                         stack.push_back(token);
                         break;
                     }
@@ -403,8 +404,8 @@ namespace ScriptCanvas::Expression
                 stack.pop_back();
                 if (frames.back().m_isFunction)
                 {
-                    const auto* fn = FindOperation(stack.back().m_text);
-                    if (frames.back().m_commas + 1 != static_cast<size_t>(fn->m_arity))
+                    const auto& fn = Operations[stack.back().m_index];
+                    if (frames.back().m_commas + 1 != static_cast<size_t>(fn.m_arity))
                     {
                         return { {}, "Wrong argument count: " + stack.back().m_text };
                     }
@@ -465,14 +466,15 @@ namespace ScriptCanvas::Expression
                     {
                         return { {}, "Unexpected operator: " + token.m_text };
                     }
+                    token.m_index = static_cast<size_t>(op - Operations);
                     // Prefix operators never pop: this makes both -2^2 and 2^-2 work.
                     if (op->m_arity == 2)
                     {
                         const bool rightAssociative = token.m_text == "^" || token.m_text == "**";
                         while (!stack.empty() && stack.back().m_kind == Kind::Operator)
                         {
-                            const auto* top = FindOperation(stack.back().m_text);
-                            if (top->m_precedence < op->m_precedence || (top->m_precedence == op->m_precedence && rightAssociative))
+                            const auto& top = Operations[stack.back().m_index];
+                            if (top.m_precedence < op->m_precedence || (top.m_precedence == op->m_precedence && rightAssociative))
                             {
                                 break;
                             }
@@ -527,27 +529,14 @@ namespace ScriptCanvas::Expression
 
     namespace
     {
-        Result<double> Apply(AZStd::string_view name, double a, double b)
+        const Operation* ResolveOperation(const Token& token)
         {
-            const auto* op = FindOperation(name);
-            if (!op)
+            // Programs can also be built or edited by hand. Only trust a cached index if its name still matches.
+            if (token.m_index < AZStd::size(Operations) && Operations[token.m_index].m_name == token.m_text)
             {
-                return { {}, "Unknown operation: " + AZStd::string(name) };
+                return &Operations[token.m_index];
             }
-            if (!std::isfinite(a) || !std::isfinite(b))
-            {
-                return { {}, "Non-finite operand" };
-            }
-            if ((name == "/" || name == "%") && b == 0)
-            {
-                return { {}, "Division by zero" };
-            }
-            const double value = op->m_apply(a, b);
-            if (!std::isfinite(value))
-            {
-                return { {}, "Non-finite result: " + AZStd::string(name) };
-            }
-            return { value, {} };
+            return FindOperation(token.m_text);
         }
     }
 
@@ -606,7 +595,7 @@ namespace ScriptCanvas::Expression
             }
             else
             {
-                const auto* op = FindOperation(token.m_text);
+                const auto* op = ResolveOperation(token);
                 if ((token.m_kind != Kind::Operator && token.m_kind != Kind::Function) || !op ||
                     stack.size() < static_cast<size_t>(op->m_arity))
                 {
@@ -617,15 +606,14 @@ namespace ScriptCanvas::Expression
                 {
                     b = stack.back();
                     stack.pop_back();
+                    if (b == 0 && (op->m_name == "/" || op->m_name == "%"))
+                    {
+                        return { {}, "Division by zero" };
+                    }
                 }
                 const double a = stack.back();
                 stack.pop_back();
-                const auto applied = Apply(token.m_text, a, b);
-                if (!applied)
-                {
-                    return applied;
-                }
-                value = applied.m_value;
+                value = op->m_apply(a, b);
             }
             if (!std::isfinite(value))
             {

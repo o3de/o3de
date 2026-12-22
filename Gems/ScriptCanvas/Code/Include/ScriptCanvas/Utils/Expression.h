@@ -36,7 +36,7 @@ namespace ScriptCanvas::Expression
         Kind m_kind;
         AZStd::string m_text;
         double m_value = 0;
-        size_t m_index = 0; //!< Variable slot or forward jump target.
+        size_t m_index = 0; //!< Variable slot, forward jump target or cached operation index.
     };
 
     struct Program
