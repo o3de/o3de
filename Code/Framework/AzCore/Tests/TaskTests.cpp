@@ -471,6 +471,7 @@ namespace UnitTest
         AZStd::atomic_bool firstDependencyCompleted{ false };
         AZStd::atomic_bool secondDependencyCompleted{ false };
         AZStd::atomic_bool subgraphDependenciesCompleted{ false };
+        TaskGraph subgraph{ "Subgraph" };
         TaskGraphEvent subgraphEvent{ "SubgraphEvent" };
 
         TaskGraph graph{ "SubmitSubgraphFromTask" };
@@ -478,7 +479,6 @@ namespace UnitTest
             defaultTD,
             [&]
             {
-                TaskGraph subgraph{ "Subgraph" };
                 auto firstDependency = subgraph.AddTask(
                     defaultTD,
                     [&]
@@ -499,7 +499,6 @@ namespace UnitTest
                             firstDependencyCompleted.load() && secondDependencyCompleted.load());
                     });
                 dependentTask.Follows(firstDependency, secondDependency);
-                subgraph.Detach();
                 subgraph.SubmitOnExecutor(executor, &subgraphEvent);
             });
 
