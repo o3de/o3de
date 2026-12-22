@@ -414,6 +414,35 @@ namespace AZ
         EXPECT_EQ(2, m_classFuncArgs);
     }
 
+    TEST_F(ConsoleTests, DiscardedDuplicateDoesNotRetainTheConsole)
+    {
+        constexpr auto flags = ConsoleFunctorFlags::DontDuplicate;
+        const auto typeId = TypeId::CreateNull();
+        auto callback = [](const ConsoleCommandContainer&) {};
+        Console otherConsole;
+        ConsoleFunctorBase* lastRegistration = nullptr;
+        IConsole::ConsoleCommandRegisteredEvent::Handler handler([&lastRegistration](ConsoleFunctorBase* functor)
+        {
+            lastRegistration = functor;
+        });
+        handler.Connect(m_console->GetConsoleCommandRegisteredEvent());
+
+        ConsoleFunctor<void, false> first("SingleCommand", "", flags, typeId, callback);
+        EXPECT_EQ(lastRegistration, &first);
+        {
+            ConsoleFunctor<void, false> duplicate("SingleCommand", "", flags, typeId, callback);
+            EXPECT_EQ(lastRegistration, &first);
+            EXPECT_EQ(m_console->FindCommand("SingleCommand"), &first);
+
+            // A rejected command can be registered elsewhere while the original console is alive.
+            otherConsole.RegisterFunctor(&duplicate);
+            EXPECT_EQ(otherConsole.FindCommand("SingleCommand"), &duplicate);
+        }
+        ConsoleFunctor<void, false> explicitDuplicate(*m_console, "SingleCommand", "", flags, typeId, callback);
+        otherConsole.RegisterFunctor(&explicitDuplicate);
+        EXPECT_EQ(otherConsole.FindCommand("SingleCommand"), &explicitDuplicate);
+    }
+
     TEST_F(ConsoleTests, ConsoleFunctor_MultiInstanceClassFunctorExecutionTest)
     {
         // Verify that if multiple instances of a class all register the same class method,
