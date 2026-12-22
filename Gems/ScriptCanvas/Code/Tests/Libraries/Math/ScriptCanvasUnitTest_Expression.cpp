@@ -23,6 +23,11 @@
 namespace ScriptCanvasUnitTest
 {
     AZ_CVAR(double, sc_eval_test_value, 9, nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Expression console test value");
+    AZ_CVAR(int, sc_eval_test_int, -3, nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Signed number");
+    AZ_CVAR(AZ::u64, sc_eval_test_uint, 17, nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Unsigned number");
+    AZ_CVAR(AZ::CVarFixedString, sc_eval_test_text, "123abc", nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Text with numeric prefix");
+    AZ_CVAR(bool, sc_eval_test_bool, true, nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Boolean");
+    AZ_CVAR(char, sc_eval_test_char, '7', nullptr, AZ::ConsoleFunctorFlags::DontReplicate, "Digit as text");
 
     class ScriptCanvasMathExpressionTests : public ScriptCanvasUnitTestFixture
     {
@@ -198,19 +203,22 @@ namespace ScriptCanvasUnitTest
             });
         logger.BindLogHandler(logHandler);
         EXPECT_NE(console.FindCommand("sc_eval"), nullptr);
+        auto expectResult = [&](const char* command, const char* expected)
+        {
+            SCOPED_TRACE(command);
+            output.clear();
+            EXPECT_TRUE(console.PerformCommand(command));
+            EXPECT_EQ(lastLevel, AZ::LogLevel::Info);
+            EXPECT_STREQ(output.c_str(), expected);
+        };
+
         EXPECT_TRUE(console.PerformCommand("sc_eval_test_value 9"));
-        EXPECT_TRUE(console.PerformCommand("sc_eval {sc_eval_test_value} > 0 ? sqrt(sc_eval_test_value) : 1/0"));
-        EXPECT_NE(output.find("sc_eval: 3"), AZStd::string::npos);
-        EXPECT_EQ(lastLevel, AZ::LogLevel::Info);
-        output.clear();
+        expectResult("sc_eval {sc_eval_test_value} > 0 ? sqrt(sc_eval_test_value) : 1/0", "sc_eval: 3");
         EXPECT_TRUE(console.PerformCommand("sc_eval_test_value -4"));
-        EXPECT_TRUE(console.PerformCommand("sc_eval sc_eval_test_value > 0 ? sqrt(sc_eval_test_value) : 7"));
-        EXPECT_NE(output.find("sc_eval: 7"), AZStd::string::npos);
-        EXPECT_EQ(lastLevel, AZ::LogLevel::Info);
-        output.clear();
-        EXPECT_TRUE(console.PerformCommand("sc_eval \"sin(pi / 2)\""));
-        EXPECT_NE(output.find("sc_eval: 1"), AZStd::string::npos);
-        EXPECT_EQ(lastLevel, AZ::LogLevel::Info);
+        expectResult("sc_eval sc_eval_test_value > 0 ? sqrt(sc_eval_test_value) : 7", "sc_eval: 7");
+        expectResult("sc_eval \"sin(pi / 2)\"", "sc_eval: 1");
+        expectResult("sc_eval {sc_eval_test_int} + sc_eval_test_uint", "sc_eval: 14");
+
         output.clear();
         EXPECT_TRUE(console.PerformCommand("sc_eval missing_expression_test_cvar + 1"));
         EXPECT_NE(output.find("Unknown or non-numeric console variable"), AZStd::string::npos);
@@ -227,6 +235,19 @@ namespace ScriptCanvasUnitTest
         EXPECT_TRUE(console.PerformCommand("sc_eval"));
         EXPECT_NE(output.find("Usage: sc_eval"), AZStd::string::npos);
         EXPECT_EQ(lastLevel, AZ::LogLevel::Info);
+        for (const char* command : { "sc_eval sc_eval_test_text + 1", "sc_eval sc_eval_test_bool", "sc_eval sc_eval_test_char", "sc_eval sc_eval" })
+        {
+            output.clear();
+            EXPECT_TRUE(console.PerformCommand(command));
+            EXPECT_EQ(lastLevel, AZ::LogLevel::Warn) << command << " " << output.c_str();
+            EXPECT_NE(output.find("Unknown or non-numeric console variable"), AZStd::string::npos) << output.c_str();
+        }
+        output.clear();
+        EXPECT_TRUE(console.PerformCommand("sc_eval_test_text 123"));
+        EXPECT_TRUE(console.PerformCommand("sc_eval sc_eval_test_text"));
+        EXPECT_EQ(lastLevel, AZ::LogLevel::Warn) << output.c_str();
+        EXPECT_NE(output.find("Unknown or non-numeric console variable"), AZStd::string::npos) << output.c_str();
+        EXPECT_TRUE(console.PerformCommand("sc_eval_test_text 123abc"));
         AZ::Interface<AZ::IConsole>::Unregister(&console);
     }
 

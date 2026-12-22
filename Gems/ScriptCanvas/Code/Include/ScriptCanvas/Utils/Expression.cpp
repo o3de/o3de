@@ -14,6 +14,8 @@
 #include <AzCore/std/limits.h>
 #include <AzCore/std/math.h>
 #include <AzCore/std/utils.h>
+#include <ScriptCanvas/Data/DataTypeUtils.h>
+
 #include <cctype>
 #include <cerrno>
 #include <cmath>
@@ -673,7 +675,12 @@ namespace ScriptCanvas::Expression
             for (const auto& name : parsed.m_value.m_variables)
             {
                 double value = 0;
-                if (!console || console->GetCvarValue(name.c_str(), value) != AZ::GetValueResult::Success)
+                const AZ::ConsoleFunctorBase* functor = nullptr;
+                if (console)
+                {
+                    functor = console->FindCommand(name);
+                }
+                if (!functor || !Data::IsNumber(functor->GetTypeId()) || functor->GetValue(value) != AZ::GetValueResult::Success)
                 {
                     AZLOG_WARN("sc_eval: Unknown or non-numeric console variable: %s", name.c_str());
                     return;
