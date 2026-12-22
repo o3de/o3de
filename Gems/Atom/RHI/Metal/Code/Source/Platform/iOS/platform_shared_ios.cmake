@@ -6,18 +6,10 @@
 #
 #
 
-# These libraries are frameworks, so we use find_library's framework detection
-# to find them for us
-find_library(METAL_LIBRARY Metal)
-find_library(COREGRAPHICS_LIBRARY CoreGraphics)
-find_library(CORESERVICES_LIBRARY CoreServices)
-find_library(QUARTZCORE_LIBRARY QuartzCore)
-mark_as_advanced(METAL_LIBRARY COREGRAPHICS_LIBRARY CORESERVICES_LIBRARY QUARTZCORE_LIBRARY)
-
 set(LY_BUILD_DEPENDENCIES
     PUBLIC
-        ${METAL_LIBRARY}
-        ${COREGRAPHICS_LIBRARY}
-        ${CORESERVICES_LIBRARY}
-        ${QUARTZCORE_LIBRARY}
+        "$<LINK_LIBRARY:FRAMEWORK,Metal>"
+        "$<LINK_LIBRARY:FRAMEWORK,CoreGraphics>"
+        "$<LINK_LIBRARY:FRAMEWORK,CoreServices>"
+        "$<LINK_LIBRARY:FRAMEWORK,QuartzCore>"
 )

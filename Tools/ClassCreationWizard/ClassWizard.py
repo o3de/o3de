@@ -249,7 +249,7 @@ def _pyside6_add_dll_dir(path: Path) -> None:
 # preloaded before anything that depends on it (Core is needed by all of them).
 _PYSIDE6_QT_PRELOAD = [
     "libQt6Core", "libQt6DBus", "libQt6Network", "libQt6Gui", "libQt6Widgets",
-    "libQt6OpenGL", "libQt6PrintSupport", "libQt6Svg", "libQt6Xml", "libQt6Test",
+    "libQt6PrintSupport", "libQt6Svg", "libQt6Xml", "libQt6Test",
 ]
 
 

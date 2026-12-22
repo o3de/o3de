@@ -14,5 +14,5 @@ ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-linux-x64              
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-linux-x64                        TARGETS OpenEXR                  PACKAGE_HASH 475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6)
 ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev2-linux-x64                  TARGETS OpenImageIO              PACKAGE_HASH 2e5f542eb7c305f199edb47a27799e5b82dad591a8aff5847d7278d52a9b8266)
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-linux-x64                        TARGETS OpenSSL                  PACKAGE_HASH 27f3f062f7de4d74e68511a5b91136d1411b3b9eb26f6f6b7292fa04547350c2)
-ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev1-linux                    TARGETS PySide6                  PACKAGE_HASH 9e754213e9bc693e8ae7b4094d6d180da0742f94b10dd3e7d0bfa8d7b4e643ae)
-ly_associate_package(PACKAGE_NAME qt-6.12.1-rev4-linux                                TARGETS Qt                       PACKAGE_HASH c3242605761baf15653a1829c2a11626124ff0a51874a73901c227fa2214d63a)
+ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-linux                    TARGETS PySide6                  PACKAGE_HASH 77ed7710a9e91dba22e506de0ebb606b05a8799b7b78cb382a4bb00efd0d99b1)
+ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-linux                                TARGETS Qt                       PACKAGE_HASH ceb0f90caffe5ddd460c397d33479a42f80cc918db60d88c0b2ed8cbe694bba3)

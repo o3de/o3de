@@ -6,12 +6,6 @@
 #
 #
 
-find_library(IOKIT_LIBRARY IOKit)
-find_library(APPKIT_LIBRARY AppKit)
-find_library(COREVIDEO_FRAMEWORK CoreVideo)
-
-find_package(OpenGL REQUIRED)
-
 find_package(Qt6GuiPrivate CONFIG REQUIRED GLOBAL
     PATHS "${QT_PATH}/lib/cmake/Qt6GuiPrivate"
     NO_DEFAULT_PATH
@@ -20,7 +14,6 @@ find_package(Qt6GuiPrivate CONFIG REQUIRED GLOBAL
 set(LY_BUILD_DEPENDENCIES
     PRIVATE
         Qt6::GuiPrivate
-        ${IOKIT_LIBRARY}
-        ${OpenGL_LIBRARIES}
-        ${APPKIT_LIBRARY}
+        "$<LINK_LIBRARY:FRAMEWORK,IOKit>"
+        "$<LINK_LIBRARY:FRAMEWORK,AppKit>"
 )
