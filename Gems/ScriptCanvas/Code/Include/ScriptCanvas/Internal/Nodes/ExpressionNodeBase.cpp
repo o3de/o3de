@@ -13,6 +13,7 @@
 #include <AzCore/Serialization/Utils.h>
 
 #include <ScriptCanvas/Core/Graph.h>
+#include <ScriptCanvas/Core/ModifiableDatumView.h>
 
 #include <ScriptCanvas/Debugger/ValidationEvents/DataValidation/InvalidExpressionEvent.h>
 
@@ -259,11 +260,12 @@ namespace ScriptCanvas
                             SlotCacheSetup& cacheSetup = variableSlotMapping[variableString];
 
                             cacheSetup.m_previousId = slot->GetId();
+                            cacheSetup.m_isReference = slot->IsVariableReference();
                             cacheSetup.m_reference = slot->GetVariableReference();
 
-                            const Datum* datum = FindDatum(slot->GetId());
-
-                            if (datum)
+                            ModifiableDatumView localDatum;
+                            ModifyUnderlyingSlotDatum(slot->GetId(), localDatum);
+                            if (const Datum* datum = localDatum.GetDatum())
                             {
                                 cacheSetup.m_defaultValue.ReconfigureDatumTo((*datum));
                             }
@@ -308,12 +310,9 @@ namespace ScriptCanvas
 
                         Slot* slot = GetSlot(slotId);
 
-                        if (slot && mappingIter != variableSlotMapping.end())
+                        if (slot && !isNewSlot && mappingIter->second.m_isReference)
                         {
-                            if (mappingIter->second.m_reference.IsValid())
-                            {
-                                slot->SetVariableReference(mappingIter->second.m_reference);
-                            }
+                            slot->SetVariableReference(mappingIter->second.m_reference);
                         }
 
                         m_slotToVariableMap[slotId] = variableName;

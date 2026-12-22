@@ -10,6 +10,7 @@
 #include <AzCore/Console/LoggerSystemComponent.h>
 #include <AzCore/Script/lua/lua.h>
 #include <AzCore/Serialization/SerializeContext.h>
+#include <ScriptCanvas/Core/Graph.h>
 #include <ScriptCanvas/Core/ModifiableDatumView.h>
 #include <ScriptCanvas/Debugger/StatusBus.h>
 #include <ScriptCanvas/Execution/Interpreted/ExecutionInterpretedAPI.h>
@@ -271,6 +272,10 @@ namespace ScriptCanvasUnitTest
         {
             FinalizeExtension(GetExtensionId());
         }
+        void Attach(ScriptCanvas::Graph& graph)
+        {
+            SetOwningScriptCanvasId(graph.GetScriptCanvasId());
+        }
         bool IsValid()
         {
             ScriptCanvas::ValidationResults results;
@@ -332,6 +337,64 @@ namespace ScriptCanvasUnitTest
         EXPECT_EQ(node->GetRawFormat(), "{Value}");
         EXPECT_TRUE(node->IsValid());
         node->FinishInput();
+    }
+
+    TEST_F(ScriptCanvasMathExpressionTests, EditingReferencesKeepsTheirBindingModeAndLocalDefault)
+    {
+        struct TestGraph : ScriptCanvas::Graph
+        {
+            ScriptCanvas::GraphVariable m_variable{ ScriptCanvas::Datum(9.0) };
+
+            ScriptCanvas::GraphVariable* FindVariableById(const ScriptCanvas::VariableId& id) override
+            {
+                if (id == m_variable.GetVariableId())
+                {
+                    return &m_variable;
+                }
+                return nullptr;
+            }
+        } graph;
+        graph.Init();
+        AZ::Entity entity("Math Expression");
+        auto* node = aznew EditableMathExpression;
+        entity.AddComponent(node);
+        node->Attach(graph);
+        node->ConfigureSlots();
+        node->SetExpression("{x} + {y}");
+        const auto x = node->GetSlotId("x");
+        const auto y = node->GetSlotId("y");
+        ASSERT_NE(node->GetSlot(x), nullptr);
+        ASSERT_NE(node->GetSlot(y), nullptr);
+        auto expectXValue = [node, x](double expected)
+        {
+            const auto* datum = node->FindDatum(x);
+            ASSERT_NE(datum, nullptr);
+            const auto* value = datum->GetAs<double>();
+            ASSERT_NE(value, nullptr);
+            EXPECT_DOUBLE_EQ(*value, expected);
+        };
+
+        {
+            ScriptCanvas::ModifiableDatumView datum;
+            ASSERT_TRUE(node->FindModifiableDatumView(x, datum));
+            datum.SetAs(17.0);
+        }
+        node->GetSlot(x)->SetVariableReference(graph.m_variable.GetVariableId());
+        expectXValue(9.0);
+        ASSERT_TRUE(node->GetSlot(y)->ConvertToReference());
+        ASSERT_FALSE(node->GetSlot(y)->GetVariableReference().IsValid());
+
+        node->SetExpression("{y} * {x} + {x}");
+        ASSERT_EQ(node->GetSlotId("x"), x);
+        ASSERT_EQ(node->GetSlotId("y"), y);
+        ASSERT_NE(node->GetSlot(x), nullptr);
+        ASSERT_NE(node->GetSlot(y), nullptr);
+        EXPECT_TRUE(node->GetSlot(y)->IsVariableReference());
+        EXPECT_FALSE(node->GetSlot(y)->GetVariableReference().IsValid());
+        EXPECT_EQ(node->GetSlot(x)->GetVariableReference(), graph.m_variable.GetVariableId());
+        expectXValue(9.0);
+        ASSERT_TRUE(node->GetSlot(x)->ConvertToValue());
+        expectXValue(17.0);
     }
 
     TEST_F(ScriptCanvasMathExpressionTests, VersionConversionDiscardsOnlyTheOldParserCache)

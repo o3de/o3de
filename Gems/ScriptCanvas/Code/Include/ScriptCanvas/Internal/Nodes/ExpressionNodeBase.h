@@ -86,8 +86,9 @@ namespace ScriptCanvas
                 struct SlotCacheSetup
                 {
                     SlotId m_previousId;
+                    bool m_isReference = false;
                     VariableId m_reference;
-                    Datum      m_defaultValue;
+                    Datum m_defaultValue;
                 };
 
                 ScriptCanvas::Expression::Program m_expression;
