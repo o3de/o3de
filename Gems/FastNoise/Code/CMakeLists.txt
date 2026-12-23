@@ -14,10 +14,10 @@ ly_add_target(
     INCLUDE_DIRECTORIES
         PUBLIC
             Source
-            .       # To give acess to External/FastNoiseLite
             Include
     BUILD_DEPENDENCIES
         PUBLIC
+            3rdParty::fastnoiselite
             Gem::GradientSignal
         PUBLIC
             AZ::AzCore
@@ -35,6 +35,8 @@ ly_add_target(
         PUBLIC
             Include
     BUILD_DEPENDENCIES
+        PUBLIC
+            3rdParty::fastnoiselite
         PRIVATE
             Gem::${gem_name}.Static
     RUNTIME_DEPENDENCIES
@@ -91,6 +93,8 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             PUBLIC
                 Include
         BUILD_DEPENDENCIES
+            PUBLIC
+                3rdParty::fastnoiselite
             PRIVATE
                 Gem::${gem_name}.Editor.Static
                 Gem::LmbrCentral.Editor

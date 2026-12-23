@@ -13,5 +13,4 @@ set(FILES
     Source/FastNoiseSystemComponent.h
     Source/FastNoiseGradientComponent.cpp
     Source/FastNoiseGradientComponent.h
-    External/FastNoiseLite/FastNoiseLite.h
 )

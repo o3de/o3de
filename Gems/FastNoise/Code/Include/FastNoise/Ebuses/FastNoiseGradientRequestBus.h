@@ -10,7 +10,7 @@
 
 #include <AzCore/Component/ComponentBus.h>
 
-#include <External/FastNoiseLite/FastNoiseLite.h>
+#include <FastNoiseLite.h>
 
 namespace FastNoiseGem
 {

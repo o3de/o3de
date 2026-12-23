@@ -16,7 +16,7 @@
 #include <GradientSignal/Ebuses/GradientTransformRequestBus.h>
 #include <FastNoise/Ebuses/FastNoiseGradientRequestBus.h>
 
-#include <External/FastNoiseLite/FastNoiseLite.h>
+#include <FastNoiseLite.h>
 
 namespace AZ
 {
