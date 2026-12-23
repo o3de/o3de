@@ -542,6 +542,16 @@ namespace ScriptCanvas::Expression
 
     Result<double> Evaluate(const Program& expression, const AZStd::vector<double>& values)
     {
+        AZStd::vector<double> stack;
+        return Evaluate(expression, values, stack);
+    }
+
+    Result<double> Evaluate(const Program& expression, const AZStd::vector<double>& values, AZStd::vector<double>& stack)
+    {
+        if (&values == &stack)
+        {
+            return { {}, "The operand stack must be separate from the input values" };
+        }
         if (values.size() != expression.m_variables.size())
         {
             return { {}, "Wrong binding count" };
@@ -553,7 +563,8 @@ namespace ScriptCanvas::Expression
                 return { {}, "Non-finite binding" };
             }
         }
-        AZStd::vector<double> stack;
+        // Discard any operands left by an error while retaining capacity for the next call.
+        stack.clear();
         stack.reserve(expression.m_instructions.size());
         for (size_t pc = 0; pc < expression.m_instructions.size();)
         {

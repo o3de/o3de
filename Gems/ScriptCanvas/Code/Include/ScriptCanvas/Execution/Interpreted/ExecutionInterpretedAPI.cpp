@@ -301,27 +301,20 @@ namespace ScriptCanvas
             return 1;
         }
 
-        namespace
-        {
-            int DestroyMathExpression(lua_State* lua)
-            {
-                static_cast<Expression::Program*>(lua_touserdata(lua, 1))->~Program();
-                return 0;
-            }
-        } // namespace
-
         int EvaluateMathExpression(lua_State* lua)
         {
-            // One native evaluation per graph call; keep parsed programs with the graph, not in a global cache.
+            // Each graph owns its parsed programs, operand stacks and input buffers.
+            struct CachedMathExpression
+            {
+                Expression::Program m_program;
+                AZStd::vector<double> m_values;
+                AZStd::vector<double> m_stack;
+            };
+
             luaL_checktype(lua, 1, LUA_TTABLE);
             size_t sourceLength = 0;
             const char* source = luaL_checklstring(lua, 2, &sourceLength);
             const int valueCount = lua_gettop(lua) - 2;
-            for (int index = 0; index < valueCount; ++index)
-            {
-                luaL_checknumber(lua, index + 3);
-            }
-
             static const char cacheKey = 0;
             lua_rawgetp(lua, 1, &cacheKey);
             if (lua_isnil(lua, -1))
@@ -334,25 +327,37 @@ namespace ScriptCanvas
             const int cacheIndex = lua_gettop(lua);
             lua_pushvalue(lua, 2);
             lua_rawget(lua, cacheIndex);
-            bool success = false;
             if (lua_isnil(lua, -1))
             {
                 lua_pop(lua, 1);
-                auto* program = new (lua_newuserdatauv(lua, sizeof(Expression::Program), 0)) Expression::Program;
+                auto* cached = new (lua_newuserdatauv(lua, sizeof(CachedMathExpression), 0)) CachedMathExpression;
                 if (luaL_newmetatable(lua, "ScriptCanvas.MathExpression"))
                 {
-                    lua_pushcfunction(lua, &DestroyMathExpression);
+                    lua_pushcfunction(lua, [](lua_State* state)
+                    {
+                        static_cast<CachedMathExpression*>(lua_touserdata(state, 1))->~CachedMathExpression();
+                        return 0;
+                    });
                     lua_setfield(lua, -2, "__gc");
                 }
                 lua_setmetatable(lua, -2);
+                bool success = false;
                 {
                     const auto tokens = Expression::Tokenize(AZStd::string(source, sourceLength), true);
-                    auto parsed =
-                        tokens ? Expression::ShuntingYard(tokens.m_value) : Expression::Result<Expression::Program>{ {}, tokens.m_error };
+                    Expression::Result<Expression::Program> parsed;
+                    if (tokens)
+                    {
+                        parsed = Expression::ShuntingYard(tokens.m_value);
+                    }
+                    else
+                    {
+                        parsed.m_error = tokens.m_error;
+                    }
                     success = static_cast<bool>(parsed);
                     if (success)
                     {
-                        *program = AZStd::move(parsed.m_value);
+                        cached->m_program = AZStd::move(parsed.m_value);
+                        cached->m_values.resize(cached->m_program.m_variables.size());
                     }
                     else
                     {
@@ -367,31 +372,27 @@ namespace ScriptCanvas
                 lua_pushvalue(lua, -2);
                 lua_rawset(lua, cacheIndex);
             }
-            const auto& program = *static_cast<const Expression::Program*>(lua_touserdata(lua, -1));
-            if (static_cast<size_t>(valueCount) != program.m_variables.size())
+            auto& cached = *static_cast<CachedMathExpression*>(lua_touserdata(lua, -1));
+            if (static_cast<size_t>(valueCount) != cached.m_values.size())
             {
                 return luaL_error(lua, "Math Expression input count does not match its variables");
             }
+            // Overwrite every input before evaluation, even after an earlier argument error.
+            for (int index = 0; index < valueCount; ++index)
             {
-                AZStd::vector<double> values;
-                values.reserve(valueCount);
-                for (int index = 0; index < valueCount; ++index)
-                {
-                    values.push_back(lua_tonumber(lua, index + 3));
-                }
-                const auto result = Expression::Evaluate(program, values);
-                success = static_cast<bool>(result);
-                if (success)
+                cached.m_values[index] = luaL_checknumber(lua, index + 3);
+            }
+            {
+                const auto result = Expression::Evaluate(cached.m_program, cached.m_values, cached.m_stack);
+                if (result)
                 {
                     lua_pushnumber(lua, result.m_value);
+                    return 1;
                 }
-                else
-                {
-                    lua_pushlstring(lua, result.m_error.data(), result.m_error.size());
-                }
+                lua_pushlstring(lua, result.m_error.data(), result.m_error.size());
             }
-            // Lua errors longjmp; release C++ temporaries before raising one.
-            return success ? 1 : lua_error(lua);
+            // Lua errors longjmp. Release C++ temporaries first.
+            return lua_error(lua);
         }
 
         void RegisterAPI(lua_State* lua)

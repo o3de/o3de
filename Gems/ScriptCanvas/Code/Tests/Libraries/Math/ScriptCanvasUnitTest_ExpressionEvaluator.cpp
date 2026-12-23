@@ -761,6 +761,33 @@ namespace ScriptCanvasUnitTest
         }
     }
 
+    TEST_F(ExpressionEvaluatorTests, EvaluateReusesCallerStackAfterError)
+    {
+        const auto program = Parse("{x} + 4 / {y}");
+        ASSERT_TRUE(program) << program.m_error.c_str();
+        AZStd::vector<double> stack;
+        ASSERT_TRUE(Evaluate(program.m_value, { 1, 4 }, stack));
+        ASSERT_GT(stack.capacity(), 0);
+        const auto* storage = stack.data();
+
+        EXPECT_FALSE(Evaluate(program.m_value, { 10, 0 }, stack));
+        EXPECT_EQ(stack.data(), storage);
+        const auto result = Evaluate(program.m_value, { 3, 2 }, stack);
+        ASSERT_TRUE(result) << result.m_error.c_str();
+        EXPECT_DOUBLE_EQ(result.m_value, 5);
+        EXPECT_EQ(stack.data(), storage);
+    }
+
+    TEST_F(ExpressionEvaluatorTests, EvaluateRejectsUsingInputsAsStackWithoutChangingThem)
+    {
+        const auto program = Parse("{x} + 1");
+        ASSERT_TRUE(program) << program.m_error.c_str();
+        AZStd::vector<double> values{ 3 };
+        EXPECT_FALSE(Evaluate(program.m_value, values, values));
+        ASSERT_EQ(values.size(), 1);
+        EXPECT_DOUBLE_EQ(values.front(), 3);
+    }
+
     TEST_F(ExpressionEvaluatorTests, EditedInstructionsResolveOperationsByName)
     {
         auto program = Parse("max(3+1,5)");

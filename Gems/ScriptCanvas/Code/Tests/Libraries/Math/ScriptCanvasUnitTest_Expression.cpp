@@ -180,6 +180,23 @@ namespace ScriptCanvasUnitTest
         lua_pushstring(state, "{x}");
         lua_pushboolean(state, true);
         EXPECT_NE(lua_pcall(state, 3, 1, 0), LUA_OK);
+        lua_pop(state, 1);
+        lua_getglobal(state, "SC_MathExpression");
+        lua_pushvalue(state, 1);
+        lua_pushstring(state, source);
+        lua_pushnumber(state, 25);
+        lua_pushboolean(state, false);
+        EXPECT_NE(lua_pcall(state, 4, 1, 0), LUA_OK);
+        lua_pop(state, 1);
+        EXPECT_EQ(call(source, { -1, 42 }), LUA_OK);
+        EXPECT_DOUBLE_EQ(lua_tonumber(state, -1), 42);
+        lua_pop(state, 1);
+        const char* division = "{x} + 4 / {y}";
+        EXPECT_NE(call(division, { 10, 0 }), LUA_OK);
+        lua_pop(state, 1);
+        EXPECT_EQ(call(division, { 3, 2 }), LUA_OK);
+        EXPECT_DOUBLE_EQ(lua_tonumber(state, -1), 5);
+        lua_pop(state, 1);
         // Closing the state must release all cached native programs, including error paths.
         lua_close(state);
     }

@@ -71,4 +71,8 @@ namespace ScriptCanvas::Expression
     Result<Program> ShuntingYard(const AZStd::vector<Token>& tokens);
     Result<AZStd::vector<double>> Bind(const Program& expression, const Bindings& values);
     Result<double> Evaluate(const Program& expression, const AZStd::vector<double>& values);
+
+    //! Reuse the operand stack across calls.
+    //! The stack must be distinct from values and exclusive to this call while it runs.
+    Result<double> Evaluate(const Program& expression, const AZStd::vector<double>& values, AZStd::vector<double>& stack);
 } // namespace ScriptCanvas::Expression
