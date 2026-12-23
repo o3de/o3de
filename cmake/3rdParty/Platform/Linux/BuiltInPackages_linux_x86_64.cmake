@@ -16,3 +16,4 @@ ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev3-linux-x64            
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-linux-x64                        TARGETS OpenSSL                  PACKAGE_HASH 27f3f062f7de4d74e68511a5b91136d1411b3b9eb26f6f6b7292fa04547350c2)
 ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-linux                    TARGETS PySide6                  PACKAGE_HASH 77ed7710a9e91dba22e506de0ebb606b05a8799b7b78cb382a4bb00efd0d99b1)
 ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-linux                                TARGETS Qt                       PACKAGE_HASH ceb0f90caffe5ddd460c397d33479a42f80cc918db60d88c0b2ed8cbe694bba3)
+ly_associate_package(PACKAGE_NAME PhysX-5.13.0-rev3-linux-x64 TARGETS PhysX PACKAGE_HASH 9c85ecbf1854f7b42642df0dcfedfbb430cf7da0de3d40c869dab6a4e601401f)

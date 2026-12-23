@@ -18,3 +18,4 @@ ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev3-windows-x64          
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-windows-x64                        TARGETS OpenSSL                  PACKAGE_HASH 75216fe5896809c27cb4303e0fb0ae7b957aa36f2249781ef57e9f8ba70d7ac0)
 ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-windows                    TARGETS PySide6                  PACKAGE_HASH 92b5d21fbc5d9f311c91afaf4112a5fe9ee7315e2b6d8ffc08e1304140bf8df2)
 ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-windows                                TARGETS Qt                       PACKAGE_HASH a74c659307eb9069e78b7a96fd0c7e509706c22b6bf04b2c250987cfbedcf7c4)
+ly_associate_package(PACKAGE_NAME PhysX-5.13.0-rev3-windows-x64 TARGETS PhysX PACKAGE_HASH 0735517f65bfd54bf9932f4ad042c099e5f487d7c40279f7f804e56e971a2cc5)
