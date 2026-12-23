@@ -346,21 +346,30 @@ namespace AZ::RHI
             return ResultCode::InvalidArgument;
         }
 
-        return IterateObjects<DeviceBufferPool>([&request](auto deviceIndex, auto deviceBufferPool)
+        // Check all devices before queuing any copies.
+        // The caller may free the source data on failure.
+        if (request.m_fenceToSignal)
         {
-            auto* buffer = request.m_buffer->GetDeviceBuffer(deviceIndex).get();
+            for (const auto& [deviceIndex, _] : m_deviceObjects)
+            {
+                if (!request.m_fenceToSignal->IsDeviceSet(deviceIndex))
+                {
+                    return ResultCode::InvalidArgument;
+                }
+            }
+        }
 
-            // A fence that failed to initialize has no device fence.
-            const bool hasDeviceFence = request.m_fenceToSignal && request.m_fenceToSignal->IsDeviceSet(deviceIndex);
-            DeviceBufferStreamRequest bufferStreamRequest{ hasDeviceFence ? request.m_fenceToSignal->GetDeviceFence(deviceIndex).get()
-                                                                          : nullptr,
-                                                     buffer,
-                                                     request.m_byteOffset,
-                                                     request.m_byteCount,
-                                                     request.m_sourceData };
-
-            return deviceBufferPool->StreamBuffer(bufferStreamRequest);
-        });
+        return IterateObjects<DeviceBufferPool>([&request](auto deviceIndex, auto deviceBufferPool)
+            {
+                auto* buffer = request.m_buffer->GetDeviceBuffer(deviceIndex).get();
+                return deviceBufferPool->StreamBuffer({
+                    request.m_fenceToSignal ? request.m_fenceToSignal->GetDeviceFence(deviceIndex).get() : nullptr,
+                    buffer,
+                    request.m_byteOffset,
+                    request.m_byteCount,
+                    request.m_sourceData,
+                });
+            });
     }
 
     const BufferPoolDescriptor& BufferPool::GetDescriptor() const

@@ -31,7 +31,6 @@ namespace AZ
         
         void Fence::Shutdown()
         {
-            // This module is built without ARC and newSharedEvent returns a retained object.
             [m_fence release];
             m_fence = nil;
             m_device = nullptr;

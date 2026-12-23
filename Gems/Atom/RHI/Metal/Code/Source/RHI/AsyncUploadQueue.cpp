@@ -58,7 +58,8 @@ namespace AZ
         void AsyncUploadQueue::Shutdown()
         {
             m_copyQueue->Shutdown();
-            // Pending waits hold copies of the fences, so finish them before the fences are released.
+
+            // The wait thread's copy of m_uploadFence does not retain the shared event.
             m_asyncWaitQueue.ShutDown();
 
             for (size_t i = 0; i < m_descriptor.m_frameCount; ++i)
