@@ -350,8 +350,10 @@ namespace AZ::RHI
         {
             auto* buffer = request.m_buffer->GetDeviceBuffer(deviceIndex).get();
 
-            DeviceBufferStreamRequest bufferStreamRequest{ request.m_fenceToSignal ? request.m_fenceToSignal->GetDeviceFence(deviceIndex).get()
-                                                                             : nullptr,
+            // A fence that failed to initialize has no device fence.
+            const bool hasDeviceFence = request.m_fenceToSignal && request.m_fenceToSignal->IsDeviceSet(deviceIndex);
+            DeviceBufferStreamRequest bufferStreamRequest{ hasDeviceFence ? request.m_fenceToSignal->GetDeviceFence(deviceIndex).get()
+                                                                          : nullptr,
                                                      buffer,
                                                      request.m_byteOffset,
                                                      request.m_byteCount,

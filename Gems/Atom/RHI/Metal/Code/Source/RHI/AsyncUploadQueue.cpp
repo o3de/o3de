@@ -58,6 +58,8 @@ namespace AZ
         void AsyncUploadQueue::Shutdown()
         {
             m_copyQueue->Shutdown();
+            // Pending waits hold copies of the fences, so finish them before the fences are released.
+            m_asyncWaitQueue.ShutDown();
 
             for (size_t i = 0; i < m_descriptor.m_frameCount; ++i)
             {
@@ -65,7 +67,6 @@ namespace AZ
             }
             m_framePackets.clear();
             m_uploadFence.Shutdown();
-            m_asyncWaitQueue.ShutDown();
             m_callbackList.clear();
             Base::Shutdown();
         }
