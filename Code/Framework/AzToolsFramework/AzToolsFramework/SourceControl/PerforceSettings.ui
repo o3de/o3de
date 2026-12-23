@@ -126,7 +126,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>accepted()</signal>
-   <receiver>P4SettingsDialog</receiver>
+   <receiver>PerforceSetting</receiver>
    <slot>accept()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -142,7 +142,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>rejected()</signal>
-   <receiver>P4SettingsDialog</receiver>
+   <receiver>PerforceSetting</receiver>
    <slot>reject()</slot>
    <hints>
     <hint type="sourcelabel">

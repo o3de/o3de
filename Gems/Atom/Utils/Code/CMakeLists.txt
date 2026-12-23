@@ -24,7 +24,7 @@ ly_add_target(
         PUBLIC
             Gem::Atom_RHI.Reflect
             Gem::Atom_RPI.Public
-            Gem::ImGui.imguilib
+            Gem::ImGui.Headers
             3rdParty::PNG
             Gem::ProfilerImGui
 )

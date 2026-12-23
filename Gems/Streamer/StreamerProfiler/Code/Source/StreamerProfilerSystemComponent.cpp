@@ -250,7 +250,9 @@ namespace Streamer
                         minValue = graphIt->second.GetMin();
                         maxValue = graphIt->second.GetMax();
                     }
+                    ImGui::PushID(graphIt->first.c_str());
                     DrawGraph(stat.GetValue(), graphIt->second, stat.GetGraphType() == AZ::IO::Statistic::GraphType::Histogram);
+                    ImGui::PopID();
                 }
 
                 ImGui::TableNextColumn();
@@ -496,11 +498,11 @@ namespace Streamer
 
         if (useHistogram)
         {
-            ImGui::PlotHistogram("", valueRetriever, &values, GraphStoreElementCount, 0, nullptr, values.GetMin(), values.GetMax());
+            ImGui::PlotHistogram("##History", valueRetriever, &values, GraphStoreElementCount, 0, nullptr, values.GetMin(), values.GetMax());
         }
         else
         {
-            ImGui::PlotLines("", valueRetriever, &values, GraphStoreElementCount, 0, nullptr, values.GetMin(), values.GetMax());
+            ImGui::PlotLines("##History", valueRetriever, &values, GraphStoreElementCount, 0, nullptr, values.GetMin(), values.GetMax());
         }
 #endif // #if defined(IMGUI_ENABLED)
     }

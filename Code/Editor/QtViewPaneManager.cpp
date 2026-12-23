@@ -20,6 +20,7 @@
 #include <QCloseEvent>
 #include <QLayout>
 #include <QApplication>
+#include <QMenuBar>
 #include <QRect>
 #include <QMessageBox>
 #include <QRubberBand>
@@ -300,6 +301,12 @@ DockWidget::DockWidget(QWidget* widget, QtViewPane* pane, [[maybe_unused]] QSett
 
     QString objectNameForSave = pane->m_options.saveKeyName.length() > 0 ? pane->m_options.saveKeyName : pane->m_name;
     setObjectName(objectNameForSave);
+
+    // Keep a pane's menus from replacing the host editor's native application menu.
+    for (QMenuBar* menuBar : widget->findChildren<QMenuBar*>())
+    {
+        menuBar->setNativeMenuBar(false);
+    }
 
     setWidget(widget);
     setFocusPolicy(Qt::StrongFocus);
@@ -1257,13 +1264,7 @@ void QtViewPaneManager::SaveStateToLayout(const ViewLayoutState& state, const QS
 }
 
 #if AZ_TRAIT_OS_PLATFORM_APPLE
-/*
- * This methods creates a fake wrapper dock widget around the passed dock widget. The returned dock widget has
- * no parent and can therefore be used for a contained QOpenGLWidget on macOS, since this doesn't work as expected
- * when the QOpenGLWidget has the application's main window as (grand)parent.
- * The return dock widget looks like a normal dock widget. It cannot be docked and no other dock widget can be
- * docked into it.
- */
+// Wrap the pane in a parentless window that looks like a dock widget but cannot participate in docking.
 QDockWidget* QtViewPaneManager::ShowFakeNonDockableDockWidget(AzQtComponents::StyledDockWidget* dockWidget, QtViewPane* pane)
 {
     dockWidget->customTitleBar()->setButtons({});

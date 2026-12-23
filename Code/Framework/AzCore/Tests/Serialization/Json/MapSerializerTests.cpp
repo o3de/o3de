@@ -7,6 +7,7 @@
  */
 
 #include <AzCore/Casting/numeric_cast.h>
+#include <AzCore/Serialization/Json/JsonUtils.h>
 #include <AzCore/Serialization/Json/MapSerializer.h>
 #include <AzCore/std/containers/map.h>
 #include <AzCore/std/string/string.h>
@@ -464,6 +465,27 @@ namespace JsonSerializationTests
 
  namespace JsonSerializationTests
  {
+    TEST_F(JsonMapSerializerTests, RoundTripPreservesLiteralBracesAndEmptyKey)
+    {
+        const StringMap input{{"", "empty"}, {"{}", "literal"}};
+        for (const bool keepDefaults : {false, true})
+        {
+            m_serializationSettings->m_keepDefaults = keepDefaults;
+            rapidjson::Document document;
+            const auto stored = AZ::JsonSerialization::Store(document, document.GetAllocator(), input, *m_serializationSettings);
+            ASSERT_EQ(AZ::JsonSerializationResult::Processing::Completed, stored.GetProcessing());
+            AZStd::string text;
+            ASSERT_TRUE(AZ::JsonSerializationUtils::WriteJsonString(document, text).IsSuccess());
+            rapidjson::Document parsed;
+            parsed.Parse(text.c_str());
+            ASSERT_FALSE(parsed.HasParseError());
+            StringMap output;
+            const auto loaded = AZ::JsonSerialization::Load(output, parsed, *m_deserializationSettings);
+            EXPECT_EQ(AZ::JsonSerializationResult::Processing::Completed, loaded.GetProcessing());
+            EXPECT_EQ(input, output);
+        }
+    }
+
     TEST_F(JsonMapSerializerTests, Load_DefaultForStringKey_LoadedBackWithDefaults)
     {
         using namespace AZ::JsonSerializationResult;

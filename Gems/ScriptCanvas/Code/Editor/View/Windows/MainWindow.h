@@ -245,6 +245,7 @@ namespace ScriptCanvasEditor
         Q_OBJECT
     private:
         friend class BatchOperatorTool;
+        friend class GraphAutomation;
         friend class ScriptCanvasBatchConverter;
         friend class Workspace;
 
@@ -615,6 +616,7 @@ namespace ScriptCanvasEditor
 
         void CreateFunctionDefinitionNode(int positionOffset);
 
+        AZ::Outcome<int, AZStd::string> ReloadActiveAsset(const AZ::IO::Path& path);
         int CreateAssetTab(const SourceHandle& assetId, Tracker::ScriptCanvasFileState fileState, int tabIndex = -1);
 
         //! \param asset The AssetId of the ScriptCanvas Asset.
@@ -661,6 +663,8 @@ namespace ScriptCanvasEditor
 
         void EnableOpenDocumentActions(bool enable);
         void EnableAlignmentActions(bool enable);
+
+        bool m_isInitialized = false;
 
         QWidget* m_host = nullptr;
 
@@ -767,6 +771,10 @@ namespace ScriptCanvasEditor
         AZStd::unordered_map< AZ::Crc32, QObject* > m_automationLookUpMap;
 
         bool m_closeCurrentGraphAfterSave;
+
+        //! True while a save started by GraphAutomation runs. Its result goes to GraphAutomationNotificationBus,
+        //! and a failure does not open the save failure dialog.
+        bool m_automationSave = false;
 
         AZStd::unordered_map< SourceHandle, TypeDefs::EntityComponentId > m_assetCreationRequests;
 

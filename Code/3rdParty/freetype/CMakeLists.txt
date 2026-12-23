@@ -25,6 +25,8 @@ set(FT_DISABLE_ZLIB OFF)
 set(FT_REQUIRE_ZLIB ON)
 set(SKIP_INSTALL_ALL ON)
 
+o3de_disable_warnings()
+
 FetchContent_MakeAvailable(freetype)
 
 set_target_properties(freetype PROPERTIES

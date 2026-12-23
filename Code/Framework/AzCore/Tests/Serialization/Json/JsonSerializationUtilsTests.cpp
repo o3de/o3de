@@ -141,6 +141,18 @@ namespace UnitTest
         JsonDeserializerSettings m_deserializationSettings; 
     };
 
+    TEST_F(JsonSerializationUtilsTests, ScalarObjectRoundTripsThroughStream)
+    {
+        const int input = 42;
+        char buffer[256]{};
+        IO::MemoryStream stream(buffer, sizeof(buffer), 0);
+        ASSERT_TRUE(JsonSerializationUtils::SaveObjectToStream<int>(&input, stream, nullptr, &m_serializationSettings).IsSuccess());
+        stream.Seek(0, IO::GenericStream::ST_SEEK_BEGIN);
+        int output = 0;
+        ASSERT_TRUE(JsonSerializationUtils::LoadObjectFromStream(output, stream, &m_deserializationSettings).IsSuccess());
+        EXPECT_EQ(output, input);
+    }
+
     TEST_F(JsonSerializationUtilsTests, SaveLoadObjectToStream_Success)
     {
         char buffer[1024];
@@ -498,6 +510,25 @@ namespace UnitTest
         EXPECT_TRUE(!callbackString.empty());
     }
     
+    TEST_F(JsonSerializationUtilsTests, LoadAnyObjectFromStream_RejectsWrongFileTypeWithValidClassData)
+    {
+        const char document[] = R"({"Type":"Other","ClassName":"TestClass","ClassData":{"int":10}})";
+        IO::MemoryStream stream(document, sizeof(document) - 1);
+        EXPECT_FALSE(JsonSerializationUtils::LoadAnyObjectFromStream(stream, &m_deserializationSettings).IsSuccess());
+    }
+
+    TEST_F(JsonSerializationUtilsTests, InvalidClassHeadersFailBeforeDeserialization)
+    {
+        for (AZStd::string_view document : {R"([])", R"({"Type":"JsonSerialization","ClassName":"TestClass"})"})
+        {
+            IO::MemoryStream stream(document.data(), document.size());
+            Test1::TestClass output;
+            EXPECT_FALSE(JsonSerializationUtils::LoadObjectFromStream(output, stream, &m_deserializationSettings).IsSuccess());
+            stream.Seek(0, IO::GenericStream::ST_SEEK_BEGIN);
+            EXPECT_FALSE(JsonSerializationUtils::LoadAnyObjectFromStream(stream, &m_deserializationSettings).IsSuccess());
+        }
+    }
+
     TEST_F(JsonSerializationUtilsTests, LoadAnyObjectFromStream_Success)
     {
         char buffer[1024] =

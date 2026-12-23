@@ -41,7 +41,7 @@ set_target_properties(openddl-parser PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(openddl-parser PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(openddl-parser PUBLIC)
 
 ly_install_files(
     FILES

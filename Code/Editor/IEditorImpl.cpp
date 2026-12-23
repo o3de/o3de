@@ -151,10 +151,7 @@ void CEditorImpl::Initialize()
     // on Windows 10
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
-    // Prevents (native) sibling widgets from causing problems with docked QOpenGLWidgets on Windows
-    // The problem is due to native widgets ending up with pixel formats that are incompatible with the GL pixel format
-    // (generally due to a lack of an alpha channel). This blocks the creation of a shared GL context.
-    // And on macOS it prevents all kinds of bugs related to native widgets, specially regarding toolbars (duplicate toolbars, artifacts, crashes).
+    // Avoid duplicate toolbars, rendering artifacts and crashes from native sibling widgets on macOS.
     QCoreApplication::setAttribute(Qt::AA_DontCreateNativeWidgetSiblings);
 }
 

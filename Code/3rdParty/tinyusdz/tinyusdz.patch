@@ -77,3 +77,14 @@
  
      #define stbir__simdf_pack_to_8words(out,reg0,reg1) \
        { \
+--- a/src/crate-reader.cc
++++ b/src/crate-reader.cc
+@@ -608,5 +608,7 @@
+         return false;
+       }
+-      std::copy(ints.begin(), ints.end(), d->data());
++      std::transform(ints.begin(), ints.end(), d->data(), [](int32_t value) {
++        return static_cast<float>(value);
++      });
+     } else if (code == 't') {
+       // Lookup table & indexes.

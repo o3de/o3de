@@ -65,10 +65,6 @@ namespace AZ
         return guid;
     }
 
-    Uuid& Uuid::operator=(const GUID& guid)
-    {
-        return operator=(Uuid(guid));
-    }
     bool Uuid::operator==(const GUID& guid) const
     {
         return operator==(Uuid(guid));

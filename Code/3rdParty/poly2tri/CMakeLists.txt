@@ -47,7 +47,7 @@ ly_add_target(
         PUBLIC P2T_STATIC_EXPORTS
 )
 
-target_compile_options(poly2tri ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(poly2tri PUBLIC)
 
 set_target_properties(poly2tri PROPERTIES
     POSITION_INDEPENDENT_CODE ON

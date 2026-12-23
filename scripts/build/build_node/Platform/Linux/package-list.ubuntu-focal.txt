@@ -8,8 +8,6 @@ ninja-build                             # For Ninja Build System
 java-11-amazon-corretto-jdk             # For Jenkins and Android
 
 # Build Libraries
-libglu1-mesa-dev                        # For Qt (GL dependency)
-libegl1                                 # For Qt (GL dependency)
 libxcb-xinerama0                        # For Qt plugins at runtime
 libxcb-xinput0                          # For Qt plugins at runtime
 libfontconfig1-dev                      # For Qt plugins at runtime
@@ -25,7 +23,6 @@ libxcb-randr0-dev                       # For xcb display info
 libxcb-keysyms1-dev                     # For xcb query keymap
 xxd
 zlib1g-dev
-mesa-common-dev
 ros-humble-ackermann-msgs 
 ros-humble-control-toolbox 
 ros-humble-gazebo-msgs 

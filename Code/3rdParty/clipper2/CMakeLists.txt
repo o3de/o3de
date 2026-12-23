@@ -44,7 +44,7 @@ set_target_properties(clipper2 PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(clipper2 ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(clipper2 PUBLIC)
 
 ly_install_files(
     FILES

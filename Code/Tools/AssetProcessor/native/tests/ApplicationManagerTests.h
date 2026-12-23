@@ -29,6 +29,19 @@ namespace UnitTests
         using ApplicationManagerBase::m_fileStateCache;
         using ApplicationManagerBase::m_platformConfiguration;
         using BatchApplicationManager::BatchApplicationManager;
+
+        bool BeginShutdownForTest()
+        {
+            // The fixture constructs the application manager without running startup.
+            m_duringStartup = false;
+            QuitRequested();
+            return InitiatedShutdown();
+        }
+
+        AssetProcessorAZApplication& GetFrameworkApplicationForTest()
+        {
+            return m_frameworkApp;
+        }
     };
 
     struct ApplicationManagerTest : ::UnitTest::LeakDetectionFixture

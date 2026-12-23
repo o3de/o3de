@@ -440,13 +440,20 @@ namespace AZ
 
     bool JsonMapSerializer::CanBeConvertedToObject(const rapidjson::Value& keyValues)
     {
-        // Check if all keys are either a default or a string.
         for (const auto& entry : keyValues.GetArray())
         {
             if (entry.IsArray() && !entry.Empty())
             {
                 const rapidjson::Value& key = entry[0];
-                if (!key.IsString() && !IsExplicitDefault(key))
+                if (key.IsString())
+                {
+                    // In object form this member name represents the default key.
+                    if (AZStd::string_view(key.GetString(), key.GetStringLength()) == JsonSerialization::DefaultStringIdentifier)
+                    {
+                        return false;
+                    }
+                }
+                else if (!IsExplicitDefault(key))
                 {
                     return false;
                 }

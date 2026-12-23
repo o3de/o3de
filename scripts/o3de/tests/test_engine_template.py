@@ -6,6 +6,7 @@
 #
 import json
 import pathlib
+import stat
 import uuid
 import pytest
 import string
@@ -466,6 +467,55 @@ class TestCreateTemplate:
         self.instantiate_template_wrapper(tmpdir, engine_template.create_project, 'TestProject', concrete_contents,
                                           templated_contents, keep_license_text, force, expect_failure,
                                           template_json_contents, template_file_map, project_name='TestProject', no_register=True)
+
+    @pytest.mark.parametrize("existing_directory", [False, True])
+    def test_create_project_with_missing_template_file_can_retry(self, tmp_path, monkeypatch, existing_directory):
+        project_path = tmp_path / 'TestProject'
+        if existing_directory:
+            project_path.mkdir()
+            project_path.chmod(0o700)
+            original_mode = stat.S_IMODE(project_path.stat().st_mode)
+
+        template_path = tmp_path / 'ProjectTemplate'
+        template_files = template_path / 'Template'
+        template_files.mkdir(parents=True)
+        (template_files / 'project.json').write_text('{"project_name": "${Name}"}')
+        (template_path / 'template.json').write_text(json.dumps({
+            'template_name': 'ProjectTemplate',
+            'createDirectories': [],
+            'copyFiles': [
+                {'file': 'project.json', 'isTemplated': True},
+                {'file': 'path.txt', 'isTemplated': True},
+            ],
+        }))
+        monkeypatch.setattr(engine_template.manifest, 'get_o3de_restricted_folder', lambda: tmp_path / 'restricted')
+
+        with pytest.raises(FileNotFoundError):
+            engine_template.create_project(project_path, template_path=template_path, no_register=True)
+
+        assert project_path.exists() == existing_directory
+        if existing_directory:
+            assert not list(project_path.iterdir())
+        assert not list(tmp_path.glob('.o3de-project-*'))
+
+        (template_files / 'path.txt').write_text('${ProjectPath}')
+        assert engine_template.create_project(project_path, template_path=template_path, no_register=True) == 0
+        assert (project_path / 'path.txt').read_text() == project_path.resolve().as_posix()
+        if existing_directory:
+            assert stat.S_IMODE(project_path.stat().st_mode) == original_mode
+
+    def test_create_project_preserves_existing_hidden_files(self, tmp_path):
+        project_path = tmp_path / 'TestProject'
+        project_path.mkdir()
+        user_file = project_path / '.keep'
+        user_file.write_text('existing data')
+        template_path = tmp_path / 'ProjectTemplate'
+        template_path.mkdir()
+        (template_path / 'template.json').write_text('{"template_name": "ProjectTemplate"}')
+
+        assert engine_template.create_project(project_path, template_path=template_path, no_register=True) == 1
+        assert list(project_path.iterdir()) == [user_file]
+        assert user_file.read_text() == 'existing data'
 
 
     @pytest.mark.parametrize(

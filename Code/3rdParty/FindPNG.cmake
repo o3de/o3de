@@ -7,7 +7,11 @@
 
 o3de_resolve_3rdparty_target(3rdParty::PNG png_resolved)
 
-get_target_property(PNG_INCLUDE_DIR 3rdParty::PNG INTERFACE_INCLUDE_DIRECTORIES)
+if(NOT TARGET PNG::PNG)
+    add_library(PNG::PNG ALIAS png)
+endif()
+
+get_target_property(PNG_INCLUDE_DIR 3rdParty::png INTERFACE_INCLUDE_DIRECTORIES)
 set(PNG_INCLUDE_DIRS "${PNG_INCLUDE_DIR}")
 set(PNG_LIBRARY 3rdParty::PNG)
 set(PNG_LIBRARIES 3rdParty::PNG)

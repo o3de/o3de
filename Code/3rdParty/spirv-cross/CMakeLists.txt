@@ -28,7 +28,7 @@ ly_add_target(
 
 set_target_properties(spirv-cross PROPERTIES SYSTEM TRUE)
 
-target_compile_options(spirv-cross PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(spirv-cross PUBLIC)
 
 ly_install_files(
     FILES

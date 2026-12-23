@@ -9,9 +9,11 @@
 #pragma once
 
 #include <AzCore/EBus/EBus.h>
+#include <AzCore/std/containers/vector.h>
 #include <AzCore/std/string/string.h>
 
-#include <imgui/imgui.h>
+struct ImDrawData;
+struct ImGuiContext;
 
 namespace AZ
 {

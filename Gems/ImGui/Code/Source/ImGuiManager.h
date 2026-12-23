@@ -10,6 +10,7 @@
 
 #ifdef IMGUI_ENABLED
 
+#include <AzCore/std/containers/array.h>
 #include <AzCore/std/containers/vector.h>
 #include <AzCore/std/string/string.h>
 #include <AzFramework/Input/Buses/Requests/InputSystemCursorRequestBus.h>
@@ -19,10 +20,6 @@
 #include <ISystem.h>
 #include <imgui/imgui.h>
 #include <ImGuiBus.h>
-
-#if defined(LOAD_IMGUI_LIB_DYNAMICALLY)  && !defined(AZ_MONOLITHIC_BUILD)
-#   include <AzCore/Module/DynamicModuleHandle.h>
-#endif
 
 namespace AZ { class JobCompletion; }
 
@@ -55,7 +52,7 @@ namespace ImGui
     protected:
         // -- ImGuiManagerBus Interface -------------------------------------------------------------------
         DisplayState GetDisplayState() const override { return m_clientMenuBarState; }
-        void SetDisplayState(DisplayState state) override { m_clientMenuBarState = state; }
+        void SetDisplayState(DisplayState state) override;
         bool IsControllerSupportModeEnabled(ImGuiControllerModeFlags::FlagType controllerMode) const override;
         void EnableControllerSupportMode(ImGuiControllerModeFlags::FlagType controllerMode, bool enable) override;
         void SetControllerMouseSensitivity(float sensitivity) override { m_controllerMouseSensitivity = sensitivity; }
@@ -89,7 +86,7 @@ namespace ImGui
 
     private:
         void RenderJob();
-        void FlushPendingTextInputEvents();
+        void FlushPendingTextInputEvents(ImGuiIO& io);
 
         ImGuiContext* m_imguiContext = nullptr;
         DisplayState m_clientMenuBarState = DisplayState::Hidden;
@@ -97,12 +94,13 @@ namespace ImGui
         // ImGui Resolution Settings
         ImGuiResolutionMode m_resolutionMode = ImGuiResolutionMode::MatchRenderResolution;
         ImVec2 m_renderResolution = ImVec2(1920.0f, 1080.0f);
-        ImVec2 m_lastRenderResolution;
+        ImVec2 m_lastRenderResolution = m_renderResolution;
         AzFramework::WindowSize m_windowSize = AzFramework::WindowSize(1920, 1080);
         bool m_overridingWindowSize = false;
 
         //Controller navigation
         bool m_button1Pressed, m_button2Pressed, m_menuBarStatusChanged;
+        AZStd::array<float, ImGuiKey_GamepadLStickDown - ImGuiKey_GamepadStart + 1> m_controllerValues{};
 
         bool m_hardwardeMouseConnected = false;
         bool m_enableDiscreteInputMode = false;
@@ -113,16 +111,13 @@ namespace ImGui
         float m_lastPrimaryTouchPosition[2] = { 0.0f, 0.0f };
         bool m_useLastPrimaryTouchPosition = false;
         bool m_simulateBackspaceKeyPressed = false;
+        bool m_consoleKeyDown = false;
         AZStd::vector<AZStd::string> m_pendingTextInputEvents;
 
         ImGuiBroadcastState m_imGuiBroadcastState;
 
         AZ::JobCompletion* m_renderJobCompletion = nullptr;
         AzFramework::InputChannelId m_consoleKeyInputChannelId;
-
-#if defined(LOAD_IMGUI_LIB_DYNAMICALLY)  && !defined(AZ_MONOLITHIC_BUILD)
-        AZStd::unique_ptr<AZ::DynamicModuleHandle>  m_imgSharedLib;
-#endif // defined(LOAD_IMGUI_LIB_DYNAMICALLY)  && !defined(AZ_MONOLITHIC_BUILD)
     };
 
     void AddMenuItemHelper(bool& control, const char* show, const char* hide);

@@ -96,7 +96,7 @@ set_target_properties(assimp PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(assimp PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(assimp PUBLIC)
 
 if(UNIX AND NOT APPLE AND assimp_rt_library)
     ly_target_link_libraries(assimp PRIVATE "${assimp_rt_library}")

@@ -1808,10 +1808,11 @@ void ApplicationManagerBase::RegisterBuilderInformation(const AssetBuilderSDK::A
 
                     HandleConditionalRetry(result, retryCount, builderRef, AssetProcessor::BuilderPurpose::CreateJobs);
 
-                } while ((result == AssetProcessor::BuilderRunJobOutcome::LostConnection ||
+                } while (builderRef &&
+                         (result == AssetProcessor::BuilderRunJobOutcome::LostConnection ||
                           result == AssetProcessor::BuilderRunJobOutcome::ProcessTerminated ||
                           result == AssetProcessor::BuilderRunJobOutcome::ResponseFailure) &&
-                          retryCount <= AssetProcessor::RetriesForJobLostConnection);
+                         retryCount <= AssetProcessor::RetriesForJobLostConnection);
             }
             else
             {
@@ -1861,10 +1862,11 @@ void ApplicationManagerBase::RegisterBuilderInformation(const AssetBuilderSDK::A
 
                     HandleConditionalRetry(result, retryCount, builderRef, AssetProcessor::BuilderPurpose::ProcessJob);
 
-                } while ((result == AssetProcessor::BuilderRunJobOutcome::LostConnection ||
+                } while (builderRef &&
+                         (result == AssetProcessor::BuilderRunJobOutcome::LostConnection ||
                           result == AssetProcessor::BuilderRunJobOutcome::ProcessTerminated ||
                           result == AssetProcessor::BuilderRunJobOutcome::ResponseFailure) &&
-                          retryCount <= AssetProcessor::RetriesForJobLostConnection);
+                         retryCount <= AssetProcessor::RetriesForJobLostConnection);
             }
             else
             {

@@ -111,11 +111,15 @@ ly_append_configurations_options(
         -O2
 
     LINK_NON_STATIC
+        ${LY_GCC_GCOV_FLAGS}
+        ${LY_GCC_GPROF_FLAGS}
         -Wl,-undefined,error
         -fpie
         -Wl,-z,relro,-z,now
         -Wl,-z,noexecstack
     LINK_EXE
+        ${LY_GCC_GCOV_FLAGS}
+        ${LY_GCC_GPROF_FLAGS}
         -pie
         -fpie
         -Wl,-z,relro,-z,now

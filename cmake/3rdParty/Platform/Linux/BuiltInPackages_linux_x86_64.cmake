@@ -6,13 +6,13 @@
 #
 #
 
-# this file allows you to specify all 3p packages (provided by O3DE or the operating system) for Linux.
-
-ly_associate_package(PACKAGE_NAME qt-6.12.0-rev4-linux                              TARGETS Qt                          PACKAGE_HASH 0057a242154417c9e99d7162b46eb8a27a02fb786ed96e6410acf3b2294e0aa0)
-ly_associate_package(PACKAGE_NAME openimageio-opencolorio-2.3.17-rev2-linux         TARGETS OpenImageIO OpenColorIO OpenColorIO::Runtime OpenImageIO::Tools::Binaries OpenImageIO::Tools::PythonPlugins PACKAGE_HASH c8a9f1d9d6c9f8c3defdbc3761ba391d175b1cb62a70473183af1eaeaef70c36)
-ly_associate_package(PACKAGE_NAME OpenEXR-3.1.3-rev4-linux                          TARGETS OpenEXR Imath               PACKAGE_HASH fcbac68cfb4e3b694580bc3741443e111aced5f08fde21a92e0c768e8803c7af)
-ly_associate_package(PACKAGE_NAME OpenSSL-3.6.3-rev1-linux                          TARGETS OpenSSL                     PACKAGE_HASH 24fbf89977f7976ad0e5893877732fe069a5afcb9d5a2e7c75156b248475da5b)
-ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux TARGETS DirectXShaderCompilerDxc    PACKAGE_HASH 396929d1fa237c49973244f8406a87d84430f653cb1a95b929a8b884f4967a75)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-linux                    TARGETS ISPCTexComp                 PACKAGE_HASH 065fd12abe4247dde247330313763cf816c3375c221da030bdec35024947f259)
-ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-linux                  TARGETS pyside6                     PACKAGE_HASH da7b3437bdb501c9795b7d95604f25e41c49fba90cb3114bf073008678ddd915)
-ly_associate_package(PACKAGE_NAME vulkan-validationlayers-1.2.198-rev1-linux        TARGETS vulkan-validationlayers     PACKAGE_HASH 9195c7959695bcbcd1bc1dc5c425c14639a759733b3abe2ffa87eb3915b12c71)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 396929d1fa237c49973244f8406a87d84430f653cb1a95b929a8b884f4967a75)
+ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev1-linux-x64                          TARGETS Imath                    PACKAGE_HASH 8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-linux                      TARGETS ISPCTexComp              PACKAGE_HASH 065fd12abe4247dde247330313763cf816c3375c221da030bdec35024947f259)
+ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev1-linux-x64                      TARGETS oneTBB TBB               PACKAGE_HASH be2be5cf5e0d7df6153bf17ef417a11c4ac9f7b19e7d1bf562d5e94b30c634e6)
+ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev1-linux-x64                    TARGETS OpenColorIO              PACKAGE_HASH c1033253764bffb0ca90f9f4cb62493d61450da16d3ecce7796ee5e771aca15b)
+ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev1-linux-x64                        TARGETS OpenEXR                  PACKAGE_HASH 475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6)
+ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev2-linux-x64                  TARGETS OpenImageIO              PACKAGE_HASH 2e5f542eb7c305f199edb47a27799e5b82dad591a8aff5847d7278d52a9b8266)
+ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-linux-x64                        TARGETS OpenSSL                  PACKAGE_HASH 27f3f062f7de4d74e68511a5b91136d1411b3b9eb26f6f6b7292fa04547350c2)
+ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-linux                    TARGETS PySide6                  PACKAGE_HASH 77ed7710a9e91dba22e506de0ebb606b05a8799b7b78cb382a4bb00efd0d99b1)
+ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-linux                                TARGETS Qt                       PACKAGE_HASH ceb0f90caffe5ddd460c397d33479a42f80cc918db60d88c0b2ed8cbe694bba3)

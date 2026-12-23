@@ -12,6 +12,7 @@ o3de_fetch_content(expat
     URL_HASH "b3644a12f62d7762b62c444f69d169ba0234f13138d0240244bca64cbe35286f"
     GIT "https://github.com/libexpat/libexpat.git"
     GIT_HASH "a70841d9ffa64ddde29ab824ed6305035ebe4c47"
+    PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/expat.patch"
     NO_ADD_SUBDIR
 )
 FetchContent_MakeAvailable(expat)

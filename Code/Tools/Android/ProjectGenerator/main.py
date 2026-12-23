@@ -8,6 +8,7 @@
 import os
 import argparse
 import copy
+from pathlib import Path
 import time
 
 import tkinter as tk
@@ -18,7 +19,7 @@ from config_data import ConfigData
 from keystore_settings import KeystoreSettings
 import discovery
 from wait_dialog import WaitDialog
-from keystore_generator import KeystoreGenerator
+from keystore_generator import KeystoreGenerator, file_version
 from project_generator import ProjectGenerator
 
 DEFAULT_APG_CONFIG_FILE="apg_config.json"
@@ -370,6 +371,9 @@ class TkApp(tk.Tk):
         This one is called upon user request.
         """
         self._current_operation.cancel()
+        if self._current_operation.is_success():
+            self._on_current_operation_finished()
+            return
         report_msg = self._current_operation.get_report_msg()
         self._append_log_message(report_msg)
         messagebox.showinfo("Cancelled By User", f"{self._current_operation.get_basic_description()}\nwas cancelled by user!")
@@ -447,17 +451,19 @@ class TkApp(tk.Tk):
         if (not ks.keystore_file) or (ks.keystore_file == ""):
             messagebox.showerror("Error", f"A vaid `Keystore File` is required.")
             return
-        if os.path.isfile(ks.keystore_file):
-            result = messagebox.askyesno("Attention!", f"Do you want to replace the Keystore File:\n{ks.keystore_file}?")
-            if not result:
-                return
-            else:
-                # It's important to delete the existing keystore file, otherwise the java keytool will fail to replace it.
-                try:
-                    os.remove(ks.keystore_file)
-                except Exception as err:
-                    messagebox.showerror("Error", f"Failed to delete keystore file {ks.keystore_file}. Got Exception:\n{err}")
-                    return
+        destination = Path(ks.keystore_file).absolute()
+        try:
+            confirmed_version = file_version(destination)
+        except OSError as error:
+            messagebox.showerror("Error", f"Could not inspect the keystore file:\n{error}")
+            return
+        if confirmed_version is not None and not destination.is_file():
+            messagebox.showerror("Error", f"The keystore path is not a file:\n{destination}")
+            return
+        if confirmed_version is not None and not messagebox.askyesno(
+            "Attention!", f"Do you want to replace the Keystore File:\n{ks.keystore_file}?"
+        ):
+            return
         self._config.keystore_settings = ks
         # Start the in-progress modal dialog.
         def _inner_cancel_cb():
@@ -466,7 +472,7 @@ class TkApp(tk.Tk):
         self._tick_delta_ms = 250
         self.after(self._tick_delta_ms, self._tick_operation)
         # Instantiate and start the job.
-        self._current_operation = KeystoreGenerator(self._config)
+        self._current_operation = KeystoreGenerator(self._config, confirmed_version)
         self._current_operation.start()
 
 

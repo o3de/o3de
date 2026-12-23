@@ -7,6 +7,7 @@
 #
 
 set(FILES
-    BuiltInPackages_android.cmake
+    BuiltInPackages_android_aarch64.cmake
+    BuiltInPackages_android_x86_64.cmake
     Wwise_android.cmake
 )

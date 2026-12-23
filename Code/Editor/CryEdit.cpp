@@ -6,7 +6,6 @@
  *
  */
 
-
 #include "EditorDefs.h"
 
 #ifdef WIN32
@@ -139,7 +138,6 @@ AZ_POP_DISABLE_WARNING
 #include "EditorToolsApplication.h"
 
 #include <AzToolsFramework/Undo/UndoSystem.h>
-
 
 #if defined(AZ_PLATFORM_WINDOWS)
 #include <AzFramework/API/ApplicationAPI_Platform.h>
@@ -3478,22 +3476,6 @@ extern "C" int AZ_DLL_EXPORT CryEditMain(int argc, char* argv[])
     // Must be set before QApplication is initialized, so that we support HighDpi monitors, like the Retina displays
     // on Windows 10
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
-
-    // QtOpenGL attributes and surface format setup.
-    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
-    QSurfaceFormat format = QSurfaceFormat::defaultFormat();
-    format.setDepthBufferSize(24);
-    format.setStencilBufferSize(8);
-    format.setVersion(2, 1);
-    format.setProfile(QSurfaceFormat::CoreProfile);
-    format.setSamples(8);
-    format.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
-    format.setRenderableType(QSurfaceFormat::OpenGL);
-    format.setSwapInterval(0);
-#ifdef AZ_DEBUG_BUILD
-    format.setOption(QSurfaceFormat::DebugContext);
-#endif
-    QSurfaceFormat::setDefaultFormat(format);
 
     Editor::EditorQtApplication::InstallQtLogHandler();
 

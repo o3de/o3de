@@ -257,7 +257,7 @@
           </layout>
          </widget>
          <widget class="QWidget" name="m_aboutPage">
-          <layout class="QVBoxLayout" name="verticalLayout">
+          <layout class="QVBoxLayout">
            <property name="spacing">
             <number>0</number>
            </property>
@@ -326,7 +326,7 @@
             </widget>
            </item>
            <item>
-            <spacer name="verticalSpacer_3">
+            <spacer>
              <property name="orientation">
               <enum>Qt::Vertical</enum>
              </property>

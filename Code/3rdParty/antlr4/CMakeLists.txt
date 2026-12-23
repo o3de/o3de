@@ -48,7 +48,7 @@ if(APPLE)
     ly_target_link_libraries(antlr4 PUBLIC "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
 endif()
 
-target_compile_options(antlr4 PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(antlr4 PUBLIC)
 
 ly_install_files(
     FILES

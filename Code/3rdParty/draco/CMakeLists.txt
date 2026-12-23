@@ -60,7 +60,7 @@ set_target_properties(draco PROPERTIES
     SYSTEM TRUE
 )
 
-target_compile_options(draco PRIVATE ${O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS})
+o3de_enable_exceptions(draco PUBLIC)
 
 ly_install_files(
     FILES

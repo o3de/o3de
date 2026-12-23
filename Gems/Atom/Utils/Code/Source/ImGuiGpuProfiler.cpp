@@ -105,7 +105,7 @@ namespace AZ
                 {
                     functor();
                 }
-                drawList->AddText(font, font->FontSize, pos, ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, size.x);
+                drawList->AddText(font, ImGui::GetFontSize(), pos, ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, size.x);
             }
 
             static AZStd::string GetImageBindStrings(AZ::RHI::ImageBindFlags imageBindFlags)
@@ -397,7 +397,7 @@ namespace AZ
                     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 4.0f));
                     const ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoTitleBar;
 
-                    GpuProfilerImGuiHelper::BeginChild("AttributeMatrix", ImVec2(ImGui::GetWindowContentRegionWidth(), 320), false, window_flags, [&, this]()
+                    GpuProfilerImGuiHelper::BeginChild("AttributeMatrix", ImVec2(ImGui::GetContentRegionAvail().x, 320), false, window_flags, [&, this]()
                     {
                         ImGui::Columns(HeaderAttributeCount, "PipelineStatsisticsBody", false);
 

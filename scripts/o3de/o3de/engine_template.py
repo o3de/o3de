@@ -14,9 +14,11 @@ import pathlib
 import shutil
 import stat
 import sys
+import tempfile
 import json
 import uuid
 import re
+from contextlib import ExitStack
 from typing import Tuple
 
 from o3de import manifest, register, validation, utils
@@ -1645,6 +1647,25 @@ def create_from_template(destination_path: pathlib.Path,
     return 0
 
 
+def _publish_project_directory(staged_path: pathlib.Path, project_path: pathlib.Path) -> None:
+    if project_path.is_dir():
+        shutil.copymode(project_path, staged_path)
+
+    try:
+        staged_path.rename(project_path)
+    except FileExistsError:
+        # Windows cannot replace a directory with rename, even if the destination is empty.
+        project_path.rmdir()
+        try:
+            staged_path.rename(project_path)
+        except OSError:
+            try:
+                project_path.mkdir(mode=stat.S_IMODE(staged_path.stat().st_mode), exist_ok=True)
+            except OSError as error:
+                logger.warning(f'Could not restore the empty project directory {project_path}: {error}')
+            raise
+
+
 def create_project(project_path: pathlib.Path,
                    project_name: str = None,
                    template_path: pathlib.Path = None,
@@ -1854,11 +1875,12 @@ def create_project(project_path: pathlib.Path,
         logger.info(f'Project Path {project_path} is not a full path, we must assume its relative'
                     f' to default projects path = {new_project_path}')
         project_path = new_project_path
-    if not force and project_path.is_dir() and len(list(project_path.iterdir())):
+    if project_path.exists() and not project_path.is_dir():
+        logger.error(f'Project path {project_path} is not a directory.')
+        return 1
+    if not force and project_path.is_dir() and any(project_path.iterdir()):
         logger.error(f'Project path {project_path} already exists and is not empty.')
         return 1
-    elif not os.path.isdir(project_path):
-        os.makedirs(project_path, exist_ok=force)
 
     if not project_name:
         # project name is now the last component of the project_path
@@ -1950,84 +1972,94 @@ def create_project(project_path: pathlib.Path,
     else:
         replacements.append(("${EditorSysCompClassId}", '{' + str(uuid.uuid4()).upper() + '}'))
 
-    if _instantiate_template(template_json_data,
-                             project_name,
-                             template_name,
-                             project_path,
-                             template_path,
-                             project_restricted_path,
-                             template_restricted_path,
-                             project_restricted_platform_relative_path,
-                             template_restricted_platform_relative_path,
-                             replacements,
-                             keep_restricted_in_project,
-                             keep_license_text):
-        logger.error(f'Instantiation of the template has failed.')
-        return 1
+    with ExitStack() as cleanup:
+        output_path = project_path
+        output_restricted_path = project_restricted_path
+        if not force or not project_path.is_dir():
+            # Stage new project files on the same filesystem so a failed template never leaves a partial project.
+            project_path.parent.mkdir(parents=True, exist_ok=True)
+            staging_dir = cleanup.enter_context(tempfile.TemporaryDirectory(prefix='.o3de-project-', dir=project_path.parent))
+            output_path = pathlib.Path(staging_dir) / project_path.name
+            output_path.mkdir()
+            restricted_path = pathlib.Path(project_restricted_path).resolve()
+            if restricted_path.is_relative_to(project_path):
+                output_restricted_path = output_path / restricted_path.relative_to(project_path)
 
-    # We created the project, now do anything extra that a project requires
-    project_json = project_path / 'project.json'
+        if _instantiate_template(template_json_data,
+                                 project_name,
+                                 template_name,
+                                 output_path,
+                                 template_path,
+                                 output_restricted_path,
+                                 template_restricted_path,
+                                 project_restricted_platform_relative_path,
+                                 template_restricted_platform_relative_path,
+                                 replacements,
+                                 keep_restricted_in_project,
+                                 keep_license_text):
+            logger.error(f'Instantiation of the template has failed.')
+            return 1
 
-    # If we are not keeping the restricted in the project read the name of the restricted folder from the
-    # restricted json and set that as this projects restricted
-    if not keep_restricted_in_project:
-        if project_restricted_path:
-            # we only want to do this if the project template had any restricted files in it
-            # if it didn't there is no point in creating a restricted object for it that is empty.
-            # the user can always add a restricted object to their project at any later time.
-            if  os.path.isdir(project_restricted_path):
-                # read the restricted_name from the projects restricted.json
-                restricted_json = project_restricted_path / 'restricted.json'
-                if os.path.isfile(restricted_json):
-                    if not validation.valid_o3de_restricted_json(restricted_json):
-                        logger.error(f'Restricted json {restricted_json} is not valid.')
-                        return 1
-                else:
-                    with open(restricted_json, 'w') as s:
-                        restricted_json_data = {}
-                        restricted_json_data.update({'restricted_name': project_name})
-                        s.write(json.dumps(restricted_json_data, indent=4) + '\n')
+        project_json = output_path / 'project.json'
+        if output_path != project_path and not validation.valid_o3de_project_json(project_json):
+            logger.error(f'Project json {project_path / "project.json"} is not valid.')
+            return 1
 
-                with open(restricted_json, 'r') as s:
-                    try:
-                        restricted_json_data = json.load(s)
-                    except json.JSONDecodeError as e:
-                        logger.error(f'Failed to load restricted json {restricted_json}.')
-                        return 1
+        # Use the separate restricted directory only when template generation produced or reused one.
+        has_restricted_output = not keep_restricted_in_project and os.path.isdir(output_restricted_path)
+        if has_restricted_output:
+            # read the restricted_name from the projects restricted.json
+            restricted_json = output_restricted_path / 'restricted.json'
+            if os.path.isfile(restricted_json):
+                if not validation.valid_o3de_restricted_json(restricted_json):
+                    logger.error(f'Restricted json {restricted_json} is not valid.')
+                    return 1
+            else:
+                with open(restricted_json, 'w') as s:
+                    restricted_json_data = {}
+                    restricted_json_data.update({'restricted_name': project_name})
+                    s.write(json.dumps(restricted_json_data, indent=4) + '\n')
 
+            with open(restricted_json, 'r') as s:
                 try:
-                    restricted_name = restricted_json_data["restricted_name"]
-                except KeyError as e:
-                    logger.error(f'Failed to read "restricted_name" from restricted json {restricted_json}.')
+                    restricted_json_data = json.load(s)
+                except json.JSONDecodeError as e:
+                    logger.error(f'Failed to load restricted json {restricted_json}.')
                     return 1
 
-                # set the "restricted": <restricted_name> element of the project.json
-                project_json = project_path / 'project.json'
-                if not validation.valid_o3de_project_json(project_json):
-                    logger.error(f'Project json {project_json} is not valid.')
+            try:
+                restricted_name = restricted_json_data["restricted_name"]
+            except KeyError as e:
+                logger.error(f'Failed to read "restricted_name" from restricted json {restricted_json}.')
+                return 1
+
+            # set the "restricted": <restricted_name> element of the project.json
+            if output_path == project_path and not validation.valid_o3de_project_json(project_json):
+                logger.error(f'Project json {project_json} is not valid.')
+                return 1
+
+            with open(project_json, 'r') as s:
+                try:
+                    project_json_data = json.load(s)
+                except json.JSONDecodeError as e:
+                    logger.error(f'Failed to load project json {project_json}.')
                     return 1
 
-                with open(project_json, 'r') as s:
-                    try:
-                        project_json_data = json.load(s)
-                    except json.JSONDecodeError as e:
-                        logger.error(f'Failed to load project json {project_json}.')
-                        return 1
+            project_json_data.update({"restricted": restricted_name})
+            os.unlink(project_json)
+            with open(project_json, 'w') as s:
+                try:
+                    s.write(json.dumps(project_json_data, indent=4) + '\n')
+                except OSError as e:
+                    logger.error(f'Failed to write project json {project_json}.')
+                    return 1
 
-                project_json_data.update({"restricted": restricted_name})
-                os.unlink(project_json)
-                with open(project_json, 'w') as s:
-                    try:
-                        s.write(json.dumps(project_json_data, indent=4) + '\n')
-                    except OSError as e:
-                        logger.error(f'Failed to write project json {project_json}.')
-                        return 1
+        if output_path != project_path:
+            _publish_project_directory(output_path, project_path)
 
-                # Register the restricted
-                if not no_register:
-                    if register.register(restricted_path=project_restricted_path):
-                        logger.error(f'Failed to register the restricted {project_restricted_path}.')
-                        return 1
+    if has_restricted_output and not no_register and register.register(restricted_path=project_restricted_path):
+        logger.error(f'Failed to register the restricted {project_restricted_path}.')
+        return 1
 
     print(f'Project created at {project_path}')
 

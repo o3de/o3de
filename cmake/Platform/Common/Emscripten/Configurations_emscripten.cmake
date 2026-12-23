@@ -70,6 +70,17 @@ ly_append_configurations_options(
 
     COMPILATION_RELEASE
         -O2
+
+    LINK_NON_STATIC
+        -fno-exceptions
+    LINK_NON_STATIC_DEBUG
+        -O0
+        -g
+    LINK_NON_STATIC_PROFILE
+        -O2
+        -g
+    LINK_NON_STATIC_RELEASE
+        -O2
 )
 
 if(LY_BUILD_WITH_ADDRESS_SANITIZER)

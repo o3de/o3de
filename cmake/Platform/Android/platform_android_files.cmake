@@ -11,6 +11,8 @@ set(FILES
     ../Common/Clang/Configurations_clang.cmake
     ../Common/Install_common.cmake
     Configurations_android.cmake
+    Configurations_android_aarch64.cmake
+    Configurations_android_x86_64.cmake
     Install_android.cmake
     LYTestWrappers_android.cmake
     LYWrappers_android.cmake

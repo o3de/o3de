@@ -24,11 +24,16 @@ public:
     explicit ComponentDemoWidget(QWidget* parent = nullptr);
     ~ComponentDemoWidget() override;
 
+    bool captureAllPages(const QString& outputDirPath);
+    void selectPage(const QString& pageNameOrIndex);
+
 Q_SIGNALS:
     void styleChanged(bool enableLegacyUI);
     void refreshStyle();
 
 private:
+    bool capturePageInteractions(const QString& captureBasePath);
+    void saveSelectedPage() const;
     void addPage(QWidget* widget, const QString& title);
     void setupMenuBar();
     void createEditMenuPlaceholders();
