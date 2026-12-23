@@ -20,26 +20,11 @@ namespace FastNoiseGem
 
     AZ::u32 FastNoiseGradientConfig::GetCellularParameterVisibility() const
     {
-        return m_noiseType == FastNoiseLite::NoiseType::NoiseType_Cellular ? AZ::Edit::PropertyVisibility::Show : AZ::Edit::PropertyVisibility::Hide;
-    }
-
-    AZ::u32 FastNoiseGradientConfig::GetFractalParameterVisbility() const
-    {
-        switch (m_noiseType)
+        if (m_noiseType == FastNoiseLite::NoiseType_Cellular)
         {
-        case FastNoiseLite::NoiseType::NoiseType_ValueCubic:
-        case FastNoiseLite::NoiseType::NoiseType_Perlin:
-        case FastNoiseLite::NoiseType::NoiseType_Value:
-        case FastNoiseLite::NoiseType::NoiseType_OpenSimplex2:
-        case FastNoiseLite::NoiseType::NoiseType_OpenSimplex2S:
             return AZ::Edit::PropertyVisibility::Show;
         }
         return AZ::Edit::PropertyVisibility::Hide;
-    }
-
-    AZ::u32 FastNoiseGradientConfig::GetFrequencyParameterVisbility() const
-    {
-        return AZ::Edit::PropertyVisibility::Show;
     }
 
     bool FastNoiseGradientConfig::operator==(const FastNoiseGradientConfig& rhs) const
@@ -106,22 +91,18 @@ namespace FastNoiseGem
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 8.0f)
                     ->Attribute(AZ::Edit::Attributes::SliderCurveMidpoint, 0.25) // Give the frequency a non-linear scale slider with higher precision at the low end
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFrequencyParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_octaves, QT_TRANSLATE_NOOP("FastNoiseGem", "Octaves"), QT_TRANSLATE_NOOP("FastNoiseGem", "Number of recursions in the pattern generation, higher octaves refine the pattern"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0)
                     ->Attribute(AZ::Edit::Attributes::Max, 20)
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 8)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_lacunarity, QT_TRANSLATE_NOOP("FastNoiseGem", "Lacunarity"), QT_TRANSLATE_NOOP("FastNoiseGem", "The frequency multiplier between each octave"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 5.f)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_gain, QT_TRANSLATE_NOOP("FastNoiseGem", "Gain"), QT_TRANSLATE_NOOP("FastNoiseGem", "The relative strength of noise from each layer when compared to the last"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 5.f)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_cellularDistanceFunction, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance Function"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the distance function used to calculate the cell for a given point"))
                     ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetCellularParameterVisibility)
                     ->EnumAttribute(FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_Euclidean, QT_TRANSLATE_NOOP("FastNoiseGem", "Euclidean"))
@@ -145,7 +126,6 @@ namespace FastNoiseGem
                     ->ClassElement(AZ::Edit::ClassElements::Group, QT_TRANSLATE_NOOP("FastNoiseGem", "FastNoise Advanced Settings"))
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, false)
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_fractalType, QT_TRANSLATE_NOOP("FastNoiseGem", "Fractal Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets how the fractal is combined"))
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->EnumAttribute(FastNoiseLite::FractalType::FractalType_None, QT_TRANSLATE_NOOP("FastNoiseGem", "None"))
                     ->EnumAttribute(FastNoiseLite::FractalType::FractalType_FBm, QT_TRANSLATE_NOOP("FastNoiseGem", "FBM"))
                     ->EnumAttribute(FastNoiseLite::FractalType::FractalType_Ridged, QT_TRANSLATE_NOOP("FastNoiseGem", "Ridged"))

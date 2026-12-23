@@ -45,9 +45,6 @@ namespace FastNoiseGem
         static void Reflect(AZ::ReflectContext* context);
 
         AZ::u32 GetCellularParameterVisibility() const;
-        AZ::u32 GetFractalParameterVisbility() const;
-        AZ::u32 GetFrequencyParameterVisbility() const;
-        AZ::u32 GetInterpParameterVisibility() const;
 
         bool operator==(const FastNoiseGradientConfig& rhs) const;
 
