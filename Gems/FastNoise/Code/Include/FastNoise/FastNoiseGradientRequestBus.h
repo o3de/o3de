@@ -19,8 +19,7 @@ namespace FastNoiseGem
     {
     public:
         /**
-         * Overrides the default AZ::EBusTraits handler policy to allow one
-         * listener only.
+         * Overrides the default AZ::EBusTraits handler policy to allow one listener only.
          */
         static const AZ::EBusHandlerPolicy HandlerPolicy = AZ::EBusHandlerPolicy::Single;
 
@@ -29,7 +28,6 @@ namespace FastNoiseGem
 
         virtual float GetFrequency() const = 0;
         virtual void SetFrequency(float freq) = 0;
-
 
         virtual FastNoiseLite::NoiseType GetNoiseType() const = 0;
         virtual void SetNoiseType(FastNoiseLite::NoiseType type) = 0;

@@ -7,8 +7,8 @@
 #
 
 set(FILES
-    Include/FastNoise/Ebuses/FastNoiseBus.h
-    Include/FastNoise/Ebuses/FastNoiseGradientRequestBus.h
+    Include/FastNoise/FastNoiseBus.h
+    Include/FastNoise/FastNoiseGradientRequestBus.h
     Source/FastNoiseSystemComponent.cpp
     Source/FastNoiseSystemComponent.h
     Source/FastNoiseGradientComponent.cpp

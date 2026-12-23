@@ -14,7 +14,7 @@
 #include <AzCore/std/parallel/shared_mutex.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
 #include <GradientSignal/Ebuses/GradientTransformRequestBus.h>
-#include <FastNoise/Ebuses/FastNoiseGradientRequestBus.h>
+#include <FastNoise/FastNoiseGradientRequestBus.h>
 
 #include <FastNoiseLite.h>
 
