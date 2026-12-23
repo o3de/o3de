@@ -136,7 +136,7 @@ namespace FastNoiseGem
                     ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_None, QT_TRANSLATE_NOOP("FastNoiseGem", "None"))
                     ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_ImproveXYPlanes, QT_TRANSLATE_NOOP("FastNoiseGem", "Improve XY Planes"))
                     ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_ImproveXZPlanes, QT_TRANSLATE_NOOP("FastNoiseGem", "Improve XZ Planes"))
-                    ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_domainWarpType, QT_TRANSLATE_NOOP("FastNoiseGem", "Domain Warp Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the domain warp type used for domain warping"))
+                    ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_domainWarpType, QT_TRANSLATE_NOOP("FastNoiseGem", "Domain Warp Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Applies when Fractal Type is Domain Warp Progressive or Domain Warp Independent"))
                     ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_OpenSimplex2, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex2"))
                     ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_OpenSimplex2Reduced, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex2 Reduced"))
                     ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_BasicGrid, QT_TRANSLATE_NOOP("FastNoiseGem", "Basic Grid"))
@@ -305,19 +305,32 @@ namespace FastNoiseGem
         m_gradientTransform = newTransform;
     }
 
-    float FastNoiseGradientComponent::GetValue(const GradientSignal::GradientSampleParams& sampleParams) const
+    float FastNoiseGradientComponent::GetValueLocked(const AZ::Vector3& position) const
     {
         AZ::Vector3 uvw;
         bool wasPointRejected = false;
+        m_gradientTransform.TransformPositionToUVW(position, uvw, wasPointRejected);
+        if (wasPointRejected)
+        {
+            return 0.0f;
+        }
 
+        float x = uvw.GetX();
+        float y = uvw.GetY();
+        float z = uvw.GetZ();
+        if (m_configuration.m_fractalType == FastNoiseLite::FractalType_DomainWarpProgressive
+            || m_configuration.m_fractalType == FastNoiseLite::FractalType_DomainWarpIndependent)
+        {
+            m_generator.DomainWarp(x, y, z);
+        }
+
+        return AZ::GetClamp((m_generator.GetNoise(x, y, z) + 1.0f) / 2.0f, 0.0f, 1.0f);
+    }
+
+    float FastNoiseGradientComponent::GetValue(const GradientSignal::GradientSampleParams& sampleParams) const
+    {
         AZStd::shared_lock lock(m_queryMutex);
-
-        m_gradientTransform.TransformPositionToUVW(sampleParams.m_position, uvw, wasPointRejected);
-
-        // Generator returns a range between [-1, 1], map that to [0, 1]
-        return wasPointRejected ?
-            0.0f :
-            AZ::GetClamp((m_generator.GetNoise(uvw.GetX(), uvw.GetY(), uvw.GetZ()) + 1.0f) / 2.0f, 0.0f, 1.0f);
+        return GetValueLocked(sampleParams.m_position);
     }
 
     void FastNoiseGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -329,18 +342,10 @@ namespace FastNoiseGem
         }
 
         AZStd::shared_lock lock(m_queryMutex);
-        AZ::Vector3 uvw;
 
         for (size_t index = 0; index < positions.size(); index++)
         {
-            bool wasPointRejected = false;
-
-            m_gradientTransform.TransformPositionToUVW(positions[index], uvw, wasPointRejected);
-
-            // Generator returns a range between [-1, 1], map that to [0, 1]
-            outValues[index] = wasPointRejected ?
-                0.0f :
-                AZ::GetClamp((m_generator.GetNoise(uvw.GetX(), uvw.GetY(), uvw.GetZ()) + 1.0f) / 2.0f, 0.0f, 1.0f);
+            outValues[index] = GetValueLocked(positions[index]);
         }
     }
 

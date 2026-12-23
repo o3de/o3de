@@ -99,6 +99,9 @@ namespace FastNoiseGem
         GradientSignal::GradientTransform m_gradientTransform;
         mutable AZStd::shared_mutex m_queryMutex;
 
+        // The caller holds m_queryMutex across the entire query.
+        float GetValueLocked(const AZ::Vector3& position) const;
+
         // GradientTransformNotificationBus overrides...
         void OnGradientTransformChanged(const GradientSignal::GradientTransform& newTransform) override;
 
