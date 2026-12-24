@@ -7,7 +7,6 @@
  */
 
 #include <GradientSignal/Components/ImageGradientComponent.h>
-#include <Atom/ImageProcessing/ImageProcessingDefines.h>
 #include <Atom/RPI.Public/RPIUtils.h>
 #include <AzCore/Asset/AssetManager.h>
 #include <AzCore/Asset/AssetSerializer.h>
@@ -21,119 +20,6 @@
 
 namespace GradientSignal
 {
-    AZ::JsonSerializationResult::Result JsonImageGradientConfigSerializer::Load(
-        void* outputValue, [[maybe_unused]] const AZ::Uuid& outputValueTypeId,
-        const rapidjson::Value& inputValue, AZ::JsonDeserializerContext& context)
-    {
-        namespace JSR = AZ::JsonSerializationResult;
-
-        auto configInstance = reinterpret_cast<ImageGradientConfig*>(outputValue);
-        AZ_Assert(configInstance, "Output value for JsonImageGradientConfigSerializer can't be null.");
-
-        JSR::ResultCode result(JSR::Tasks::ReadField);
-
-        // The tiling field was moved from individual float values for X/Y to an AZ::Vector2,
-        // so we need to handle migrating these float fields over to the vector field
-        rapidjson::Value::ConstMemberIterator tilingXIter = inputValue.FindMember("TilingX");
-        if (tilingXIter != inputValue.MemberEnd())
-        {
-            AZ::ScopedContextPath subPath(context, "TilingX");
-            float tilingX;
-            result.Combine(ContinueLoading(&tilingX, azrtti_typeid<float>(), tilingXIter->value, context));
-            configInstance->m_tiling.SetX(tilingX);
-        }
-
-        rapidjson::Value::ConstMemberIterator tilingYIter = inputValue.FindMember("TilingY");
-        if (tilingYIter != inputValue.MemberEnd())
-        {
-            AZ::ScopedContextPath subPath(context, "TilingY");
-            float tilingY;
-            result.Combine(ContinueLoading(&tilingY, azrtti_typeid<float>(), tilingYIter->value, context));
-            configInstance->m_tiling.SetY(tilingY);
-        }
-
-        // We can distinguish between version 1 and 2 by the presence of the "ImageAsset" field,
-        // which is only in version 1.
-        // For version 2, we don't need to do any special processing, so just let the base class
-        // load the JSON if we don't find the "ImageAsset" field.
-        rapidjson::Value::ConstMemberIterator itr = inputValue.FindMember("ImageAsset");
-        if (itr == inputValue.MemberEnd())
-        {
-            return AZ::BaseJsonSerializer::Load(outputValue, outputValueTypeId, inputValue, context);
-        }
-
-        // Version 1 stored a custom GradientSignal::ImageAsset as the image asset.
-        // In Version 2, we changed the image asset to use the generic AZ::RPI::StreamingImageAsset,
-        // so they are both AZ::Data::Asset but reference different types.
-        // Using the assetHint, which will be something like "my_test_image.gradimage",
-        // we need to find the valid streaming image asset product from the same source,
-        // which will be something like "my_test_image.png.streamingimage"
-        AZStd::string assetHint;
-        AZ::Data::AssetId fixedAssetId;
-        auto it = itr->value.FindMember("assetHint");
-        if (it != itr->value.MemberEnd())
-        {
-            AZ::ScopedContextPath subPath(context, "assetHint");
-            result.Combine(ContinueLoading(&assetHint, azrtti_typeid<AZStd::string>(), it->value, context));
-
-            if (assetHint.ends_with(".gradimage"))
-            {
-                // We don't know what image format the original source was, so we need to loop through
-                // all the supported image extensions to check if they have a valid corresponding
-                // streaming image asset
-                for (auto& supportedImageExtension : ImageProcessingAtom::s_SupportedImageExtensions)
-                {
-                    AZStd::string imageExtension(supportedImageExtension);
-
-                    // The image extensions are stored with a wildcard (e.g. *.png) so we need to strip that off first
-                    AZ::StringFunc::Replace(imageExtension, "*", "");
-
-                    // Form potential streaming image path (e.g. my_test_image.png.streamingimage)
-                    AZStd::string potentialStreamingImagePath(assetHint);
-                    AZ::StringFunc::Replace(potentialStreamingImagePath, ".gradimage", "");
-                    potentialStreamingImagePath += imageExtension + ".streamingimage";
-
-                    // Check if there is a valid streaming image asset for this path
-                    AZ::Data::AssetCatalogRequestBus::BroadcastResult(fixedAssetId, &AZ::Data::AssetCatalogRequestBus::Events::GetAssetIdByPath, potentialStreamingImagePath.c_str(), azrtti_typeid<AZ::Data::Asset<AZ::RPI::StreamingImageAsset>>(), false);
-                    if (fixedAssetId.IsValid())
-                    {
-                        break;
-                    }
-                }
-            }
-        }
-
-        // The "AdvancedMode" toggle has been removed, all settings are always active and visible now.
-        // If the "AdvancedMode" setting was previously disabled, make sure to set the appropriate settings to their defaults
-        rapidjson::Value::ConstMemberIterator advancedModeIter = inputValue.FindMember("AdvancedMode");
-        if (advancedModeIter != inputValue.MemberEnd())
-        {
-            AZ::ScopedContextPath subPath(context, "AdvancedMode");
-            bool advancedMode = false;
-            result.Combine(ContinueLoading(&advancedMode, azrtti_typeid<bool>(), advancedModeIter->value, context));
-            if (!advancedMode)
-            {
-                configInstance->m_channelToUse = ChannelToUse::Red;
-                configInstance->m_customScaleType = CustomScaleType::None;
-                configInstance->m_mipIndex = 0;
-                configInstance->m_samplingType = SamplingType::Point;
-            }
-        }
-
-        // Replace the old gradimage with new AssetId for streaming image asset
-        if (fixedAssetId.IsValid())
-        {
-            configInstance->m_imageAsset = AZ::Data::AssetManager::Instance().GetAsset<AZ::RPI::StreamingImageAsset>(fixedAssetId, AZ::Data::AssetLoadBehavior::QueueLoad);
-        }
-
-        return context.Report(result,
-            result.GetProcessing() != JSR::Processing::Halted ?
-            "Successfully loaded ImageGradientConfig information." :
-            "Failed to load ImageGradientConfig information.");
-    }
-
-    AZ_CLASS_ALLOCATOR_IMPL(JsonImageGradientConfigSerializer, AZ::SystemAllocator);
-
     bool DoesFormatSupportTerrarium(AZ::RHI::Format format)
     {
         // The terrarium type is only supported by 8-bit formats that have
@@ -150,11 +36,6 @@ namespace GradientSignal
 
     void ImageGradientConfig::Reflect(AZ::ReflectContext* context)
     {
-        if (auto jsonContext = azrtti_cast<AZ::JsonRegistrationContext*>(context))
-        {
-            jsonContext->Serializer<JsonImageGradientConfigSerializer>()->HandlesType<ImageGradientConfig>();
-        }
-
         AZ::SerializeContext* serialize = azrtti_cast<AZ::SerializeContext*>(context);
         if (serialize)
         {

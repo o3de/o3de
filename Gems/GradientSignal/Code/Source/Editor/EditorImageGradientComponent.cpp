@@ -7,6 +7,8 @@
  */
 
 #include <Editor/EditorImageGradientComponent.h>
+#include <Editor/EditorImageGradientConfigSerializer.h>
+#include <AzCore/Serialization/Json/RegistrationContext.h>
 #include <AzToolsFramework/API/EntityCompositionNotificationBus.h>
 #include <AzFramework/Translation/TranslationDef.h>
 #include <GradientSignal/Editor/EditorGradientImageCreatorUtils.h>
@@ -19,6 +21,13 @@ namespace GradientSignal
     void EditorImageGradientComponent::Reflect(AZ::ReflectContext* context)
     {
         EditorImageGradientComponentMode::Reflect(context);
+
+        // JSON data is only read by tools, so the serializer that upgrades old ImageGradientConfig data is registered here,
+        // rather than with the runtime component.
+        if (auto jsonContext = azrtti_cast<AZ::JsonRegistrationContext*>(context))
+        {
+            jsonContext->Serializer<JsonImageGradientConfigSerializer>()->HandlesType<ImageGradientConfig>();
+        }
 
         if (auto serializeContext = azrtti_cast<AZ::SerializeContext*>(context))
         {
