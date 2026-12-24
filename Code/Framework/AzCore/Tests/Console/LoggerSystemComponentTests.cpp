@@ -7,6 +7,8 @@
  */
 
 #include <AzCore/Console/LoggerSystemComponent.h>
+#include <AzCore/Debug/TraceMessageBus.h>
+#include <AzCore/std/containers/unordered_map.h>
 #include <AzCore/UnitTest/TestTypes.h>
 
 namespace UnitTest
@@ -168,11 +170,100 @@ namespace UnitTest
             {
                 tags[tagName] = enabled;
             });
-        EXPECT_EQ(tags.size(), size_t{ 2 });
+        ASSERT_NE(tags.find("NAMED_TAG"), tags.end());
+        ASSERT_NE(tags.find("ENABLED_TAG"), tags.end());
         EXPECT_FALSE(tags["NAMED_TAG"]);
         EXPECT_TRUE(tags["ENABLED_TAG"]);
 
         tagHandler.Disconnect();
+    }
+
+    TEST_F(LoggerSystemComponentTests, DiscoverTagsBeforeLoggerCreationAndAfterReplacement)
+    {
+        m_logHandler.Disconnect();
+        delete m_loggerComponent;
+
+        AZLOG(BEFORE_LOGGER, "first use without a logger");
+        m_loggerComponent = aznew AZ::LoggerSystemComponent;
+        auto logFromSameSite = [] { AZLOG(RECREATED_LOGGER, "first use with a logger"); };
+        logFromSameSite();
+        m_loggerComponent->EnableLog({ "RECREATED_LOGGER" });
+
+        delete m_loggerComponent;
+        m_loggerComponent = aznew AZ::LoggerSystemComponent;
+        logFromSameSite();
+
+        bool foundEarlyTag = false;
+        bool foundRecreatedTag = false;
+        m_loggerComponent->VisitTags(
+            [&](const char* name, bool enabled)
+            {
+                if (AZStd::string_view(name) == "BEFORE_LOGGER")
+                {
+                    foundEarlyTag = true;
+                    EXPECT_FALSE(enabled);
+                }
+                if (AZStd::string_view(name) == "RECREATED_LOGGER")
+                {
+                    foundRecreatedTag = true;
+                    EXPECT_FALSE(enabled);
+                }
+            });
+        EXPECT_TRUE(foundEarlyTag);
+        EXPECT_TRUE(foundRecreatedTag);
+    }
+
+    TEST_F(LoggerSystemComponentTests, NestedLogAndTraceHandlersSeeTheirOwnMessageTag)
+    {
+        struct TraceHandler : AZ::Debug::TraceMessageBus::Handler
+        {
+            bool OnPrintf(const char*, const char* message) override
+            {
+                auto* logger = AZ::Interface<AZ::ILogger>::Get();
+                if (AZStd::string_view(message) == "outer\n")
+                {
+                    EXPECT_STREQ(logger->GetCurrentTag(), "OUTER_TAG");
+                    AZ::Debug::Trace::Instance().Printf("Test", "inner trace");
+                    EXPECT_STREQ(logger->GetCurrentTag(), "OUTER_TAG");
+                    ++m_outerCount;
+                }
+                else if (AZStd::string_view(message) == "inner trace")
+                {
+                    EXPECT_EQ(logger->GetCurrentTag(), nullptr);
+                    ++m_innerCount;
+                }
+                return false;
+            }
+            int m_outerCount = 0;
+            int m_innerCount = 0;
+        } traceHandler;
+
+        int nestedLogCount = 0;
+        AZ::ILogger::LogEvent::Handler logHandler(
+            [&](AZ::LogLevel, const char* message, const char*, const char*, int32_t)
+            {
+                if (AZStd::string_view(message) == "outer")
+                {
+                    EXPECT_STREQ(m_loggerComponent->GetCurrentTag(), "OUTER_TAG");
+                    AZLOG_INFO("inner log");
+                    AZ::Debug::Trace::Instance().Printf("Test", "inner trace");
+                    EXPECT_STREQ(m_loggerComponent->GetCurrentTag(), "OUTER_TAG");
+                }
+                else if (AZStd::string_view(message) == "inner log")
+                {
+                    EXPECT_EQ(m_loggerComponent->GetCurrentTag(), nullptr);
+                    ++nestedLogCount;
+                }
+            });
+        traceHandler.BusConnect();
+        m_loggerComponent->BindLogHandler(logHandler);
+        m_loggerComponent->EnableLog({ "OUTER_TAG" });
+        AZLOG(OUTER_TAG, "outer");
+        EXPECT_EQ(nestedLogCount, 1);
+        EXPECT_EQ(traceHandler.m_outerCount, 1);
+        EXPECT_EQ(traceHandler.m_innerCount, 2);
+        EXPECT_EQ(m_loggerComponent->GetCurrentTag(), nullptr);
+        traceHandler.BusDisconnect();
     }
 
     TEST_F(LoggerSystemComponentTests, TaggedLogToggleTest)
