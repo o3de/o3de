@@ -135,14 +135,14 @@ namespace AzFramework
         if (mask & WindowStyleMasks::WINDOW_STYLE_CLOSABLE) { nativeMask |= NSWindowStyleMaskClosable; }
         if (mask & WindowStyleMasks::WINDOW_STYLE_MINIMIZE) { nativeMask |= NSWindowStyleMaskMiniaturizable; }
 
-        // A window without a title bar can't become the main window, and InputDeviceMouseMac needs the main window
-        // to normalize the cursor position. Atom asks only for "resizable" by default.
-        if (styleMasks.m_platformSpecificStyleMask == 0 && mask != 0)
+        constexpr NSWindowStyleMask defaultMask = NSWindowStyleMaskResizable | NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+
+        // Atom requests only resize support, but mouse input needs a window that can become main.
+        if (styleMasks.m_platformSpecificStyleMask == 0 && mask == WindowStyleMasks::WINDOW_STYLE_RESIZEABLE)
         {
-            nativeMask |= NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+            return defaultMask;
         }
 
-        const NSWindowStyleMask defaultMask = NSWindowStyleMaskResizable | NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
         return nativeMask ? nativeMask : defaultMask;
     }
 
