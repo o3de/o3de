@@ -106,10 +106,14 @@ namespace AZ
         /// Set to true if this allocator writes into unallocated memory so it can be detected at runtime.
         AllocatorDebugConfig& MarksUnallocatedMemory(bool marks = true) { m_marksUnallocatedMemory = marks; return *this; }
 
+        /// Excludes this allocator from per-test byte-count checks without changing allocation recording.
+        AllocatorDebugConfig& ExcludeFromLeakDetection(bool exclude = true) { m_excludeFromLeakDetection = exclude; return *this; }
+
         unsigned int m_stackRecordLevels = 0;
         bool m_excludeFromDebugging = false;
         bool m_usesMemoryGuards = false;
         bool m_marksUnallocatedMemory = false;
+        bool m_excludeFromLeakDetection = false;
     };
 
     /**
