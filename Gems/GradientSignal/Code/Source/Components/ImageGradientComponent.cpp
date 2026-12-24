@@ -326,10 +326,10 @@ namespace GradientSignal
             m_currentMipIndex = aznumeric_cast<AZ::u32>(mipLevelCount) - 1;
         }
 
-        // Update our cached image data
-        UpdateCachedImageBufferData(
-            m_configuration.m_imageAsset->GetImageDescriptorForMipLevel(m_currentMipIndex),
-            m_configuration.m_imageAsset->GetSubImageData(m_currentMipIndex, 0));
+        // Update our cached image data.
+        // GetSubImageData() loads the mip chain that GetImageDescriptorForMipLevel() reads, so it has to be called first.
+        const AZStd::span<const uint8_t> imageData = m_configuration.m_imageAsset->GetSubImageData(m_currentMipIndex, 0);
+        UpdateCachedImageBufferData(m_configuration.m_imageAsset->GetImageDescriptorForMipLevel(m_currentMipIndex), imageData);
 
         // Calculate the multiplier and offset based on our scale type
         // Make sure we do this last, because the calculation might
