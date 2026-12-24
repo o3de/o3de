@@ -233,15 +233,8 @@ namespace ImageProcessingAtom
                 return nullptr;
             }
 
-            // Resize to block size for compressed format. This could happened to those 1x1 bc1 dds files
-            const PixelFormatInfo* const pFormatInfo = CPixelFormats::GetInstance().GetPixelFormatInfo(format);
-            if (width < pFormatInfo->blockWidth && height < pFormatInfo->blockHeight)
-            {
-                width = pFormatInfo->blockWidth;
-                height = pFormatInfo->blockHeight;
-            }
-
             // Make sure we aren't about to overflow newImage's maximum size.
+            const PixelFormatInfo* const pFormatInfo = CPixelFormats::GetInstance().GetPixelFormatInfo(format);
             AZ::u64 bytesPerSlice = 0;
             if (imageFlags & EIF_Volumetexture)
             {

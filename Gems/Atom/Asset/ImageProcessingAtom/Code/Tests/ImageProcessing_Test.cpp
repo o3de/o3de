@@ -750,6 +750,40 @@ namespace UnitTest
         }
     }
 
+    TEST_F(ImageProcessingTest, Bc1SmallerThanOneBlockPreservesLogicalDimensionsAndCropsPadding)
+    {
+        // Basically the same test as above, but with a tiny BC1 image that is smaller than a block, to validate
+        // that dimensions are preserved.
+        const IImageObjectPtr source(LoadImageFromFile((m_testFileFolder / "tiny_bc1.dds").Native()));
+        ASSERT_TRUE(source);
+        ASSERT_EQ(source->GetPixelFormat(), ePixelFormat_BC1);
+        ASSERT_EQ(source->GetWidth(0), 2);
+        ASSERT_EQ(source->GetHeight(0), 2);
+        ImageToProcess imageToProcess(source);
+        imageToProcess.ConvertFormat(ePixelFormat_R8G8B8A8);
+        const auto image = imageToProcess.Get();
+        ASSERT_TRUE(image);
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R8G8B8A8);
+        ASSERT_EQ(image->GetWidth(0), 2);
+        ASSERT_EQ(image->GetHeight(0), 2);
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        image->GetImagePointer(0, data, pitch);
+        // 2x2 Red and green checkerboard, with red at the top left. 
+        // The rest of the block is orange, to make sure that
+        // no orange shows up.
+        for (size_t y = 0; y < 2; ++y)
+        {
+            for (size_t x = 0; x < 2; ++x)
+            {
+                const AZ::u8* pixel = data + y * pitch + x * 4;
+                EXPECT_EQ(pixel[0], 255 * (x == y));
+                EXPECT_EQ(pixel[1], 255 * (x != y));
+                EXPECT_EQ(pixel[2], 0);
+            }
+        }
+    }
+
     TEST_F(ImageProcessingTest, LegacyTextureChannelsPreserveStoredValues)
     {
         auto check = [this](const char* name, const EPixelFormat format, const auto& expected)
