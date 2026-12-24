@@ -85,13 +85,6 @@ namespace AZ::Internal
         }
 
         [[nodiscard]]
-        static SymbolAllocator& GetAllocator(
-            SymbolTable& table)
-        {
-            return table.m_allocator;
-        }
-
-        [[nodiscard]]
         static bool CalculateTableStorageSize(
             const size_t capacity,
             size_t& storageSize)

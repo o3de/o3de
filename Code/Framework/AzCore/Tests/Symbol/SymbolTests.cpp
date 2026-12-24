@@ -483,7 +483,8 @@ namespace UnitTest
             EXPECT_TRUE(AZ::Symbol::IsValid(value));
             EXPECT_FALSE(AZ::Symbol::TryCreate(value));
 
-            AZ::Internal::SymbolTable table;
+            AZ::Internal::SymbolAllocator allocator;
+            AZ::Internal::SymbolTable table{allocator};
             EXPECT_EQ(table.TryIntern(value), nullptr);
             EXPECT_EQ(table.Intern(value), nullptr);
             EXPECT_EQ(table.Find(value), nullptr);
@@ -572,7 +573,8 @@ namespace UnitTest
 
     TEST_F(SymbolTests, LongCollidingValuesRemainDistinctAndFindDoesNotAllocate)
     {
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         const AZStd::string first(65536, 'c');
         AZStd::string second = first;
         second.back() = 'd';
@@ -593,14 +595,16 @@ namespace UnitTest
     TEST_F(SymbolTests, LongValueRollsBackIfOnlyTheArenaFitsInTheBudget)
     {
         const AZStd::string value(16384, 'f');
-        AZ::Internal::SymbolTable reference;
+        AZ::Internal::SymbolAllocator referenceAllocator;
+        AZ::Internal::SymbolTable reference{referenceAllocator};
         ASSERT_NE(reference.TryIntern(value), nullptr);
         const size_t arenaSize = reference.GetStorageStats().m_arenaSize;
         ASSERT_GT(arenaSize, 0);
 
         for (const size_t budget : {arenaSize - 1, arenaSize})
         {
-            AZ::Internal::SymbolTable table{budget};
+            AZ::Internal::SymbolAllocator allocator{budget};
+            AZ::Internal::SymbolTable table{allocator};
             EXPECT_EQ(table.TryIntern(value), nullptr);
             EXPECT_EQ(table.Find(value), nullptr);
             EXPECT_EQ(table.GetStorageSize(), 0);
@@ -653,7 +657,8 @@ namespace UnitTest
 
     TEST_F(SymbolTests, FindDoesNotAllocateOrInitializeAShard)
     {
-        const AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        const AZ::Internal::SymbolTable table{allocator};
 
         EXPECT_EQ(table.Find("UnknownValue"), nullptr);
         EXPECT_EQ(table.GetStorageSize(), 0);
@@ -689,7 +694,8 @@ namespace UnitTest
 
     TEST_F(SymbolTests, HashCollisionStillUsesExactBytes)
     {
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         constexpr AZ::u64 hash = 0xDEADBEEF;
         constexpr size_t ValueCount = 40;
         AZStd::array<AZStd::string, ValueCount> values;
@@ -711,7 +717,8 @@ namespace UnitTest
 
     TEST_F(SymbolTests, FullHashCollisionChainsRemainCanonicalAcrossResizeBoundaries)
     {
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         constexpr AZ::u64 Hash = 0x6FFFFFFFFFFFFFB7;
         constexpr size_t ValueCount = 1024;
         AZStd::array<AZStd::string, ValueCount> values;
@@ -749,7 +756,8 @@ namespace UnitTest
     {
         constexpr char InvalidValue[] = {'a', '\0', 'b'};
         const AZStd::string_view invalidView{InvalidValue, sizeof(InvalidValue)};
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         // Seed an otherwise invalid spelling so a successful hit proves validation was skipped.
         const AZ::Internal::SymbolEntry* inserted = table.Intern(invalidView);
         ASSERT_NE(inserted, nullptr);
@@ -760,7 +768,8 @@ namespace UnitTest
     TEST_F(SymbolTests, CombinedTableAllocationIsAlignedExactAndDoesNotZeroEmptySlots)
     {
         using Access = AZ::Internal::SymbolTableAccess;
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         ASSERT_NE(Access::InternWithHash(table, "CombinedAllocation", 0), nullptr);
         const Access::TableStorageView storage = Access::GetTableStorage(table, 0);
         constexpr size_t capacity = 16;
@@ -786,10 +795,26 @@ namespace UnitTest
         }
     }
 
+    TEST_F(SymbolTests, TableDestructionReturnsArenaAndIndexStorageToAllocator)
+    {
+        AZ::Internal::SymbolAllocator allocator;
+        {
+            AZ::Internal::SymbolTable table{allocator};
+            ASSERT_NE(table.TryIntern("TemporaryTable"), nullptr);
+
+            const AZ::Internal::SymbolStorageStats storage = table.GetStorageStats();
+            EXPECT_GT(storage.m_arenaSize, 0);
+            EXPECT_GT(storage.m_tableSize, 0);
+            EXPECT_EQ(allocator.NumAllocatedBytes(), storage.m_arenaSize + storage.m_tableSize);
+        }
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 0);
+    }
+
     TEST_F(SymbolTests, StructuralStatsDoNotChangeOnKnownHit)
     {
         constexpr size_t Budget = 8192;
-        AZ::Internal::SymbolTable table{Budget};
+        AZ::Internal::SymbolAllocator allocator{Budget};
+        AZ::Internal::SymbolTable table{allocator};
         const AZ::Internal::SymbolStorageStats emptyStats = table.GetStorageStats();
         EXPECT_EQ(emptyStats.m_used, 0);
         EXPECT_EQ(emptyStats.m_limit, Budget);
@@ -851,14 +876,16 @@ namespace UnitTest
     {
         using Access = AZ::Internal::SymbolTableAccess;
         constexpr AZ::u64 Hash = 1;
-        AZ::Internal::SymbolTable reference;
+        AZ::Internal::SymbolAllocator referenceAllocator;
+        AZ::Internal::SymbolTable reference{referenceAllocator};
         ASSERT_NE(Access::InternWithHash(reference, "ResizeFailure0", Hash), nullptr);
         const AZ::Internal::SymbolStorageStats initial = reference.GetStorageStats();
         const AZStd::string largeValue(initial.m_arenaSize, 'x');
         ASSERT_NE(Access::InternWithHash(reference, largeValue, Hash), nullptr);
 
         // The next block fits exactly, leaving no room for a replacement index.
-        AZ::Internal::SymbolTable table{reference.GetStorageSize()};
+        AZ::Internal::SymbolAllocator allocator{reference.GetStorageSize()};
+        AZ::Internal::SymbolTable table{allocator};
         AZStd::array<const AZ::Internal::SymbolEntry*, 14> entries{};
         for (size_t index = 0; index < entries.size(); ++index)
         {
@@ -882,7 +909,8 @@ namespace UnitTest
 
     TEST_F(SymbolTests, BudgetExhaustionBeforeFirstInsertionLeavesNoStorage)
     {
-        AZ::Internal::SymbolTable table{128};
+        AZ::Internal::SymbolAllocator allocator{128};
+        AZ::Internal::SymbolTable table{allocator};
 
         EXPECT_EQ(table.TryIntern("BudgetFailure"), nullptr);
         EXPECT_EQ(table.GetStorageSize(), 0);
@@ -893,7 +921,8 @@ namespace UnitTest
     {
         using Access = AZ::Internal::SymbolTableAccess;
         constexpr AZ::u64 Hash = 0;
-        AZ::Internal::SymbolTable reference;
+        AZ::Internal::SymbolAllocator referenceAllocator;
+        AZ::Internal::SymbolTable reference{referenceAllocator};
         ASSERT_NE(Access::InternWithHash(reference, "BudgetAnchor", Hash), nullptr);
         const auto initial = reference.GetStorageStats();
         const size_t replacementSize = initial.m_tableSize * 2;
@@ -901,7 +930,8 @@ namespace UnitTest
 
         for (const size_t budget : {peakSize - 1, peakSize})
         {
-            AZ::Internal::SymbolTable table{budget};
+            AZ::Internal::SymbolAllocator allocator{budget};
+            AZ::Internal::SymbolTable table{allocator};
             for (size_t index = 0; index < 14; ++index)
             {
                 const auto spelling = AZStd::string::format("ResizeBudget%zu", index);
@@ -930,16 +960,17 @@ namespace UnitTest
         using Access = AZ::Internal::SymbolTableAccess;
         constexpr AZ::u64 Hash = 7;
         constexpr AZStd::string_view anchorName = "RetainedAcrossArenaGrowth";
-        AZ::Internal::SymbolTable reference;
+        AZ::Internal::SymbolAllocator referenceAllocator;
+        AZ::Internal::SymbolTable reference{referenceAllocator};
         ASSERT_NE(Access::InternWithHash(reference, anchorName, Hash), nullptr);
         const AZStd::string nextName(reference.GetStorageStats().m_arenaSize, 'a');
         ASSERT_NE(Access::InternWithHash(reference, nextName, Hash), nullptr);
 
         // Leave the table one byte short of the next block until the retry.
-        AZ::Internal::SymbolTable table{reference.GetStorageSize()};
+        AZ::Internal::SymbolAllocator allocator{reference.GetStorageSize()};
+        AZ::Internal::SymbolTable table{allocator};
         const auto* anchor = Access::InternWithHash(table, anchorName, Hash);
         ASSERT_NE(anchor, nullptr);
-        AZ::Internal::SymbolAllocator& allocator = Access::GetAllocator(table);
         void* reservation = allocator.Allocate(1, alignof(void*));
         ASSERT_NE(reservation, nullptr);
         const size_t storageSize = table.GetStorageSize();
@@ -966,9 +997,11 @@ namespace UnitTest
     {
         constexpr AZ::u64 ExistingHash = 0;
         constexpr AZ::u64 NewShardHash = AZ::u64{1} << 59;
-        AZ::Internal::SymbolTable reference;
+        AZ::Internal::SymbolAllocator referenceAllocator;
+        AZ::Internal::SymbolTable reference{referenceAllocator};
         ASSERT_NE(AZ::Internal::SymbolTableAccess::InternWithHash(reference, "BudgetKnown", ExistingHash), nullptr);
-        AZ::Internal::SymbolTable table{reference.GetStorageSize()};
+        AZ::Internal::SymbolAllocator allocator{reference.GetStorageSize()};
+        AZ::Internal::SymbolTable table{allocator};
         const AZ::Internal::SymbolEntry* existing = AZ::Internal::SymbolTableAccess::InternWithHash(table, "BudgetKnown", ExistingHash);
         ASSERT_NE(existing, nullptr);
 
@@ -1016,7 +1049,8 @@ namespace UnitTest
         using Access = AZ::Internal::SymbolTableAccess;
         constexpr AZ::u64 Hash = 7;
         constexpr AZStd::string_view FirstValue{"RetainedAcrossGrowth"};
-        AZ::Internal::SymbolTable table;
+        AZ::Internal::SymbolAllocator allocator;
+        AZ::Internal::SymbolTable table{allocator};
         const auto* first = Access::InternWithHash(table, FirstValue, Hash);
         ASSERT_NE(first, nullptr);
         const AZStd::string_view retained{first->GetData(), first->m_size};

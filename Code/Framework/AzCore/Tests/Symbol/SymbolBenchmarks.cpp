@@ -12,6 +12,7 @@
 #include <AzCore/Name/NameDictionary.h>
 #include <AzCore/std/containers/array.h>
 #include <AzCore/std/string/string.h>
+#include <AzCore/Symbol/Internal/SymbolAllocator.h>
 #include <AzCore/Symbol/Internal/SymbolTable.h>
 #include <AzCore/Symbol/Symbol.h>
 
@@ -128,7 +129,8 @@ namespace AZ::SymbolBenchmarks
             {
                 state.PauseTiming();
                 {
-                    Internal::SymbolTable table;
+                    Internal::SymbolAllocator allocator;
+                    Internal::SymbolTable table{allocator};
                     state.ResumeTiming();
                     for (const auto& name : names)
                     {

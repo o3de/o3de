@@ -25,8 +25,10 @@ namespace AZ::Internal
     public:
         AZ_DISABLE_COPY_MOVE(SymbolTable);
 
-        SymbolTable();
-        explicit SymbolTable(size_t storageBudget);
+        //! The allocator must outlive the table.
+        explicit SymbolTable(
+            SymbolAllocator& allocator);
+
         ~SymbolTable();
 
         [[nodiscard]]
@@ -164,7 +166,7 @@ namespace AZ::Internal
         static_assert(ShardCount == (size_t{1} << ShardIndexBitCount));
         static_assert(alignof(Shard) == ShardAlignment);
 
-        SymbolAllocator m_allocator;
+        SymbolAllocator& m_allocator;
         AZStd::array<Shard, ShardCount> m_shards;
     };
 } // namespace AZ::Internal

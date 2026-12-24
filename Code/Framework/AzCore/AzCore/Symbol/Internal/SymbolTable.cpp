@@ -82,14 +82,15 @@ namespace AZ::Internal
         }
     } // namespace
 
-    SymbolTable::SymbolTable()
-        : SymbolTable(SymbolStorageLimit)
+    SymbolAllocator& SymbolAllocator::Instance()
     {
+        static AZ::NoDestructor<SymbolAllocator> instance{SymbolStorageLimit};
+        return instance.Get();
     }
 
     SymbolTable::SymbolTable(
-        const size_t storageBudget)
-        : m_allocator{storageBudget}
+        SymbolAllocator& allocator)
+        : m_allocator{allocator}
     {
         for (Shard& shard : m_shards)
         {
@@ -107,7 +108,7 @@ namespace AZ::Internal
 
     SymbolTable& SymbolTable::Instance()
     {
-        static AZ::NoDestructor<SymbolTable> instance;
+        static AZ::NoDestructor<SymbolTable> instance{SymbolAllocator::Instance()};
         return instance.Get();
     }
 

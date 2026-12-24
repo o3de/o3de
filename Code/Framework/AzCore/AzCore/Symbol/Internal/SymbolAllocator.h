@@ -29,6 +29,9 @@ namespace AZ::Internal
         {
         }
 
+        [[nodiscard]]
+        static SymbolAllocator& Instance();
+
         template<auto AllocateStorage = AllocateSymbolStorage>
         [[nodiscard]]
         void* Allocate(
