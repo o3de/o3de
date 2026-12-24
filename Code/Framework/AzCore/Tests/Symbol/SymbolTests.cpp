@@ -9,6 +9,7 @@
 #include <AzCore/IO/ByteContainerStream.h>
 #include <AzCore/IO/GenericStreams.h>
 #include <AzCore/Math/MathUtils.h>
+#include <AzCore/Memory/AllocatorManager.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Script/ScriptContext.h>
 #include <AzCore/Serialization/ObjectStream.h>
@@ -21,6 +22,7 @@
 #include <AzCore/std/createdestroy.h>
 #include <AzCore/std/limits.h>
 #include <AzCore/std/parallel/thread.h>
+#include <AzCore/std/ranges/ranges_algorithm.h>
 #include <AzCore/std/sort.h>
 #include <AzCore/std/string/string.h>
 #include <AzCore/std/typetraits/is_convertible.h>
@@ -793,6 +795,17 @@ namespace UnitTest
         {
             EXPECT_EQ(bytes[index], AZStd::byte{0xCD});
         }
+    }
+
+    TEST_F(SymbolTests, SymbolAllocatorIsRegisteredOnce)
+    {
+        using AllocatorStats = AZ::AllocatorManager::AllocatorStats;
+        size_t allocatedBytes = 0;
+        size_t capacityBytes = 0;
+        AZStd::vector<AllocatorStats> stats;
+        AZ::AllocatorManager::Instance().GetAllocatorStats(allocatedBytes, capacityBytes, &stats);
+
+        EXPECT_EQ(AZStd::ranges::count(stats, AZStd::string{"SymbolAllocator"}, &AllocatorStats::m_name), 1);
     }
 
     TEST_F(SymbolTests, TableDestructionReturnsArenaAndIndexStorageToAllocator)
