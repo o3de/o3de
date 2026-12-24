@@ -151,7 +151,10 @@ namespace ImageProcessingAtom
     EPixelFormat CTSquisher::GetSuggestedUncompressedFormat(EPixelFormat compressedfmt, EPixelFormat uncompressedfmt) const
     {
         //special cases
-        if (compressedfmt == ePixelFormat_BC6UH || compressedfmt == ePixelFormat_BC5 || compressedfmt == ePixelFormat_BC5s)
+        // BC4s added:  8-bit pixels are unsigned, but squish interprets as signed, leading to negatives.
+        // Upconvert to float to avoid asserts in debug.
+        if (compressedfmt == ePixelFormat_BC6UH || compressedfmt == ePixelFormat_BC4s ||
+            compressedfmt == ePixelFormat_BC5 || compressedfmt == ePixelFormat_BC5s)
         {
             return ePixelFormat_R32G32B32A32F;
         }
