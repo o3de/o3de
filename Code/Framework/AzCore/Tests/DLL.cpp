@@ -12,8 +12,14 @@
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Module/Environment.h>
 #include <AzCore/Name/NameDictionary.h>
+#include <AzCore/Symbol/Symbol.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/std/containers/array.h>
+#include <AzCore/std/parallel/thread.h>
+#include <AzCore/std/string/string.h>
 #include <Tests/DLLTestVirtualClass.h>
+
+#include <barrier>
 
 using namespace AZ;
 
@@ -202,6 +208,101 @@ namespace UnitTest
 
         bool isUnloaded = handle->Unload();
         EXPECT_FALSE(isUnloaded);
+    }
+
+    using GetCrossModuleSymbols = void (*)(AZ::Symbol&, AZ::Symbol&);
+
+    TEST_F(DLL, SymbolAndRetainedViewSurviveProducerUnload)
+    {
+        constexpr AZStd::array<AZStd::string_view, 2> spellings{"CrossModuleSymbol", "CrossModuleDirectSymbol"};
+        auto producer = DynamicModuleHandle::Create("AzCoreTestDLL");
+        ASSERT_TRUE(producer->Load(DynamicModuleHandle::LoadFlags::InitFuncRequired));
+
+        // On a cold run, finding both spellings before calling the accessor proves that loading the DLL interned them.
+        AZStd::array<AZ::Symbol, 2> fromHost;
+        for (size_t index = 0; index < spellings.size(); ++index)
+        {
+            const auto found = AZ::Symbol::Find(spellings[index]);
+            ASSERT_TRUE(found.has_value()) << spellings[index].data();
+            fromHost[index] = *found;
+        }
+
+        auto getSymbols = producer->GetFunction<GetCrossModuleSymbols>("GetCrossModuleSymbols");
+        ASSERT_NE(getSymbols, nullptr);
+        AZStd::array<AZ::Symbol, 2> fromModule;
+        getSymbols(fromModule[0], fromModule[1]);
+        const AZStd::array<AZStd::string_view, 2> retained{fromModule[0].GetStringView(), fromModule[1].GetStringView()};
+        ASSERT_TRUE(producer->Unload());
+        ASSERT_FALSE(producer->Load(DynamicModuleHandle::LoadFlags::NoLoad));
+
+        for (size_t index = 0; index < spellings.size(); ++index)
+        {
+            EXPECT_EQ(fromModule[index], fromHost[index]);
+            EXPECT_EQ(AZStd::hash<AZ::Symbol>{}(fromModule[index]), AZStd::hash<AZ::Symbol>{}(fromHost[index]));
+            EXPECT_EQ(retained[index], spellings[index]);
+            EXPECT_STREQ(fromModule[index].GetCStr(), spellings[index].data());
+        }
+
+        ASSERT_TRUE(producer->Load(DynamicModuleHandle::LoadFlags::InitFuncRequired));
+        getSymbols = producer->GetFunction<GetCrossModuleSymbols>("GetCrossModuleSymbols");
+        ASSERT_NE(getSymbols, nullptr);
+        AZStd::array<AZ::Symbol, 2> afterReload;
+        getSymbols(afterReload[0], afterReload[1]);
+        ASSERT_TRUE(producer->Unload());
+        EXPECT_EQ(afterReload, fromHost);
+        for (size_t index = 0; index < spellings.size(); ++index)
+        {
+            EXPECT_EQ(afterReload[index].GetStringView().data(), retained[index].data());
+        }
+    }
+
+    TEST_F(DLL, WorkerInternsWhileProducerLoadsNamespaceScopeSymbols)
+    {
+        constexpr size_t RoundCount = 4;
+        constexpr size_t SpellingCount = 64;
+        auto producer = DynamicModuleHandle::Create("AzCoreTestDLL");
+        for (size_t round = 0; round < RoundCount; ++round)
+        {
+            AZStd::array<AZStd::string, SpellingCount> spellings;
+            for (size_t index = 0; index < SpellingCount; ++index)
+            {
+                spellings[index] = AZStd::string::format("ConcurrentDllSymbol_%zu_%zu", round, index);
+            }
+
+            AZStd::array<AZ::Symbol, SpellingCount> inserted;
+            AZ::Symbol shared;
+            std::barrier start{2};
+            const auto internSpellings = [&]
+            {
+                start.arrive_and_wait();
+                shared = AZ::Symbol{"CrossModuleDirectSymbol"};
+                for (size_t index = 0; index < SpellingCount; ++index)
+                {
+                    inserted[index] = AZ::Symbol{spellings[index]};
+                }
+            };
+            AZStd::thread worker(internSpellings);
+            start.arrive_and_wait();
+            const bool loaded = producer->Load(DynamicModuleHandle::LoadFlags::InitFuncRequired);
+            worker.join();
+            ASSERT_TRUE(loaded);
+
+            auto getSymbols = producer->GetFunction<GetCrossModuleSymbols>("GetCrossModuleSymbols");
+            ASSERT_NE(getSymbols, nullptr);
+            AZ::Symbol literalSymbol;
+            AZ::Symbol directSymbol;
+            getSymbols(literalSymbol, directSymbol);
+            EXPECT_EQ(directSymbol, shared);
+            EXPECT_EQ(literalSymbol, AZ::Symbol{"CrossModuleSymbol"});
+            ASSERT_TRUE(producer->Unload());
+
+            for (size_t index = 0; index < SpellingCount; ++index)
+            {
+                const auto found = AZ::Symbol::Find(spellings[index]);
+                ASSERT_TRUE(found.has_value());
+                EXPECT_EQ(*found, inserted[index]);
+            }
+        }
     }
 
     TEST_F(DLL, LoadModuleTwice)

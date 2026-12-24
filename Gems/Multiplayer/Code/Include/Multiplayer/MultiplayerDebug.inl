@@ -6,6 +6,8 @@
  *
  */
 
+#include <AzCore/Symbol/Symbol.h>
+
 namespace Multiplayer
 {
     template<class T>
@@ -26,6 +28,15 @@ namespace Multiplayer
     {
         return AZStd::pair<AZStd::string, AZStd::string>(
             AZStd::to_string(m_clientServerValue.first), AZStd::to_string(m_clientServerValue.second));
+    }
+
+    template<>
+    inline AZStd::pair<AZStd::string, AZStd::string> MultiplayerAuditingDatum<AZ::Symbol>::GetClientServerValues() const
+    {
+        return {
+            AZStd::string(m_clientServerValue.first.GetStringView()),
+            AZStd::string(m_clientServerValue.second.GetStringView()),
+        };
     }
 
     template<class T>

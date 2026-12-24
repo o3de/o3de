@@ -81,6 +81,7 @@ ly_add_target(
         PRIVATE
             ${AZ_CORE_PIX_BUILD_DEPENDENCIES}
             3rdParty::mimalloc
+            3rdParty::xxhash
         PUBLIC
             3rdParty::Lua
             3rdParty::RapidJSON
@@ -212,6 +213,24 @@ if(PAL_TRAIT_TEST_GOOGLE_TEST_SUPPORTED)
             NAME AZ::AzCore.Tests
             LABELS REQUIRES_tiaf
         )
+        if(PAL_TRAIT_BUILD_HOST_TOOLS)
+            ly_add_target(
+                NAME AzCore.SymbolColdLoadTest EXECUTABLE
+                NAMESPACE AZ
+                FILES_CMAKE Tests/azcoresymbolcoldloadtest_files.cmake
+                BUILD_DEPENDENCIES PRIVATE AZ::AzCore
+                RUNTIME_DEPENDENCIES AZ::AzCoreTestDLL
+            )
+            ly_add_dependencies(AzCore.Tests AZ::AzCore.SymbolColdLoadTest)
+            add_test(
+                NAME AZ::AzCore.Tests.ColdSymbolLoad.main::TEST_RUN
+                COMMAND $<TARGET_FILE:AZ::AzCore.SymbolColdLoadTest>
+            )
+            set_tests_properties(AZ::AzCore.Tests.ColdSymbolLoad.main::TEST_RUN PROPERTIES
+                LABELS SUITE_main
+                TIMEOUT ${LY_TEST_DEFAULT_TIMEOUT}
+            )
+        endif()
         ly_add_googletest(
             NAME AZ::AzCore.Tests
             TEST_SUITE sandbox

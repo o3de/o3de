@@ -721,6 +721,24 @@ set(FILES
     Statistics/StatisticsManager.h
     StringFunc/StringFunc.cpp
     StringFunc/StringFunc.h
+    Symbol/Internal/SymbolAllocator.h
+    Symbol/Internal/SymbolArena.cpp
+    Symbol/Internal/SymbolArena.h
+    Symbol/Internal/SymbolEntry.h
+    Symbol/Internal/SymbolGroup.cpp
+    Symbol/Internal/SymbolGroup.h
+    Symbol/Internal/SymbolPlatform.h
+    Symbol/Internal/SymbolSerializerBuffer.h
+    Symbol/Internal/SymbolStorage.h
+    Symbol/Internal/SymbolTable.cpp
+    Symbol/Internal/SymbolTable.h
+    Symbol/Internal/SymbolValidation.h
+    Symbol/Symbol.cpp
+    Symbol/Symbol.h
+    Symbol/SymbolJsonSerializer.cpp
+    Symbol/SymbolJsonSerializer.h
+    Symbol/SymbolSerializer.cpp
+    Symbol/SymbolSerializer.h
     Task/Internal/Task.cpp
     Task/Internal/Task.inl
     Task/Internal/Task.h
@@ -749,6 +767,7 @@ set(FILES
     UserSettings/UserSettingsProvider.cpp
     UserSettings/UserSettingsProvider.h
     Utils/ScopedValue.h
+    Utils/NoDestructor.h
     Utils/TypeHash.cpp
     Utils/TypeHash.h
     Utils/Utils.cpp
