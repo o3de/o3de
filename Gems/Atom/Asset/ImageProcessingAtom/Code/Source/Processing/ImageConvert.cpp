@@ -172,6 +172,17 @@ namespace ImageProcessingAtom
             if (m_input->m_inputImage->HasImageFlags(EIF_Volumetexture))
             {
                 m_image = new ImageToProcess(m_input->m_inputImage);
+
+                // Volume textures skip the convert pixel format step, but still might
+                // be in a format that doesn't have an alpha channel.  There is no
+                // 24-bit runtime format, so expand the image to a R8G8B8A8 format
+                // if this is the case.
+                const EPixelFormat inputFormat = m_input->m_inputImage->GetPixelFormat();
+                if (inputFormat == ePixelFormat_R8G8B8 || inputFormat == ePixelFormat_B8G8R8)
+                {
+                    m_image->ConvertFormat(ePixelFormat_R8G8B8A8);
+                }
+
                 // And go straight into the final step next time UpdateProcess() is called.
                 m_progressStep = StepSaveToFile - 1;
                 break;

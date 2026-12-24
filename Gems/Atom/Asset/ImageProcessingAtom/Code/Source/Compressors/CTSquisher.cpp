@@ -255,10 +255,7 @@ namespace ImageProcessingAtom
             decompress.userInputFunction = CrySquisherInputCallback;
             decompress.preset = GetCompressPreset(fmtSrc, fmtDst);
 
-            // Squish writes complete 4x4 blocks. A DDS can end partway through the last block.
-            // If this happens, we fix it by creating a new image that is padded to the 
-            // appropriate size, and then decompress into the padded image instead.
-            // Later on in this same function, we copy just the relevant cropped portion.
+            // Decode whole blocks into an aligned image so padding texels cannot be mapped onto valid edge pixels
             IImageObjectPtr padded;
             if (dwLocalWidth % 4 != 0 || dwLocalHeight % 4 != 0)
             {
@@ -275,10 +272,7 @@ namespace ImageProcessingAtom
 
             if (padded)
             {
-                // If we generated a padded image in the above block,
-                // it means that the decompressed image contains extra padding.
-                // We don't want any extra padded rows, so we stop when we reach the
-                // original height.
+                // if we adjusted for padding above... copy only the logical extent of the image.
                 const auto* buffer = static_cast<const AZ::u8*>(decompress.dstBuffer);
                 for (size_t row = 0; row < dwLocalHeight; ++row)
                 {

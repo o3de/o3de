@@ -806,6 +806,52 @@ namespace UnitTest
         EXPECT_EQ(memcmp(data, expected, sizeof(expected)), 0);
     }
 
+    // This is basically a copy of the above test, but checks that the 24 -> 32 bit expansion
+    // happens on volume textures as well .
+    TEST_F(ImageProcessingTest, Dds24Bit_VolumeTexture_IsConvertedTo32BitAndKeepsMipsAndSlices)
+    {
+        ASSERT_TRUE(BuilderSettingManager::Instance()->LoadConfigFromFolder(m_defaultSettingFolder.Native()).IsSuccess());
+
+        // The file is a 2x1x2 RGB24 volume texture with 2 mips
+        // Slice 0 contains the first 2x1 RGB24 pixels for mip 0
+        // Slice 1 contains the next 2x1 RGB24 pixels for mip 0
+        // mip 1 is just a single 1x1 pixel, for each slice:
+        constexpr AZ::u8 mip0[] = { 10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255 };
+        constexpr AZ::u8 mip1[] = { 1, 2, 3, 255 };
+        // Note that the values in mip1 are not derived from averaging mip0.
+        // This is intentional - if they come out correctly, it means that
+        // the image reader is reading the actual mip data, not generating it
+        // from the previous mip level.
+        const AZStd::string path = (m_testFileFolder / "rgb24_volume.dds").Native();
+
+        AZStd::vector<AssetBuilderSDK::JobProduct> products;
+        AZStd::unique_ptr<ImageConvertProcess> process(
+            CreateImageConvertProcess(path, m_outputFolder.Native(), "pc", products, m_context.get()));
+        ASSERT_TRUE(process);
+        process->ProcessAll();
+        ASSERT_TRUE(process->IsSucceed());
+
+        const IImageObjectPtr image = process->GetOutputImage();
+        ASSERT_TRUE(image);
+        EXPECT_TRUE(image->HasImageFlags(EIF_Volumetexture));
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R8G8B8A8);
+        ASSERT_EQ(image->GetDepth(0), 2);
+        ASSERT_EQ(image->GetMipCount(), 2);
+
+        auto checkMip = [&image](AZ::u32 mip, const auto& expected)
+        {
+            SCOPED_TRACE(mip);
+            ASSERT_EQ(image->GetMipBufSize(mip), sizeof(expected));
+            AZ::u8* data = nullptr;
+            AZ::u32 pitch = 0;
+            image->GetImagePointer(mip, data, pitch);
+            EXPECT_EQ(memcmp(data, expected, sizeof(expected)), 0);
+        };
+
+        checkMip(0, mip0);
+        checkMip(1, mip1);
+    }
+
     TEST_F(ImageProcessingTest, ExrLoader_LoadsSingleAndPartialRgbaChannelLayouts)
     {
         AZ::Test::ScopedAutoTempDirectory tempDirectory;

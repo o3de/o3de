@@ -50,6 +50,7 @@ namespace ImageProcessingAtom
             uint32_t height = header.dwHeight;
             uint32_t depth = AZStd::max(header.dwDepth, 1u);
             uint32_t mips = 1;
+
             if (header.dwFlags & DDS_HEADER_FLAGS_MIPMAP)
             {
                 mips = header.GetMipCount(); // a count of 0 means 1
@@ -233,7 +234,6 @@ namespace ImageProcessingAtom
             }
 
             // Resize to block size for compressed format. This could happened to those 1x1 bc1 dds files
-            // [GFX TODO] [ATOM-181] We may want to add padding support for bc formats so we can remove this temporary fix
             const PixelFormatInfo* const pFormatInfo = CPixelFormats::GetInstance().GetPixelFormatInfo(format);
             if (width < pFormatInfo->blockWidth && height < pFormatInfo->blockHeight)
             {
@@ -245,19 +245,25 @@ namespace ImageProcessingAtom
             AZ::u64 bytesPerSlice = 0;
             if (imageFlags & EIF_Volumetexture)
             {
-                // Volume textures remain in their own format, which has a different
-                // size calculation.
-                bytesPerSlice = static_cast<AZ::u64>(AZ::DivideAndRoundUp(width, pFormatInfo->blockWidth)) *
-                    AZ::DivideAndRoundUp(height, pFormatInfo->blockHeight) * pFormatInfo->bitsPerBlock / 8;
+                // Volume textures remain in their own format, which has a different size calculation,
+                // except for 24-bit formats, which get expanded to 32 bits during processing.
+                const bool is24Bit = (format == ePixelFormat_R8G8B8 || format == ePixelFormat_B8G8R8);
+                const AZ::u32 bitsPerBlock = is24Bit ? 32 : pFormatInfo->bitsPerBlock;
+                bytesPerSlice = static_cast<AZ::u64>(
+                    AZ::DivideAndRoundUp(width, pFormatInfo->blockWidth)) *
+                    AZ::DivideAndRoundUp(height, pFormatInfo->blockHeight) * bitsPerBlock / 8;
             }
             else
             {
                 // Everything else is RGBA32F, 16 bytes per pixel
-                bytesPerSlice = static_cast<AZ::u64>(width) * height * 16;
+                // We need to round width and height up to the nearest block size.
+                uint32_t roundedWidth = AZ::RoundUpToMultiple(width, pFormatInfo->blockWidth);
+                uint32_t roundedHeight = AZ::RoundUpToMultiple(height, pFormatInfo->blockHeight);
+                bytesPerSlice = static_cast<AZ::u64>(roundedWidth) * roundedHeight * 16;
             }
 
             const AZ::u64 bytesTotal = bytesPerSlice * depth;
-            if (bytesTotal > AZStd::numeric_limits<AZ::u32>::max())
+            if (bytesTotal >= AZStd::numeric_limits<AZ::u32>::max())
             {
                 // We can raise the limit later, if necessary, but for now, there are a lot of places that store
                 // the size of the memory in 32 bits, which limits the total memory size to about 4gb.  So if it's not going to fit in 32 bits, reject it.
@@ -311,7 +317,7 @@ namespace ImageProcessingAtom
                 faces = 6;
 
                 // A DDS cubemap stores all the mips of one face, then all the mips of the next face, and so on.
-                // The image object drops compressed mips that are smaller than a block, but they are still in the file,
+                // The image object can drop compressed mips for a few reasons (not aligned, too small, etc),
                 // so work out how many bytes to skip at the end of each face.
                 if (header.dwFlags & DDS_HEADER_FLAGS_MIPMAP)
                 {

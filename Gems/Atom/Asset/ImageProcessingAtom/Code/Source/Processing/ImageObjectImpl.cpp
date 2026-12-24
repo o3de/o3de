@@ -141,12 +141,12 @@ namespace ImageProcessingAtom
             if (pFmt->bCompressed)
             {
                 const AZ::u32 blocksInRow = (pEntry->m_width + (pFmt->blockWidth - 1)) / pFmt->blockWidth;
-                pEntry->m_pitch = (blocksInRow * pFmt->bitsPerBlock) / 8;
+                pEntry->m_pitch = blocksInRow * (pFmt->bitsPerBlock / 8);
                 pEntry->m_rowCount = (localHeight + (pFmt->blockHeight - 1)) / pFmt->blockHeight;
             }
             else
             {
-                pEntry->m_pitch = (pEntry->m_width * pFmt->bitsPerBlock) / 8;
+                pEntry->m_pitch = pEntry->m_width * (pFmt->bitsPerBlock / 8);
                 pEntry->m_rowCount = localHeight;
             }
 
