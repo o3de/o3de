@@ -620,13 +620,21 @@ namespace ImageProcessingAtom
         EPixelFormat outputFormat;
         switch (m_input->m_presetSetting.m_outputTypeHandling)
         {
-        case PresetSettings::OutputTypeHandling::UseInputFormat:
-            outputFormat = m_input->m_inputImage->GetPixelFormat();
-            break;
-        case PresetSettings::OutputTypeHandling::UseSpecifiedOutputType:
-        default:
-            outputFormat = m_input->m_presetSetting.m_pixelFormat;
-            break;
+            case PresetSettings::OutputTypeHandling::UseInputFormat:
+                outputFormat = m_input->m_inputImage->GetPixelFormat();
+                break;
+            case PresetSettings::OutputTypeHandling::UseSpecifiedOutputType:
+            default:
+                outputFormat = m_input->m_presetSetting.m_pixelFormat;
+                break;
+        }
+
+        // Note that some formats, like R8G8B8, are not supported as an output (runtime) format,
+        // only for source input formats.  So if its output as one of those, then convert it to 
+        // something that is supported.
+        if (outputFormat == ePixelFormat_R8G8B8 || outputFormat == ePixelFormat_B8G8R8)
+        {
+            outputFormat = ePixelFormat_R8G8B8A8;
         }
 
         m_image->ConvertFormat(outputFormat);

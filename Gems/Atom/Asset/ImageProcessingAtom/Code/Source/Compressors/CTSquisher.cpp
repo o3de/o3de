@@ -7,6 +7,8 @@
  */
 
 
+#include <AzCore/Math/MathUtils.h> // for RoundUpToMultiple
+
 #include <Atom/ImageProcessing/ImageObject.h>
 #include <Processing/ImageToProcess.h>
 #include <Processing/PixelFormatInfo.h>
@@ -253,7 +255,36 @@ namespace ImageProcessingAtom
             decompress.userInputFunction = CrySquisherInputCallback;
             decompress.preset = GetCompressPreset(fmtSrc, fmtDst);
 
+            // Squish writes complete 4x4 blocks. A DDS can end partway through the last block.
+            // If this happens, we fix it by creating a new image that is padded to the 
+            // appropriate size, and then decompress into the padded image instead.
+            // Later on in this same function, we copy just the relevant cropped portion.
+            IImageObjectPtr padded;
+            if (dwLocalWidth % 4 != 0 || dwLocalHeight % 4 != 0)
+            {
+                decompress.width = AZ::RoundUpToMultiple(dwLocalWidth, 4u);
+                decompress.height = AZ::RoundUpToMultiple(dwLocalHeight, 4u);
+                padded.reset(IImageObject::CreateImage(decompress.width, decompress.height, 1, fmtDst));
+                padded->ClearColor(0, 0, 0, 1);
+                AZ::u8* buffer = nullptr;
+                padded->GetImagePointer(0, buffer, decompress.pitch);
+                decompress.dstBuffer = buffer;
+            }
+
             CryTextureSquisher::Decompress(decompress);
+
+            if (padded)
+            {
+                // If we generated a padded image in the above block,
+                // it means that the decompressed image contains extra padding.
+                // We don't want any extra padded rows, so we stop when we reach the
+                // original height.
+                const auto* buffer = static_cast<const AZ::u8*>(decompress.dstBuffer);
+                for (size_t row = 0; row < dwLocalHeight; ++row)
+                {
+                    memcpy(pDstMem + row * dwDstPitch, buffer + row * decompress.pitch, dwDstPitch);
+                }
+            }
         }
 
         // CTsquish operates on native normal vectors when floating-point
