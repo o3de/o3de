@@ -815,14 +815,15 @@ namespace UnitTest
 
     TEST_F(SymbolTests, StorageBudgetRejectsArithmeticOverflowWithoutMutation)
     {
-        AZ::Internal::SymbolStorageBudget budget{(AZStd::numeric_limits<size_t>::max)()};
-        constexpr size_t reservation = (AZStd::numeric_limits<size_t>::max)() - 1;
+        constexpr size_t maxSize = (AZStd::numeric_limits<size_t>::max)();
+        AZ::Internal::SymbolAllocator allocator{maxSize};
+        void* first = allocator.Allocate(1, alignof(void*));
+        ASSERT_NE(first, nullptr);
 
-        ASSERT_TRUE(budget.TryReserve(reservation));
-        EXPECT_FALSE(budget.TryReserve(2));
-        EXPECT_EQ(budget.GetUsed(), reservation);
-        budget.Release(reservation);
-        EXPECT_EQ(budget.GetUsed(), 0);
+        EXPECT_EQ(allocator.Allocate<UnexpectedSymbolAllocation>(maxSize, alignof(void*)), nullptr);
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 1);
+        allocator.Deallocate(first, 1);
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 0);
     }
 
     TEST_F(SymbolTests, FailedAllocationRefundsOnlyItsOwnReservation)
@@ -830,20 +831,20 @@ namespace UnitTest
         AZ::Internal::SymbolAllocator allocator{64};
         void* first = allocator.Allocate(16, alignof(void*));
         ASSERT_NE(first, nullptr);
-        EXPECT_EQ(allocator.GetBudget().GetUsed(), 16);
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 16);
         EXPECT_EQ(allocator.Allocate<FailSymbolAllocation>(48, alignof(void*)), nullptr);
-        EXPECT_EQ(allocator.GetBudget().GetUsed(), 16);
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 16);
         EXPECT_EQ(allocator.Allocate<UnexpectedSymbolAllocation>(49, alignof(void*)), nullptr);
 
         void* retry = allocator.Allocate(48, alignof(void*));
         EXPECT_NE(retry, nullptr);
         if (retry)
         {
-            EXPECT_EQ(allocator.GetBudget().GetUsed(), 64);
+            EXPECT_EQ(allocator.NumAllocatedBytes(), 64);
             allocator.Deallocate(retry, 48);
         }
         allocator.Deallocate(first, 16);
-        EXPECT_EQ(allocator.GetBudget().GetUsed(), 0);
+        EXPECT_EQ(allocator.NumAllocatedBytes(), 0);
     }
 
     TEST_F(SymbolTests, FailedResizeReleasesNewArenaBlockAndPreservesAllEntries)

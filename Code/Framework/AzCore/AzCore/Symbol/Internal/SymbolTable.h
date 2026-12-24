@@ -53,7 +53,7 @@ namespace AZ::Internal
         [[nodiscard]]
         size_t GetStorageSize() const
         {
-            return m_allocator.GetBudget().GetUsed();
+            return m_allocator.NumAllocatedBytes();
         }
 
     private:

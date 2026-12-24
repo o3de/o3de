@@ -182,8 +182,8 @@ namespace AZ::Internal
         }
 
         SymbolStorageStats stats{
-            .m_used = m_allocator.GetBudget().GetUsed(),
-            .m_limit = m_allocator.GetBudget().GetLimit(),
+            .m_used = m_allocator.NumAllocatedBytes(),
+            .m_limit = m_allocator.max_size(),
         };
         for (const Shard& shard : m_shards)
         {

@@ -10,23 +10,75 @@
 
 #include <AzCore/base.h>
 #include <AzCore/Debug/Trace.h>
+#include <AzCore/Memory/IAllocator.h>
 #include <AzCore/std/parallel/atomic.h>
 #include <AzCore/Symbol/Internal/SymbolPlatform.h>
+#include <AzCore/Symbol/Internal/SymbolStorage.h>
 
 namespace AZ::Internal
 {
-    //! Accounts for every requested dynamically allocated byte owned by one SymbolTable.
-    class SymbolStorageBudget final
+    //! Shares one byte budget across all arena blocks and shard indexes in a symbol table.
+    //! IAllocator exposes the budget for reporting. Storage requires sized block operations.
+    class SymbolAllocator final
+        : public IAllocator
     {
     public:
-        explicit SymbolStorageBudget(
-            const size_t limit)
+        explicit SymbolAllocator(
+            const size_t limit = SymbolStorageLimit)
             : m_limit{limit}
         {
         }
 
-        AZ_DISABLE_COPY_MOVE(SymbolStorageBudget);
+        template<auto AllocateStorage = AllocateSymbolStorage>
+        [[nodiscard]]
+        void* Allocate(
+            const size_t size,
+            const size_t alignment)
+        {
+            if (!TryReserve(size))
+            {
+                return nullptr;
+            }
 
+            if (void* storage = AllocateStorage(size, alignment))
+            {
+                return storage;
+            }
+
+            Release(size);
+            return nullptr;
+        }
+
+        void Deallocate(
+            void* address,
+            const size_t size)
+        {
+            FreeSymbolStorage(address);
+            Release(size);
+        }
+
+        const char* GetName() const override
+        {
+            return "SymbolAllocator";
+        }
+
+        AllocatorDebugConfig GetDebugConfig() override
+        {
+            return AllocatorDebugConfig()
+                .ExcludeFromLeakDetection();
+        }
+
+        size_type NumAllocatedBytes() const override
+        {
+            return m_used.load(AZStd::memory_order_acquire);
+        }
+
+        size_type max_size() const override
+        {
+            return m_limit;
+        }
+
+    private:
         [[nodiscard]]
         bool TryReserve(
             const size_t size)
@@ -49,68 +101,41 @@ namespace AZ::Internal
             AZ_Assert(previous >= size, "AZ::Symbol storage accounting underflow");
         }
 
-        [[nodiscard]]
-        size_t GetUsed() const
+        AllocateAddress allocate(
+            size_type,
+            align_type) override
         {
-            return m_used.load(AZStd::memory_order_acquire);
+            AZ_Assert(false, "Unsupported!");
+            return {};
         }
 
-        [[nodiscard]]
-        size_t GetLimit() const
+        size_type deallocate(
+            pointer,
+            size_type,
+            align_type) override
         {
-            return m_limit;
+            AZ_Assert(false, "Unsupported!");
+            return 0;
         }
 
-    private:
+        AllocateAddress reallocate(
+            pointer,
+            size_type,
+            align_type) override
+        {
+            AZ_Assert(false, "Unsupported!");
+            return {};
+        }
+
+        size_type get_allocated_size(
+            pointer,
+            align_type) const override
+        {
+            AZ_Assert(false, "Unsupported!");
+            return 0;
+        }
+
         const size_t m_limit;
         AZStd::atomic<size_t> m_used{0};
-    };
-
-    //! Shares one byte budget across all arena blocks and shard indexes in a symbol table.
-    class SymbolAllocator final
-    {
-    public:
-        explicit SymbolAllocator(
-            const size_t limit)
-            : m_budget{limit}
-        {
-        }
-
-        template<auto AllocateStorage = AllocateSymbolStorage>
-        [[nodiscard]]
-        void* Allocate(
-            const size_t size,
-            const size_t alignment)
-        {
-            if (!m_budget.TryReserve(size))
-            {
-                return nullptr;
-            }
-
-            if (void* storage = AllocateStorage(size, alignment))
-            {
-                return storage;
-            }
-
-            m_budget.Release(size);
-            return nullptr;
-        }
-
-        void Deallocate(
-            void* address,
-            const size_t size)
-        {
-            FreeSymbolStorage(address);
-            m_budget.Release(size);
-        }
-
-        [[nodiscard]]
-        const SymbolStorageBudget& GetBudget() const
-        {
-            return m_budget;
-        }
-
-    private:
-        SymbolStorageBudget m_budget;
     };
 } // namespace AZ::Internal
