@@ -133,14 +133,7 @@ namespace ImageProcessingAtom
 
     IImageObjectPtr BuilderPluginComponent::LoadImagePreview(const AZStd::string& filePath)
     {
-        IImageObjectPtr image(LoadImageFromFile(filePath));
-        if (image)
-        {
-            ImageToProcess imageToProcess(image);
-            imageToProcess.ConvertFormat(ePixelFormat_R8G8B8A8);
-            return imageToProcess.Get();
-        }
-        return image;
+        return ConvertImageForPreview(LoadImage(filePath));
     }
 
     IImageObjectPtr BuilderPluginComponent::CreateImage(

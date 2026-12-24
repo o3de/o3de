@@ -1003,16 +1003,12 @@ namespace ImageProcessingAtom
 
     IImageObjectPtr ConvertImageForPreview(IImageObjectPtr image)
     {
-        if (!image)
+        // The preview code expects R8G8B8A8 format.
+        if (!image || image->GetPixelFormat() == ePixelFormat_R8G8B8A8)
         {
-            return IImageObjectPtr();
+            return image;
         }
-
-        ImageToProcess imageToProcess(image);
-        imageToProcess.ConvertFormat(ePixelFormat_R8G8B8A8);
-        IImageObjectPtr previewImage = imageToProcess.Get();
-
-        return previewImage;
+        return image->ConvertPixelFormat(ePixelFormat_R8G8B8A8);
     }
 
     IImageObjectPtr GetUncompressedLinearImage(IImageObjectPtr ddsImage)
