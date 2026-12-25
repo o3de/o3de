@@ -28,7 +28,7 @@ namespace CrashHandler
         // Windows now encourages users to check for the specific capability they need rather
         // than relying on a version ID due to badly written/lazy code (If buildID >= NUM then I certainly can do x...)
         // In this case we really just want a build ID to report
-AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations")
+AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
         DWORD winVersion = GetVersion();
 AZ_POP_DISABLE_WARNING
 

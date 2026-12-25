@@ -40,8 +40,6 @@ namespace PhysX
         AZ::u8 m_solverVelocityIterations = 1; //!< Higher values can improve stability at the cost of performance.
     };
 
-    AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations")
-
     /// PhysX specific implementation of generic physics API RigidBody class.
     class RigidBody
         : public AzPhysics::RigidBody
@@ -144,6 +142,4 @@ namespace PhysX
         PhysX::ActorData m_actorUserData;
         bool m_startAsleep = false;
     };
-
-    AZ_POP_DISABLE_WARNING
 } // namespace PhysX

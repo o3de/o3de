@@ -23,7 +23,7 @@ namespace ScriptCanvas
 
         QuaternionType ConvertTransformToRotation(const TransformType& transform)
         {
-            return AZ::ConvertEulerRadiansToQuaternion(AZ::ConvertTransformToEulerRadians(transform));
+            return AZ::Quaternion::CreateFromEulerRadiansXYZ(AZ::ConvertTransformToEulerRadians(transform));
         }
 
         NumberType Dot(QuaternionType a, QuaternionType b)
@@ -156,7 +156,7 @@ namespace ScriptCanvas
         QuaternionType CreateFromEulerAngles(NumberType pitch, NumberType roll, NumberType yaw)
         {
             AZ::Vector3 eulerDegress = AZ::Vector3(static_cast<float>(pitch), static_cast<float>(roll), static_cast<float>(yaw));
-            return AZ::ConvertEulerDegreesToQuaternion(eulerDegress);
+            return AZ::Quaternion::CreateFromEulerDegreesXYZ(eulerDegress);
         }
 
         QuaternionType CreateFromValues(NumberType x, NumberType y, NumberType z, NumberType w)

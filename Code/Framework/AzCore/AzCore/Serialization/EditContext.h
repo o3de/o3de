@@ -191,8 +191,8 @@ namespace AZ
         /// @cond EXCLUDE_DOCS
         class ClassBuilder;
         class EnumBuilder;
-        using ClassInfo = ClassBuilder; ///< @deprecated Use EditContext::ClassBuilder
-        using EnumInfo = EnumBuilder; ///< @deprecated Use EditContext::EnumBuilder
+        using ClassInfo AZ_DEPRECATED("Use EditContext::ClassBuilder instead.") = ClassBuilder; ///< @deprecated Use EditContext::ClassBuilder
+        using EnumInfo AZ_DEPRECATED("Use EditContext::EnumBuilder instead.") = EnumBuilder; ///< @deprecated Use EditContext::EnumBuilder
         /// @endcond
 
         AZ_CLASS_ALLOCATOR(EditContext, SystemAllocator);

@@ -124,7 +124,7 @@ namespace ScriptCanvasUnitTest
     {
         auto rotation = AZ::Vector3(180, 0, 0);
         EntityFunctions::Rotate(m_id, AZ::Vector3(180, 0, 0));
-        EXPECT_EQ(m_wordTransform.GetRotation(), AZ::ConvertEulerDegreesToQuaternion(rotation));
+        EXPECT_EQ(m_wordTransform.GetRotation(), AZ::Quaternion::CreateFromEulerDegreesXYZ(rotation));
     }
 
     TEST_F(ScriptCanvasUnitTestEntityFunctions, IsActive_Call_GetExpectedResult)

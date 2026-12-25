@@ -171,7 +171,7 @@ namespace AZ
 
         // Kept for backwards-compatibility reasons
         /////////////////////////////////////////////
-        //AZ_DEPRECATED_MESSAGE("Use allocate instead, which matches the STD interface")
+        AZ_DEPRECATED("Use allocate() instead.")
         pointer Allocate(
             size_type byteSize,
             size_type alignment = 1,
@@ -184,7 +184,7 @@ namespace AZ
             return allocate(byteSize, static_cast<align_type>(alignment));
         }
 
-        //AZ_DEPRECATED_MESSAGE("Use deallocate instead, which matches the STD interface")
+        AZ_DEPRECATED("Use deallocate() instead.")
         void DeAllocate(pointer ptr, size_type byteSize = 0, [[maybe_unused]] size_type alignment = 0)
         {
             deallocate(ptr, byteSize);
@@ -192,8 +192,7 @@ namespace AZ
 
         /// Resize an allocated memory block. Returns the new adjusted size (as close as possible or equal to the requested one) or 0 (if
         /// you don't support resize at all).
-        AZ_DEPRECATED_MESSAGE("Resize no longer supported, use reallocate instead, note that the pointer address could change, "
-            "Allocators should do best effort to keep the ptr at the same address")
+        AZ_DEPRECATED("Use reallocate() instead. The returned address may change.")
         size_type Resize([[maybe_unused]] pointer ptr, [[maybe_unused]] size_type newSize)
         {
             return 0;
@@ -201,7 +200,7 @@ namespace AZ
 
         /// Realloc an allocate memory memory block. Similar to Resize except it will move the memory block if needed. Return NULL if
         /// realloc is not supported or run out of memory.
-        //AZ_DEPRECATED_MESSAGE("Use reallocate instead, which matches the STD interface")
+        AZ_DEPRECATED("Use reallocate() instead.")
         pointer ReAllocate(pointer ptr, size_type newSize, size_type newAlignment)
         {
             return reallocate(ptr, newSize, newAlignment);
@@ -209,7 +208,7 @@ namespace AZ
 
         ///
         /// Returns allocation size for given address. 0 if the address doesn't belong to the allocator.
-        //AZ_DEPRECATED_MESSAGE("Use get_allocated_size instead, which matches the STD interface")
+        AZ_DEPRECATED("Use get_allocated_size() instead.")
         size_type AllocationSize([[maybe_unused]] pointer ptr)
         {
             return get_allocated_size(ptr);
@@ -222,21 +221,21 @@ namespace AZ
 
         /// Returns the capacity of the Allocator in bytes. If the return value is 0 the Capacity is undefined (usually depends on another
         /// allocator)
-        //AZ_DEPRECATED_MESSAGE("Use max_size instead, which matches the STD interface")
+        AZ_DEPRECATED("Use max_size() instead.")
         size_type Capacity() const
         {
             return max_size();
         }
 
         /// Returns max allocation size if possible. If not returned value is 0
-        AZ_DEPRECATED_MESSAGE("Unused and not really useful")
+        AZ_DEPRECATED("This function always returns zero.")
         size_type GetMaxAllocationSize() const
         {
             return 0;
         }
 
         /// Returns the maximum contiguous allocation size of a single allocation
-        //AZ_DEPRECATED_MESSAGE("Unused and not really useful")
+        AZ_DEPRECATED("This function always returns zero.")
         size_type GetMaxContiguousAllocationSize() const
         {
             return 0;
@@ -248,9 +247,7 @@ namespace AZ
          * allocate in chunks. So we might be using one elements in that chunk and the rest is free/unallocated. This is the memory
          * that will be reported.
          */
-        //AZ_DEPRECATED_MESSAGE("Use GetFragmentedSize instead, this method was problematic because not all overhead memory is available for allocations. "
-        //    "GetFragmentedSize will give the difference between what was allocated by the allocator and what was requested, meaning, it will give the "
-        //    "overhead produced by the allocator in trying to optimize the memory usage.")
+        AZ_DEPRECATED("This function always returns zero.")
         size_type GetUnAllocatedMemory([[maybe_unused]] bool isPrint = false) const
         {
             return 0;

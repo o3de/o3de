@@ -43,6 +43,7 @@ namespace AzToolsFramework
 
             //! O3DE_DEPRECATION_NOTICE(GHI-12956)
             //! This function is marked for deprecation. Please use CreatePrefabAndSaveToDisk instead.
+            AZ_DEPRECATED("Use CreatePrefabAndSaveToDisk() instead.")
             virtual CreatePrefabResult CreatePrefabInDisk(const EntityIdList& entityIds, AZ::IO::PathView filePath) = 0;
 
             /**

@@ -571,6 +571,7 @@ struct ICVar
     //////////////////////////////////////////////////////////////////////////
     // Set a new on change function callback.
     // Deprecated function. The functor should be preferred.
+    AZ_DEPRECATED("Use AddOnChangeFunctor() instead.")
     virtual void SetOnChangeCallback(ConsoleVarFunc pChangeFunc) = 0;
 
     //////////////////////////////////////////////////////////////////////////

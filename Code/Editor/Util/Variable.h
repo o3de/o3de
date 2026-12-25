@@ -152,10 +152,10 @@ struct IVariable
         DT_EQUIP,
         DT_MATERIALLOOKUP,
         DT_EXTARRAY,        // Extendable Array
-        DT_SEQUENCE,        // Movie Sequence (DEPRECATED, use DT_SEQUENCE_ID, instead.)
+        DT_SEQUENCE AZ_DEPRECATED("Use DT_SEQUENCE_ID instead."),        // Movie Sequence (DEPRECATED, use DT_SEQUENCE_ID, instead.)
         DT_MISSIONOBJ,      // Mission Objective
         DT_USERITEMCB,      // Use a callback GetItemsCallback in user data of variable
-        DT_UIENUM,          // DEPRECATED
+        DT_UIENUM AZ_DEPRECATED("The editor no longer uses this variable type."),          // DEPRECATED
         DT_SEQUENCE_ID,     // Movie Sequence
         DT_LIGHT_ANIMATION, // Light Animation Node in the global Light Animation Set
         DT_DEPRECATED_01,  // formerly DT_Particle_effect

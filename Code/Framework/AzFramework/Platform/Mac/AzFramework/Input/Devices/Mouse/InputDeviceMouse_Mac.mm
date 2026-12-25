@@ -502,10 +502,9 @@ namespace AzFramework
         // increment an application specific 'cursor hidden' counter that must be balanced by a call
         // to CGDisplayShowCursor, however this doesn't seem to work if the cursor is shown again by
         // the system (or another application), which can happen when this application loses focus.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
         const bool isCursorVisible = CGCursorIsVisible();
-#pragma clang diagnostic pop
+        AZ_POP_DISABLE_WARNING
         if (isCursorVisible && !shouldCursorBeVisible)
         {
             CGDisplayHideCursor(kCGNullDirectDisplay);

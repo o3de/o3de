@@ -848,7 +848,7 @@ struct Quat_tpl
 ///////////////////////////////////////////////////////////////////////////////
 
 // O3DE_DEPRECATION_NOTICE(GHI-19483) - Use AZ::Quaternion
-AZ_DEPRECATED_MESSAGE("Quat is deprecated, use AZ::Quaternion instead.")
+AZ_DEPRECATED("Use AZ::Quaternion instead.")
 typedef Quat_tpl<f32>  Quat;  //always 32 bit
 
 /*!

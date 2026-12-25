@@ -68,8 +68,10 @@ namespace AZ
          * Creates an instance of the class and sets the tick order of the 
          * handler to the default value.
          */
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
         TickEvents()
             : m_tickOrder(TICK_DEFAULT) {}
+        AZ_POP_DISABLE_WARNING
 
         /**
          * Destroys the instance of the class.
@@ -127,8 +129,10 @@ namespace AZ
         virtual int     GetTickOrder()
         {
             // m_tickOrder is deprecated, respect it for the time being but warn if it's used.
+            AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
             AZ_Warning("TickBus", m_tickOrder == TICK_DEFAULT, "TickBus::Handler::m_tickOrder has been deprecated, implement GetTickOrder() instead.");
             return m_tickOrder;
+            AZ_POP_DISABLE_WARNING
         }
 
     protected:
@@ -139,6 +143,7 @@ namespace AZ
          * Deprecated.
          * @deprecated Override GetTickOrder() to specify the order in which the handler receives tick events.
          */
+        AZ_DEPRECATED("Override GetTickOrder() instead.")
         int     m_tickOrder;
     };
 

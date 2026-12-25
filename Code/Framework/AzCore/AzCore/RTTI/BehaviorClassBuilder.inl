@@ -46,15 +46,17 @@ namespace AZ::Internal
         ///< \deprecated Use "Method(const char* name, Function f, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr)" instead
         ///< This method does not support passing in argument names and tooltips nor does it support overriding specific parameter Behavior traits
         template<class Function>
-        ClassBuilderBase* Method(const char* name, Function, BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+        AZ_DEPRECATED("Use the Method() overload that takes a BehaviorParameterOverridesArray instead.")
+        ClassBuilderBase* Method(const char* name, Function, BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         ///< \deprecated Use "Method(const char* name, Function f, const char* deprecatedName, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr)" instead
         ///< This method does not support passing in argument names and tooltips nor does it support overriding specific parameter Behavior traits
         template<class Function>
-        ClassBuilderBase* Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+        AZ_DEPRECATED("Use the Method() overload that takes a BehaviorParameterOverridesArray instead.")
+        ClassBuilderBase* Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         template<class Function>
-        ClassBuilderBase* Method(const char* name, Function f, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+        ClassBuilderBase* Method(const char* name, Function f, const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Function>
         ClassBuilderBase* Method(
@@ -65,7 +67,7 @@ namespace AZ::Internal
             const char* dbgDesc = nullptr);
 
         template<class Function>
-        ClassBuilderBase* Method(const char* name, Function f, const char* deprecatedName, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+        ClassBuilderBase* Method(const char* name, Function f, const char* deprecatedName, const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Getter, class Setter>
         ClassBuilderBase* Property(const char* name, Getter getter, Setter setter);
@@ -176,13 +178,7 @@ namespace AZ::Internal
     }
 
     template<class Function>
-    auto ClassBuilderBase::Method(const char* name, Function f, BehaviorValues* defaultValues, const char* dbgDesc) -> ClassBuilderBase*
-    {
-        return Method(name, f, nullptr, defaultValues, dbgDesc);
-    }
-
-    template<class Function>
-    auto ClassBuilderBase::Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues, const char* dbgDesc) -> ClassBuilderBase*
+    BehaviorParameterOverridesArray<Function> MakeBehaviorParameterOverrides(BehaviorValues* defaultValues)
     {
         BehaviorParameterOverridesArray<Function> parameterOverrides;
         if (defaultValues)
@@ -197,7 +193,19 @@ namespace AZ::Internal
             delete defaultValues;
         }
 
-        return Method(name, f, deprecatedName, parameterOverrides, dbgDesc);
+        return parameterOverrides;
+    }
+
+    template<class Function>
+    auto ClassBuilderBase::Method(const char* name, Function f, BehaviorValues* defaultValues, const char* dbgDesc) -> ClassBuilderBase*
+    {
+        return Method(name, f, nullptr, MakeBehaviorParameterOverrides<Function>(defaultValues), dbgDesc);
+    }
+
+    template<class Function>
+    auto ClassBuilderBase::Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues, const char* dbgDesc) -> ClassBuilderBase*
+    {
+        return Method(name, f, deprecatedName, MakeBehaviorParameterOverrides<Function>(defaultValues), dbgDesc);
     }
 
     template<class Function>
@@ -399,15 +407,15 @@ namespace AZ
 
         template<class Function>
         ClassBuilder* Method(const char* name, Function,
-            BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+            BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         template<class Function>
         ClassBuilder* Method(const char* name, Function f, const char* deprecatedName,
-            BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+            BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         template<class Function>
         ClassBuilder* Method(const char* name, Function f,
-            const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+            const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Function>
         ClassBuilder* Method(
@@ -419,7 +427,7 @@ namespace AZ
 
         template<class Function>
         ClassBuilder* Method(const char* name, Function f, const char* deprecatedName,
-            const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+            const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Getter, class Setter>
         ClassBuilder* Property(const char* name, Getter getter, Setter setter);
@@ -499,7 +507,7 @@ namespace AZ
         BehaviorValues* defaultValues, const char* dbgDesc)
         -> ClassBuilder*
     {
-        ClassBuilderBase::Method(name, AZStd::move(f), defaultValues, dbgDesc);
+        ClassBuilderBase::Method(name, AZStd::move(f), Internal::MakeBehaviorParameterOverrides<Function>(defaultValues), dbgDesc);
         return this;
     }
 
@@ -509,7 +517,7 @@ namespace AZ
         BehaviorValues* defaultValues, const char* dbgDesc)
         -> ClassBuilder*
     {
-        ClassBuilderBase::Method(name, AZStd::move(f), deprecatedName, defaultValues, dbgDesc);
+        ClassBuilderBase::Method(name, AZStd::move(f), deprecatedName, Internal::MakeBehaviorParameterOverrides<Function>(defaultValues), dbgDesc);
         return this;
     }
 

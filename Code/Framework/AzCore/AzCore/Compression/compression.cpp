@@ -56,7 +56,7 @@ ZLib::~ZLib()
 void* ZLib::AllocateMem(void* userData, unsigned int items, unsigned int size)
 {
     IAllocator* allocator = reinterpret_cast<IAllocator*>(userData);
-    return allocator->Allocate(items * size, 4);
+    return allocator->allocate(items * size, 4);
 }
 
 //=========================================================================
@@ -66,7 +66,7 @@ void* ZLib::AllocateMem(void* userData, unsigned int items, unsigned int size)
 void ZLib::FreeMem(void* userData, void* address)
 {
     IAllocator* allocator = reinterpret_cast<IAllocator*>(userData);
-    allocator->DeAllocate(address);
+    allocator->deallocate(address);
 }
 
 //=========================================================================

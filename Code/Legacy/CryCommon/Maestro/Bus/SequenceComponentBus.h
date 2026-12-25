@@ -290,7 +290,7 @@ namespace Maestro
             AZ::Quaternion GetQuaternionValue() const override
             {
                 // treat m_value as Euler Angles in degrees
-                return AZ::ConvertEulerDegreesToQuaternion(m_value);
+                return AZ::Quaternion::CreateFromEulerDegreesXYZ(m_value);
             }
             float GetFloatValue() const override
             {
@@ -457,7 +457,7 @@ namespace Maestro
             bool SetValue(const AZ::Vector3& vector3Value) override
             {
                 // convert from Euler angles
-                m_value = AZ::ConvertEulerRadiansToQuaternion(vector3Value);
+                m_value = AZ::Quaternion::CreateFromEulerRadiansXYZ(vector3Value);
                 return false;
             }
             bool SetValue(const AZ::Quaternion& quaternionValue) override

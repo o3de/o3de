@@ -26,7 +26,7 @@ namespace AzToolsFramework
 {
     namespace AssetBrowser
     {
-        class AZTF_API FilterByWidget
+        class AZ_DEPRECATED("Use AzQtComponents::FilteredSearchWidget instead.") AZTF_API FilterByWidget
             : public QWidget
         {
             Q_OBJECT

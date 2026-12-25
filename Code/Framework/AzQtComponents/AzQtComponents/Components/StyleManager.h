@@ -85,6 +85,7 @@ namespace AzQtComponents
         */
         void refresh();
         // deprecated; introduced before the new camelCase Qt based method names were adopted.
+        AZ_DEPRECATED("Use refresh() instead.")
         void Refresh() { refresh(); }
 
         /*!
@@ -96,8 +97,10 @@ namespace AzQtComponents
         * embed the color into a stylesheet instead of using
         * GetColorByName.
         */
+        AZ_DEPRECATED("Define the color in a stylesheet instead.")
         const QColor& getColorByName(const QString& name);
         // deprecated; introduced before the new camelCase Qt based method names were adopted.
+        AZ_DEPRECATED("Define the color in a stylesheet instead.")
         const QColor& GetColorByName(const QString& name) { return getColorByName(name); }
 
     private Q_SLOTS:

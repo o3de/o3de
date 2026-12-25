@@ -132,7 +132,7 @@ namespace AzToolsFramework
         //! The EBusTraits for ViewportInteractionRequests.
         //! @deprecated ViewportEBusTraits is deprecated, please use ViewportRequestsEBusTraits.
         //! O3DE_DEPRECATION_NOTICE(GHI-13429)
-        class ViewportEBusTraits : public AZ::EBusTraits
+        class AZ_DEPRECATED("Use ViewportRequestsEBusTraits instead.") ViewportEBusTraits : public AZ::EBusTraits
         {
         public:
             using BusIdType = AzFramework::ViewportId; //!< ViewportId - used to address requests to this EBus.

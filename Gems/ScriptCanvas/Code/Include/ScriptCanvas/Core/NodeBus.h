@@ -73,6 +73,7 @@ namespace ScriptCanvas
         //! Get the Datum for the specified slot.
         virtual const Datum* FindDatum(const SlotId& slotId) const = 0;
         
+        AZ_DEPRECATED("Use FindDatum() instead.")
         const Datum* GetInput(const SlotId& slotId) const
         {
             AZ_Warning("ScriptCanvas", false, "Using Deprecated GetInput method call. Please switch to FindDatum call instead, this method will be removed in a future update.");

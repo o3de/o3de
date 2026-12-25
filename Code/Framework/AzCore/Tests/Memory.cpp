@@ -6,6 +6,7 @@
  *
  */
 #include <AzCore/PlatformIncl.h>
+#include <AzCore/Memory/Memory.h>
 #include <AzCore/Memory/SystemAllocator.h>
 #include <AzCore/Memory/PoolAllocator.h>
 #include <AzCore/Memory/MimallocAllocator.h>
@@ -99,7 +100,7 @@ namespace UnitTest
             {
                 AZStd::size_t size = AZStd::GetMax(rand() % 256, 1);
                 // supply all debug info, so we don't need to record the stack.
-                addresses[i] = sysAllocator.Allocate(size, 8);
+                addresses[i] = sysAllocator.allocate(size, 8);
                 memset(addresses[i], 1, size);
                 totalAllocSize += size;
             }
@@ -111,7 +112,7 @@ namespace UnitTest
             // Deallocate
             for (int i = numAllocations - 1; i >= 0; --i)
             {
-                sysAllocator.DeAllocate(addresses[i]);
+                sysAllocator.deallocate(addresses[i]);
             }
             //////////////////////////////////////////////////////////////////////////
         }
@@ -127,17 +128,17 @@ namespace UnitTest
 
                 for (int i = 0; i < 100; ++i)
                 {
-                    address[i] = sysAllocator.Allocate(1000, 32);
+                    address[i] = sysAllocator.allocate(1000, 32);
                     EXPECT_NE(nullptr, address[i]);
                     EXPECT_EQ(0, ((size_t)address[i] & 31)); // check alignment
-                    EXPECT_GE(sysAllocator.AllocationSize(address[i]), 1000); // check allocation size
+                    EXPECT_GE(sysAllocator.get_allocated_size(address[i]), 1000); // check allocation size
                 }
 
                 EXPECT_GE(sysAllocator.NumAllocatedBytes(), 100000); // we requested 100 * 1000 so we should have at least this much allocated
 
                 for (int i = 0; i < 100; ++i)
                 {
-                    sysAllocator.DeAllocate(address[i]);
+                    sysAllocator.deallocate(address[i]);
                 }
 
                 ////////////////////////////////////////////////////////////////////////
@@ -164,10 +165,10 @@ namespace UnitTest
 
             for (int i = 0; i < 100; ++i)
             {
-                address[i] = sysAllocator.Allocate(1000, 32);
+                address[i] = sysAllocator.allocate(1000, 32);
                 EXPECT_NE(nullptr, address[i]);
                 EXPECT_EQ(0, ((size_t)address[i] & 31)); // check alignment
-                EXPECT_GE(sysAllocator.AllocationSize(address[i]), 1000); // check allocation size
+                EXPECT_GE(sysAllocator.get_allocated_size(address[i]), 1000); // check allocation size
             }
 
             EXPECT_TRUE(sysAllocator.NumAllocatedBytes() >= 100000); // we requested 100 * 1000 so we should have at least this much allocated
@@ -183,7 +184,7 @@ namespace UnitTest
                 const Debug::AllocationInfo& ai = iter->second;
                 EXPECT_EQ(32, ai.m_alignment);
                 EXPECT_EQ(1000, ai.m_byteSize);
-                EXPECT_EQ(nullptr, ai.m_fileName); // We did not pass fileName or lineNum to sysAllocator.Allocate()
+                EXPECT_EQ(nullptr, ai.m_fileName); // We did not pass fileName or lineNum to sysAllocator.allocate()
                 EXPECT_EQ(0, ai.m_lineNum);  // -- " --
 #   if defined(AZ_PLATFORM_WINDOWS)
                 // if our hardware support stack traces make sure we have them, since we did not provide fileName,lineNum
@@ -221,7 +222,7 @@ namespace UnitTest
             // Free all memory
             for (int i = 0; i < 100; ++i)
             {
-                sysAllocator.DeAllocate(address[i]);
+                sysAllocator.deallocate(address[i]);
             }
 
             sysAllocator.GarbageCollect();
@@ -232,36 +233,36 @@ namespace UnitTest
             address[0] = nullptr;
             static const unsigned int checkValue = 0x0badbabe;
             // create tree (non pool) allocation (we usually pool < 256 bytes)
-            address[0] = sysAllocator.Allocate(2048, 16);
+            address[0] = sysAllocator.allocate(2048, 16);
             *(unsigned*)(address[0]) = checkValue; // set check value
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 2048, 16);
-            address[0] = sysAllocator.ReAllocate(address[0], 1024, 16); // test tree big -> tree small
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 2048, 16);
+            address[0] = sysAllocator.reallocate(address[0], 1024, 16); // test tree big -> tree small
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 1024, 16);
-            address[0] = sysAllocator.ReAllocate(address[0], 4096, 16); // test tree small -> tree big
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 4096, 16);
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 1024, 16);
+            address[0] = sysAllocator.reallocate(address[0], 4096, 16); // test tree small -> tree big
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 4096, 16);
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 128, 16); // test tree -> pool,
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 128, 16);
+            address[0] = sysAllocator.reallocate(address[0], 128, 16); // test tree -> pool,
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 128, 16);
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 64, 16); // pool big -> pool small
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 64, 16);
+            address[0] = sysAllocator.reallocate(address[0], 64, 16); // pool big -> pool small
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 64, 16);
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 64, 16); // pool sanity check
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 64, 16);
+            address[0] = sysAllocator.reallocate(address[0], 64, 16); // pool sanity check
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 64, 16);
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 192, 16); // pool small -> pool big
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 192, 16);
+            address[0] = sysAllocator.reallocate(address[0], 192, 16); // pool small -> pool big
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 192, 16);
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 2048, 16); // pool -> tree
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 2048, 16);
+            address[0] = sysAllocator.reallocate(address[0], 2048, 16); // pool -> tree
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 2048, 16);
             ;
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            address[0] = sysAllocator.ReAllocate(address[0], 2048, 16); // tree sanity check
-            AZ_TEST_ASSERT_CLOSE(sysAllocator.AllocationSize(address[0]), 2048, 16);
+            address[0] = sysAllocator.reallocate(address[0], 2048, 16); // tree sanity check
+            AZ_TEST_ASSERT_CLOSE(sysAllocator.get_allocated_size(address[0]), 2048, 16);
             ;
             EXPECT_EQ(checkValue, *(unsigned*)address[0]);
-            sysAllocator.DeAllocate(address[0], 2048, 16);
+            sysAllocator.deallocate(address[0], 2048, 16);
             // TODO realloc with different alignment tests
             //////////////////////////////////////////////////////////////////////////
 #endif
@@ -294,6 +295,16 @@ namespace UnitTest
         run();
     }
 
+    TEST_F(SystemAllocatorTest, AllocatorAdaptersReportUnderlyingMaxSize)
+    {
+        auto& allocator = AllocatorInstance<SystemAllocator>::Get();
+        AZStdIAllocator direct(&allocator);
+        AZStdFunctorAllocator indirect([]() -> IAllocator& { return AllocatorInstance<SystemAllocator>::Get(); });
+
+        EXPECT_EQ(allocator.max_size(), direct.max_size());
+        EXPECT_EQ(allocator.max_size(), indirect.max_size());
+    }
+
     class PoolAllocatorTest
         : public MemoryTrackingFixture
     {
@@ -312,8 +323,8 @@ namespace UnitTest
             int expectedMinimumAllocationSize = 0;
             for (int size = 8; size <= 256; ++i, size += 8)
             {
-                address[i] = poolAllocator.Allocate(size, 8);
-                EXPECT_GE(poolAllocator.AllocationSize(address[i]), (AZStd::size_t)size);
+                address[i] = poolAllocator.allocate(size, 8);
+                EXPECT_GE(poolAllocator.get_allocated_size(address[i]), (AZStd::size_t)size);
                 memset(address[i], 1, size);
                 expectedMinimumAllocationSize += size;
             }
@@ -330,7 +341,7 @@ namespace UnitTest
 
             for (i = 0; address[i] != nullptr; ++i)
             {
-                poolAllocator.DeAllocate(address[i]);
+                poolAllocator.deallocate(address[i]);
             }
             //////////////////////////////////////////////////////////////////////////
 
@@ -354,8 +365,8 @@ namespace UnitTest
             memset(address, 0, AZ_ARRAY_SIZE(address) * sizeof(void*));
             for (unsigned int j = 0; j < AZ_ARRAY_SIZE(address); ++j)
             {
-                address[j] = poolAllocator.Allocate(256, 8);
-                EXPECT_GE(poolAllocator.AllocationSize(address[j]), 256);
+                address[j] = poolAllocator.allocate(256, 8);
+                EXPECT_GE(poolAllocator.get_allocated_size(address[j]), 256);
                 memset(address[j], 1, 256);
             }
             //          AllocatorManager::Instance().ResetMemoryBreak(0);
@@ -372,7 +383,7 @@ namespace UnitTest
 
             for (unsigned int j = 0; j < AZ_ARRAY_SIZE(address); ++j)
             {
-                poolAllocator.DeAllocate(address[j]);
+                poolAllocator.deallocate(address[j]);
             }
             //////////////////////////////////////////////////////////////////////////
 
@@ -422,11 +433,11 @@ namespace UnitTest
     {
         // Validate that the minimum allocation size of a custom PoolAllocator is respected
         AZ::IAllocator::pointer result =
-            AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().Allocate(s_testCustomPoolMinAllocationSize - 1, 1);
+            AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().allocate(s_testCustomPoolMinAllocationSize - 1, 1);
         EXPECT_EQ(AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().NumAllocatedBytes(), s_testCustomPoolMinAllocationSize);
 
         // DeAllocate so the test doesn't leak
-        AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().DeAllocate(result);
+        AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().deallocate(result);
     }
 
     TEST_F(PoolAllocatorTest, Allocate_MoreThanMaxAllocationSize_FailsToAllocate)
@@ -434,7 +445,7 @@ namespace UnitTest
         // Validate that the maximum allocation size of a custom PoolAllocator is respected
         AZ_TEST_START_TRACE_SUPPRESSION;
         AZ::IAllocator::pointer result =
-            AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().Allocate(s_testCustomPoolMaxAllocationSize + 1, 1);
+            AZ::AllocatorInstance<TestCustomPoolAllocator>::Get().allocate(s_testCustomPoolMaxAllocationSize + 1, 1);
         AZ_TEST_STOP_TRACE_SUPPRESSION(1);
         EXPECT_EQ(result, nullptr);
     }
@@ -502,7 +513,7 @@ namespace UnitTest
             for (int i = 0; i < numAllocations; ++i)
             {
                 AZStd::size_t size = AZStd::GetMax(1, ((i + 1) * 2) % 256);
-                addresses[i] = poolAllocator.Allocate(size, 8);
+                addresses[i] = poolAllocator.allocate(size, 8);
                 EXPECT_NE(addresses[i], nullptr);
                 memset(addresses[i], 1, size);
             }
@@ -512,7 +523,7 @@ namespace UnitTest
             // Deallocate
             for (int i = numAllocations - 1; i >= 0; --i)
             {
-                poolAllocator.DeAllocate(addresses[i]);
+                poolAllocator.deallocate(addresses[i]);
             }
             //////////////////////////////////////////////////////////////////////////
         }
@@ -527,7 +538,7 @@ namespace UnitTest
             {
                 AZStd::size_t minSize = sizeof(AllocClass);
                 AZStd::size_t size = AZStd::GetMax((AZStd::size_t)(rand() % 256), minSize);
-                AllocClass* ac = reinterpret_cast<AllocClass*>(poolAllocator.Allocate(size, AZStd::alignment_of<AllocClass>::value));
+                AllocClass* ac = static_cast<AllocClass*>(poolAllocator.allocate(size, AZStd::alignment_of<AllocClass>::value));
                 AZStd::lock_guard<AZStd::mutex> lock(m_mutex);
                 m_sharedAlloc.push_back(*ac);
             }
@@ -548,7 +559,7 @@ namespace UnitTest
                 {
                     ac = &m_sharedAlloc.front();
                     m_sharedAlloc.pop_front();
-                    poolAllocator.DeAllocate(ac);
+                    poolAllocator.deallocate(ac);
                 }
 
                 if (m_doneSharedAlloc) // once we know we don't add more elements, make one last check and exit.
@@ -581,8 +592,8 @@ namespace UnitTest
             int j = 0;
             for (int size = 8; size <= 256; ++j, size += 8)
             {
-                address[j] = poolAllocator.Allocate(size, 8);
-                EXPECT_GE(poolAllocator.AllocationSize(address[j]), (AZStd::size_t)size);
+                address[j] = poolAllocator.allocate(size, 8);
+                EXPECT_GE(poolAllocator.get_allocated_size(address[j]), (AZStd::size_t)size);
                 memset(address[j], 1, size);
             }
 
@@ -599,7 +610,7 @@ namespace UnitTest
 
             for (int i = 0; address[i] != nullptr; ++i)
             {
-                poolAllocator.DeAllocate(address[i]);
+                poolAllocator.deallocate(address[i]);
             }
             //////////////////////////////////////////////////////////////////////////
 
@@ -619,8 +630,8 @@ namespace UnitTest
             memset(address, 0, AZ_ARRAY_SIZE(address) * sizeof(void*));
             for (unsigned int i = 0; i < AZ_ARRAY_SIZE(address); ++i)
             {
-                address[i] = poolAllocator.Allocate(256, 8);
-                EXPECT_GE(poolAllocator.AllocationSize(address[i]), 256);
+                address[i] = poolAllocator.allocate(256, 8);
+                EXPECT_GE(poolAllocator.get_allocated_size(address[i]), 256);
                 memset(address[i], 1, 256);
             }
 
@@ -637,7 +648,7 @@ namespace UnitTest
 
             for (unsigned int i = 0; i < AZ_ARRAY_SIZE(address); ++i)
             {
-                poolAllocator.DeAllocate(address[i]);
+                poolAllocator.deallocate(address[i]);
             }
             //////////////////////////////////////////////////////////////////////////
 
@@ -700,12 +711,12 @@ namespace UnitTest
             }
             //////////////////////////////////////////////////////////////////////////
 
-            void* pooled512 = AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().Allocate(512, 512);
+            void* pooled512 = AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().allocate(512, 512);
             ASSERT_TRUE(pooled512);
-            AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().DeAllocate(pooled512);
+            AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().deallocate(pooled512);
 
             AZ_TEST_START_TRACE_SUPPRESSION;
-            void* pooled2048 = AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().Allocate(2048, 2048);
+            void* pooled2048 = AZ::AllocatorInstance<MyThreadPoolAllocator>::Get().allocate(2048, 2048);
             (void)pooled2048;
             AZ_TEST_STOP_TRACE_SUPPRESSION(1);
         }
@@ -1022,7 +1033,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = mi.Allocate(size, DefaultAlignment, 0);
+                tr[i].ptr = mi.allocate(size, DefaultAlignment);
             }
         }
         void miFree(MimallocSchema& mi, unsigned iStart, unsigned iEnd)
@@ -1030,7 +1041,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                mi.DeAllocate(tr[j].ptr);
+                mi.deallocate(tr[j].ptr);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1039,7 +1050,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = mi.Allocate(size, DefaultAlignment, 0);
+                tr[i].ptr = mi.allocate(size, DefaultAlignment);
                 tr[i].size = size;
             }
         }
@@ -1048,7 +1059,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                mi.DeAllocate(tr[j].ptr, tr[j].size);
+                mi.deallocate(tr[j].ptr, tr[j].size);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
             }
@@ -1060,7 +1071,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = mi.Allocate(size, alignment, 0);
+                tr[i].ptr = mi.allocate(size, alignment);
             }
         }
         void miFreeAlignment(MimallocSchema& mi, unsigned iStart, unsigned iEnd)
@@ -1068,7 +1079,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                mi.DeAllocate(tr[j].ptr);
+                mi.deallocate(tr[j].ptr);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1079,7 +1090,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = mi.Allocate(size, alignment, 0);
+                tr[i].ptr = mi.allocate(size, alignment);
                 tr[i].size = size;
                 tr[i].alignment = alignment;
             }
@@ -1089,7 +1100,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                mi.DeAllocate(tr[j].ptr, tr[j].size, tr[j].alignment);
+                mi.deallocate(tr[j].ptr, tr[j].size, tr[j].alignment);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
                 tr[j].alignment = tr[i].alignment;
@@ -1104,7 +1115,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = pool.Allocate(size, DefaultAlignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, DefaultAlignment);
             }
         }
         void poolFree(PoolSchema& pool, unsigned iStart, unsigned iEnd)
@@ -1112,7 +1123,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, 0, 0);
+                pool.deallocate(tr[j].ptr, 0, 0);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1121,7 +1132,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = pool.Allocate(size, DefaultAlignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, DefaultAlignment);
                 tr[i].size = size;
             }
         }
@@ -1130,7 +1141,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, tr[j].size, 0);
+                pool.deallocate(tr[j].ptr, tr[j].size, 0);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
             }
@@ -1142,7 +1153,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = pool.Allocate(size, alignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, alignment);
             }
         }
         void poolFreeAlignment(PoolSchema& pool, unsigned iStart, unsigned iEnd)
@@ -1150,7 +1161,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, 0, 0);
+                pool.deallocate(tr[j].ptr, 0, 0);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1161,7 +1172,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = pool.Allocate(size, alignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, alignment);
                 tr[i].size = size;
                 tr[i].alignment = alignment;
             }
@@ -1171,7 +1182,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, tr[j].size, tr[j].alignment);
+                pool.deallocate(tr[j].ptr, tr[j].size, tr[j].alignment);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
                 tr[j].alignment = tr[i].alignment;
@@ -1186,7 +1197,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = pool.Allocate(size, DefaultAlignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, DefaultAlignment);
             }
         }
         void thPoolFree(ThreadPoolSchema& pool, unsigned iStart, unsigned iEnd)
@@ -1194,7 +1205,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, 0, 0);
+                pool.deallocate(tr[j].ptr, 0, 0);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1203,7 +1214,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 size_t size = rand_size();
-                tr[i].ptr = pool.Allocate(size, DefaultAlignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, DefaultAlignment);
                 tr[i].size = size;
             }
         }
@@ -1212,7 +1223,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, tr[j].size, 0);
+                pool.deallocate(tr[j].ptr, tr[j].size, 0);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
             }
@@ -1224,7 +1235,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = pool.Allocate(size, alignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, alignment);
             }
         }
         void thPoolFreeAlignment(ThreadPoolSchema& pool, unsigned iStart, unsigned iEnd)
@@ -1232,7 +1243,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, 0, 0);
+                pool.deallocate(tr[j].ptr, 0, 0);
                 tr[j].ptr = tr[i].ptr;
             }
         }
@@ -1243,7 +1254,7 @@ namespace UnitTest
             {
                 size_t size = rand_size();
                 size_t alignment = rand_alignment();
-                tr[i].ptr = pool.Allocate(size, alignment, 0, nullptr, nullptr, 0, 0);
+                tr[i].ptr = pool.allocate(size, alignment);
                 tr[i].size = size;
                 tr[i].alignment = alignment;
             }
@@ -1253,7 +1264,7 @@ namespace UnitTest
             for (unsigned i = iStart; i < iEnd; i++)
             {
                 unsigned j = i + rand() % (iEnd - i);
-                pool.DeAllocate(tr[j].ptr, tr[j].size, tr[j].alignment);
+                pool.deallocate(tr[j].ptr, tr[j].size, tr[j].alignment);
                 tr[j].ptr = tr[i].ptr;
                 tr[j].size = tr[i].size;
                 tr[j].alignment = tr[i].alignment;
@@ -1509,15 +1520,15 @@ namespace UnitTest
             start = AZStd::chrono::steady_clock::now();
             for (unsigned i = 0; i < N; i++) {
             size_t size = rand_size();
-            tr[i].ptr = mi.ReAllocate(nullptr, size, 1);
+            tr[i].ptr = mi.reallocate(nullptr, size, 1);
             }
             for (unsigned i = 0; i < N; i++) {
             size_t size = rand_size();
-            tr[i].ptr = mi.ReAllocate(tr[i].ptr, size, 1);
+            tr[i].ptr = mi.reallocate(tr[i].ptr, size, 1);
             }
             for (unsigned i = 0; i < N; i++) {
             unsigned j = i + rand() % (N - i);
-            mi.ReAllocate(tr[j].ptr, 0, 0);
+            mi.reallocate(tr[j].ptr, 0, 0);
             tr[j].ptr = tr[i].ptr;
             }
             elapsed = AZStd::chrono::steady_clock::now() - start;
@@ -1547,16 +1558,16 @@ namespace UnitTest
             for (unsigned i = 0; i < N; i++) {
             size_t size = rand_size();
             size_t alignment = rand_alignment();
-            tr[i].ptr = mi.ReAllocate(nullptr, size, alignment);
+            tr[i].ptr = mi.reallocate(nullptr, size, alignment);
             }
             for (unsigned i = 0; i < N; i++) {
             size_t size = rand_size();
             size_t alignment = rand_alignment();
-            tr[i].ptr = mi.ReAllocate(tr[i].ptr, size, alignment);
+            tr[i].ptr = mi.reallocate(tr[i].ptr, size, alignment);
             }
             for (unsigned i = 0; i < N; i++) {
             unsigned j = i + rand() % (N - i);
-            mi.ReAllocate(tr[j].ptr, 0, 0);
+            mi.reallocate(tr[j].ptr, 0, 0);
             tr[j].ptr = tr[i].ptr;
             }
             elapsed = AZStd::chrono::steady_clock::now() - start;

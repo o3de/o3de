@@ -42,9 +42,13 @@ class SpawnableLevelSystem
 
         // The following methods are deprecated from ILevelSystem and will be removed once slice support is removed.
         // [LYN-2376] Remove once legacy slice support is removed
+        AZ_DEPRECATED("This method is only needed for legacy slice levels.")
         void Rescan([[maybe_unused]] const char* levelsFolder) override;
+        AZ_DEPRECATED("This method is only needed for legacy slice levels.")
         int GetLevelCount() override;
+        AZ_DEPRECATED("This method is only needed for legacy slice levels.")
         ILevelInfo* GetLevelInfo([[maybe_unused]] int level) override;
+        AZ_DEPRECATED("This method is only needed for legacy slice levels.")
         ILevelInfo* GetLevelInfo([[maybe_unused]] const char* levelName) override;
         //! @}
 

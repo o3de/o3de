@@ -84,6 +84,7 @@ namespace AZ::RHI
 
         //!  DEPRECATED.
         //!  @deprecated Use InitScope instead
+        AZ_DEPRECATED("Use InitScope() instead.")
         void SetScopeId(const ScopeId& scopeId);
 
         //!  Initializes the scope with a ScopeId, HardwareQueueClass and device index.

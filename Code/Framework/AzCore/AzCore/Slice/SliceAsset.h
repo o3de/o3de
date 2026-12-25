@@ -107,13 +107,13 @@ namespace AZ
     };
 
     /// @deprecated Use SliceComponent.
-    using PrefabComponent = SliceComponent;
+    using PrefabComponent AZ_DEPRECATED("Use SliceComponent instead.") = SliceComponent;
 
     /// @deprecated Use SliceAsset.
-    using PrefabAsset = SliceAsset;
+    using PrefabAsset AZ_DEPRECATED("Use SliceAsset instead.") = SliceAsset;
 
     /// @deprecated Use DynamicSliceAsset.
-    using DynamicPrefabAsset = DynamicSliceAsset;
+    using DynamicPrefabAsset AZ_DEPRECATED("Use DynamicSliceAsset instead.") = DynamicSliceAsset;
 
     namespace Data
     {

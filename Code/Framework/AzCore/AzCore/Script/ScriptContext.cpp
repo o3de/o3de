@@ -1497,17 +1497,17 @@ static void* LuaMemoryHook(void* userData, void* ptr, size_t osize, size_t nsize
     {
         if (ptr)
         {
-            allocator->DeAllocate(ptr);
+            allocator->deallocate(ptr);
         }
         return nullptr;
     }
     else if (ptr == nullptr)
     {
-        return allocator->Allocate(nsize, LUA_DEFAULT_ALIGNMENT);
+        return allocator->allocate(nsize, LUA_DEFAULT_ALIGNMENT);
     }
     else
     {
-        return allocator->ReAllocate(ptr, nsize, LUA_DEFAULT_ALIGNMENT);
+        return allocator->reallocate(ptr, nsize, LUA_DEFAULT_ALIGNMENT);
     }
 }
 

@@ -391,6 +391,7 @@ namespace Maestro
             AZ_Assert(false, "Not expected to be used");
         }
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
         bool SerializeSelection(XmlNodeRef& xmlNode, bool bLoading, bool bCopySelected, float fTimeOffset) override;
 

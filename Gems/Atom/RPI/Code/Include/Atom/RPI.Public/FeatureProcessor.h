@@ -92,6 +92,7 @@ namespace AZ
             //! O3DE_DEPRECATION_NOTICE(GHI-12687)
             //! @deprecated use AddRenderPasses(RenderPipeline*)
             //! Apply changes and add additional render passes to the render pipeline from the feature processors
+            AZ_DEPRECATED("Use AddRenderPasses() instead.")
             virtual void ApplyRenderPipelineChange([[maybe_unused]] RenderPipeline* pipeline) {}
 
             //! Add additional render passes to the render pipeline before it's finalized

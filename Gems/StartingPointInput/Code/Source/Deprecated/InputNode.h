@@ -18,7 +18,7 @@ namespace StartingPointInput
     //////////////////////////////////////////////////////////////////////////
     /// Input handles raw input from any source and outputs Pressed, Held, and Released input events
     /// This nodes id deprecated in favor of its nodeable counterpart.
-    class InputNode
+    class AZ_DEPRECATED("Use InputHandlerNodeable instead.") InputNode
         : public ScriptCanvas::Node
     {
 

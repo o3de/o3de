@@ -26,6 +26,7 @@ namespace AzToolsFramework
     // O3DE_DEPRECATION_NOTICE(GHI-7573)
     /// @deprecated Transforms now always have uniform scale, so this function is now a no-op.
     /// Take a transform and return it with uniform scale - choose the largest element.
+    AZ_DEPRECATED("Transforms already have uniform scale.")
     inline AZ::Transform TransformUniformScale(const AZ::Transform& transform)
     {
         return transform;

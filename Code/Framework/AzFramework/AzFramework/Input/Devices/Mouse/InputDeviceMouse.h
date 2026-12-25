@@ -70,7 +70,9 @@ namespace AzFramework
             static constexpr inline InputChannelId Left{"mouse_button_left"}; //!< The left mouse button
             static constexpr inline InputChannelId Right{"mouse_button_right"}; //!< The right mouse button
             static constexpr inline InputChannelId Middle{"mouse_button_middle"}; //!< The middle mouse button
+            AZ_DEPRECATED("This button is only provided for compatibility with CryInput.")
             static constexpr inline InputChannelId Other1{"mouse_button_other1"}; //!< DEPRECATED: the x1 mouse button
+            AZ_DEPRECATED("This button is only provided for compatibility with CryInput.")
             static constexpr inline InputChannelId Other2{"mouse_button_other2"}; //!< DEPRECATED: the x2 mouse button
 
             //!< All mouse button ids
