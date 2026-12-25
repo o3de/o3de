@@ -9,6 +9,9 @@
 #include <AzFramework/Components/NativeUISystemComponent.h>
 #include <AzFramework/Windowing/NativeWindow.h>
 #include <AzCore/Android/Utils.h>
+#include <AzCore/Android/AndroidEnv.h>
+#include <AzCore/Android/JNI/JNI.h>
+#include <AzCore/Android/Utils.h>
 #include <android/native_window.h>
 
 namespace AzFramework
@@ -71,9 +74,106 @@ namespace AzFramework
 
     uint32_t NativeWindowImpl_Android::GetDisplayRefreshRate() const
     {
-        // [GFX TODO][GHI - 2678]
-        // Using 60 for now until proper support is added
-        return 60;
+        JNIEnv* jniEnv = AZ::Android::JNI::GetEnv();
+        if (!jniEnv)
+        {
+            AZ_Warning("NativeWindow", false, "JNIEnv is null, falling back to 60Hz");
+            return 60;
+        }
+
+        jobject activity = AZ::Android::Utils::GetActivityRef();
+        if (!activity)
+        {
+            AZ_Warning("NativeWindow", false, "Activity ref is null, falling back to 60Hz");
+            return 60;
+        }
+
+        auto releaseLocalRef = [jniEnv](jobject localRef)
+        {
+            if (localRef)
+            {
+                jniEnv->DeleteLocalRef(localRef);
+            }
+        };
+        auto failAndFallback = [&](const char* reason) -> uint32_t
+        {
+            if (jniEnv->ExceptionCheck())
+            {
+                HANDLE_JNI_EXCEPTION(jniEnv);
+            }
+            AZ_Warning("NativeWindow", false, "%s, falling back to 60Hz", reason);
+            return 60;
+        };
+
+        // WindowManager.getDefaultDisplay() is deprecated since API 30.
+        // DisplayManager.getDisplay(Display.DEFAULT_DISPLAY) is available from API 17
+        // and remains the supported way to query the default display.
+        jclass activityClass = jniEnv->GetObjectClass(activity);
+        jmethodID getSystemService = (activityClass && !jniEnv->ExceptionCheck())
+            ? jniEnv->GetMethodID(activityClass, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
+            : nullptr;
+        jstring displayServiceName = (!jniEnv->ExceptionCheck()) ? jniEnv->NewStringUTF("display") : nullptr;
+        jobject displayManager = (getSystemService && displayServiceName && !jniEnv->ExceptionCheck())
+            ? jniEnv->CallObjectMethod(activity, getSystemService, displayServiceName)
+            : nullptr;
+        if (!displayManager || jniEnv->ExceptionCheck())
+        {
+            releaseLocalRef(activityClass);
+            releaseLocalRef(displayServiceName);
+            releaseLocalRef(displayManager);
+            return failAndFallback("Failed to get DisplayManager");
+        }
+
+        jclass displayManagerClass = jniEnv->GetObjectClass(displayManager);
+        jmethodID getDisplay = (displayManagerClass && !jniEnv->ExceptionCheck())
+            ? jniEnv->GetMethodID(displayManagerClass, "getDisplay", "(I)Landroid/view/Display;")
+            : nullptr;
+        constexpr jint defaultDisplayId = 0; // Display.DEFAULT_DISPLAY
+        jobject display = (getDisplay && !jniEnv->ExceptionCheck())
+            ? jniEnv->CallObjectMethod(displayManager, getDisplay, defaultDisplayId)
+            : nullptr;
+        if (!display || jniEnv->ExceptionCheck())
+        {
+            releaseLocalRef(activityClass);
+            releaseLocalRef(displayServiceName);
+            releaseLocalRef(displayManager);
+            releaseLocalRef(displayManagerClass);
+            releaseLocalRef(display);
+            return failAndFallback("Failed to get default Display");
+        }
+
+        jclass displayClass = jniEnv->GetObjectClass(display);
+        jmethodID getRefreshRate = (displayClass && !jniEnv->ExceptionCheck())
+            ? jniEnv->GetMethodID(displayClass, "getRefreshRate", "()F")
+            : nullptr;
+        if (!getRefreshRate || jniEnv->ExceptionCheck())
+        {
+            releaseLocalRef(activityClass);
+            releaseLocalRef(displayServiceName);
+            releaseLocalRef(displayManager);
+            releaseLocalRef(displayManagerClass);
+            releaseLocalRef(display);
+            releaseLocalRef(displayClass);
+            return failAndFallback("Failed to find Display.getRefreshRate");
+        }
+
+        jfloat refreshRate = jniEnv->CallFloatMethod(display, getRefreshRate);
+        const bool refreshRateFailed = jniEnv->ExceptionCheck() || refreshRate <= 0.0f;
+
+        releaseLocalRef(activityClass);
+        releaseLocalRef(displayServiceName);
+        releaseLocalRef(displayManager);
+        releaseLocalRef(displayManagerClass);
+        releaseLocalRef(display);
+        releaseLocalRef(displayClass);
+
+        if (refreshRateFailed)
+        {
+            return failAndFallback("Failed to query display refresh rate");
+        }
+
+        // Round to nearest integer (e.g. 59.94f -> 60)
+        return static_cast<uint32_t>(refreshRate + 0.5f);
     }
 
     void NativeWindowImpl_Android::SetRenderResolution(WindowSize resolution)
