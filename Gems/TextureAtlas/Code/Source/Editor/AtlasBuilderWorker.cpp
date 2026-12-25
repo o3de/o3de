@@ -795,17 +795,24 @@ namespace TextureAtlasBuilder
             ImageProcessingAtom::IImageObjectPtr inputImage;
             ImageProcessingAtom::ImageProcessingRequestBus::BroadcastResult(inputImage, &ImageProcessingAtom::ImageProcessingRequests::LoadImage, input.m_filePaths[i]);
 
-            // Check if we were able to load the image
-            if (inputImage)
+            if (!inputImage)
             {
-                images.push_back(inputImage);
-                totalArea += inputImage->GetWidth(0) * inputImage->GetHeight(0);
-            }
-            else
-            {
-                AZ_Error("AtlasBuilder", false, AZStd::string::format("Atlas Builder unable to load file: %s", input.m_filePaths[i].c_str()).c_str());
+                AZ_Error("AtlasBuilder", false, "Atlas Builder unable to load file: %s", input.m_filePaths[i].c_str());
                 return;
             }
+
+            // The atlas is assembled by copying rows directly into an RGBA8 image, so every input must be RGBA8.
+            inputImage = inputImage->ConvertPixelFormat(ImageProcessingAtom::ePixelFormat_R8G8B8A8);
+
+            if (!inputImage)
+            {
+                AZ_Error("AtlasBuilder", false, "Atlas Builder unable to convert file to RGBA8: %s", input.m_filePaths[i].c_str());
+                return;
+            }
+
+            images.push_back(inputImage);
+            totalArea += inputImage->GetWidth(0) * inputImage->GetHeight(0);
+
             if (maxArea < totalArea)
             {
                 sizeFailure = true;

@@ -129,14 +129,7 @@ namespace ImageProcessingAtom
 
     IImageObjectPtr ImageProcessingSystemComponent::LoadImagePreview(const AZStd::string& filePath)
     {
-        IImageObjectPtr image(LoadImageFromFile(filePath));
-        if (image)
-        {
-            ImageToProcess imageToProcess(image);
-            imageToProcess.ConvertFormat(ePixelFormat_R8G8B8A8);
-            return imageToProcess.Get();
-        }
-        return image;
+        return ConvertImageForPreview(LoadImage(filePath));
     }
 
     void ImageProcessingSystemComponent::AddContextMenuActions(QWidget* /*caller*/, QMenu* menu, const AZStd::vector<const AzToolsFramework::AssetBrowser::AssetBrowserEntry*>& entries)

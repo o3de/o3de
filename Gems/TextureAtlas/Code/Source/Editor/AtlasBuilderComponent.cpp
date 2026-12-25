@@ -36,7 +36,9 @@ namespace TextureAtlasBuilder
     {
         AssetBuilderSDK::AssetBuilderDesc builderDescriptor;
         builderDescriptor.m_name = "Atlas Worker Builder";
-        builderDescriptor.m_version = 2; // Add MipImageAsset allocator
+        // Version 2 - Add MipImageAsset allocator
+        // Version 3 - Convert source images to RGBA8
+        builderDescriptor.m_version = 3;
         builderDescriptor.m_patterns.emplace_back(AssetBuilderSDK::AssetBuilderPattern("*.texatlas", AssetBuilderSDK::AssetBuilderPattern::PatternType::Wildcard));
         builderDescriptor.m_busId = azrtti_typeid<AtlasBuilderWorker>();
         builderDescriptor.m_createJobFunction = AZStd::bind(&AtlasBuilderWorker::CreateJobs, &m_atlasBuilder, AZStd::placeholders::_1, AZStd::placeholders::_2);

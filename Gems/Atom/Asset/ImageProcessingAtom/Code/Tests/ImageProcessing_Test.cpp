@@ -691,6 +691,49 @@ namespace UnitTest
         EXPECT_FLOAT_EQ(pixel[3], 1.0f);
     }
 
+    TEST_F(ImageProcessingTest, ConvertPixelFormatReturnsExactFormatAndPreservesSource)
+    {
+        AZStd::unique_ptr<IImageObject> source(IImageObject::CreateImage(4, 4, 2, ePixelFormat_R8));
+        source->ClearColor(1.f, 1.f, 1.f, 1.f);
+        auto copy = source->ConvertPixelFormat(ePixelFormat_R8);
+        ASSERT_TRUE(copy);
+        EXPECT_NE(copy.get(), source.get());
+        EXPECT_TRUE(source->CompareImage(copy));
+        EXPECT_FALSE(source->ConvertPixelFormat(ePixelFormat_Unknown));
+        EXPECT_FALSE(source->ConvertPixelFormat(ePixelFormat_R32));
+
+        auto rgba = source->ConvertPixelFormat(ePixelFormat_R8G8B8A8);
+        ASSERT_TRUE(rgba);
+        EXPECT_EQ(source->GetPixelFormat(), ePixelFormat_R8);
+        source.reset();
+        EXPECT_EQ(ConvertImageForPreview(rgba), rgba);
+        EXPECT_EQ(rgba->GetPixelFormat(), ePixelFormat_R8G8B8A8);
+        ASSERT_EQ(rgba->GetMipCount(), 2);
+        for (AZ::u32 mip = 0; mip < rgba->GetMipCount(); ++mip)
+        {
+            AZ::u8* pixels = nullptr;
+            AZ::u32 pitch = 0;
+            rgba->GetImagePointer(mip, pixels, pitch);
+            EXPECT_EQ(pitch, rgba->GetWidth(mip) * 4);
+            for (size_t i = 0; i < rgba->GetMipBufSize(mip); ++i)
+            {
+                EXPECT_EQ(pixels[i], 255);
+            }
+        }
+    }
+
+    TEST_F(ImageProcessingTest, ConvertPixelFormatPreservesFloatSourceWhenCompressingNormals)
+    {
+        const IImageObjectPtr source(IImageObject::CreateImage(4, 4, 1, ePixelFormat_R32G32B32A32F));
+        source->ClearColor(0.25f, 0.5f, 1.f, 1.f);
+        const IImageObjectPtr original(source->Clone());
+
+        auto compressed = source->ConvertPixelFormat(ePixelFormat_BC5s);
+        ASSERT_TRUE(compressed);
+        EXPECT_EQ(compressed->GetPixelFormat(), ePixelFormat_BC5s);
+        EXPECT_TRUE(source->CompareImage(original));
+    }
+
     TEST_F(ImageProcessingTest, ExrLoader_RejectsMultipleArbitraryChannels)
     {
         AZ::Test::ScopedAutoTempDirectory tempDirectory;

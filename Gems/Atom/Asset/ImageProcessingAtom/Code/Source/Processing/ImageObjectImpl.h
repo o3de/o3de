@@ -60,6 +60,8 @@ namespace ImageProcessingAtom
 
         bool CompareImage(const IImageObjectPtr otherImage) const override;
 
+        IImageObjectPtr ConvertPixelFormat(EPixelFormat format) const override;
+
         uint32_t GetTextureMemory() const override;
 
         EAlphaContent GetAlphaContent() const override;
