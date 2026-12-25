@@ -10,7 +10,7 @@
 
 #include <AzCore/Component/ComponentBus.h>
 
-#include <External/FastNoise/FastNoise.h>
+#include <FastNoiseLite.h>
 
 namespace FastNoiseGem
 {
@@ -19,8 +19,7 @@ namespace FastNoiseGem
     {
     public:
         /**
-         * Overrides the default AZ::EBusTraits handler policy to allow one
-         * listener only.
+         * Overrides the default AZ::EBusTraits handler policy to allow one listener only.
          */
         static const AZ::EBusHandlerPolicy HandlerPolicy = AZ::EBusHandlerPolicy::Single;
 
@@ -30,11 +29,8 @@ namespace FastNoiseGem
         virtual float GetFrequency() const = 0;
         virtual void SetFrequency(float freq) = 0;
 
-        virtual FastNoise::Interp GetInterpolation() const = 0;
-        virtual void SetInterpolation(FastNoise::Interp interp) = 0;
-
-        virtual FastNoise::NoiseType GetNoiseType() const = 0;
-        virtual void SetNoiseType(FastNoise::NoiseType type) = 0;
+        virtual FastNoiseLite::NoiseType GetNoiseType() const = 0;
+        virtual void SetNoiseType(FastNoiseLite::NoiseType type) = 0;
 
         virtual int GetOctaves() const = 0;
         virtual void SetOctaves(int octaves) = 0;
@@ -45,8 +41,14 @@ namespace FastNoiseGem
         virtual float GetGain() const = 0;
         virtual void SetGain(float gain) = 0;
 
-        virtual FastNoise::FractalType GetFractalType() const = 0;
-        virtual void SetFractalType(FastNoise::FractalType type) = 0;
+        virtual FastNoiseLite::FractalType GetFractalType() const = 0;
+        virtual void SetFractalType(FastNoiseLite::FractalType type) = 0;
+
+        virtual FastNoiseLite::RotationType3D GetRotationType3D() const = 0;
+        virtual void SetRotationType3D(FastNoiseLite::RotationType3D type) = 0;
+
+        virtual FastNoiseLite::DomainWarpType GetDomainWarpType() const = 0;
+        virtual void SetDomainWarpType(FastNoiseLite::DomainWarpType type) = 0;
     };
 
     using FastNoiseGradientRequestBus = AZ::EBus<FastNoiseGradientRequests>;

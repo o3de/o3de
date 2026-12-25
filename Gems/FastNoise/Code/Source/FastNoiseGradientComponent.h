@@ -14,17 +14,18 @@
 #include <AzCore/std/parallel/shared_mutex.h>
 #include <GradientSignal/Ebuses/GradientRequestBus.h>
 #include <GradientSignal/Ebuses/GradientTransformRequestBus.h>
-#include <FastNoise/Ebuses/FastNoiseGradientRequestBus.h>
+#include <FastNoise/FastNoiseGradientRequestBus.h>
 
-#include <External/FastNoise/FastNoise.h>
+#include <FastNoiseLite.h>
 
 namespace AZ
 {
-    AZ_TYPE_INFO_SPECIALIZE(FastNoise::Interp, "{E1D450B5-CE30-450F-BD29-382DA64A469B}");
-    AZ_TYPE_INFO_SPECIALIZE(FastNoise::NoiseType, "{0B54F0FB-F5D2-49DF-B5F8-30B209978D59}");
-    AZ_TYPE_INFO_SPECIALIZE(FastNoise::FractalType, "{AAC4BD68-217B-4247-A1CE-E5E98B15956F}");
-    AZ_TYPE_INFO_SPECIALIZE(FastNoise::CellularDistanceFunction, "{761E3584-FACD-4355-BAD6-DA4D2DAFFD8C}");
-    AZ_TYPE_INFO_SPECIALIZE(FastNoise::CellularReturnType, "{31CDBAC6-882C-4330-8C68-4039FE4D1A48}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::NoiseType, "{0B54F0FB-F5D2-49DF-B5F8-30B209978D59}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::RotationType3D, "{01A2989F-1CC3-7B79-93B7-D3E4F1692849}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::FractalType, "{AAC4BD68-217B-4247-A1CE-E5E98B15956F}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::CellularDistanceFunction, "{761E3584-FACD-4355-BAD6-DA4D2DAFFD8C}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::CellularReturnType, "{31CDBAC6-882C-4330-8C68-4039FE4D1A48}");
+    AZ_TYPE_INFO_SPECIALIZE(FastNoiseLite::DomainWarpType, "{01A2989B-FB39-773B-9ADA-5740AF1C14EF}");
 }
 
 namespace LmbrCentral
@@ -44,24 +45,21 @@ namespace FastNoiseGem
         static void Reflect(AZ::ReflectContext* context);
 
         AZ::u32 GetCellularParameterVisibility() const;
-        AZ::u32 GetFractalParameterVisbility() const;
-        AZ::u32 GetFrequencyParameterVisbility() const;
-        AZ::u32 GetInterpParameterVisibility() const;
 
         bool operator==(const FastNoiseGradientConfig& rhs) const;
 
         int m_seed = 1;
         float m_frequency = 1.f;
-        FastNoise::Interp m_interp = FastNoise::Interp::Quintic;
-        FastNoise::NoiseType m_noiseType = FastNoise::NoiseType::PerlinFractal;
+        FastNoiseLite::NoiseType m_noiseType = FastNoiseLite::NoiseType::NoiseType_Perlin;
 
         int m_octaves = 4;
         float m_lacunarity = 2.f;
         float m_gain = 0.5;
-        FastNoise::FractalType m_fractalType = FastNoise::FractalType::FBM;
-
-        FastNoise::CellularDistanceFunction m_cellularDistanceFunction = FastNoise::CellularDistanceFunction::Euclidean;
-        FastNoise::CellularReturnType m_cellularReturnType = FastNoise::CellularReturnType::CellValue;
+        FastNoiseLite::FractalType m_fractalType = FastNoiseLite::FractalType::FractalType_FBm;
+        FastNoiseLite::RotationType3D m_rotationType3D = FastNoiseLite::RotationType3D::RotationType3D_None;
+        FastNoiseLite::CellularDistanceFunction m_cellularDistanceFunction = FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_Euclidean;
+        FastNoiseLite::CellularReturnType m_cellularReturnType = FastNoiseLite::CellularReturnType::CellularReturnType_CellValue;
+        FastNoiseLite::DomainWarpType m_domainWarpType = FastNoiseLite::DomainWarpType::DomainWarpType_OpenSimplex2;
         float m_cellularJitter = 0.45f;
     };
 
@@ -97,9 +95,12 @@ namespace FastNoiseGem
 
     protected:
         FastNoiseGradientConfig m_configuration;
-        FastNoise m_generator;
+        FastNoiseLite m_generator;
         GradientSignal::GradientTransform m_gradientTransform;
         mutable AZStd::shared_mutex m_queryMutex;
+
+        // The caller holds m_queryMutex across the entire query.
+        float GetValueLocked(const AZ::Vector3& position) const;
 
         // GradientTransformNotificationBus overrides...
         void OnGradientTransformChanged(const GradientSignal::GradientTransform& newTransform) override;
@@ -111,11 +112,9 @@ namespace FastNoiseGem
         float GetFrequency() const override;
         void SetFrequency(float freq) override;
 
-        FastNoise::Interp GetInterpolation() const override;
-        void SetInterpolation(FastNoise::Interp interp) override;
 
-        FastNoise::NoiseType GetNoiseType() const override;
-        void SetNoiseType(FastNoise::NoiseType type) override;
+        FastNoiseLite::NoiseType GetNoiseType() const override;
+        void SetNoiseType(FastNoiseLite::NoiseType type) override;
 
         int GetOctaves() const override;
         void SetOctaves(int octaves) override;
@@ -126,10 +125,16 @@ namespace FastNoiseGem
         float GetGain() const override;
         void SetGain(float gain) override;
 
-        FastNoise::FractalType GetFractalType() const override;
-        void SetFractalType(FastNoise::FractalType type) override;
+        FastNoiseLite::FractalType GetFractalType() const override;
+        void SetFractalType(FastNoiseLite::FractalType type) override;
 
-        template <typename TValueType, TValueType FastNoiseGradientConfig::*TConfigMember, void (FastNoise::*TMethod)(TValueType)>
+        FastNoiseLite::RotationType3D GetRotationType3D() const override;
+        void SetRotationType3D(FastNoiseLite::RotationType3D type) override;
+
+        FastNoiseLite::DomainWarpType GetDomainWarpType() const override;
+        void SetDomainWarpType(FastNoiseLite::DomainWarpType type) override;
+
+        template <typename TValueType, TValueType FastNoiseGradientConfig::*TConfigMember, void (FastNoiseLite::*TMethod)(TValueType)>
         void SetConfigValue(TValueType value);
     };
 } //namespace FastNoiseGem

@@ -109,6 +109,58 @@ TEST_F(FastNoiseTest, FastNoise_VerifyGetValueAndGetValuesMatch)
     noiseEntity->Deactivate();
 }
 
+TEST_F(FastNoiseTest, FastNoise_DomainWarpTransformsBothSamplePaths)
+{
+    FastNoiseGem::FastNoiseGradientConfig config;
+    config.m_frequency = 0.25f;
+    config.m_fractalType = FastNoiseLite::FractalType_None;
+
+    AZ::Entity entity("noise_entity");
+    entity.CreateComponent<AzFramework::TransformComponent>();
+    entity.CreateComponent(LmbrCentral::BoxShapeComponentTypeId);
+    entity.CreateComponent<GradientSignal::GradientTransformComponent>();
+    auto* noise = entity.CreateComponent<FastNoiseGem::FastNoiseGradientComponent>(config);
+    entity.Init();
+    entity.Activate();
+
+    GradientSignal::GradientTransform transform;
+    GradientSignal::GradientTransformRequestBus::EventResult(transform, entity.GetId(), &GradientSignal::GradientTransformRequests::GetGradientTransform);
+    GradientSignal::GradientSampleParams sample;
+    sample.m_position = AZ::Vector3(0.125f, 0.25f, 0.0f);
+    AZ::Vector3 uvw;
+    bool rejected = false;
+    transform.TransformPositionToUVW(sample.m_position, uvw, rejected);
+    ASSERT_FALSE(rejected);
+
+    FastNoiseLite reference(config.m_seed);
+    reference.SetFrequency(config.m_frequency);
+    reference.SetNoiseType(config.m_noiseType);
+    reference.SetFractalOctaves(config.m_octaves);
+    EXPECT_FLOAT_EQ(noise->GetValue(sample), 0.5f * (reference.GetNoise(uvw.GetX(), uvw.GetY(), uvw.GetZ()) + 1.0f));
+
+    for (auto mode : { FastNoiseLite::FractalType_DomainWarpProgressive, FastNoiseLite::FractalType_DomainWarpIndependent })
+    {
+        FastNoiseGem::FastNoiseGradientRequestBus::Event(entity.GetId(), &FastNoiseGem::FastNoiseGradientRequestBus::Events::SetFractalType, mode);
+        reference.SetFractalType(mode);
+        for (auto type : { FastNoiseLite::DomainWarpType_OpenSimplex2, FastNoiseLite::DomainWarpType_BasicGrid })
+        {
+            FastNoiseGem::FastNoiseGradientRequestBus::Event(entity.GetId(), &FastNoiseGem::FastNoiseGradientRequestBus::Events::SetDomainWarpType, type);
+            reference.SetDomainWarpType(type);
+            float x = uvw.GetX();
+            float y = uvw.GetY();
+            float z = uvw.GetZ();
+            reference.DomainWarp(x, y, z);
+            const float expected = 0.5f * (reference.GetNoise(x, y, z) + 1.0f);
+
+            float result = 0.0f;
+            noise->GetValues({ &sample.m_position, 1 }, { &result, 1 });
+            EXPECT_FLOAT_EQ(result, expected);
+            EXPECT_FLOAT_EQ(noise->GetValue(sample), expected);
+        }
+    }
+    entity.Deactivate();
+}
+
 // This uses custom test / benchmark hooks so that we can load LmbrCentral and GradientSignal Gems.
 AZ_UNIT_TEST_HOOK(new UnitTest::FastNoiseTestEnvironment, UnitTest::FastNoiseBenchmarkEnvironment);
 

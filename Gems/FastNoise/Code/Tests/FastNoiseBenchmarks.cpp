@@ -26,7 +26,7 @@ namespace UnitTest
         : public ::benchmark::Fixture
     {
     public:
-        void RunGetValueOrGetValuesBenchmark(benchmark::State& state, FastNoise::NoiseType noiseType)
+        void RunGetValueOrGetValuesBenchmark(benchmark::State& state, FastNoiseLite::NoiseType noiseType)
         {
             AZ::Entity* noiseEntity = aznew AZ::Entity("noise_entity");
             ASSERT_TRUE(noiseEntity != nullptr);
@@ -50,67 +50,40 @@ namespace UnitTest
 
     BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_Value)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::Value);
-    }
-
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_ValueFractal)(benchmark::State& state)
-    {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::ValueFractal);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_Value);
     }
 
     BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_Perlin)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::Perlin);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_Perlin);
     }
 
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_PerlinFractal)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_OpenSimplex2)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::PerlinFractal);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_OpenSimplex2);
     }
 
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_Simplex)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_OpenSimplex2S)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::Simplex);
-    }
-
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_SimplexFractal)(benchmark::State& state)
-    {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::SimplexFractal);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_OpenSimplex2S);
     }
 
     BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_Cellular)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::Cellular);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_Cellular);
     }
 
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_WhiteNoise)(benchmark::State& state)
+    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_ValueCubic)(benchmark::State& state)
     {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::WhiteNoise);
-    }
-
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_Cubic)(benchmark::State& state)
-    {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::Cubic);
-    }
-
-    BENCHMARK_DEFINE_F(FastNoiseGetValues, BM_FastNoiseGradient_CubicFractal)(benchmark::State& state)
-    {
-        RunGetValueOrGetValuesBenchmark(state, FastNoise::NoiseType::CubicFractal);
+        RunGetValueOrGetValuesBenchmark(state, FastNoiseLite::NoiseType::NoiseType_ValueCubic);
     }
 
     GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_Value);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_ValueFractal);
     GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_Perlin);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_PerlinFractal);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_Simplex);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_SimplexFractal);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_OpenSimplex2);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_OpenSimplex2S);
     GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_Cellular);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_WhiteNoise);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_Cubic);
-    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_CubicFractal);
+    GRADIENT_SIGNAL_GET_VALUES_BENCHMARK_REGISTER_F(FastNoiseGetValues, BM_FastNoiseGradient_ValueCubic);
 
 #endif
 }
-
-
-

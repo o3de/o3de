@@ -1,0 +1,12 @@
+{
+    "PackageName": "FastNoiseLite",
+    "Version": "1.1.1",
+    "URL": "https://github.com/Auburn/FastNoiseLite",
+    "License": "MIT",
+    "LicenseFile": "LICENSE.txt",
+    "Source": {
+        "URL": "https://github.com/Auburn/FastNoiseLite/archive/refs/tags/v1.1.1.tar.gz",
+        "Revision": "7ccfbc16eb1c932568f177d63a9ba51d89bbe516",
+        "SHA256": "8b1d439af1ae88eaf8d3d0838540796dfc92ddd216230b2816f0c5bcbb3c9824"
+    }
+}

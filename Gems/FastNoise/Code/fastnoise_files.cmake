@@ -7,12 +7,10 @@
 #
 
 set(FILES
-    Include/FastNoise/Ebuses/FastNoiseBus.h
-    Include/FastNoise/Ebuses/FastNoiseGradientRequestBus.h
+    Include/FastNoise/FastNoiseBus.h
+    Include/FastNoise/FastNoiseGradientRequestBus.h
     Source/FastNoiseSystemComponent.cpp
     Source/FastNoiseSystemComponent.h
     Source/FastNoiseGradientComponent.cpp
     Source/FastNoiseGradientComponent.h
-    External/FastNoise/FastNoise.h
-    External/FastNoise/FastNoise.cpp
 )
