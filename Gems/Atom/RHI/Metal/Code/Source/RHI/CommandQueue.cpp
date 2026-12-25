@@ -156,6 +156,7 @@ namespace AZ
             QueueGpuSignal(fence);
             FlushCommands();
             fence.WaitOnCpu();
+            fence.Shutdown();
         }
 
         void* CommandQueue::GetNativeQueue()

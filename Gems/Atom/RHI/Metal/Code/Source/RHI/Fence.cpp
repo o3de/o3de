@@ -31,6 +31,7 @@ namespace AZ
         
         void Fence::Shutdown()
         {
+            [m_fence release];
             m_fence = nil;
             m_device = nullptr;
         }
