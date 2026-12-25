@@ -87,7 +87,8 @@ _PATH_DCCSI_PYTHON_LIB = Path(f'{_PATH_DCCSIG}\\3rdParty\\Python\\Lib\\'
 
 _PATH_DCCSI_PYTHON_LIB.touch(exist_ok=True) # make sure it's there
 
-# this is the shared default requirements.txt file to install for python 3.6.x+
+# this is the shared default requirements.txt file to install for python 3.8.x+
+# (dynaconf 3.2.13+, required for the CVE-2026-33154 fix, needs Python 3.8+)
 _DCCSI_PYTHON_REQUIREMENTS = Path(_PATH_DCCSIG, 'requirements.txt')
 
 # this will default to the python interpreter running this script (probably o3de)
@@ -228,10 +229,29 @@ def install_pip(python_exe=_PYTHON_EXE, download=True, upgrade=True, getpip=_PIP
 
 # -------------------------------------------------------------------------
 # version of requirements.txt to install
-if sys.version_info.major >= 3 and sys.version_info.minor >= 7:
+# NOTE: dynaconf 3.2.13+ (CVE-2026-33154 / GHSA-pxrr-hq57-q35p) requires
+# Python 3.8 or later, so the main requirements.txt (with the patched
+# dynaconf pin) is selected only for Python 3.8+.
+# Python 3.7 is end-of-life; it falls back to the legacy pinned
+# requirements (dynaconf 3.1.4), which is affected by CVE-2026-33154.
+# See: https://github.com/o3de/o3de/issues/20380 (python version support policy)
+if sys.version_info.major >= 3 and sys.version_info.minor >= 8:
     _REQUIREMENTS = _DCCSI_PYTHON_REQUIREMENTS
+elif sys.version_info.major == 3 and sys.version_info.minor == 7:
+    _LOGGER.warning('Python 3.7 is end of life; dynaconf 3.2.13+ (CVE-2026-33154 fix) requires '
+                    'Python 3.8 or later. Falling back to the legacy pinned requirements '
+                    '(dynaconf 3.1.4), which is affected by CVE-2026-33154 / GHSA-pxrr-hq57-q35p. '
+                    'Please migrate to Python 3.8 or later. '
+                    'See: https://github.com/o3de/o3de/issues/20380')
+    _REQUIREMENTS = Path(_PATH_DCCSIG,
+                         'Tools',
+                         'Resources',
+                         'py27',
+                         'requirements.txt').as_posix()
 elif sys.version_info.major == 2 and sys.version_info.minor >= 7:
-    _LOGGER.warning('Python 2.7 is end of life, we recommend using tools that operate py3.7 or higher')
+    _LOGGER.warning('Python 2.7 is end of life, we recommend using tools that operate py3.8 or higher. '
+                    'Note: the legacy pinned dynaconf 3.1.4 is affected by CVE-2026-33154 / '
+                    'GHSA-pxrr-hq57-q35p, and no patched dynaconf release supports Python 2.7.')
     _REQUIREMENTS = Path(_PATH_DCCSIG,
                          'Tools',
                          'Resources',

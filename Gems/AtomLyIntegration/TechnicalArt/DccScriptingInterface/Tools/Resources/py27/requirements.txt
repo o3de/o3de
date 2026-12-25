@@ -1,3 +1,8 @@
+# NOTE: the legacy dynaconf pin (3.1.4) below is affected by CVE-2026-33154 /
+# GHSA-pxrr-hq57-q35p (SSTI in the @jinja resolver). No patched dynaconf
+# release supports Python 2.7 (3.2.13+ requires Python >= 3.8).
+# This file is retained for Maya 2020 or less (python 2.7) only.
+# See: o3de/o3de#20376 and o3de/o3de#20380 (python version support policy).
 #
 # This file is for Maya 2020 or less running python2.7
 #
