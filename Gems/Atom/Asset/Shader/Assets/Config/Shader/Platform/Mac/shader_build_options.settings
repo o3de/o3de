@@ -14,6 +14,7 @@
         ],
         "spirv-cross": ["--msl-framebuffer-fetch", "--msl-version 20300"],
         "metalair": ["-sdk", "macosx", "metal" // For xcrun
+                   , "-mmacosx-version-min=15.0" // Keep in sync with LY_MAC_DEPLOYMENT_TARGET
                    , "-fpreserve-invariance"
                    , "-c"
                    , "-Wno-null-character"
