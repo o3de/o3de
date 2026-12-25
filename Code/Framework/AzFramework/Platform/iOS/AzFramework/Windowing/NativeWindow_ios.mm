@@ -15,6 +15,27 @@
 
 namespace AzFramework
 {
+    namespace
+    {
+        bool IsApplicationWindowScene(UIScene* scene)
+        {
+            return [scene isKindOfClass: [UIWindowScene class]] &&
+                [scene.session.role isEqualToString: UIWindowSceneSessionRoleApplication];
+        }
+
+        UIScene* FindApplicationWindowScene()
+        {
+            for (UIScene* scene in [[UIApplication sharedApplication] connectedScenes])
+            {
+                if (IsApplicationWindowScene(scene))
+                {
+                    return scene;
+                }
+            }
+            return nil;
+        }
+    }
+
     class NativeWindowImpl_Ios final
         : public NativeWindow::Implementation
     {
@@ -32,13 +53,26 @@ namespace AzFramework
         
     private:
         bool IsLandscape() const;
+        void AttachToWindowScene(UIScene* scene);
 
         UIWindow* m_nativeWindow;
+        id m_sceneWillConnectObserver = nil;
+        id m_sceneDidDisconnectObserver = nil;
         uint32_t m_mainDisplayRefreshRate = 0;
     };
     
     NativeWindowImpl_Ios::~NativeWindowImpl_Ios()
     {
+        NSNotificationCenter* notificationCenter = [NSNotificationCenter defaultCenter];
+        if (m_sceneWillConnectObserver)
+        {
+            [notificationCenter removeObserver: m_sceneWillConnectObserver];
+        }
+        if (m_sceneDidDisconnectObserver)
+        {
+            [notificationCenter removeObserver: m_sceneDidDisconnectObserver];
+        }
+
         if (m_nativeWindow)
         {
             [m_nativeWindow release];
@@ -52,7 +86,31 @@ namespace AzFramework
     {
         CGRect screenBounds = [[UIScreen mainScreen] bounds];
         m_nativeWindow = [[UIWindow alloc] initWithFrame: screenBounds];
-        [m_nativeWindow makeKeyAndVisible];
+        // The UIScene lifecycle (required by the iOS 27 SDK) only shows windows that belong to a window scene.
+        AttachToWindowScene(FindApplicationWindowScene());
+        if (m_nativeWindow.windowScene != nil)
+        {
+            // Without a scene manifest UIKit may already have attached the window to the implicit scene.
+            [m_nativeWindow makeKeyAndVisible];
+        }
+        NSNotificationCenter* notificationCenter = [NSNotificationCenter defaultCenter];
+        m_sceneWillConnectObserver = [notificationCenter addObserverForName: UISceneWillConnectNotification
+                                                                     object: nil
+                                                                      queue: nil
+                                                                 usingBlock: ^(NSNotification* notification)
+        {
+            AttachToWindowScene(notification.object);
+        }];
+        m_sceneDidDisconnectObserver = [notificationCenter addObserverForName: UISceneDidDisconnectNotification
+                                                                       object: nil
+                                                                        queue: nil
+                                                                   usingBlock: ^(NSNotification* notification)
+        {
+            if (m_nativeWindow.windowScene == notification.object)
+            {
+                m_nativeWindow.windowScene = nil;
+            }
+        }];
         
         // On iOS we don't set the window size, we use the OS window's' size
         m_width = [[UIScreen mainScreen] nativeBounds].size.width;
@@ -76,6 +134,17 @@ namespace AzFramework
     uint32_t NativeWindowImpl_Ios::GetDisplayRefreshRate() const
     {
         return m_mainDisplayRefreshRate;
+    }
+
+    void NativeWindowImpl_Ios::AttachToWindowScene(UIScene* scene)
+    {
+        if (m_nativeWindow.windowScene == nil && IsApplicationWindowScene(scene))
+        {
+            UIWindowScene* windowScene = static_cast<UIWindowScene*>(scene);
+            m_nativeWindow.windowScene = windowScene;
+            m_nativeWindow.frame = windowScene.coordinateSpace.bounds;
+            [m_nativeWindow makeKeyAndVisible];
+        }
     }
 
     bool NativeWindowImpl_Ios::IsLandscape() const
