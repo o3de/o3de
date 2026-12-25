@@ -113,6 +113,14 @@ namespace AzFramework
             result = CFRunLoopRunInMode(kCFRunLoopDefaultMode, MaxSecondsInRunLoop, TRUE);
         }
         while (result == kCFRunLoopRunHandledSource);
+
+        // iOS rejects GPU work submitted in the background, so handle events here until the app returns to the foreground.
+        bool exitRequested = false;
+        while ([NSThread isMainThread] && m_lastEvent == ApplicationLifecycleEvents::Event::Suspend && !exitRequested)
+        {
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1.0, TRUE);
+            ApplicationRequests::Bus::BroadcastResult(exitRequested, &ApplicationRequests::WasExitMainLoopRequested);
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
