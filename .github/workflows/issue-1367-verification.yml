@@ -1,0 +1,208 @@
+# Copyright (c) Contributors to the Open 3D Engine Project.
+# For complete copyright and license terms please see the LICENSE at the root of this distribution.
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Fork-only verification; do not include in the upstream PR.
+name: Issue 1367 fullscreen preview verification
+
+on:
+  pull_request:
+    branches:
+      - fix/issue-1367
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-1367-fullscreen-preview
+  cancel-in-progress: true
+
+env:
+  LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
+
+jobs:
+  windows-editor:
+    if: github.repository == 'NYGsatoshi/o3de' && (github.ref == 'refs/heads/AgentFix/issue-1367-verification-recovery' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'AgentFix/issue-1367-verification-recovery' && github.event.pull_request.base.sha == '71fda1127518944f96b0128ae22fe71f3192d6bd'))
+    runs-on: windows-2022
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [fixed, baseline]
+    env:
+      VERIFICATION_PHASE: ${{ matrix.phase }}
+    steps:
+      - name: Enable long Git paths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 16
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          lfs: false
+      - name: Verify fixed source provenance
+        run: python scripts/verify-issue-1367.py provenance
+      - name: Pull editor and project assets
+        run: |
+          git lfs install --local
+          if ($LASTEXITCODE -ne 0) { throw 'LFS install failed' }
+          git lfs pull
+          if ($LASTEXITCODE -ne 0) { throw 'LFS pull failed' }
+      - name: Set up DevDrive (same as upstream AR)
+        uses: samypr100/setup-dev-drive@b9079d2711b01ed39de859c79c96484bfd80e078 # v3.4.1
+        with:
+          drive-size: 130GB
+          drive-format: NTFS
+          drive-path: "D:/dev_drive.vhdx"
+          workspace-copy: true
+          trusted-dev-drive: true
+      - name: Set up folders
+        working-directory: ${{ env.DEV_DRIVE_WORKSPACE }}
+        run: |
+          New-Item -ItemType Directory -Force 3rdParty, .o3de, build, issue-1367-results | Out-Null
+          New-Item -ItemType Directory -Force "$env:DEV_DRIVE\temp" | Out-Null
+          New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.o3de" -Target "$env:DEV_DRIVE_WORKSPACE\.o3de" -Force | Out-Null
+          "LY_3RDPARTY_PATH=$env:DEV_DRIVE_WORKSPACE\3rdParty" >> $env:GITHUB_ENV
+          "TEMP=$env:DEV_DRIVE\temp" >> $env:GITHUB_ENV
+          "TMP=$env:DEV_DRIVE\temp" >> $env:GITHUB_ENV
+      - uses: lukka/get-cmake@f176ccd3f28bda569c43aae4894f06b2435a3375 # v4.2.3
+        with:
+          cmakeVersion: "4.2.3"
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          toolset: "14.44"
+      - name: Bootstrap bundled Python and configure Editor
+        working-directory: ${{ env.DEV_DRIVE_WORKSPACE }}
+        run: |
+          python scripts/verify-issue-1367.py provenance
+          if ($LASTEXITCODE -ne 0) { throw 'Copied workspace provenance failed' }
+          # Build each phase in a fresh runner, from the same test sources.
+          if ($env:VERIFICATION_PHASE -eq 'baseline') {
+            python scripts/verify-issue-1367.py restore-baseline
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline provenance check failed' }
+          }
+          & .\python\get_python.bat
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled Python bootstrap failed' }
+          & .\python\python.cmd -m pip install --no-deps -e "$env:DEV_DRIVE_WORKSPACE\Tools\LyTestTools"
+          if ($LASTEXITCODE -ne 0) { throw 'LyTestTools installation failed' }
+          & .\python\python.cmd -m compileall -q AutomatedTesting/Gem/PythonTests/editor/TestSuite_Issue1367Verification.py AutomatedTesting/Gem/PythonTests/editor/EditorScripts/EditorWorkflow_GamePreviewModesDoNotLeak.py AutomatedTesting/Gem/PythonTests/editor/EditorScripts/EditorWorkflow_Issue1367SplitLayout.py AutomatedTesting/Gem/PythonTests/editor/EditorScripts/EditorWorkflow_Issue1367SimulationTransition.py scripts/verify-issue-1367.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax check failed' }
+          cmake -S . -B build/verify-1367 -G "Visual Studio 17 2022" -A x64 -T "v143,version=14.44" "-DLY_3RDPARTY_PATH=$env:LY_3RDPARTY_PATH" -DLY_PROJECTS=AutomatedTesting -DLY_DISABLE_TEST_MODULES=OFF -DLY_MONOLITHIC_GAME=OFF -DO3DE_TEST_IMPACT_NATIVE_TEST_TARGETS_ENABLED=OFF -DO3DE_TEST_IMPACT_PYTHON_TEST_TARGETS_ENABLED=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
+      - name: Build actual Editor and Asset Processor
+        id: windows-build
+        working-directory: ${{ env.DEV_DRIVE_WORKSPACE }}
+        run: |
+          cmake --build build/verify-1367 --config profile --target Editor AssetProcessor AssetProcessorBatch --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "$env:VERIFICATION_PHASE Editor build failed" }
+          if (!(Test-Path build/verify-1367/bin/profile/Editor.exe)) { throw 'Editor executable missing' }
+      - name: Process AutomatedTesting assets
+        working-directory: ${{ env.DEV_DRIVE_WORKSPACE }}
+        run: |
+          & .\build\verify-1367\bin\profile\AssetProcessorBatch.exe --zeroAnalysisMode --ignoreFutureAssetDatabaseVersionError "--project-path=$env:DEV_DRIVE_WORKSPACE\AutomatedTesting" --platforms=pc,server
+          if ($LASTEXITCODE -ne 0) { throw 'Asset processing failed' }
+      - name: Run the five exact Editor tests for this phase
+        id: editor-tests
+        working-directory: ${{ env.DEV_DRIVE_WORKSPACE }}
+        run: |
+          & .\python\python.cmd scripts/verify-issue-1367.py $env:VERIFICATION_PHASE
+          if ($LASTEXITCODE -ne 0) { throw "$env:VERIFICATION_PHASE Editor evidence gate failed" }
+      - name: Stage Editor evidence on one drive
+        if: always()
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'issue-1367-evidence'
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          $checkoutEvidence = Join-Path $env:GITHUB_WORKSPACE 'issue-1367-results'
+          if (Test-Path -LiteralPath $checkoutEvidence) {
+            Copy-Item -LiteralPath $checkoutEvidence -Destination (Join-Path $destination 'checkout') -Recurse -Force -ErrorAction Stop
+          }
+          if ($env:DEV_DRIVE_WORKSPACE) {
+            $runtimeEvidence = Join-Path $env:DEV_DRIVE_WORKSPACE 'issue-1367-results'
+            if (Test-Path -LiteralPath $runtimeEvidence) {
+              Copy-Item -LiteralPath $runtimeEvidence -Destination (Join-Path $destination 'execution') -Recurse -Force -ErrorAction Stop
+            }
+          }
+          if (!(Get-ChildItem -LiteralPath $destination -Recurse -File | Select-Object -First 1)) { throw 'No Editor verification evidence available' }
+      - name: Upload Editor evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: issue-1367-windows-editor-${{ matrix.phase }}-evidence
+          path: ${{ runner.temp }}/issue-1367-evidence/
+          if-no-files-found: error
+
+  linux-editor-build:
+    if: github.repository == 'NYGsatoshi/o3de' && (github.ref == 'refs/heads/AgentFix/issue-1367-verification-recovery' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'AgentFix/issue-1367-verification-recovery' && github.event.pull_request.base.sha == '71fda1127518944f96b0128ae22fe71f3192d6bd'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Check disk space
+        id: disk
+        run: |
+          available=$(df "$GITHUB_WORKSPACE" --output=avail --block-size=1G | tail -1)
+          if [ "$available" -lt 70 ]; then
+            echo "resize=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Maximize build space
+        if: steps.disk.outputs.resize == 'true'
+        uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
+        with:
+          root-reserve-mb: 8000
+          swap-size-mb: 200
+          remove-dotnet: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 16
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          lfs: false
+      - name: Verify fixed source provenance
+        run: |
+          python3 scripts/verify-issue-1367.py provenance
+          git lfs install --local
+          git lfs pull --include "*.ico,*.bmp"
+      - uses: lukka/get-cmake@f176ccd3f28bda569c43aae4894f06b2435a3375 # v4.2.3
+        with:
+          cmakeVersion: "4.2.3"
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 gcc-13 g++-13 ninja-build \
+            libglu1-mesa-dev libegl1 libxcb-xinerama0 libxcb-xinput0 libfontconfig1-dev \
+            libcurl4-openssl-dev libpcre2-16-0 libssl-dev libxcb-xkb-dev libxkbcommon-x11-dev \
+            libxkbcommon-dev libxcb-xfixes0-dev libxcb-xinput-dev libxcb-image0-dev \
+            libxcb-randr0-dev libxcb-keysyms1-dev libxcb-cursor0 xxd zlib1g-dev \
+            mesa-common-dev libunwind-dev libwayland-dev libwayland-cursor0 wayland-protocols \
+            libwayland-bin libevdev-dev libevdev2 xvfb
+      - name: Configure O3DE
+        run: |
+          mkdir -p 3rdParty .o3de
+          if [ ! -e "$HOME/.o3de" ]; then
+            ln -s "$PWD/.o3de" "$HOME/.o3de"
+          fi
+          export LY_3RDPARTY_PATH="$PWD/3rdParty"
+          ./python/get_python.sh
+          cmake --preset linux-default -B build/verify-1367 \
+            -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 \
+            -DLY_3RDPARTY_PATH="$LY_3RDPARTY_PATH" -DLY_PROJECTS=AutomatedTesting \
+            -DLY_DISABLE_TEST_MODULES=OFF -DLY_MONOLITHIC_GAME=OFF \
+            -DLY_STRIP_DEBUG_SYMBOLS=ON -DLY_PARALLEL_LINK_JOBS=1 \
+            -DO3DE_TEST_IMPACT_NATIVE_TEST_TARGETS_ENABLED=OFF \
+            -DO3DE_TEST_IMPACT_PYTHON_TEST_TARGETS_ENABLED=OFF
+      - name: Build real EditorLib and Editor
+        run: |
+          cmake --build build/verify-1367 --config profile --target EditorLib Editor --parallel 2
+          test -x build/verify-1367/bin/profile/Editor
+          mkdir -p issue-1367-results
+          git rev-parse HEAD > issue-1367-results/linux-editor-built.txt
+      - name: Upload Linux build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: issue-1367-linux-editor-build
+          path: issue-1367-results/
+          if-no-files-found: warn

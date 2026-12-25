@@ -35,6 +35,7 @@ class AzAssetWindow;
 class CEditorFileMonitor;
 class CErrorsDlg;
 class CGameEngine;
+enum class GamePreviewMode;
 class CTrackViewSequenceManager;
 class CUndoManager;
 class CVegetationMap;
@@ -112,6 +113,7 @@ public:
     bool ExecuteConsoleApp(const QString& CommandLine, QString& OutputText, bool bNoTimeOut = false, bool bShowWindow = false) override;
     bool IsInGameMode() override;
     void SetInGameMode(bool inGame) override;
+    void SetInGameMode(bool inGame, GamePreviewMode previewMode);
     bool IsInSimulationMode() override;
     bool IsInTestMode() override;
     bool IsInPreviewMode() override;
