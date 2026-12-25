@@ -70,6 +70,7 @@ namespace ScriptCanvasBuilder
         AddExplicitDestructCallForMemberVariables,
         DoNotLoadScriptEventsDuringCreateJobs,
         FixEntityIdReturnValuesInEvents,
+        NativeMathExpressionEvaluation,
         // add new entries above
         Current,
     };

@@ -10,10 +10,17 @@
 #include <AzCore/Math/MathReflection.h>
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/Serialization/SerializeContext.h>
+#include <AzCore/Utils/Utils.h>
 #include <ScriptCanvas/Core/EBusHandler.h>
+#include <ScriptCanvas/Core/Graph.h>
+#include <ScriptCanvas/Core/GraphSerialization.h>
 #include <ScriptCanvas/Core/SubgraphInterfaceUtility.h>
 #include <ScriptCanvas/Core/Nodeable.h>
+#include <ScriptCanvas/Debugger/ValidationEvents/ParsingValidation/ParsingValidations.h>
 #include <ScriptCanvas/Execution/Interpreted/ExecutionInterpretedAPI.h>
+#include <ScriptCanvas/Grammar/AbstractCodeModel.h>
+#include <ScriptCanvas/Libraries/Math/MathExpression.h>
+#include <ScriptCanvas/Translation/Translation.h>
 #include <Source/Framework/ScriptCanvasTestFixture.h>
 #include <Source/Framework/ScriptCanvasTestNodes.h>
 #include <Source/Framework/ScriptCanvasTestUtilities.h>
@@ -630,6 +637,50 @@ TEST_F(ScriptCanvasTestFixture, InterpretedLerpBetween)
 TEST_F(ScriptCanvasTestFixture, InterpretedMathExpression)
 {
     RunUnitTestGraph("LY_SC_UnitTest_MathExpression", ExecutionMode::Interpreted);
+}
+
+TEST_F(ScriptCanvasTestFixture, MalformedSavedMathExpressionPreventsLuaTranslation)
+{
+    AZ::IO::FixedMaxPath path = GetUnitTestDirPathRelative();
+    path /= "LY_SC_UnitTest_MathExpression.scriptcanvas";
+    auto file = AZ::Utils::ReadFile(path.Native());
+    ASSERT_TRUE(file) << file.GetError().c_str();
+    auto& source = file.GetValue();
+    Grammar::Request request;
+    request.name = "MathExpression";
+    {
+        const auto original = Deserialize(source);
+        ASSERT_TRUE(original) << original.m_errors.c_str();
+        request.graph = original.m_graphDataPtr->GetGraph();
+        const auto nodes = request.graph->GetNodesOfType<Nodes::Math::MathExpression>();
+        ASSERT_EQ(nodes.size(), 1);
+        ASSERT_TRUE(Translation::ToLua(request).TranslationSucceed(Translation::TargetFlags::Lua));
+
+        // Keep the saved pins and connections, but leave the expression incomplete on load.
+        const auto format = nodes.front()->GetRawFormat();
+        ASSERT_FALSE(format.empty());
+        const auto position = source.find(format);
+        ASSERT_NE(position, AZStd::string::npos);
+        source.insert(position + format.size(), " +");
+    }
+
+    const auto malformed = Deserialize(source);
+    ASSERT_TRUE(malformed) << malformed.m_errors.c_str();
+    request.graph = malformed.m_graphDataPtr->GetGraph();
+    const auto nodes = request.graph->GetNodesOfType<Nodes::Math::MathExpression>();
+    ASSERT_EQ(nodes.size(), 1);
+    const auto* node = nodes.front();
+    ASSERT_FALSE(node->GetParseError().empty());
+
+    const auto result = Translation::ToLua(request);
+    ASSERT_TRUE(result.m_model);
+    EXPECT_FALSE(result.TranslationSucceed(Translation::TargetFlags::Lua));
+    const auto& events = result.m_model->GetValidationEvents();
+    EXPECT_TRUE(AZStd::any_of(events.begin(), events.end(), [node](const auto& event)
+    {
+        const auto* error = azrtti_cast<const ScriptCanvas::Internal::ParseError*>(event.get());
+        return error && error->GetHighlightTarget() == node->GetEntityId() && error->GetDescription() == node->GetParseError();
+    }));
 }
 
 TEST_F(ScriptCanvasTestFixture, InterpretedMultipleOut)

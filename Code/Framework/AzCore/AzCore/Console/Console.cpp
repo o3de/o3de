@@ -450,6 +450,9 @@ namespace AZ
                 // Discard duplicate functors if the 'DontDuplicate' flag has been set
                 if ((front->GetFlags() & ConsoleFunctorFlags::DontDuplicate) != ConsoleFunctorFlags::Null)
                 {
+                    // Constructors can set the console before registration.
+                    // Only linked functors are detached at shutdown.
+                    functor->m_console = nullptr;
                     return;
                 }
             }
