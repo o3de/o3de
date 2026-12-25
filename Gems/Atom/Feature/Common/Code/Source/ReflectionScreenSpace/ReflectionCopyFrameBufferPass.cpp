@@ -32,10 +32,15 @@ namespace AZ
             RPI::PassSystemInterface::Get()->ForEachPass(passFilter, [this](RPI::Pass* pass) -> RPI::PassFilterExecutionFlow
                 {
                     Render::ReflectionScreenSpaceTracePass* tracePass = azrtti_cast<ReflectionScreenSpaceTracePass*>(pass);
-                    Data::Instance<RPI::AttachmentImage>& frameBufferAttachment = tracePass->GetPreviousFrameImageAttachment();
-
-                    RPI::PassAttachmentBinding& outputBinding = GetOutputBinding(0);
-                    AttachImageToSlot(outputBinding.m_name, frameBufferAttachment);
+                    if (tracePass)
+                    {
+                        Data::Instance<RPI::AttachmentImage>& frameBufferAttachment = tracePass->GetPreviousFrameImageAttachment();
+                        if (frameBufferAttachment)
+                        {
+                            RPI::PassAttachmentBinding& outputBinding = GetOutputBinding(0);
+                            AttachImageToSlot(outputBinding.m_name, frameBufferAttachment);
+                        }
+                    }
 
                     return RPI::PassFilterExecutionFlow::StopVisitingPasses;
                 });

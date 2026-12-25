@@ -49,9 +49,9 @@ namespace AZ
             RHI::MessageOutcome CompileInternal(const RHI::FrameGraphCompileRequest& request) override;
             //////////////////////////////////////////////////////////////////////////
 
-            void CompileResourceBarriers(const RHI::FrameGraphAttachmentDatabase& attachmentDatabase);
-            void CompileBufferBarriers(RHI::BufferFrameAttachment& frameGraphAttachment);
-            void CompileImageBarriers(RHI::ImageFrameAttachment& frameGraphAttachment);
+            bool CompileResourceBarriers(const RHI::FrameGraphAttachmentDatabase& attachmentDatabase);
+            bool CompileBufferBarriers(RHI::BufferFrameAttachment& frameGraphAttachment);
+            bool CompileImageBarriers(RHI::ImageFrameAttachment& frameGraphAttachment);
             
             // Traverse all uses of the resource as scope attachments and add all the necessary barriers, semaphores and
             // ownership transfers for the resource as needed by the scopes.
