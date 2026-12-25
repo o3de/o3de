@@ -35,6 +35,8 @@ set(FILES
     Source/Editor/EditorImageGradientComponent.h
     Source/Editor/EditorImageGradientComponentMode.cpp
     Source/Editor/EditorImageGradientComponentMode.h
+    Source/Editor/EditorImageGradientConfigSerializer.cpp
+    Source/Editor/EditorImageGradientConfigSerializer.h
     Source/Editor/EditorInvertGradientComponent.cpp
     Source/Editor/EditorInvertGradientComponent.h
     Source/Editor/EditorLevelsGradientComponent.cpp

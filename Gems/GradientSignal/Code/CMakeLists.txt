@@ -22,7 +22,6 @@ ly_add_target(
             AZ::AzFramework
             Gem::Atom_RPI.Public
             Gem::SurfaceData
-            Gem::ImageProcessingAtom.Headers
             Gem::LmbrCentral
 )
 
@@ -42,7 +41,6 @@ ly_add_target(
         PUBLIC
             AZ::AzCore
             Gem::${gem_name}.Static
-            Gem::ImageProcessingAtom.Headers # Atom/ImageProcessing/PixelFormats.h is part of a header in Includes
     RUNTIME_DEPENDENCIES
         Gem::LmbrCentral
 )
