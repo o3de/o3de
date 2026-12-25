@@ -308,6 +308,8 @@ set(FILES
     Source/ObjectAffectedByParameterChanges.cpp
     Source/TransformSpace.h
     Source/TransformSpace.cpp
+    Source/GoalSpace.h
+    Source/GoalSpace.cpp
     Source/AnimGraphMotionCondition.cpp
     Source/AnimGraphMotionCondition.h
     Source/AnimGraphParameterCondition.cpp

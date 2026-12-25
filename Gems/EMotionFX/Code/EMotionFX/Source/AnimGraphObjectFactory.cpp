@@ -60,6 +60,7 @@
 #include <EMotionFX/Source/BlendTreeMirrorPoseNode.h>
 #include <EMotionFX/Source/BlendTreePoseSubtractNode.h>
 #include <EMotionFX/Source/TransformSpace.h>
+#include <EMotionFX/Source/GoalSpace.h>
 #include <EMotionFX/Source/BlendTreeRagdollNode.h>
 #include <EMotionFX/Source/BlendTreeRagdollStrengthModifierNode.h>
 #include <EMotionFX/Source/BlendTreeFootIKNode.h>
@@ -118,6 +119,7 @@ namespace EMotionFX
     void AnimGraphObjectFactory::ReflectTypes(AZ::ReflectContext* context)
     {
         TransformSpace::Reflect(context);
+        GoalSpaceUtils::Reflect(context);
 
         AnimGraphNode::Reflect(context);
         AnimGraphStateMachine::Reflect(context);
