@@ -88,7 +88,7 @@ _PATH_DCCSI_PYTHON_LIB = Path(f'{_PATH_DCCSIG}\\3rdParty\\Python\\Lib\\'
 _PATH_DCCSI_PYTHON_LIB.touch(exist_ok=True) # make sure it's there
 
 # this is the shared default requirements.txt file to install for python 3.8.x+
-# (dynaconf 3.2.13+, required for the CVE-2026-33154 fix, needs Python 3.8+)
+# (dynaconf 3.2.13+, required for CVE-2026-33154 fix, needs Python 3.8+)
 _DCCSI_PYTHON_REQUIREMENTS = Path(_PATH_DCCSIG, 'requirements.txt')
 
 # this will default to the python interpreter running this script (probably o3de)
