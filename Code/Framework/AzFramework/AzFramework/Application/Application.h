@@ -15,6 +15,7 @@
 #include <AzCore/NativeUI/NativeUIRequests.h>
 #include <AzCore/Instance/InstancePool.h>
 #include <AzCore/IO/SystemFile.h>
+#include <AzCore/std/parallel/atomic.h>
 #include <AzCore/std/smart_ptr/unique_ptr.h>
 #include <AzCore/std/string/fixed_string.h>
 
@@ -190,7 +191,7 @@ namespace AzFramework
 
         bool m_ownsConsole = false;
 
-        bool m_exitMainLoopRequested = false;
+        AZStd::atomic_bool m_exitMainLoopRequested{ false };
 
     };
 } // namespace AzFramework
