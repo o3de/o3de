@@ -254,23 +254,28 @@ def ProcessTemplateConversion(autogenConfig, dataInputSet, dataInputFiles, templ
             pass
         else:
             raise
+    # The header comment has the full paths of the inputs, so a folder name is enough to make a file non-ASCII.
+    # MSVC reads a file without a BOM as the PC's code page, and can stop on UTF-8 there (C4819, an error with /WX).
+    isCppFile = os.path.splitext(outputFile)[1] in (".h", ".hpp", ".inl", ".c", ".cpp")
+    outputEncoding = 'utf-8-sig' if isCppFile and not compareFD.getvalue().isascii() else 'utf-8'
     try:
         if os.path.isfile(outputFile):
-            with open(outputFile, 'r+') as currentFile:
+            # errors='replace': a file that an older version wrote with another encoding differs, and is generated again
+            with open(outputFile, 'r+', encoding=outputEncoding, errors='replace') as currentFile:
                 currentFileStringData = currentFile.read()
                 if currentFileStringData == compareFD.getvalue():
                     if autogenConfig.verbose == True:
                         print('Generated file %s is unchanged, skipping' % (outputFile))
                 else:
                     currentFile.truncate()
-                    with open(outputFile, 'w+') as currentFile:
+                    with open(outputFile, 'w+', encoding=outputEncoding) as currentFile:
                         currentFile.write(compareFD.getvalue())
                         if autogenConfig.verbose == True:
                             print(f'Generated {outputFile} with template {templateFile} and inputs, '.join(dataInputFiles))
                         else:
                             print('Generated %s' % (os.path.basename(outputFile)))
         else:
-            with open(outputFile, 'w+') as outputFD:
+            with open(outputFile, 'w+', encoding=outputEncoding) as outputFD:
                 outputFD.write(compareFD.getvalue())
                 if autogenConfig.verbose == True:
                     print(f'Generated {outputFile} using template {templateFile} and inputs, '.join(dataInputFiles))
