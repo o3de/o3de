@@ -57,6 +57,7 @@ namespace AzFramework
             virtual void PumpSystemEventLoopOnce() = 0;
             virtual void PumpSystemEventLoopUntilEmpty() = 0;
             virtual void TerminateOnError(int errorCode) { exit(errorCode); }
+            virtual void WaitForActivation() {}
         };
 
         class ImplementationFactory

@@ -98,6 +98,7 @@ namespace
         {
             // Pump the system event loop
             gameApplication.PumpSystemEventLoopUntilEmpty();
+            gameApplication.WaitForActivation();
 
             if (gameApplication.WasExitMainLoopRequested())
             {
@@ -297,7 +298,6 @@ namespace O3DELauncher
         }
 
 #endif
-        CompileCriticalAssets();
         return connectedToAssetProcessor;
     }
 
@@ -493,10 +493,14 @@ namespace O3DELauncher
 
             gameApplication.Start({}, gameApplicationStartupParams);
 
-
-            //connect to the asset processor using the bootstrap values
             const bool allowedEngineConnection = !systemInitParams.bToolMode && !systemInitParams.bTestMode && bg_ConnectToAssetProcessor;
-            if (!ConnectToAssetProcessor(allowedEngineConnection))
+            const bool connectedToAssetProcessor = ConnectToAssetProcessor(allowedEngineConnection);
+
+            // The connection wait pumps system events. Both asset initialization and error teardown can submit GPU work.
+            gameApplication.WaitForActivation();
+            CompileCriticalAssets();
+
+            if (!connectedToAssetProcessor)
             {
                 AZ::s64 waitForConnect{};
                 AZ::SettingsRegistryMergeUtils::PlatformGet(*settingsRegistry, waitForConnect,
