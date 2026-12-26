@@ -56,6 +56,16 @@ cmake_path(SET target_bundle_dir "@target_bundle_dir@")
 cmake_path(GET target_bundle_dir PARENT_PATH target_bundle_parent_dir)
 cmake_path(SET target_bundle_content_dir "@target_bundle_content_dir@")
 
+if(
+    target_bundle_dir AND (
+        IS_SYMLINK "${target_bundle_dir}"
+        OR IS_SYMLINK "${target_bundle_content_dir}"
+        OR IS_SYMLINK "${target_bundle_content_dir}/Resources"
+    )
+)
+    message(FATAL_ERROR "Refusing to update bundle resources through a symlink in ${target_bundle_dir}")
+endif()
+
 set(target_copy_files $<FILTER:$<REMOVE_DUPLICATES:"@target_copy_files@">,EXCLUDE,"^$">)
 set(target_target_files $<FILTER:$<REMOVE_DUPLICATES:"@target_target_files@">,EXCLUDE,"^$">)
 set(target_link_files $<FILTER:$<REMOVE_DUPLICATES:"@target_link_files@">,EXCLUDE,"^$">)
@@ -104,25 +114,38 @@ cmake_path(GET CMAKE_CURRENT_LIST_FILE PARENT_PATH runtime_dependency_script_dir
 cmake_path(APPEND runtime_dependency_lock_directory "${runtime_dependency_script_directory}" "locks")
 file(MAKE_DIRECTORY "${runtime_dependency_lock_directory}")
 
-# IS_NEWER_THAN returns true if:
-# 1. file1 is newer than file2
-# 2. Either file1 or file2 do not exist
-# 3. If both files have the same timestamp
-# We would like it to return false if the mod times are the same.
+# IS_NEWER_THAN includes equality. Reverse the comparison to keep sub-second precision.
 function(ly_is_newer_than file1 file2 is_newer)
+    if(NOT EXISTS "${file1}" OR NOT EXISTS "${file2}" OR NOT "${file2}" IS_NEWER_THAN "${file1}")
+        set(${is_newer} TRUE PARENT_SCOPE)
+    else()
+        set(${is_newer} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
 
-    set(${is_newer} FALSE PARENT_SCOPE)
-
-    if("${file1}" IS_NEWER_THAN "${file2}")
-        file(TIMESTAMP "${file1}" file1_mod_time)
-        file(TIMESTAMP "${file2}" file2_mod_time)
-        # note that the above modtimes will come thru in string format
-        # like "2022-06-09T14:21:30" - not as numbers, so use STREQUAL
-        if (NOT "${file1_mod_time}" STREQUAL "${file2_mod_time}")
-            set(${is_newer} TRUE PARENT_SCOPE)
-        endif()
+# Keep one list per app so dropping the last resource also retires its files.
+function(o3de_prune_bundle_resources files)
+    set(manifest "${CMAKE_CURRENT_LIST_FILE}.resources")
+    set(previous)
+    if(EXISTS "${manifest}")
+        file(STRINGS "${manifest}" previous ENCODING UTF-8)
+    endif()
+    if("${previous}" STREQUAL "${files}")
+        return()
     endif()
 
+    # Only remove known outputs still inside Resources. Never follow links to the asset cache.
+    if(previous)
+        set(destination "${target_bundle_content_dir}/Resources")
+        file(GLOB_RECURSE installed RELATIVE "${destination}" "${destination}/*")
+        foreach(item IN LISTS installed)
+            if(item IN_LIST previous AND NOT item IN_LIST files)
+                file(REMOVE "${destination}/${item}")
+            endif()
+        endforeach()
+    endif()
+    list(JOIN files "\n" contents)
+    file(WRITE "${manifest}" "${contents}")
 endfunction()
 
 function(o3de_copy_file_to_bundle)
@@ -178,19 +201,6 @@ function(o3de_copy_file_to_bundle)
         cmake_path(COMPARE "${source_framework_filename}" EQUAL "Python.framework" is_python_framework)
         if(is_python_framework)
             set_property(SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY DEPENDS_ON_PYTHON TRUE)
-            ly_is_newer_than("${source_framework_directory}" "${target_file}" is_python_newer)
-
-            # If 3rdParty python is newer it needs to be removed before copying it to the bundle.
-            # Otherwise the copy would file to do a previous invovation of this script
-            # creating symlinks to the Python framework's versioned Headers directory
-            # Because the source framework has real "Headers" directory the copy would fail
-            # with the following error
-            # file COPY cannot make directory
-            #  "<build-dir>/bin/profile/AssetProcessor.app/Contents/Frameworks/Python.framework/Versions/<version>/Headers":
-            #  No such file or directory.
-            if (is_python_newer)
-                file(REMOVE_RECURSE "${target_file}")
-            endif()
         else()
             # Do not copy other Frameworks to the bundle manually
             set(explicit_copy_to_bundle FALSE)
@@ -290,25 +300,35 @@ function(o3de_copy_file_to_filesystem)
             file(MAKE_DIRECTORY "${target_directory}")
         endif()
 
-        string(SHA256 target_file_hash "${target_file}")
+        # An alias and an explicit copy of its leaf must share a lock.
+        set(target_leaf "${target_file}")
+        if(IS_SYMLINK "${source_file}" AND NOT IS_DIRECTORY "${source_file}")
+            file(REAL_PATH "${source_file}" source_leaf)
+            cmake_path(GET source_leaf FILENAME leaf_name)
+            set(target_leaf "${target_directory}/${leaf_name}")
+        endif()
+        string(SHA256 target_file_hash "${target_leaf}")
         set(target_file_lock "${runtime_dependency_lock_directory}/${target_file_hash}.lock")
         file(LOCK "${target_file_lock}" GUARD FUNCTION TIMEOUT 120 RESULT_VARIABLE lock_result)
         if(NOT "${lock_result}" STREQUAL "0")
             message(FATAL_ERROR "Failed to lock '${target_file}' for runtime dependency staging: ${lock_result}")
         endif()
 
-        unset(is_source_newer)
-
-        # ly_is_newer_than will be true if:
-        # 1. The source library was rebuilt.
-        # 2. The library is a 3rdParty lib and it was downloaded after the target was copied.
-        # 3. The library is being copied over for the first time(target does not exist).
-        # While downloaded 3rdParty libs will have the creation time set to when it was built,
-        # their modification time will reflect the time it was downloaded.
         if(${CMAKE_CURRENT_FUNCTION}_FORCE)
             set(is_source_newer TRUE)
         else()
-            ly_is_newer_than(${source_file} ${target_file} is_source_newer)
+            ly_is_newer_than("${source_file}" "${target_file}" is_source_newer)
+            # Rebuilding a framework binary need not change the top directory's timestamp.
+            if(NOT is_source_newer AND source_file MATCHES "/([^/]+)\\.framework$")
+                set(binary "${source_file}/${CMAKE_MATCH_1}")
+                if(EXISTS "${binary}")
+                    ly_is_newer_than("${binary}" "${target_file}" is_source_newer)
+                endif()
+            endif()
+            if(NOT is_source_newer AND (NOT IS_DIRECTORY "${source_file}" OR source_file MATCHES "\\.framework$"))
+                # A changed recipe can select an older package with the same filename.
+                ly_is_newer_than("${CMAKE_CURRENT_LIST_FILE}" "${target_file}" is_source_newer)
+            endif()
         endif()
 
         if(${is_source_newer})
@@ -325,7 +345,12 @@ function(o3de_copy_file_to_filesystem)
                 # self-referencing symlinks. Copy directories without following symlinks.
                 file(COPY "${source_file}" DESTINATION "${target_directory}" FILE_PERMISSIONS @LY_COPY_PERMISSIONS@)
             else()
-                file(COPY "${source_file}" DESTINATION "${target_directory}" FILE_PERMISSIONS @LY_COPY_PERMISSIONS@ FOLLOW_SYMLINK_CHAIN)
+                if(NOT target_leaf STREQUAL target_file)
+                    file(COPY "${source_file}" DESTINATION "${target_directory}" FOLLOW_SYMLINK_CHAIN)
+                endif()
+                # file(COPY) can skip changes to the leaf within the same second.
+                file(COPY_FILE "${source_file}" "${target_leaf}" ONLY_IF_DIFFERENT)
+                file(CHMOD "${target_leaf}" PERMISSIONS @LY_COPY_PERMISSIONS@)
             endif()
             file(TOUCH_NOCREATE "${target_file}")
             set_property(SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY ANYTHING_NEW TRUE)
@@ -351,8 +376,8 @@ function(o3de_qt_framework_is_staged source_framework output_directory result)
     file(REAL_PATH "${source_binary}" source_binary)
     file(SIZE "${source_binary}" source_binary_size)
     file(SIZE "${target_binary}" target_binary_size)
-    file(TIMESTAMP "${source_binary}" source_binary_timestamp "%s" UTC)
-    file(TIMESTAMP "${target_binary}" target_binary_timestamp "%s" UTC)
+    file(TIMESTAMP "${source_binary}" source_binary_timestamp "%s.%f" UTC)
+    file(TIMESTAMP "${target_binary}" target_binary_timestamp "%s.%f" UTC)
     if(source_binary_size EQUAL target_binary_size
         AND source_binary_timestamp STREQUAL target_binary_timestamp)
         set(${result} TRUE PARENT_SCOPE)
@@ -381,7 +406,7 @@ function(o3de_stage_qt_frameworks output_directory)
             message(FATAL_ERROR "Unable to locate the binary for '${qt_framework}'")
         endif()
         file(SIZE "${qt_binary}" qt_binary_size)
-        file(TIMESTAMP "${qt_binary}" qt_binary_timestamp "%s" UTC)
+        file(TIMESTAMP "${qt_binary}" qt_binary_timestamp "%s.%f" UTC)
         string(SHA256 qt_framework_hash "${output_directory};${qt_framework};${qt_binary_size};${qt_binary_timestamp}")
         set(qt_staging_stamp "${runtime_dependency_lock_directory}/qt-${qt_framework_hash}.stamp")
 
@@ -445,6 +470,12 @@ function(o3de_stage_qt_frameworks output_directory)
                 SOURCE_FILE "${qt_framework}"
                 TARGET_FILE "${flat_qt_framework}"
                 FORCE
+            )
+            # file(COPY) truncates fractional seconds, which would invalidate the cache on every build.
+            cmake_path(GET qt_framework STEM LAST_ONLY binary_name)
+            execute_process(
+                COMMAND /usr/bin/touch -r "${qt_framework}/${binary_name}" "${flat_qt_framework}/${binary_name}"
+                COMMAND_ERROR_IS_FATAL ANY
             )
         endif()
     endforeach()
@@ -510,6 +541,10 @@ if(qt_frameworks)
     o3de_stage_qt_frameworks("${qt_output_directory}" ${qt_frameworks})
 endif()
 
+if(NOT target_bundle_dir)
+    file(TOUCH "@STAMP_OUTPUT_FILE@")
+endif()
+
 if(NOT @LY_BUILD_FIXUP_BUNDLE@)
     return()
 endif()
@@ -523,15 +558,26 @@ if(target_bundle_content_dir)
     get_property(plugin_dirs SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY BUNDLE_DIRS)
     get_property(depends_on_python SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY DEPENDS_ON_PYTHON)
 
+    find_program(LY_CODESIGN codesign REQUIRED)
     set(fixup_timestamp_file "${target_bundle_dir}.fixup.stamp")
-    if(NOT anything_new)
-        ly_is_newer_than(${target_bundle_dir} ${fixup_timestamp_file} anything_new)
+    set(sign_identity "-")
+    set(sign_args)
+    set(signature_result 1)
+    if("@CMAKE_GENERATOR@" STREQUAL "Xcode")
+        # Xcode runs POST_BUILD even on unchanged builds, but can skip signing on runtime-only changes.
+        if(NOT "$ENV{EXPANDED_CODE_SIGN_IDENTITY}" STREQUAL "")
+            set(sign_identity "$ENV{EXPANDED_CODE_SIGN_IDENTITY}")
+        endif()
+        set(sign_args --timestamp=none --preserve-metadata=entitlements,flags,runtime)
+        if(NOT anything_new AND EXISTS "${fixup_timestamp_file}")
+            execute_process(
+                COMMAND "${LY_CODESIGN}" --verify --strict "${target_bundle_dir}"
+                RESULT_VARIABLE signature_result
+                ERROR_QUIET
+            )
+        endif()
     endif()
-    if(NOT anything_new)
-        get_bundle_main_executable("${target_bundle_dir}" main_bundle_executable)
-        ly_is_newer_than("${main_bundle_executable}" "${fixup_timestamp_file}" anything_new)
-    endif()
-    if(anything_new)
+    if(NOT signature_result EQUAL 0)
         # LYN-4502: Patch python bundle, it contains some windows executables, some files that fixup_bundle doesnt like and has
         # other issues that produce signature problems
         if(depends_on_python)
@@ -623,9 +669,10 @@ if(target_bundle_content_dir)
             endif()
         endif()
 
-        find_program(LY_CODESIGN codesign REQUIRED)
-        execute_process(COMMAND "${LY_CODESIGN}" --force --deep --sign - "${target_bundle_dir}"
-            RESULT_VARIABLE codesign_result)
+        execute_process(
+            COMMAND "${LY_CODESIGN}" --force --deep --sign "${sign_identity}" ${sign_args} "${target_bundle_dir}"
+            RESULT_VARIABLE codesign_result
+        )
         if(NOT codesign_result EQUAL 0)
             message(FATAL_ERROR "Unable to sign '${target_bundle_dir}'")
         endif()

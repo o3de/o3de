@@ -9,6 +9,7 @@
 
 import argparse
 import hashlib
+import json
 import logging
 import os
 import pathlib
@@ -247,11 +248,12 @@ def create_link(src:pathlib.Path, tgt:pathlib.Path, copy):
     :param tgt:     The target of the new link
     :param copy:    Perform a directory copy instead of a link
     """
-    src = pathlib.Path(src)
+    # A relative link target would be resolved from the layout, which moves after staging.
+    src = pathlib.Path(src).absolute()
     tgt = pathlib.Path(tgt)
     if copy:
         # Remove the exist target
-        if tgt.exists():
+        if tgt.is_symlink() or tgt.exists():
             if tgt.is_symlink():
                 tgt.unlink()
             else:
@@ -272,7 +274,7 @@ def create_link(src:pathlib.Path, tgt:pathlib.Path, copy):
                 import _winapi
                 _winapi.CreateJunction(str(src), str(tgt))
             else:
-                if tgt.exists():
+                if tgt.is_symlink() or tgt.exists():
                     tgt.unlink()
                 tgt.symlink_to(src, target_is_directory=True)
         except OSError as e:
@@ -305,7 +307,7 @@ def construct_and_validate_cache_project_asset_folder(project_path, asset_type, 
     # Expected source of the project assets was not found
     if not warn_on_missing_project_cache:
         raise common.LmbrCmdError(
-            f'Missing compiled assets folder for the project at path {project_path}."'
+            f'Missing compiled assets folder for the project at path {project_path}.'
             f' Make sure that assets for "{asset_type}" have been built',
             common.ERROR_CODE_ERROR_DIRECTORY)
 
@@ -331,46 +333,31 @@ def sync_layout_vfs(target_platform, project_path, asset_type, warning_on_missin
                                                                        asset_type=asset_type,
                                                                        warn_on_missing_project_cache=warning_on_missing_assets)
 
+    if not project_asset_folder:
+        logging.warning("Cannot locate built assets for project at %s", project_path)
+        return
+
     vfs_asset_source = os.path.join(project_asset_folder, 'config')
     if not os.path.isdir(vfs_asset_source):
         raise common.LmbrCmdError("Cache folder for the project '{}' missing 'config' folder".format(project_path),
                                   common.ERROR_CODE_ERROR_DIRECTORY)
 
-    # create a temporary folder that will serve as a working junction point into the layout
-    hasher = hashlib.md5()
-    hasher.update(project_path.encode('UTF-8'))
-    result = hasher.hexdigest()
+    # Mac bundles contain the live config and gem links directly, independent of temporary storage.
+    if os.path.isdir(layout_target):
+        remove_link(layout_target)
+    if copy or target_platform.lower() == 'mac':
+        os.makedirs(layout_target, exist_ok=True)
+    else:
+        layout_hash = hashlib.md5(os.path.abspath(layout_target).encode('UTF-8')).hexdigest()
+        staging = os.path.join(tempfile.gettempdir(), f'ly-layout-{layout_hash}', 'vfs')
+        remove_link(staging)
+        os.makedirs(staging, exist_ok=True)
+        create_link(staging, layout_target, copy)
 
-    temp_dir = tempfile.gettempdir()
-    temp_vfs_layout_path = os.path.join(temp_dir, 'ly-layout-{}'.format(result), 'vfs')
-    temp_vfs_layout_project_path = temp_vfs_layout_path
-
-    temp_vfs_layout_project_config_path = os.path.join(temp_vfs_layout_project_path, 'config')
-
-    # If the temporary folder was created previously, always reset it
-    if os.path.isdir(temp_vfs_layout_project_path):
-        if os.path.isdir(temp_vfs_layout_project_config_path):
-            os.rmdir(temp_vfs_layout_project_config_path)
-        shutil.rmtree(temp_vfs_layout_project_path)
-    os.makedirs(temp_vfs_layout_project_path, exist_ok=True)
-
-    # Create the 'project asset platform cache' junction before copying configuration files at the engine root to it
-    layout_project_folder_target = layout_target
-    # Remove previous layout folder if it is a directory
-    if os.path.isdir(layout_project_folder_target):
-        remove_link(layout_project_folder_target)
-    if os.path.isdir(temp_vfs_layout_project_path):
-        create_link(temp_vfs_layout_project_path, layout_project_folder_target, copy)
-
-    # Create the link
-    create_link(vfs_asset_source, temp_vfs_layout_project_config_path, copy)
+    create_link(vfs_asset_source, os.path.join(layout_target, 'config'), copy)
 
     # Copy minimum assets to the layout necessary for vfs
-    root_assets = ['engine.json',
-                   'bootstrap.client.debug.setreg', 'bootstrap.client.profile.setreg', 'bootstrap.client.release.setreg',
-                   'bootstrap.server.debug.setreg', 'bootstrap.server.profile.setreg', 'bootstrap.server.release.setreg',
-                   'bootstrap.unified.debug.setreg', 'bootstrap.unified.profile.setreg', 'bootstrap.unified.release.setreg']
-    for root_asset in root_assets:
+    for root_asset in VFS_ROOT_FILES:
         logging.debug("Copying %s -> %s",  os.path.join(project_asset_folder, root_asset), layout_target)
         shutil.copy2(os.path.join(project_asset_folder, root_asset), layout_target)
 
@@ -381,7 +368,6 @@ def sync_layout_vfs(target_platform, project_path, asset_type, warning_on_missin
         remove_link(layout_gems_folder_target)
     if os.path.isdir(layout_gems_folder_src):
         create_link(layout_gems_folder_src, layout_gems_folder_target, copy)
-
 
 
 def sync_layout_non_vfs(mode, target_platform, project_path, asset_type, warning_on_missing_assets, layout_target, override_pak_folder, copy):
@@ -400,21 +386,9 @@ def sync_layout_non_vfs(mode, target_platform, project_path, asset_type, warning
 
     assert mode in (ASSET_MODE_PAK, ASSET_MODE_LOOSE)
 
-    project_name = common.read_project_name_from_project_json(project_path)
-    if not project_name:
-        raise common.LmbrCmdError(f'Project at path {project_path} does not have a valid project.json')
-
-    project_name_lower = project_name.lower()
-    layout_gems_folder_target = os.path.join(layout_target, 'gems')
-    if os.path.isdir(layout_gems_folder_target):
-        remove_link(layout_gems_folder_target)
-
+    name = project_name(project_path)
     if mode == ASSET_MODE_PAK:
-        target_pak_folder_name = '{}_{}_paks'.format(project_name_lower, asset_type)
-        if override_pak_folder:
-            project_asset_folder = override_pak_folder
-        else:    
-            project_asset_folder = os.path.join(project_path, override_pak_folder or PAK_FOLDER_NAME, target_pak_folder_name)
+        project_asset_folder = pak_source(project_path, name, asset_type, override_pak_folder)
         if not os.path.isdir(project_asset_folder):
             if warning_on_missing_assets:
                 logging.warning(f'Pak folder for the project at path "{project_path}" is missing'
@@ -437,7 +411,7 @@ def sync_layout_non_vfs(mode, target_platform, project_path, asset_type, warning
     else:
         assert False, "Invalid Mode {}".format(mode)
 
-    # Create the 'project asset platform cache' junction before copying additional files to it
+    # The root already includes gems. Removing children through a linked root would modify the source cache.
     layout_project_folder_src = project_asset_folder
     # Remove previous layout folder if it is a directory
     if os.path.isdir(layout_target):
@@ -449,14 +423,6 @@ def sync_layout_non_vfs(mode, target_platform, project_path, asset_type, warning
     copy_asset_files_to_layout(project_asset_folder=project_asset_folder,
                                target_platform=target_platform,
                                layout_target=layout_target)
-
-    # Reset the 'gems' junction if any in the layout (only in loose mode).
-    layout_gems_folder_src = os.path.join(project_asset_folder, 'gems')
-
-    # The gems link only is valid in LOOSE mode. If in PAK, then dont re-link
-    if mode == ASSET_MODE_LOOSE and os.path.isdir(layout_gems_folder_src):
-        if os.path.isdir(layout_gems_folder_src):
-            create_link(layout_gems_folder_src, layout_gems_folder_target, copy)
 
 
 def sync_layout_pak(target_platform, project_path, asset_type, warning_on_missing_assets, layout_target,
@@ -490,6 +456,194 @@ ASSET_SYNC_MODE_FUNCTION = {
 }
 
 
+def project_name(project_path):
+    name = common.read_project_name_from_project_json(project_path)
+    if not name:
+        raise common.LmbrCmdError(f'Project at path {project_path} does not have a valid project.json')
+    return name
+
+
+def pak_source(project_path, name, asset_type, override):
+    if override:
+        return pathlib.Path(override)
+    return pathlib.Path(project_path) / PAK_FOLDER_NAME / f'{name.lower()}_{asset_type}_paks'
+
+
+VFS_ROOT_FILES = ['engine.json'] + [
+    f'bootstrap.{launcher}.{config}.setreg'
+    for launcher in ('client', 'server', 'unified')
+    for config in ('debug', 'profile', 'release')
+]
+
+
+def update_input_stamp(args, mode, name, source):
+    """Request deployment when inputs change or a deployed file goes missing."""
+    inputs = [mode, args.copy, name]
+    layout = pathlib.Path(args.layout_root) if args.layout_root else None
+    missing_output = False
+
+    def add_source(path, copy, parents=()):
+        nonlocal missing_output
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            inputs.append((str(path), 'missing'))
+            return
+        # Bundle fixup removes Finder metadata and interrupted signing files.
+        if layout and not missing_output and path.name != '.DS_Store' and path.suffix != '.cstemp':
+            missing_output = not (layout / path.relative_to(source)).exists()
+        if not copy:
+            # A linked directory stays live, but the link needs creating when it first appears.
+            inputs.append((str(path), stat.S_ISDIR(info.st_mode)))
+        elif stat.S_ISDIR(info.st_mode):
+            # Match copytree's handling of links inside package and VFS directories.
+            identity = (info.st_dev, info.st_ino)
+            if identity in parents:
+                raise common.LmbrCmdError(f'Circular asset directory link at {path}')
+            inputs.append(str(path))
+            for child in sorted(path.iterdir()):
+                add_source(child, True, (*parents, identity))
+        else:
+            inputs.append((str(path), info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+
+    if mode == ASSET_MODE_PAK:
+        add_source(source, args.copy)
+    elif mode == ASSET_MODE_VFS:
+        for name in ['config', 'gems']:
+            add_source(source / name, args.copy)
+        for name in VFS_ROOT_FILES:
+            add_source(source / name, True)
+    elif not args.copy:
+        add_source(source, False)
+
+    stamp = args.input_stamp
+    content = json.dumps(inputs)
+    if missing_output or not stamp.is_file() or stamp.read_text() != content:
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(content)
+
+
+def sync_layout(args, mode, destination):
+    ASSET_SYNC_MODE_FUNCTION[mode](
+        target_platform=args.platform,
+        project_path=args.project_path,
+        asset_type=args.asset_type,
+        warning_on_missing_assets=args.warn_on_missing_assets,
+        layout_target=os.path.normpath(destination),
+        override_pak_folder=args.override_pak_folder,
+        copy=args.copy)
+
+
+def bundle_entry(path):
+    info = path.lstat()
+    if stat.S_ISDIR(info.st_mode):
+        return 'directory'
+    return [info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+
+def bundle_entries(root):
+    # An incomplete listing cannot establish ownership. Never follow links into the project cache.
+    def walk(folder):
+        for path in folder.iterdir():
+            entry = bundle_entry(path)
+            yield str(path.relative_to(root)), entry
+            if entry == 'directory':
+                yield from walk(path)
+
+    if root.is_symlink():
+        return {}
+    return dict(walk(root))
+
+
+def sync_mac_bundle(args, mode):
+    """Validate ownership before replacing a layout, including transitions to and from linked builds."""
+    layout = pathlib.Path(args.layout_root)
+    manifest = args.mac_bundle_manifest
+    loose = args.copy and mode == ASSET_MODE_LOOSE
+
+    # Never follow an old layout link to the project cache, or use a manifest path as a deletion target.
+    if any(parent.is_symlink() for parent in list(layout.parents)[:3]):
+        raise common.LmbrCmdError(f'Refusing to update bundle assets through a symlink above {layout}')
+    if manifest.is_symlink() or (manifest.exists() and not manifest.is_file()):
+        raise common.LmbrCmdError(f'Invalid deployment record path {manifest}')
+    if layout.exists() and not layout.is_symlink() and not layout.is_dir():
+        raise common.LmbrCmdError(f'Expected an asset directory at {layout}')
+
+    def check_ownership(root):
+        entries = bundle_entries(root)
+        recovery = 'Use a fresh app output by configuring a new build directory.'
+        previous = {}
+        if entries and manifest.is_file():
+            try:
+                previous = json.loads(manifest.read_text(encoding='utf-8'))
+                if not isinstance(previous, dict):
+                    raise ValueError('Invalid file list')
+            except ValueError as error:
+                raise common.LmbrCmdError(f'Invalid deployment record {manifest}. {recovery}') from error
+
+        for name, entry in entries.items():
+            path = layout / name
+            if name in previous:
+                if previous[name] != entry:
+                    raise common.LmbrCmdError(f'Modified deployed asset {path}. {recovery}')
+            elif (not loose or name.lower().endswith('.pak') or name in VFS_ROOT_FILES
+                  or name.split(os.sep)[0] in ('config', 'gems')):
+                raise common.LmbrCmdError(f'Untracked asset {path}. {recovery}')
+        return previous.keys() & entries.keys()
+
+    if loose:
+        # A signed development app uses the live cache. Preserve unrelated resources already in the app.
+        args.layout_root = construct_and_validate_cache_project_asset_folder(
+            args.project_path, args.asset_type, args.warn_on_missing_assets)
+        if layout.is_symlink():
+            layout.unlink()
+        elif layout.is_dir():
+            for name in sorted(check_ownership(layout), reverse=True):
+                path = layout / name
+                if path.is_symlink() or path.is_file():
+                    path.unlink()
+                elif path.is_dir() and not any(path.iterdir()):
+                    path.rmdir()
+            if layout.is_dir() and not any(layout.iterdir()):
+                layout.rmdir()
+        manifest.unlink(missing_ok=True)
+        return
+
+    with tempfile.TemporaryDirectory(prefix=f'.{manifest.name}.', dir=manifest.parent) as scratch:
+        staged = pathlib.Path(scratch) / 'assets'
+        record = pathlib.Path(scratch) / 'manifest'
+        sync_layout(args, mode, staged)
+        if not staged.is_symlink() and staged.is_dir():
+            files = bundle_entries(staged)
+            record.write_text(json.dumps(files, sort_keys=True), encoding='utf-8')
+
+        layout.parent.mkdir(parents=True, exist_ok=True)
+        # Keep the old tree outside automatic cleanup until publication succeeds, even if rollback fails.
+        backup = None
+        if os.path.lexists(layout):
+            backup = layout.rename(f'{scratch}.previous')
+        installed = False
+        try:
+            if backup:
+                # Check the tree being replaced, including any edits made while staging.
+                check_ownership(backup)
+            if os.path.lexists(staged):
+                staged.rename(layout)
+                installed = True
+            if record.exists():
+                record.replace(manifest)
+            else:
+                manifest.unlink(missing_ok=True)
+        except BaseException:
+            if installed:
+                layout.rename(staged)
+            if backup:
+                backup.rename(layout)
+            raise
+        if backup:
+            backup.rename(pathlib.Path(scratch) / 'previous')
+
+
 def main(args):
     parser = argparse.ArgumentParser(description="Synchronize a project's assets to a layout folder")
 
@@ -513,9 +667,9 @@ def main(args):
                         choices=ALL_ASSET_MODES,
                         default=ASSET_MODE_LOOSE,
                         help='Asset Mode (vfs|pak|loose)')
-    parser.add_argument('-l', '--layout-root',
-                        help='The layout root to where the sync of the assets will occur',
-                        required=True)
+    parser.add_argument('-l', '--layout-root', help='Directory to synchronize.')
+    parser.add_argument('--input-stamp', type=pathlib.Path,
+                        help='Track changed inputs and missing layout outputs without deploying them.')
     parser.add_argument('--create-layout-root',
                         action='store_true',
                         help='If the layout root doesnt exist, create it')
@@ -529,6 +683,8 @@ def main(args):
     parser.add_argument('-c', '--copy',
                         action='store_true',
                         help='Copy the files instead of symlinking.')
+    parser.add_argument('--mac-bundle-manifest', type=pathlib.Path,
+                        help='Track assets owned by this Mac launcher across copied and linked builds.')
     parser.add_argument('--verify',
                         action='store_true',
                         help='Option to perform a verification and report warnings against bootstrap and system configs based on the asset mode and type.')
@@ -538,6 +694,8 @@ def main(args):
 
 
     parsed_args = parser.parse_args(args)
+    if not parsed_args.layout_root and (not parsed_args.input_stamp or parsed_args.mac_bundle_manifest):
+        parser.error('--layout-root is required for deployment and Mac bundle checks')
 
     # Prepare the logging
     logging.basicConfig(format='%(levelname)s: %(message)s', level=logging.DEBUG if parsed_args.debug else logging.INFO)
@@ -553,15 +711,35 @@ def main(args):
     if build_config in PAK_ONLY_BUILD_CONFIGS:
         input_asset_mode = ASSET_MODE_PAK
 
+    if parsed_args.input_stamp or parsed_args.mac_bundle_manifest:
+        name = project_name(parsed_args.project_path)
+        source = pathlib.Path(parsed_args.project_path) / CACHE_FOLDER_NAME / parsed_args.asset_type
+        if input_asset_mode == ASSET_MODE_PAK:
+            source = pak_source(parsed_args.project_path, name, parsed_args.asset_type, parsed_args.override_pak_folder)
+
+        if parsed_args.mac_bundle_manifest:
+            # A fresh launcher can use an external export cache. Never discard a prior deployment on a warning.
+            if parsed_args.mac_bundle_manifest.is_file() or pathlib.Path(parsed_args.layout_root).is_symlink():
+                parsed_args.warn_on_missing_assets = False
+            if input_asset_mode == ASSET_MODE_PAK:
+                if parsed_args.mode == ASSET_MODE_PAK or parsed_args.override_pak_folder or source.exists():
+                    parsed_args.warn_on_missing_assets = False
+                if not parsed_args.warn_on_missing_assets and not any(path.is_file() for path in source.glob('*.pak')):
+                    raise common.LmbrCmdError(f'No PAK files found in {source}', common.ERROR_CODE_ERROR_DIRECTORY)
+
+        if parsed_args.input_stamp:
+            update_input_stamp(parsed_args, input_asset_mode, name, source)
+            return
+
     logging.info("Starting (%s) Asset Synchronization in %s mode and project %s", parsed_args.asset_type, input_asset_mode, parsed_args.project_path)
     start_time = timeit.default_timer()
-    ASSET_SYNC_MODE_FUNCTION[input_asset_mode](target_platform=parsed_args.platform,
-                                               project_path=parsed_args.project_path,
-                                               asset_type=parsed_args.asset_type,
-                                               warning_on_missing_assets=parsed_args.warn_on_missing_assets,
-                                               layout_target=os.path.normpath(parsed_args.layout_root),
-                                               override_pak_folder=parsed_args.override_pak_folder,
-                                               copy=parsed_args.copy)
+    if parsed_args.mac_bundle_manifest:
+        sync_mac_bundle(parsed_args, input_asset_mode)
+        if not parsed_args.layout_root:
+            logging.warning("Cannot locate built assets for project at %s", parsed_args.project_path)
+            return
+    else:
+        sync_layout(parsed_args, input_asset_mode, parsed_args.layout_root)
     duration = timeit.default_timer() - start_time
     logging.info("Asset Synchronization complete {:.2f} seconds".format(duration))
 
