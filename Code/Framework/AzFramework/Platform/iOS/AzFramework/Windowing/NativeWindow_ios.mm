@@ -11,7 +11,6 @@
 #include <AzFramework/Components/NativeUISystemComponent.h>
 
 #include <UIKit/UIKit.h>
-@class NSWindow;
 
 namespace AzFramework
 {
@@ -33,12 +32,17 @@ namespace AzFramework
     private:
         bool IsLandscape() const;
 
-        UIWindow* m_nativeWindow;
+        UIWindow* m_nativeWindow = nil;
+        id m_sceneObserver = nil;
         uint32_t m_mainDisplayRefreshRate = 0;
     };
     
     NativeWindowImpl_Ios::~NativeWindowImpl_Ios()
     {
+        if (m_sceneObserver)
+        {
+            [NSNotificationCenter.defaultCenter removeObserver:m_sceneObserver];
+        }
         if (m_nativeWindow)
         {
             [m_nativeWindow release];
@@ -50,9 +54,40 @@ namespace AzFramework
                                           const WindowGeometry& geometry,
                                           [[maybe_unused]]const WindowStyleMasks& styleMasks)
     {
-        CGRect screenBounds = [[UIScreen mainScreen] bounds];
-        m_nativeWindow = [[UIWindow alloc] initWithFrame: screenBounds];
-        [m_nativeWindow makeKeyAndVisible];
+        auto attach = ^(UIScene* scene)
+        {
+            if (![scene isKindOfClass:UIWindowScene.class]
+                || ![scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]
+                || scene.activationState != UISceneActivationStateForegroundActive)
+            {
+                return;
+            }
+            auto* windowScene = static_cast<UIWindowScene*>(scene);
+            if (!m_nativeWindow)
+            {
+                m_nativeWindow = [[UIWindow alloc] initWithWindowScene:windowScene];
+            }
+            else if (!m_nativeWindow.windowScene
+                || m_nativeWindow.windowScene.activationState == UISceneActivationStateUnattached)
+            {
+                m_nativeWindow.windowScene = windowScene;
+            }
+            else
+            {
+                return;
+            }
+            [m_nativeWindow makeKeyAndVisible];
+        };
+
+        for (UIScene* scene in UIApplication.sharedApplication.connectedScenes)
+        {
+            attach(scene);
+        }
+        m_sceneObserver = [NSNotificationCenter.defaultCenter
+            addObserverForName:UISceneDidActivateNotification
+            object:nil
+            queue:nil
+            usingBlock:^(NSNotification* notification) { attach(notification.object); }];
         
         // On iOS we don't set the window size, we use the OS window's' size
         m_width = [[UIScreen mainScreen] nativeBounds].size.width;
