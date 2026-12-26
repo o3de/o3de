@@ -13,7 +13,7 @@
 #include <AzFramework/Process/ProcessWatcher.h>
 
 #include <cstdlib>
-#include <mach-o/dyld.h>
+#include <unistd.h>
 
 int main(int argc, char* argv[])
 {
@@ -32,39 +32,47 @@ int main(int argc, char* argv[])
     application.Create(AZ::ComponentApplication::Descriptor());
  
     AZ::IO::FixedMaxPath installedBinariesFolder;
-    if (auto settingsRegistry = AZ::SettingsRegistry::Get(); settingsRegistry != nullptr)
+    auto* settingsRegistry = AZ::SettingsRegistry::Get();
+    if (!settingsRegistry || !settingsRegistry->Get(installedBinariesFolder.Native(), AZ::SettingsRegistryMergeUtils::FilePathKey_InstalledBinaryFolder))
     {
-        if (settingsRegistry->Get(installedBinariesFolder.Native(), AZ::SettingsRegistryMergeUtils::FilePathKey_InstalledBinaryFolder))
-        {
-            installedBinariesFolder = enginePath / installedBinariesFolder;
-        }
+        AZ_Error("O3DE_SDK", false, "Missing InstalledBinariesFolder in BinariesInstallPath.setreg");
+        return EXIT_FAILURE;
     }
 
-    AZ::IO::FixedMaxPath shellPath = "/bin/sh";
-    AZStd::string parameters = AZStd::string::format("-c \"export LY_CMAKE_PATH=/usr/local/bin && \"%s/python/get_python.sh\"\"", enginePath.c_str());
-    AzFramework::ProcessLauncher::ProcessLaunchInfo shellProcessLaunch;
-    shellProcessLaunch.m_processExecutableString = AZStd::move(shellPath.Native());
-    shellProcessLaunch.m_commandlineParameters = parameters;
-    shellProcessLaunch.m_showWindow = true;
-    shellProcessLaunch.m_workingDirectory = enginePath.String();
-    AZStd::unique_ptr<AzFramework::ProcessWatcher> shellProcess(AzFramework::ProcessWatcher::LaunchProcess(shellProcessLaunch, AzFramework::ProcessCommunicationType::COMMUNICATOR_TYPE_NONE));
-    shellProcess->WaitForProcessToExit(120);
-    shellProcess.reset();
+    const auto projectManagerPath = enginePath / installedBinariesFolder / "o3de.app/Contents/MacOS/o3de";
+    if (access(projectManagerPath.c_str(), X_OK) != 0)
+    {
+        AZ_Error("O3DE_SDK", false, "Cannot run Project Manager at %s", projectManagerPath.c_str());
+        return EXIT_FAILURE;
+    }
 
-    parameters = AZStd::string::format("-c \"%s/scripts/o3de.sh register --this-engine\"", enginePath.c_str());
-    shellProcessLaunch.m_commandlineParameters = parameters;
-    shellProcess.reset(AzFramework::ProcessWatcher::LaunchProcess(shellProcessLaunch, AzFramework::ProcessCommunicationType::COMMUNICATOR_TYPE_NONE));
-    shellProcess->WaitForProcessToExit(120);
-    shellProcess.reset();
-    
-    AZ::IO::FixedMaxPath projectManagerPath = installedBinariesFolder/"o3de.app"/"Contents"/"MacOS"/"o3de";
+    // Use argv and the engine working directory so the shell never parses the installation path.
+    auto runScript = [&enginePath](AZStd::vector<AZStd::string> arguments)
+    {
+        AzFramework::ProcessLauncher::ProcessLaunchInfo info;
+        info.m_processExecutableString = "/bin/bash";
+        info.m_workingDirectory = enginePath.String();
+        info.m_commandlineParameters = AZStd::move(arguments);
+        AZStd::unique_ptr<AzFramework::ProcessWatcher> process(AzFramework::ProcessWatcher::LaunchProcess(info, AzFramework::ProcessCommunicationType::COMMUNICATOR_TYPE_NONE));
+        AZ::u32 exitCode = 0;
+        if (!process || !process->WaitForProcessToExit(120, &exitCode) || exitCode != 0)
+        {
+            AZ_Error("O3DE_SDK", false, "Failed to run %s", info.GetCommandLineParametersAsString().c_str());
+            return false;
+        }
+        return true;
+    };
+    if (!runScript({ "python/get_python.sh" }) || !runScript({ "scripts/o3de.sh", "register", "--this-engine" }))
+    {
+        return EXIT_FAILURE;
+    }
+
     AzFramework::ProcessLauncher::ProcessLaunchInfo processLaunchInfo;
-    processLaunchInfo.m_processExecutableString = AZStd::move(projectManagerPath.Native());
-    processLaunchInfo.m_showWindow = true;
-    AzFramework::ProcessLauncher::LaunchUnwatchedProcess(processLaunchInfo);
-
-    application.Destroy();
-
-    return 0;
+    processLaunchInfo.m_processExecutableString = projectManagerPath.String();
+    if (!AzFramework::ProcessLauncher::LaunchUnwatchedProcess(processLaunchInfo))
+    {
+        AZ_Error("O3DE_SDK", false, "Failed to launch %s", projectManagerPath.c_str());
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
 }
-

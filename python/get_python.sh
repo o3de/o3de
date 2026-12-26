@@ -16,29 +16,37 @@ while [ -h "$SOURCE" ]; do
 done
 
 DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
-cd $DIR
+cd "$DIR" || exit 1
 
 install_dependencies () {
     echo installing via pip...
-    $DIR/pip.sh install --no-deps -r $DIR/requirements.txt --disable-pip-version-check --no-warn-script-location
+    "$DIR/pip.sh" install --no-deps -r "$DIR/requirements.txt" --disable-pip-version-check --no-warn-script-location
     retVal=$?
     if [ $retVal -ne 0 ]; then
         echo "Failed to install the packages listed in $DIR/requirements.txt.  Check the log above!"
         return $retVal
     fi
 
-    # If we're building a container app, create a package from o3de then install that to remove absolute paths to o3de scripts
+    local package_dir="$DIR/../scripts/o3de"
+    local archive="$package_dir/dist/o3de.tar.gz"
     if [ "$O3DE_PACKAGE_TYPE" == "SNAP" ]; then
-        pushd $DIR/../scripts/o3de/
-        $DIR/python.sh setup.py sdist
-        popd
+        (cd "$package_dir" && "$DIR/python.sh" setup.py sdist) || return 1
     fi
-    # If the dist package is detected (result of a built container app), run the install of the o3de script library from the 
-    # dist package so that the egg-link file will not be created inside the o3de script folder
-    if [ -f $DIR/../scripts/o3de/dist/o3de-1.0.0.tar.gz ]; then
-        $DIR/pip.sh install $DIR/../scripts/o3de/dist/o3de-1.0.0.tar.gz --no-deps --disable-pip-version-check --no-cache
+
+    # Snap and older SDKs use versioned sdists. Ignore stale archives left by earlier installs.
+    if [[ "$O3DE_PACKAGE_TYPE" == "SNAP" || ( ! -f "$archive" && -d "$package_dir/dist" ) ]]; then
+        local version
+        version=$(cd "$package_dir" && "$DIR/python.sh" setup.py --version) || return 1
+        archive="$package_dir/dist/o3de-$version.tar.gz"
+    fi
+
+    if [ -f "$archive" ]; then
+        "$DIR/pip.sh" install "$archive" --no-deps --disable-pip-version-check --no-cache
+    elif [[ "$O3DE_PACKAGE_TYPE" == "SNAP" || "$DIR" == *.app/Contents/Engine/python ]]; then
+        echo "Missing Python package archive: $archive"
+        return 1
     else
-        $DIR/pip.sh install -e $DIR/../scripts/o3de --no-deps --disable-pip-version-check  --no-warn-script-location
+        "$DIR/pip.sh" install -e "$package_dir" --no-deps --disable-pip-version-check --no-warn-script-location
     fi
 
     retVal=$?
@@ -66,6 +74,7 @@ fi
 if [[ "$OSTYPE" = *"darwin"* ]];
 then
     PAL=Mac
+    export PATH="$PATH:/Applications/CMake.app/Contents/bin:/opt/homebrew/bin:/usr/local/bin"
     CMAKE_FOLDER_RELATIVE_TO_ROOT=CMake.app/Contents/bin
 
     MAC_HOST_ARCHITECTURE=$( uname -m )
@@ -98,7 +107,7 @@ else
 fi
 
 if ! [ -x "$(command -v cmake)" ]; then
-    if [ -z ${LY_CMAKE_PATH} ]; then
+    if [ -z "${LY_CMAKE_PATH}" ]; then
         # Check for the bundled cmake that ships with the installer at <engineRoot>/cmake/runtime/bin
         BUNDLED_CMAKE_PATH="$DIR/../cmake/runtime/bin"
         if [ -x "${BUNDLED_CMAKE_PATH}/cmake" ]; then
@@ -129,7 +138,7 @@ then
 fi
 LY_ROOT_FOLDER=$DIR/..
 
-cmake -DPAL_PLATFORM_NAME:string=$PAL -DLY_3RDPARTY_PATH:string=$LY_3RDPARTY_PATH -DLY_ROOT_FOLDER="$LY_ROOT_FOLDER" -DLY_HOST_ARCHITECTURE_NAME_EXTENSION=$PAL_ARCH -P $DIR/get_python.cmake
+cmake -DPAL_PLATFORM_NAME:string=$PAL -DLY_3RDPARTY_PATH:string="$LY_3RDPARTY_PATH" -DLY_ROOT_FOLDER="$LY_ROOT_FOLDER" -DLY_HOST_ARCHITECTURE_NAME_EXTENSION=$PAL_ARCH -P "$DIR/get_python.cmake"
 
 retVal=$?
 if [ $retVal -ne 0 ]; then

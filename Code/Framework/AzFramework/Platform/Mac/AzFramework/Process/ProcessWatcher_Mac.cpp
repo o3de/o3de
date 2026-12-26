@@ -18,6 +18,7 @@
 #include <AzCore/std/smart_ptr/shared_ptr.h>
 #include <AzCore/StringFunc/StringFunc.h>
 
+#include <cstdlib>
 #include <iostream>
 #include <errno.h>
 #include <signal.h>
@@ -42,13 +43,17 @@ namespace AzFramework
         {
             // Check exit code
             int exitCode = 0;
-            int result = waitpid(childProcessId, &exitCode, WNOHANG);
+            int result;
+            do
+            {
+                result = waitpid(childProcessId, &exitCode, WNOHANG);
+            } while (result == -1 && errno == EINTR);
 
             // result == 0 means child PID is still running, nothing to check
             if (result == -1)
             {
                 AZ_TracePrintf("ProcessWatcher", "IsChildProcessDone could not determine child process status (waitpid errno %d(%s)). assuming process either failed to launch or terminated unexpectedly\n", errno, strerror(errno));
-                exitCode = 0;
+                exitCode = EXIT_FAILURE;
             }
             else if (result == childProcessId)
             {
@@ -379,36 +384,17 @@ namespace AzFramework
 
     bool ProcessWatcher::WaitForProcessToExit(AZ::u32 waitTimeInSeconds, AZ::u32* outExitCode /*= nullptr*/)
     {
-        AZ_UNUSED(outExitCode);
-
-        if (IsChildProcessDone(m_pWatcherData->m_childProcessId))
+        const time_t startTime = time(nullptr);
+        AZ_Assert(startTime != -1, "time(0) returned an invalid time");
+        while (IsProcessRunning(outExitCode))
         {
-            // Already exited
-            return true;
-        }
-
-        bool isProcessDone = false;
-        time_t startTime = time(nullptr);
-        time_t currentTime = startTime;
-        AZ_Assert(currentTime != -1, "time(0) returned an invalid time");
-        while (((currentTime - startTime) < waitTimeInSeconds) && !isProcessDone)
-        {
-            usleep(100);
-            int wait_status = 0;
-            int result = waitpid(m_pWatcherData->m_childProcessId, &wait_status, WNOHANG);
-            if (result == m_pWatcherData->m_childProcessId)
+            if (time(nullptr) - startTime >= waitTimeInSeconds)
             {
-                isProcessDone = true;
-                m_pWatcherData->m_childProcessIsDone = true;
-                if (outExitCode)
-                {
-                    *outExitCode = static_cast<AZ::u32>(WEXITSTATUS(wait_status));
-                }
+                return false;
             }
-            currentTime = time(nullptr);
+            usleep(100);
         }
-        //returns false if process is still running after time
-        return isProcessDone;
+        return true;
     }
 
     void ProcessWatcher::TerminateProcess(AZ::u32 exitCode)
