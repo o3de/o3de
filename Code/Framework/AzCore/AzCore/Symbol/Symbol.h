@@ -174,38 +174,33 @@ namespace AZ::Internal
     }
 } // namespace AZ::Internal
 
-namespace AZ::Literals
+//! Checks the spelling at compile time and reuses the Symbol after first use.
+//! First use terminates if the spelling cannot be stored.
+//! @code
+//! auto label = "BaseColor"_sym;
+//! @endcode
+template<AZ::Internal::SymbolLiteral Literal>
+[[nodiscard]]
+AZ_FORCE_INLINE AZ::Symbol operator""_sym()
 {
-    //! Checks the spelling at compile time and reuses the Symbol after first use.
-    //! First use terminates if the spelling cannot be stored.
-    //! @code
-    //! auto label = "BaseColor"_sym;
-    //! @endcode
-    template<Internal::SymbolLiteral Literal>
-    [[nodiscard]]
-    AZ_FORCE_INLINE Symbol operator""_sym()
+    constexpr AZStd::string_view value{Literal.m_value, Literal.GetSize()};
+    static_assert(AZ::Symbol::IsValid(value), "AZ::Symbol literals require valid UTF-8 without embedded null characters");
+
+    if constexpr (Literal.GetSize() == 0)
     {
-        constexpr AZStd::string_view value{Literal.m_value, Literal.GetSize()};
-        static_assert(Symbol::IsValid(value), "AZ::Symbol literals require valid UTF-8 without embedded null characters");
-
-        if constexpr (Literal.GetSize() == 0)
-        {
-            return Symbol{};
-        }
-
-        // Racing first uses intern the same canonical handle. No caller waits on another literal initializer.
-        static_assert(AZStd::atomic<Symbol>::is_always_lock_free);
-        static constinit AZStd::atomic<Symbol> cached{};
-        Symbol symbol = cached.load(AZStd::memory_order_acquire);
-        if (symbol.IsEmpty())
-        {
-            symbol = Internal::CacheSymbolLiteral(cached, value.data(), value.size());
-        }
-        return symbol;
+        return AZ::Symbol{};
     }
-} // namespace AZ::Literals
 
-using AZ::Literals::operator""_sym;
+    // Racing first uses intern the same canonical handle. No caller waits on another literal initializer.
+    static_assert(AZStd::atomic<AZ::Symbol>::is_always_lock_free);
+    static constinit AZStd::atomic<AZ::Symbol> cached{};
+    AZ::Symbol symbol = cached.load(AZStd::memory_order_acquire);
+    if (symbol.IsEmpty())
+    {
+        symbol = AZ::Internal::CacheSymbolLiteral(cached, value.data(), value.size());
+    }
+    return symbol;
+}
 
 template<>
 struct AZStd::hash<AZ::Symbol>

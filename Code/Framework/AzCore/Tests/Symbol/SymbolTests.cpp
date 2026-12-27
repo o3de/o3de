@@ -412,8 +412,6 @@ namespace UnitTest
 
     TEST_F(SymbolTests, LiteralIsCanonicalAcrossTranslationUnits)
     {
-        using namespace AZ::Literals;
-
         EXPECT_EQ("CrossTranslationUnitSymbol"_sym, GetCrossTranslationUnitSymbol());
     }
 
@@ -467,10 +465,10 @@ namespace UnitTest
             }
             return AZ::Internal::SymbolLiteral{value};
         }();
-        const AZ::Symbol symbol = AZ::Literals::operator""_sym<literal>();
+        const AZ::Symbol symbol = ::operator""_sym<literal>();
         EXPECT_EQ(symbol.GetStringView().size(), 2048);
         EXPECT_EQ(symbol, AZ::Symbol{AZStd::string(2048, 'L')});
-        EXPECT_EQ(symbol, AZ::Literals::operator""_sym<literal>());
+        EXPECT_EQ(symbol, ::operator""_sym<literal>());
     }
 
     TEST_F(SymbolTests, ValuePolicyRejectsNewStorageWithoutChangingTextValidity)
