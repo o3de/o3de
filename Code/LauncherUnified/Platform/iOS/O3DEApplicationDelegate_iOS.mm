@@ -37,6 +37,7 @@ namespace
 
 @interface O3DEApplicationDelegate_iOS : NSObject<UIApplicationDelegate>
 {
+    bool m_launched;
 }
 @end    // O3DEApplicationDelegate_iOS Interface
 
@@ -77,6 +78,13 @@ namespace
 
 - (void)launchO3DEApplication
 {
+    // The app can lose activation between the notification and this deferred launch.
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+    {
+        m_launched = false;
+        return;
+    }
+
     const int exitCode = [self runO3DEApplication];
     exit(exitCode);
 }
@@ -87,31 +95,67 @@ namespace
     // testing framework will kill the "app" due to the lengthy bootstrap process
     if ([[NSProcessInfo processInfo] environment][@"XCTestConfigurationFilePath"] == nil)
     {
-        [self performSelector:@selector(launchO3DEApplication) withObject:nil afterDelay:0.0];
+        [NSNotificationCenter.defaultCenter
+            addObserver:self
+            selector:@selector(onWillResignActive:)
+            name:UIApplicationWillResignActiveNotification
+            object:nil];
+        [NSNotificationCenter.defaultCenter
+            addObserver:self
+            selector:@selector(onDidEnterBackground:)
+            name:UIApplicationDidEnterBackgroundNotification
+            object:nil];
+        [NSNotificationCenter.defaultCenter
+            addObserver:self
+            selector:@selector(onWillEnterForeground:)
+            name:UIApplicationWillEnterForegroundNotification
+            object:nil];
+        [NSNotificationCenter.defaultCenter
+            addObserver:self
+            selector:@selector(onDidBecomeActive:)
+            name:UIApplicationDidBecomeActiveNotification
+            object:nil];
     }
     return YES;
 }
 
-- (void)applicationWillResignActive:(UIApplication*)application
+- (UISceneConfiguration*)application:(UIApplication*)application
+    configurationForConnectingSceneSession:(UISceneSession*)session
+    options:(UISceneConnectionOptions*)options
+{
+    UISceneConfiguration* configuration = session.configuration;
+    if ([session.role isEqualToString:UIWindowSceneSessionRoleApplication] && !configuration.sceneClass)
+    {
+        configuration.sceneClass = UIWindowScene.class;
+    }
+    return configuration;
+}
+
+- (void)onWillResignActive:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnWillResignActive);
 }
 
-- (void)applicationDidEnterBackground:(UIApplication*)application
+- (void)onDidEnterBackground:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnDidEnterBackground);
 }
 
-- (void)applicationWillEnterForeground:(UIApplication*)application
+- (void)onWillEnterForeground:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnWillEnterForeground);
 }
 
-- (void)applicationDidBecomeActive:(UIApplication*)application
+- (void)onDidBecomeActive:(NSNotification*)notification
 {
+    if (!m_launched)
+    {
+        m_launched = true;
+        [self performSelector:@selector(launchO3DEApplication) withObject:nil afterDelay:0.0];
+    }
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnDidBecomeActive);
 }

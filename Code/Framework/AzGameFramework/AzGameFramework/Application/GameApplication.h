@@ -44,6 +44,9 @@ namespace AzGameFramework
         //! Set the flag indicating if console-only mode is supported. This is determined based on the platform that supports it.
         void SetConsoleModeSupported(bool supported);
 
+        //! Wait on the main thread until the platform allows the game to run.
+        void WaitForActivation();
+
     protected:
 
         //////////////////////////////////////////////////////////////////////////

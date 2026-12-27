@@ -39,6 +39,7 @@ namespace AzFramework
         // Application::Implementation
         void PumpSystemEventLoopOnce() override;
         void PumpSystemEventLoopUntilEmpty() override;
+        void WaitForActivation() override;
 
     private:
         ApplicationLifecycleEvents::Event m_lastEvent;
@@ -113,6 +114,18 @@ namespace AzFramework
             result = CFRunLoopRunInMode(kCFRunLoopDefaultMode, MaxSecondsInRunLoop, TRUE);
         }
         while (result == kCFRunLoopRunHandledSource);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    void ApplicationIos::WaitForActivation()
+    {
+        while (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+        {
+            @autoreleasepool
+            {
+                [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:NSDate.distantFuture];
+            }
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

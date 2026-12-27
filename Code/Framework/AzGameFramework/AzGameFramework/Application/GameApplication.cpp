@@ -97,6 +97,14 @@ namespace AzGameFramework
         m_consoleModeSupported = supported;
     }
 
+    void GameApplication::WaitForActivation()
+    {
+        if (m_pimpl)
+        {
+            m_pimpl->WaitForActivation();
+        }
+    }
+
     void GameApplication::StartCommon(AZ::Entity* systemEntity)
     {
         if (!this->m_headless)
