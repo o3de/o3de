@@ -32,13 +32,27 @@ if(NOT EXISTS ${ly_game_resource_folder})
 endif()
 
 
+set(ly_game_info_plist "${ly_game_resource_folder}/Info.plist")
+
 target_sources(${project_name}.GameLauncher PRIVATE ${ly_game_resource_folder}/Images.xcassets)
 set_target_properties(${project_name}.GameLauncher PROPERTIES
-    MACOSX_BUNDLE_INFO_PLIST ${ly_game_resource_folder}/Info.plist
+    MACOSX_BUNDLE_INFO_PLIST ${ly_game_info_plist}
     RESOURCE ${ly_game_resource_folder}/Images.xcassets
     XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME ${project_name}AppIcon
     XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME LaunchImage
 )
+
+# Apps built with the iOS 27 SDK or later must adopt the UIScene lifecycle, or UIKit terminates them at launch.
+if(EXISTS "${ly_game_info_plist}")
+    file(READ "${ly_game_info_plist}" ly_game_info_plist_contents)
+    string(FIND "${ly_game_info_plist_contents}" "<key>UIApplicationSceneManifest</key>" ly_scene_manifest_index)
+    if(ly_scene_manifest_index EQUAL -1)
+        message(WARNING "${ly_game_info_plist} has no UIApplicationSceneManifest entry. "
+            "The UIScene lifecycle is required with the iOS 27 SDK: apps that don't use it are terminated at launch. "
+            "Copy the UIApplicationSceneManifest entry from "
+            "${LY_ROOT_FOLDER}/Templates/DefaultProject/Template/Resources/Platform/iOS/Info.plist.")
+    endif()
+endif()
 
 set(layout_tool_dir ${LY_ROOT_FOLDER}/cmake/Tools)
 

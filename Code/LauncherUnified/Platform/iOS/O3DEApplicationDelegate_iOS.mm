@@ -32,6 +32,11 @@ namespace
         AZ::SystemUtilsApple::GetPathToUserApplicationSupportDirectory(AZStd::span(pathToApplicationPersistentStorage));
         return pathToApplicationPersistentStorage;
     }
+
+    bool IsApplicationWindowScene(UIScene* scene)
+    {
+        return [scene isKindOfClass:[UIWindowScene class]] && [scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication];
+    }
 }
 
 
@@ -83,34 +88,79 @@ namespace
 
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions
 {
+    // The UIScene lifecycle doesn't call the delegate's lifecycle methods, but both lifecycles post these notifications.
+    NSNotificationCenter* notificationCenter = [NSNotificationCenter defaultCenter];
+    [notificationCenter addObserver:self
+                           selector:@selector(onWillResignActive:)
+                               name:UIApplicationWillResignActiveNotification
+                             object:nil];
+    [notificationCenter addObserver:self
+                           selector:@selector(onDidEnterBackground:)
+                               name:UIApplicationDidEnterBackgroundNotification
+                             object:nil];
+    [notificationCenter addObserver:self
+                           selector:@selector(onWillEnterForeground:)
+                               name:UIApplicationWillEnterForegroundNotification
+                             object:nil];
+    [notificationCenter addObserver:self
+                           selector:@selector(onDidBecomeActive:)
+                               name:UIApplicationDidBecomeActiveNotification
+                             object:nil];
+
     // prevent the o3de runtime from running when launched in a xctest environment, otherwise the
     // testing framework will kill the "app" due to the lengthy bootstrap process
     if ([[NSProcessInfo processInfo] environment][@"XCTestConfigurationFilePath"] == nil)
     {
-        [self performSelector:@selector(launchO3DEApplication) withObject:nil afterDelay:0.0];
+        bool hasWindowScene = false;
+        for (UIScene* scene in [application connectedScenes])
+        {
+            hasWindowScene = hasWindowScene || IsApplicationWindowScene(scene);
+        }
+        if ([[NSBundle mainBundle] objectForInfoDictionaryKey:@"UIApplicationSceneManifest"] != nil && !hasWindowScene)
+        {
+            // Under the UIScene lifecycle the scene connects after this returns, and the window must attach to it.
+            [notificationCenter addObserver:self
+                                   selector:@selector(onSceneWillConnect:)
+                                       name:UISceneWillConnectNotification
+                                     object:nil];
+        }
+        else
+        {
+            [self performSelector:@selector(launchO3DEApplication) withObject:nil afterDelay:0.0];
+        }
     }
     return YES;
 }
 
-- (void)applicationWillResignActive:(UIApplication*)application
+- (void)onSceneWillConnect:(NSNotification*)notification
+{
+    if (IsApplicationWindowScene(notification.object))
+    {
+        [[NSNotificationCenter defaultCenter] removeObserver:self name:UISceneWillConnectNotification object:nil];
+        // Deferred so that UIKit finishes connecting the scene before the application's main loop takes over.
+        [self performSelector:@selector(launchO3DEApplication) withObject:nil afterDelay:0.0];
+    }
+}
+
+- (void)onWillResignActive:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnWillResignActive);
 }
 
-- (void)applicationDidEnterBackground:(UIApplication*)application
+- (void)onDidEnterBackground:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnDidEnterBackground);
 }
 
-- (void)applicationWillEnterForeground:(UIApplication*)application
+- (void)onWillEnterForeground:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnWillEnterForeground);
 }
 
-- (void)applicationDidBecomeActive:(UIApplication*)application
+- (void)onDidBecomeActive:(NSNotification*)notification
 {
     AzFramework::IosLifecycleEvents::Bus::Broadcast(
         &AzFramework::IosLifecycleEvents::Bus::Events::OnDidBecomeActive);
