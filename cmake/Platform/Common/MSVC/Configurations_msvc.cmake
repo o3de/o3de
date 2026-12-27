@@ -90,6 +90,7 @@ ly_append_configurations_options(
         /Gd             # Use _cdecl calling convention for all functions
         /MP             # Multicore compilation in Visual Studio
         /nologo         # Suppress Copyright and version number message
+        /utf-8          # Read source files as UTF-8, not as the PC's code page, which is different for each Windows language
         /W4             # Warning level 4
         /WX             # Warnings as errors
         /permissive-    # Conformance with standard
