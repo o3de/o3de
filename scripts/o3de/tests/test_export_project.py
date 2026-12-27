@@ -591,7 +591,7 @@ def test_mac_launcher_export_preserves_signature(tmp_path, archive, extension):
     for suffix in ['.assets', '.fixup.stamp']:
         (binaries / (app.name + suffix)).touch()
 
-    dest = tmp_path / 'Package 測試'
+    dest = tmp_path / 'Package \u6E2C\u8A66'
     layout = ExportLayoutConfig(dest, [], ['*.ServerLauncher'])
     setup_launcher_layout_directory(tmp_path, 'Example', 'mac', build, 'profile', [], layout, archive)
     unpacked = tmp_path / 'unpacked'
