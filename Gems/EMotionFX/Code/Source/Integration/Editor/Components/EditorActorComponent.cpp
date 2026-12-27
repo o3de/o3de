@@ -634,6 +634,100 @@ namespace EMotionFX
             }
         }
 
+        size_t EditorActorComponent::GetJointIndexByName(const char* name) const
+        {
+            // The component can be active before the actor asset has finished loading.
+            if (!m_actorInstance || !name)
+            {
+                return ActorComponentRequests::s_invalidJointIndex;
+            }
+
+            const Actor* actor = m_actorInstance->GetActor();
+            const Skeleton* skeleton = actor ? actor->GetSkeleton() : nullptr;
+            if (!skeleton)
+            {
+                return ActorComponentRequests::s_invalidJointIndex;
+            }
+
+            Node* node = skeleton->FindNodeByNameNoCase(name);
+            if (node)
+            {
+                return static_cast<size_t>(node->GetNodeIndex());
+            }
+
+            return ActorComponentRequests::s_invalidJointIndex;
+        }
+
+        AZ::Transform EditorActorComponent::GetJointTransform(size_t jointIndex, Space space) const
+        {
+            // The component can be active before the actor asset has finished loading.
+            if (!m_actorInstance)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
+
+            const Actor* actor = m_actorInstance->GetActor();
+            if (!actor)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
+
+            const size_t index = jointIndex;
+            const size_t numNodes = actor->GetNumNodes();
+
+            AZ_Error("EMotionFX", index < numNodes, "GetJointTransform: The joint index %zu is out of bounds [0;%zu]. Entity: %s",
+                index, numNodes, GetEntity()->GetName().c_str());
+
+            if (index >= numNodes)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
+
+            TransformData* transformData = m_actorInstance->GetTransformData();
+            Pose* currentPose = transformData ? transformData->GetCurrentPose() : nullptr;
+            if (!currentPose)
+            {
+                return AZ::Transform::CreateIdentity();
+            }
+            switch (space)
+            {
+            case Space::LocalSpace:
+                {
+                    return currentPose->GetLocalSpaceTransform(index).ToAZTransform();
+                }
+
+            case Space::ModelSpace:
+                {
+                    return currentPose->GetModelSpaceTransform(index).ToAZTransform();
+                }
+
+            case Space::WorldSpace:
+                {
+                    return currentPose->GetWorldSpaceTransform(index).ToAZTransform();
+                }
+
+            default:
+                AZ_Assert(false, "Unsupported space in GetJointTransform!");
+            }
+
+            return AZ::Transform::CreateIdentity();
+        }
+
+        Physics::AnimationConfiguration* EditorActorComponent::GetPhysicsConfig() const
+        {
+            if (m_actorInstance)
+            {
+                Actor* actor = m_actorInstance->GetActor();
+                const AZStd::shared_ptr<PhysicsSetup>& physicsSetup = actor->GetPhysicsSetup();
+                if (physicsSetup)
+                {
+                    return &physicsSetup->GetConfig();
+                }
+            }
+
+            return nullptr;
+        }
+
         void EditorActorComponent::UpdateRenderFlags()
         {
             m_renderFlags = ActorRenderFlags::None;

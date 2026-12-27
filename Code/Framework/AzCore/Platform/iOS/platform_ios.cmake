@@ -6,20 +6,11 @@
 #
 #
 
-set(__azcore_dependencies)
-
-find_library(FOUNDATION_LIBRARY Foundation)
-list(APPEND __azcore_dependencies ${FOUNDATION_LIBRARY})
-
-
-if (NOT LY_MONOLITHIC_GAME)
-    find_library(UI_KIT_FRAMEWORK UIKit)
-    list(APPEND __azcore_dependencies ${UI_KIT_FRAMEWORK})
-endif()
-
-
-
 set(LY_BUILD_DEPENDENCIES
     PRIVATE
-        ${__azcore_dependencies}
+        "$<LINK_LIBRARY:FRAMEWORK,Foundation>"
 )
+
+if(NOT LY_MONOLITHIC_GAME)
+    list(APPEND LY_BUILD_DEPENDENCIES "$<LINK_LIBRARY:FRAMEWORK,UIKit>")
+endif()

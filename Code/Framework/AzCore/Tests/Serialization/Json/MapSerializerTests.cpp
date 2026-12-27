@@ -537,6 +537,25 @@ namespace JsonSerializationTests
         EXPECT_STRCASEEQ("value_42", worldKey->second.m_value.c_str());
     }
 
+    TEST_F(JsonMapSerializerTests, Load_UnsupportedStringKey_PreservesEmptyKeyValue)
+    {
+        using namespace AZ::JsonSerializationResult;
+
+        m_jsonDocument->Parse(R"([
+            { "Key": null, "Value": "discarded" },
+            { "Key": "next", "Value": "accepted" }
+        ])");
+        ASSERT_FALSE(m_jsonDocument->HasParseError());
+
+        StringMap values{{"", "original"}};
+        const ResultCode result = AZ::JsonSerialization::Load(values, *m_jsonDocument, *m_deserializationSettings);
+
+        EXPECT_EQ(Processing::PartialAlter, result.GetProcessing());
+        EXPECT_EQ(Outcomes::Unavailable, result.GetOutcome());
+        const StringMap expected{{"", "original"}, {"next", "accepted"}};
+        EXPECT_EQ(expected, values);
+    }
+
     TEST_F(JsonMapSerializerTests, Load_DuplicateKey_EntryUpdated)
     {
         using namespace AZ::JsonSerializationResult;

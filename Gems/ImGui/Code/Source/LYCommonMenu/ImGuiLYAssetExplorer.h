@@ -84,7 +84,7 @@ namespace ImGui
         bool m_inWorld_drawLabel;
         bool m_inWorld_label_monoSpace;
         bool m_inWorld_label_framed;
-        ImColor m_inWorld_label_textColor;
+        AZ::Color m_inWorld_label_textColor;
         float m_inWorld_labelTextSize;
         bool m_inWorld_drawAABB;
         bool m_inWorld_debugDrawMesh;

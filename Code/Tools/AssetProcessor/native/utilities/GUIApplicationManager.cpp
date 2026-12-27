@@ -542,7 +542,6 @@ bool GUIApplicationManager::PostActivate()
 
 void GUIApplicationManager::CreateQtApplication()
 {
-    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
     // Qt actually modifies the argc and argv, you must pass the real ones in as ref so it can.

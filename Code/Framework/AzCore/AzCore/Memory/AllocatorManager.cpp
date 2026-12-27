@@ -24,6 +24,7 @@
 #include <AzCore/std/parallel/lock.h>
 #include <AzCore/std/containers/array.h>
 #include <AzCore/std/smart_ptr/make_shared.h>
+#include <AzCore/Symbol/Internal/SymbolAllocator.h>
 #include <AzCore/Utils/Utils.h>
 
 namespace AZ
@@ -466,6 +467,9 @@ namespace AZ
         m_numAllocators = 0;
         m_isAllocatorLeaking = false;
         m_defaultTrackingRecordMode = Debug::AllocationRecords::Mode::RECORD_NO_RECORDS;
+
+        // Symbol storage must work before the manager exists, so it cannot self-register on first use.
+        RegisterAllocator(&Internal::SymbolAllocator::Instance());
     }
 
     //=========================================================================

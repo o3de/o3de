@@ -54,6 +54,7 @@ set(FILES
     ../Common/UnixLike/AzCore/Math/Random_UnixLike.h
     AzCore/Module/DynamicModuleHandle_iOS.cpp
     ../Common/UnixLike/AzCore/Module/DynamicModuleHandle_UnixLike.cpp
+    ../Common/UnixLike/AzCore/Symbol/SymbolPlatform_UnixLike.cpp
     AzCore/NativeUI/NativeUISystemComponent_iOS.mm
     ../Common/UnixLike/AzCore/PlatformIncl_UnixLike.h
     ../Common/UnixLike/AzCore/Platform_UnixLike.cpp

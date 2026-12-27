@@ -22,14 +22,13 @@ ly_add_target(
     COMPILE_DEFINITIONS
         PRIVATE
             ${SCRIPT_CANVAS_DEV_COMMON_DEFINES}
-            IMGUI_ENABLED
     BUILD_DEPENDENCIES
         PUBLIC
             Gem::ScriptCanvas.API
         PRIVATE
             AZ::AzCore
             AZ::AzFramework
-            Gem::ImGui.imguilib           
+            Gem::ImGui.Headers
 )
 
 ly_add_target(

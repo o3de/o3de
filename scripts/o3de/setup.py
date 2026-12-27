@@ -31,8 +31,6 @@ if __name__ == '__main__':
         packages=find_packages(where='.', include=['o3de'], exclude=['tests']),
         install_requires=[
         ],
-        tests_require=[
-        ],
         entry_points={
         },
     )

@@ -70,7 +70,6 @@ RUN apt-get update \
             cmake-qt-gui \
             git \
             git-lfs \
-            libglu1-mesa-dev \
             libxcb-xinerama0 \
             libfontconfig1-dev \
             libxcb-xkb-dev \
@@ -89,7 +88,6 @@ RUN apt-get update \
             ninja-build \
             python3-pip \
             software-properties-common \
-            mesa-common-dev \
             libvulkan1 \
             gedit \
             xdg-utils \

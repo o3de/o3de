@@ -771,8 +771,12 @@ namespace O3DE::ProjectManager
 
     AZ::Outcome<GemInfo> PythonBindings::GetGemInfo(const QString& path, const QString& projectPath)
     {
-        GemInfo gemInfo = GemInfoFromPath(QString_To_Py_String(path), QString_To_Py_Path(projectPath));
-        if (gemInfo.IsValid())
+        GemInfo gemInfo;
+        const bool result = ExecuteWithLock([&]
+        {
+            gemInfo = GemInfoFromPath(QString_To_Py_String(path), QString_To_Py_Path(projectPath));
+        });
+        if (result && gemInfo.IsValid())
         {
             return AZ::Success(AZStd::move(gemInfo));
         }
@@ -1064,8 +1068,12 @@ namespace O3DE::ProjectManager
 
     AZ::Outcome<ProjectInfo> PythonBindings::GetProject(const QString& path)
     {
-        ProjectInfo projectInfo = ProjectInfoFromPath(QString_To_Py_Path(path));
-        if (projectInfo.IsValid())
+        ProjectInfo projectInfo;
+        const bool result = ExecuteWithLock([&]
+        {
+            projectInfo = ProjectInfoFromPath(QString_To_Py_Path(path));
+        });
+        if (result && projectInfo.IsValid())
         {
             return AZ::Success(AZStd::move(projectInfo));
         }

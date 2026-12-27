@@ -18,6 +18,9 @@
 
 #if TARGET_IPHONE_SIMULATOR
 #define IOS_SIMULATOR
+#endif
+
+#if defined(__x86_64__)
 #include <xmmintrin.h>
 #define _CPU_AMD64
 #define _CPU_SSE

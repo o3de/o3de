@@ -9,13 +9,12 @@
 #pragma once
 
 #include <AzNetworking/Serialization/ISerializer.h>
-#include <AzNetworking/Serialization/AbstractValue.h>
 #include <AzNetworking/Serialization/NetworkInputSerializer.h>
 #include <AzNetworking/Serialization/NetworkOutputSerializer.h>
 #include <AzNetworking/DataStructures/FixedSizeVectorBitset.h>
 #include <AzNetworking/DataStructures/ByteBuffer.h>
-#include <AzCore/Utils/TypeHash.h>
-#include <AzCore/std/containers/unordered_map.h>
+#include <AzCore/std/containers/vector.h>
+#include <AzCore/std/containers/variant.h>
 
 namespace AzNetworking
 {
@@ -41,6 +40,9 @@ namespace AzNetworking
 
     private:
 
+        friend class DeltaSerializerCreate;
+        void Clear();
+
         FixedSizeVectorBitset<255> m_dirtyBits;
         ByteBuffer<1024> m_deltaBytes;
     };
@@ -48,7 +50,7 @@ namespace AzNetworking
     //! A serializer that is used to produce a SerializerDelta between two objects.
     //! This delta can be reapplied to the same base object to reconstruct the second object using 
     //! the DeltaSerializerApply serializer
-    //! NOTE: The objects serialized must have a consistent serialization footprint i.e. no changes in branches during serialization
+    //! The objects must visit the same fields in the same order. Unordered containers are unsupported.
     class DeltaSerializerCreate
         : public ISerializer
     {
@@ -104,12 +106,14 @@ namespace AzNetworking
 
         bool m_gatheringRecords = false;
         uint32_t m_objectCounter = 0;
-        AZStd::vector<AbstractValue::BaseValue*> m_records;
+        using Record = AZStd::variant<bool, int8_t, int16_t, int32_t, long, AZ::s64,
+            uint8_t, uint16_t, uint32_t, unsigned long, AZ::u64, float, double, uint8_t*>;
+        AZStd::vector<Record> m_records;
         NetworkInputSerializer m_dataSerializer;
     };
 
     //! A serializer that is used to apply a SerializerDelta to a base object in order to reconstruct the second object.
-    //! NOTE: The objects serialized must have a consistent serialization footprint i.e. no changes in branches during serialization
+    //! The objects must visit the same fields in the same order. Unordered containers are unsupported.
     class DeltaSerializerApply
         : public ISerializer
     {

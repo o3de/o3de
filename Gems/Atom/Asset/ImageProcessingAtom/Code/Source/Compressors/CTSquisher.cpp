@@ -7,6 +7,8 @@
  */
 
 
+#include <AzCore/Math/MathUtils.h> // for RoundUpToMultiple
+
 #include <Atom/ImageProcessing/ImageObject.h>
 #include <Processing/ImageToProcess.h>
 #include <Processing/PixelFormatInfo.h>
@@ -151,7 +153,10 @@ namespace ImageProcessingAtom
     EPixelFormat CTSquisher::GetSuggestedUncompressedFormat(EPixelFormat compressedfmt, EPixelFormat uncompressedfmt) const
     {
         //special cases
-        if (compressedfmt == ePixelFormat_BC6UH || compressedfmt == ePixelFormat_BC5 || compressedfmt == ePixelFormat_BC5s)
+        // BC4s added:  8-bit pixels are unsigned, but squish interprets as signed, leading to negatives.
+        // Upconvert to float to avoid asserts in debug.
+        if (compressedfmt == ePixelFormat_BC6UH || compressedfmt == ePixelFormat_BC4s ||
+            compressedfmt == ePixelFormat_BC5 || compressedfmt == ePixelFormat_BC5s)
         {
             return ePixelFormat_R32G32B32A32F;
         }
@@ -253,7 +258,30 @@ namespace ImageProcessingAtom
             decompress.userInputFunction = CrySquisherInputCallback;
             decompress.preset = GetCompressPreset(fmtSrc, fmtDst);
 
+            // Decode whole blocks into an aligned image so padding texels cannot be mapped onto valid edge pixels
+            IImageObjectPtr padded;
+            if (dwLocalWidth % 4 != 0 || dwLocalHeight % 4 != 0)
+            {
+                decompress.width = AZ::RoundUpToMultiple(dwLocalWidth, 4u);
+                decompress.height = AZ::RoundUpToMultiple(dwLocalHeight, 4u);
+                padded.reset(IImageObject::CreateImage(decompress.width, decompress.height, 1, fmtDst));
+                padded->ClearColor(0, 0, 0, 1);
+                AZ::u8* buffer = nullptr;
+                padded->GetImagePointer(0, buffer, decompress.pitch);
+                decompress.dstBuffer = buffer;
+            }
+
             CryTextureSquisher::Decompress(decompress);
+
+            if (padded)
+            {
+                // if we adjusted for padding above... copy only the logical extent of the image.
+                const auto* buffer = static_cast<const AZ::u8*>(decompress.dstBuffer);
+                for (size_t row = 0; row < dwLocalHeight; ++row)
+                {
+                    memcpy(pDstMem + row * dwDstPitch, buffer + row * decompress.pitch, dwDstPitch);
+                }
+            }
         }
 
         // CTsquish operates on native normal vectors when floating-point

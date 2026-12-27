@@ -53,6 +53,7 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                 AZ_NUMERICCAST_ENABLED
         BUILD_DEPENDENCIES
             PRIVATE
+                3rdParty::OpenSSL
                 AZ::AzFramework
                 AZ::AzNetworking
                 AZ::AzTestShared
@@ -68,6 +69,11 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
         NAME AZ::AzNetworking.Tests.Sandbox
         TARGET AZ::AzNetworking.Tests
         TEST_SUITE sandbox
+    )
+
+    ly_add_googlebenchmark(
+        NAME AZ::AzNetworking.Benchmarks
+        TARGET AZ::AzNetworking.Tests
     )
     
 endif()

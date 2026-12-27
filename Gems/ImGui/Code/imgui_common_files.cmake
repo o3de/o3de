@@ -7,8 +7,6 @@
 #
 
 set(FILES
-    Include/ImGuiBus.h
-    Include/ImGuiContextScope.h
     Source/ImGuiColorDefines.h
     Source/ImGuiManager.h
     Source/ImGuiManager.cpp

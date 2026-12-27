@@ -32,31 +32,31 @@ build projects.
 Ubuntu / Debian:
 
   # to run
-  sudo apt install libglu1-mesa libegl1 libfontconfig1 libxkbcommon0 \
+  sudo apt install libfontconfig1 libxkbcommon0 \
       libxkbcommon-x11-0 libxcb-xinerama0 libxcb-xinput0 libxcb-xfixes0 \
       libxcb-randr0 libxcb-keysyms1 libxcb-cursor0 libpcre2-16-0 zlib1g \
       libunwind8 libzstd1 libcurl4 libtcl8.6 libtk8.6
   # to build projects
-  sudo apt install clang ninja-build pkg-config libglu1-mesa-dev \
-      mesa-common-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  sudo apt install clang ninja-build pkg-config \
+      libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev \
       libxcb-xkb-dev libxcb-xfixes0-dev libxcb-xinput-dev libxcb-randr0-dev \
       libxcb-keysyms1-dev zlib1g-dev libunwind-dev libzstd-dev
 
 Fedora:
 
   # to run
-  sudo dnf install mesa-libGLU mesa-libEGL fontconfig libxkbcommon \
+  sudo dnf install fontconfig libxkbcommon \
       libxkbcommon-x11 libxcb xcb-util-keysyms xcb-util-cursor pcre2-utf16 \
       zlib libunwind libzstd libcurl tcl tk
   # to build projects
-  sudo dnf install clang ninja-build pkgconf-pkg-config mesa-libGLU-devel \
+  sudo dnf install clang ninja-build pkgconf-pkg-config \
       fontconfig-devel libxkbcommon-devel libxkbcommon-x11-devel libxcb-devel \
       xcb-util-keysyms-devel zlib-devel libunwind-devel libzstd-devel
 
 Arch:
 
   # to run
-  sudo pacman -S --needed glu mesa fontconfig libxkbcommon libxkbcommon-x11 \
+  sudo pacman -S --needed fontconfig libxkbcommon libxkbcommon-x11 \
       libxcb xcb-util-keysyms xcb-util-cursor pcre2 zlib libunwind zstd curl \
       tcl tk
   # to build projects

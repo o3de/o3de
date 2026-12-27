@@ -66,6 +66,12 @@ namespace EMotionFX
             void EnableInstanceUpdate(bool enable) override;
             void SetRayTracingEnabled(bool enabled) override;
 
+            /* Implementation of those 3 fuctions from ActorComponent to EditorActorComponent,
+             * then "Simulate in editor" will take colliders into consideration. */
+            size_t GetJointIndexByName(const char* name) const override;
+            AZ::Transform GetJointTransform(size_t jointIndex, Space space) const override;
+            Physics::AnimationConfiguration* GetPhysicsConfig() const override;
+
             // EditorActorComponentRequestBus overrides ...
             const AZ::Data::AssetId& GetActorAssetId() override;
             AZ::EntityId GetAttachedToEntityId() const override;

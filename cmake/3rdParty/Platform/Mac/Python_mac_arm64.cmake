@@ -9,10 +9,10 @@
 # Setup the Python global variables and download and associate python to the correct package
 
 # Python package info
-ly_set(LY_PYTHON_VERSION 3.15.2)
+ly_set(LY_PYTHON_VERSION 3.15.3)
 ly_set(LY_PYTHON_VERSION_MAJOR_MINOR 3.15)
-ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.2-rev2-mac-arm64)
-ly_set(LY_PYTHON_PACKAGE_HASH bf6c6f10e6b78f11426eb74eea86a338f3f7357c226ce034a2ef194e1140792f)
+ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.3-rev1-mac-a64)
+ly_set(LY_PYTHON_PACKAGE_HASH 8e6e583ad856864fb22ac7f533e7b72cdc1d90fbe0591bd8dfb07858503f9687)
 
 # Python package relative paths
 ly_set(LY_PYTHON_BIN_PATH "python/Python.framework/Versions/Current/bin/")

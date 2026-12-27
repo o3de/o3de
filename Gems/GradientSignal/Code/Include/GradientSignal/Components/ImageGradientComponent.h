@@ -12,8 +12,6 @@
 #include <AzCore/Asset/AssetCommon.h>
 #include <AzCore/Component/Component.h>
 #include <AzCore/Math/Vector2.h>
-#include <AzCore/Serialization/Json/BaseJsonSerializer.h>
-#include <AzCore/Serialization/Json/RegistrationContext.h>
 #include <AzCore/std/parallel/shared_mutex.h>
 #include <AzFramework/PaintBrush/PaintBrush.h>
 #include <AzFramework/PaintBrush/PaintBrushNotificationBus.h>
@@ -26,19 +24,6 @@
 
 namespace GradientSignal
 {
-    // Custom JSON serializer for ImageGradientConfig to handle version conversion
-    class JsonImageGradientConfigSerializer
-        : public AZ::BaseJsonSerializer
-    {
-    public:
-        AZ_RTTI(GradientSignal::JsonImageGradientConfigSerializer, "{C5B982C8-2E81-45C3-8932-B6F54B28F493}", AZ::BaseJsonSerializer);
-        AZ_CLASS_ALLOCATOR_DECL;
-
-        AZ::JsonSerializationResult::Result Load(
-            void* outputValue, const AZ::Uuid& outputValueTypeId, const rapidjson::Value& inputValue,
-            AZ::JsonDeserializerContext& context) override;
-    };
-
     enum class ChannelToUse : AZ::u8
     {
         Red,

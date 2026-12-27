@@ -56,6 +56,7 @@ set(FILES
     ../Common/UnixLike/AzCore/Math/Random_UnixLike.cpp
     ../Common/UnixLike/AzCore/Math/Random_UnixLike.h
     ../Common/UnixLike/AzCore/Module/DynamicModuleHandle_UnixLike.cpp
+    ../Common/UnixLike/AzCore/Symbol/SymbolPlatform_UnixLike.cpp
     AzCore/Module/DynamicModuleHandle_Android.cpp
     AzCore/NativeUI/NativeUISystemComponent_Android.cpp
     ../Common/UnixLike/AzCore/Settings/CommandLineParser_UnixLike.cpp

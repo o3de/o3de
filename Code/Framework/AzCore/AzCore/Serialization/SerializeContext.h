@@ -1309,11 +1309,12 @@ namespace AZ::Serialize
             DT_TEXT,        ///< data points to a string representation of the data
             DT_BINARY,      ///< data points to a binary representation of the data in native endian
             DT_BINARY_BE,   ///< data points to a binary representation of the data in big endian
+            DT_NONE,        ///< No value has been supplied. A serialized value can have zero bytes.
         };
 
         const char* m_name;         ///< Name of the parameter, they must be unique with in the scope of the class.
         AZ::Crc32       m_nameCrc;      ///< CRC32 of name
-        DataType        m_dataType;     ///< What type of data, if we have any.
+        DataType        m_dataType = DT_NONE;     ///< What type of data, if we have any.
         Uuid            m_id = AZ::Uuid::CreateNull();           ///< Reference ID, the meaning can change depending on what are we referencing.
         unsigned int    m_version;  ///< Version of data in the stream. This can be the current version or older. Newer version will be handled internally.
         size_t          m_dataSize; ///< Size of the data pointed by "data" in bytes.
@@ -2319,7 +2320,7 @@ namespace AZ::Serialize
 
             if (classData && classData->m_serializer)
             {
-                if (m_element.m_dataSize == 0)
+                if (m_element.m_dataSize == 0 && m_element.m_dataType == DataElement::DT_NONE)
                 {
                     return true;
                 }
@@ -2463,6 +2464,7 @@ namespace AZ::Serialize
 
         // replace element
         m_element.m_id = SerializeGenericTypeInfo<T>::GetClassTypeId();
+        m_element.m_dataType = DataElement::DT_NONE;
         m_element.m_dataSize = 0;
         m_element.m_buffer.clear();
         m_element.m_stream = &m_element.m_byteStream;
@@ -2509,6 +2511,7 @@ namespace AZ::Serialize
         m_element.m_name = name;
         m_element.m_nameCrc = nameCrc;
         m_element.m_id = SerializeGenericTypeInfo<T>::GetClassTypeId();
+        m_element.m_dataType = DataElement::DT_NONE;
         m_element.m_dataSize = 0;
         m_element.m_buffer.clear();
         m_element.m_stream = &m_element.m_byteStream;

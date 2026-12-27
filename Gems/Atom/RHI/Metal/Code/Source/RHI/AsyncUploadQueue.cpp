@@ -59,13 +59,15 @@ namespace AZ
         {
             m_copyQueue->Shutdown();
 
+            // The wait thread's copy of m_uploadFence does not retain the shared event.
+            m_asyncWaitQueue.ShutDown();
+
             for (size_t i = 0; i < m_descriptor.m_frameCount; ++i)
             {
                 m_framePackets[i].m_fence.Shutdown();
             }
             m_framePackets.clear();
             m_uploadFence.Shutdown();
-            m_asyncWaitQueue.ShutDown();
             m_callbackList.clear();
             Base::Shutdown();
         }

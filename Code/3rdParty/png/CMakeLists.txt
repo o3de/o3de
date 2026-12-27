@@ -51,16 +51,19 @@ ly_add_target(
         PRIVATE
             PNG_ARM_NEON_OPT=${png_arm_neon}
             PNG_INTEL_SSE_OPT=${png_intel_sse}
+    BUILD_DEPENDENCIES
+        PUBLIC 3rdParty::zlib
 )
 
-find_package(ZLIB REQUIRED)
-target_link_libraries(png PUBLIC ZLIB::ZLIB)
-
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
-    target_link_libraries(png PUBLIC m)
+    ly_target_link_libraries(png PUBLIC m)
 endif()
 
-add_library(3rdParty::PNG ALIAS png)
+ly_create_alias(
+    NAME PNG
+    NAMESPACE 3rdParty
+    TARGETS 3rdParty::png
+)
 add_library(PNG::PNG ALIAS png)
 
 set_target_properties(png PROPERTIES

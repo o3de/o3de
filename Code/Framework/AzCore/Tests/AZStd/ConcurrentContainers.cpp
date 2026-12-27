@@ -340,6 +340,16 @@ namespace UnitTest
             AZ_TEST_ASSERT(map.find(10, &result));
             AZ_TEST_ASSERT(result == 11);
 
+            map.rehash(32);
+            const Map& constMap = map;
+            AZStd::vector<int> visited;
+            constMap.visit_all([&visited](const auto& entry)
+            {
+                EXPECT_EQ(entry.second, entry.first + 1);
+                visited.push_back(entry.first);
+            });
+            EXPECT_THAT(visited, ::testing::UnorderedElementsAre(10, 20, 30));
+
             //erase
             AZ_TEST_ASSERT(map.erase(10) == 1);
             AZ_TEST_ASSERT(map.size() == 2);

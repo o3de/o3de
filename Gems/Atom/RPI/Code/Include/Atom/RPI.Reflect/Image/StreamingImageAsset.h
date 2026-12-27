@@ -128,7 +128,7 @@ namespace AZ
             };
 
             // A simple lookup table that maps the image mip slice to a mip chain asset.
-            AZStd::array<uint16_t, RHI::Limits::Image::MipCountMax> m_mipLevelToChainIndex;
+            AZStd::array<uint16_t, RHI::Limits::Image::MipCountMax> m_mipLevelToChainIndex {};
 
             // A flat list of mip chains, which combine to form the complete mip chain of the parent image.
             // The tail mip chain asset reference is empty since the data is embedded in m_tailMipChain.

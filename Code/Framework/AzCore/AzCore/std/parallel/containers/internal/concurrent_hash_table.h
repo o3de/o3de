@@ -362,9 +362,31 @@ namespace AZStd
                 return find(keyValue, &dummy);
             }
 
+            //! Visits every entry by const reference while holding all lock stripes.
+            //! Keep the visitor short. Calling locking operations on this table from the visitor will deadlock.
+            template<class Visitor>
+            void visit_all(Visitor&& visitor) const
+            {
+                acquire_all();
+                struct UnlockOnExit
+                {
+                    const concurrent_hash_table& m_table;
+                    ~UnlockOnExit() { m_table.release_all(); }
+                } unlock{ *this };
+
+                const size_type bucketCount = m_storage.get_num_buckets();
+                for (size_type index = 0; index < bucketCount; ++index)
+                {
+                    for (const auto& entry : m_storage.buckets()[index])
+                    {
+                        visitor(entry);
+                    }
+                }
+            }
+
             void rehash(size_type numBucketsMin)
             {
-                if (!Traits::is_dynamic)
+                if constexpr (!Traits::is_dynamic)
                 {
                     return;
                 }

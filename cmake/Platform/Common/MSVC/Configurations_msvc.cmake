@@ -176,6 +176,9 @@ if(LY_BUILD_WITH_ADDRESS_SANITIZER)
     ly_append_configurations_options(
         COMPILATION_DEBUG
             /fsanitize=address
+        DEFINES_DEBUG
+            _DISABLE_VECTOR_ANNOTATION
+            _DISABLE_STRING_ANNOTATION
     )
     get_filename_component(link_tools_dir ${CMAKE_LINKER} DIRECTORY)
     file(COPY

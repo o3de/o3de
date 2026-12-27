@@ -9,10 +9,10 @@
 # Setup the Python global variables and download and associate python to the correct package
 
 # Python package info
-ly_set(LY_PYTHON_VERSION 3.15.2)
+ly_set(LY_PYTHON_VERSION 3.15.3)
 ly_set(LY_PYTHON_VERSION_MAJOR_MINOR 3.15)
-ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.2-rev2-linux)
-ly_set(LY_PYTHON_PACKAGE_HASH 07e20a4af6494172179ab30bac0e603478c0c562c82565cd0fc9e212723992b5)
+ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.3-rev1-linux-x64)
+ly_set(LY_PYTHON_PACKAGE_HASH 95110cc8c1ec235bfc6b034a9cb790ffb9b3ef10299254fbd40f54692d742d94)
 
 # Python package relative paths
 ly_set(LY_PYTHON_BIN_PATH "python/bin")

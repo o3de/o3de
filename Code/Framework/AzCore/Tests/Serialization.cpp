@@ -2270,6 +2270,59 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
         };
     }
 
+    TEST_F(Serialization, GetDataReplacesExistingStringWithSerializedEmptyString)
+    {
+        m_serializeContext->RegisterGenericType<AZStd::string>();
+        SerializeContext::DataElementNode node;
+        ASSERT_TRUE(node.Convert<AZStd::string>(*m_serializeContext));
+        ASSERT_TRUE(node.SetData(*m_serializeContext, AZStd::string{}));
+
+        AZStd::string output{"original"};
+        ASSERT_TRUE(node.GetData(output));
+        EXPECT_TRUE(output.empty());
+
+        // Converting the node discards the value until SetData supplies another one.
+        ASSERT_TRUE(node.Convert<AZStd::string>(*m_serializeContext));
+        output = "original";
+        ASSERT_TRUE(node.GetData(output));
+        EXPECT_EQ(output, "original");
+    }
+
+    TEST_F(Serialization, GetDataReplacesNestedStringWithSerializedEmptyString)
+    {
+        SerializeContext context;
+        context.Class<Generics>()->Field("textData", &Generics::m_textData);
+        SerializeContext::DataElementNode node;
+        ASSERT_TRUE(node.Convert<Generics>(context));
+        ASSERT_GE(node.AddElementWithData(context, "textData", AZStd::string{}), 0);
+
+        Generics output;
+        output.m_textData = "original";
+        ASSERT_TRUE(node.GetData(output));
+        EXPECT_TRUE(output.m_textData.empty());
+    }
+
+    TEST_F(Serialization, ShortBinaryValueDoesNotReusePreviousElementBytes)
+    {
+        using Values = AZStd::vector<AZStd::string>;
+        m_serializeContext->RegisterGenericType<Values>();
+        const Values input{ "good", "next" };
+        AZStd::vector<char> buffer;
+        IO::ByteContainerStream<AZStd::vector<char>> writer(&buffer);
+        ASSERT_TRUE(Utils::SaveObjectToStream(writer, ObjectStream::ST_BINARY, &input, m_serializeContext.get()));
+
+        const AZStd::string_view bytes(buffer.data(), buffer.size());
+        const size_t position = bytes.rfind("next");
+        ASSERT_NE(position, AZStd::string_view::npos);
+        IO::MemoryStream reader(buffer.data(), position + 2);
+        Values output;
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(Utils::LoadObjectFromStreamInPlace(reader, output, m_serializeContext.get()));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+        ASSERT_EQ(output.size(), 1);
+        EXPECT_EQ(output.front(), "good");
+    }
+
     TEST_F(Serialization, TextObjectStreamRoundTripsFromCurrentPosition)
     {
         constexpr char prefix[] = "header";
@@ -2362,14 +2415,18 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
 
         Generics input;
         input.m_textData = "OriginalText";
-        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON, ObjectStream::ST_BINARY})
         {
             AZStd::string document;
             IO::ByteContainerStream<AZStd::string> writer(&document);
             ASSERT_TRUE(Utils::SaveObjectToStream(writer, format, &input, &oldContext));
             const size_t offset = document.find(input.m_textData);
             ASSERT_NE(offset, AZStd::string::npos);
-            if (format == ObjectStream::ST_XML)
+            if (format == ObjectStream::ST_BINARY)
+            {
+                document.resize(offset + 2);
+            }
+            else if (format == ObjectStream::ST_XML)
             {
                 document.replace(offset, input.m_textData.size(), "A&#0;B");
             }
@@ -2452,7 +2509,7 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
         context.RegisterGenericType<AZStd::string>();
         const AZStd::string secondRoot{"SecondRootValue"};
 
-        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON})
+        for (const auto format : {ObjectStream::ST_XML, ObjectStream::ST_JSON, ObjectStream::ST_BINARY})
         {
             AZStd::string document;
             IO::ByteContainerStream<AZStd::string> writer(&document);
@@ -2463,7 +2520,11 @@ TEST_F(SerializeBasicTest, BasicTypeTest_Succeed)
             ASSERT_TRUE(output->Finalize());
             const size_t offset = document.find(secondRoot);
             ASSERT_NE(offset, AZStd::string::npos);
-            if (format == ObjectStream::ST_XML)
+            if (format == ObjectStream::ST_BINARY)
+            {
+                document.resize(offset + 2);
+            }
+            else if (format == ObjectStream::ST_XML)
             {
                 document.replace(offset, secondRoot.size(), "A&#0;B");
             }

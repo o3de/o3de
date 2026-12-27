@@ -64,10 +64,7 @@
 
 #include <Integration/MotionExtractionBus.h>
 
-
 #if defined(EMOTIONFXANIMATION_EDITOR) // EMFX tools / editor includes
-// Qt
-#include <QSurfaceFormat>
 // EMStudio tools and main window registration
 #include <LyViewPaneNames.h>
 #include <AzToolsFramework/ActionManager/Action/ActionManagerInterface.h>

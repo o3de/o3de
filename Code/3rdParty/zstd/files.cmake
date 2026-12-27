@@ -12,7 +12,6 @@ set(FILES
     "${zstd_SOURCE_DIR}/lib/common/fse_decompress.c"
     "${zstd_SOURCE_DIR}/lib/common/pool.c"
     "${zstd_SOURCE_DIR}/lib/common/threading.c"
-    "${zstd_SOURCE_DIR}/lib/common/xxhash.c"
     "${zstd_SOURCE_DIR}/lib/common/zstd_common.c"
     "${zstd_SOURCE_DIR}/lib/compress/fse_compress.c"
     "${zstd_SOURCE_DIR}/lib/compress/hist.c"

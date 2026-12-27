@@ -7,8 +7,10 @@
  */
 
 #include <AzCore/Console/Console.h>
+#include <AzCore/Symbol/Symbol.h>
 #include <AzNetworking/Serialization/NetworkInputSerializer.h>
 #include <AzNetworking/Serialization/NetworkOutputSerializer.h>
+#include <AzNetworking/Serialization/TrackChangedSerializer.h>
 #include <AzNetworking/Serialization/TypeValidatingSerializer.h>
 
 #include <AzCore/UnitTest/TestTypes.h>
@@ -117,18 +119,36 @@ namespace UnitTest
         AZ_TEST_STOP_TRACE_SUPPRESSION(1);
     }
 
+    TEST_F(TypeValidatingSerializerTests, ValidatedSymbolRoundTripTracksChangesToTheField)
+    {
+        AZStd::array<uint8_t, 2048> buffer{};
+        AzNetworking::TypeValidatingSerializer<AzNetworking::NetworkInputSerializer> encoder(buffer.data(), aznumeric_cast<uint32_t>(buffer.size()));
+        AZ::Symbol source{"ValidatedSymbol"};
+        ASSERT_TRUE(static_cast<AzNetworking::ISerializer&>(encoder).Serialize(source, "Symbol"));
+
+        using Decoder = AzNetworking::TypeValidatingSerializer<AzNetworking::TrackChangedSerializer<AzNetworking::NetworkOutputSerializer>>;
+        AZ::Symbol destination{};
+        Decoder changed(buffer.data(), encoder.GetSize());
+        ASSERT_TRUE(static_cast<AzNetworking::ISerializer&>(changed).Serialize(destination, "Symbol"));
+        EXPECT_TRUE(changed.GetTrackedChangesFlag());
+        EXPECT_EQ(source, destination);
+
+        Decoder unchanged(buffer.data(), encoder.GetSize());
+        ASSERT_TRUE(static_cast<AzNetworking::ISerializer&>(unchanged).Serialize(destination, "Symbol"));
+        EXPECT_FALSE(unchanged.GetTrackedChangesFlag());
+        EXPECT_EQ(source, destination);
+    }
+
     TEST_F(TypeValidatingSerializerTests, TestTypeValidatingTypeMismatch)
     {
         TypeValidatingDataElement inElement;
         AZStd::array<uint8_t, 2048> buffer;
-        AzNetworking::TypeValidatingSerializer<AzNetworking::NetworkInputSerializer> inSerializer(
-            buffer.data(), static_cast<uint32_t>(buffer.size()));
+        AzNetworking::TypeValidatingSerializer<AzNetworking::NetworkInputSerializer> inSerializer(buffer.data(), static_cast<uint32_t>(buffer.size()));
 
         EXPECT_TRUE(inElement.Serialize(inSerializer));
 
         TypeValidatingDataElement outElement;
-        AzNetworking::TypeValidatingSerializer<AzNetworking::NetworkOutputSerializer> outSerializer(
-            buffer.data(), static_cast<uint32_t>(buffer.size()));
+        AzNetworking::TypeValidatingSerializer<AzNetworking::NetworkOutputSerializer> outSerializer(buffer.data(), static_cast<uint32_t>(buffer.size()));
 
         AZ_TEST_START_TRACE_SUPPRESSION;
         EXPECT_FALSE(outSerializer.Serialize(outElement.testUint8, "TestBool", 0, 32));

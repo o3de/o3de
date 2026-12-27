@@ -21,7 +21,7 @@ namespace EMotionFX
 {
     using CanSeeJointsFixture = UIFixture;
 
-    TEST_F(CanSeeJointsFixture, CanSeeOpenGLAndNodesTab)
+    TEST_F(CanSeeJointsFixture, SkeletonOutlinerDisplaysJointHierarchy)
     {
         const int numJoints = 5;
         RecordProperty("test_case_id", "C16019759");

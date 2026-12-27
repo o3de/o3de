@@ -2588,6 +2588,7 @@ namespace AZ::Serialize
 
         // replace element
         m_element.m_id = id;
+        m_element.m_dataType = DataElement::DT_NONE;
         m_element.m_dataSize = 0;
         m_element.m_buffer.clear();
         m_element.m_stream = &m_element.m_byteStream;
@@ -2625,6 +2626,7 @@ namespace AZ::Serialize
         m_element.m_name = name;
         m_element.m_nameCrc = nameCrc;
         m_element.m_id = id;
+        m_element.m_dataType = DataElement::DT_NONE;
         m_element.m_dataSize = 0;
         m_element.m_buffer.clear();
         m_element.m_stream = &m_element.m_byteStream;
@@ -3093,7 +3095,7 @@ namespace AZ::Serialize
             }
 
             DataElement& rawElement = m_element;
-            if (m_classData->m_serializer && rawElement.m_dataSize != 0)
+            if (m_classData->m_serializer && (rawElement.m_dataSize != 0 || rawElement.m_dataType != DataElement::DT_NONE))
             {
                 rawElement.m_byteStream.Seek(0, IO::GenericStream::ST_SEEK_BEGIN);
                 if (rawElement.m_dataType == DataElement::DT_TEXT)

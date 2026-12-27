@@ -105,7 +105,6 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
         BUILD_DEPENDENCIES
             PUBLIC
                 ${gem_name}StaticLib
-                3rdParty::Qt::OpenGLWidgets
                 3rdParty::Qt::Widgets
                 AZ::AssetBuilderSDK
                 AZ::AzQtComponents
@@ -114,7 +113,6 @@ if (PAL_TRAIT_BUILD_HOST_TOOLS)
                 AZ::SceneUI
                 AZ::AzToolsFramework
                 Legacy::Editor.Headers
-                3rdParty::OpenGLInterface
                 Gem::AtomToolsFramework.Static
                 Gem::AtomToolsFramework.Editor
                 Gem::GraphCanvasWidgets

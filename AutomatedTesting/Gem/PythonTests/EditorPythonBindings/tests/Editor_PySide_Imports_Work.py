@@ -17,8 +17,6 @@ def Editor_PySide_Imports_Work():
         "PySide6.QtCore",
         "PySide6.QtGui",
         "PySide6.QtNetwork",
-        "PySide6.QtOpenGL",
-        "PySide6.QtOpenGLWidgets",
         "PySide6.QtSvg",
         "PySide6.QtSvgWidgets",
         "PySide6.QtTest",

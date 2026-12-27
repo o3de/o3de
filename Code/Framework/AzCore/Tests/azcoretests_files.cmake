@@ -267,12 +267,21 @@ set(FILES
     Streamer/StreamStackEntryTests.cpp
     StreamerTests.cpp
     StringFunc.cpp
+    Symbol/SymbolBenchmarks.cpp
+    Symbol/SymbolGroupTests.cpp
+    Symbol/SymbolJsonSerializerTests.cpp
+    Symbol/SymbolSerializerTests.cpp
+    Symbol/SymbolTableAccess.h
+    Symbol/SymbolTestSupport.cpp
+    Symbol/SymbolTestSupport.h
+    Symbol/SymbolTests.cpp
     SystemFileTest.cpp
     SystemFileStreamTest.cpp
     TaskTests.cpp
     TickBusTest.cpp
     Time/TimeTests.cpp
     Utils/ScopedValueTests.cpp
+    Utils/NoDestructorTests.cpp
     UUIDTests.cpp
     XML.cpp
 )
@@ -281,4 +290,5 @@ set(FILES
 set(SKIP_UNITY_BUILD_INCLUSION_FILES
     EnumTests.cpp
     Memory/MimallocAllocator.cpp
+    Symbol/SymbolTestSupport.cpp
 )

@@ -9,10 +9,10 @@
 # Setup the Python global variables and download and associate python to the correct package
 
 # Python package info
-ly_set(LY_PYTHON_VERSION 3.15.2)
+ly_set(LY_PYTHON_VERSION 3.15.3)
 ly_set(LY_PYTHON_VERSION_MAJOR_MINOR 3.15)
-ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.2-rev2-windows)
-ly_set(LY_PYTHON_PACKAGE_HASH 8dec6f4c853738e7a100072c97fe956e9c16ccb57ec44abe2538fd4bf49caa84)
+ly_set(LY_PYTHON_PACKAGE_NAME python-3.15.3-rev1-windows-x64)
+ly_set(LY_PYTHON_PACKAGE_HASH 74a62e8d15c68748abdb878a387d422a552301709dce3536cebb45b300befbbd)
 
 # Python package relative paths
 ly_set(LY_PYTHON_BIN_PATH "python")

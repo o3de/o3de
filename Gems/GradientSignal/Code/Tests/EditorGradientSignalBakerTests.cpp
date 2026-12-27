@@ -169,7 +169,7 @@ namespace UnitTest
 
             // Read in the image pixels
             AZStd::vector<float> pixels(spec.width * spec.height * spec.nchannels);
-            imageInput->read_image(OIIO::TypeDesc::FLOAT, pixels.data());
+            ASSERT_TRUE(imageInput->read_image(0, 0, 0, spec.nchannels, OIIO::TypeDesc::FLOAT, pixels.data()));
 
             // For most tests we are going to check against the first pixel we find, but for the bounds overlap
             // test case we need to instead compare against the opposite edge of the image

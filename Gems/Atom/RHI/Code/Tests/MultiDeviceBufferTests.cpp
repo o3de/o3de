@@ -12,6 +12,7 @@
 #include <Tests/Device.h>
 
 #include <Atom/RHI/BufferPool.h>
+#include <Atom/RHI/Fence.h>
 #include <Atom/RHI/ResourceInvalidateBus.h>
 
 #include <Tests/Buffer.h>
@@ -97,6 +98,12 @@ namespace UnitTest
             // MDBuffer still only used once
             AZ_TEST_ASSERT(bufferA->use_count() == 1);
             AZ_TEST_ASSERT(bufferA->IsInitialized());
+
+            RHI::Fence uninitializedFence;
+            RHI::BufferStreamRequest streamRequest{ &uninitializedFence, bufferA.get(), 0, testData.size(), testData.data() };
+            EXPECT_EQ(bufferPool->StreamBuffer(streamRequest), RHI::ResultCode::InvalidArgument);
+            streamRequest.m_fenceToSignal = nullptr;
+            EXPECT_EQ(bufferPool->StreamBuffer(streamRequest), RHI::ResultCode::Success);
 
             initRequest.m_buffer = bufferB.get();
             initRequest.m_descriptor = RHI::BufferDescriptor(RHI::BufferBindFlags::Constant, 16);

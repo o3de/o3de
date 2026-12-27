@@ -109,7 +109,7 @@ namespace AZ
             uint16_t m_arraySize = 0;
 
             // [Serialized] Maps the local mip level to a region of the sub-image array.
-            AZStd::array<uint16_t, RHI::Limits::Image::MipCountMax> m_mipToSubImageOffset;
+            AZStd::array<uint16_t, RHI::Limits::Image::MipCountMax> m_mipToSubImageOffset {};
 
             // [Serialized] Maps the local mip level to a sub resource layout.
             AZStd::array<RHI::DeviceImageSubresourceLayout, RHI::Limits::Image::MipCountMax> m_subImageLayouts;

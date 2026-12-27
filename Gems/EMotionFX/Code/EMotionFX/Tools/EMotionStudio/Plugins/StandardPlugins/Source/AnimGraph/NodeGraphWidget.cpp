@@ -27,10 +27,8 @@
 #include <QMouseEvent>
 #include <QPainter>
 
-
 namespace EMStudio
 {
-    //NodeGraphWidget::NodeGraphWidget(NodeGraph* activeGraph, QWidget* parent) : QGLWidget(QGLFormat(QGL::SampleBuffers), parent)
     NodeGraphWidget::NodeGraphWidget(AnimGraphPlugin* plugin, NodeGraph* activeGraph, QWidget* parent)
         : QWidget(parent)
     {

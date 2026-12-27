@@ -209,8 +209,8 @@ namespace AZ
             SerializeContext::ErrorHandler      m_errorLogger;
             AZStd::atomic_int                   m_pending;
 
-            // Stop all nested readers after a malformed text value.
-            bool m_textReadError = false;
+            // Stop all nested readers after an invalid or incomplete value.
+            bool m_readError = false;
 
             // used for xml streams
             rapidxml::xml_document<char>*       m_xmlDoc;
@@ -349,7 +349,7 @@ namespace AZ
             AZ_Assert(elementNode.m_classData->IsDeprecated() || elementNode.m_element.m_version < elementNode.m_classData->m_version, "Don't call this function if the element is not an old version element!");
 
             PreparseOldVersion(sc, elementNode, stream, elementClass);
-            if (m_textReadError)
+            if (m_readError)
             {
                 return false;
             }
@@ -451,8 +451,8 @@ namespace AZ
                 {
                     if (!ReadElement(*m_sc, classData, element, parentClassInfo, nextLevel, parentClassInfo == nullptr))
                     {
-                        // End of branch is normal. Malformed text fails the load even in non-strict mode.
-                        if (m_textReadError)
+                        // End of branch is normal. Read errors fail the load even in non-strict mode.
+                        if (m_readError)
                         {
                             result = false;
                         }
@@ -472,6 +472,11 @@ namespace AZ
                     if (!converted || convertedClassElement.m_classData == classData)
                     {
                         convertedClassElement.m_classData = nullptr;
+                        if (m_readError)
+                        {
+                            result = false;
+                            break;
+                        }
 
                         if (classData->m_converter)
                         {
@@ -1048,10 +1053,16 @@ namespace AZ
         bool
         ObjectStreamImpl::ReadElement(SerializeContext& sc, const SerializeContext::ClassData*& cd, SerializeContext::DataElement& element, const SerializeContext::ClassData* parent, bool nextLevel, bool isTopElement)
         {
+            if (m_readError)
+            {
+                return false;
+            }
+
             AZ_Assert(element.m_stream != nullptr, "You must provide a stream to store the values!");
             element.m_version = 0;
             element.m_name = nullptr;
             element.m_nameCrc = Crc32();
+            element.m_dataType = SerializeContext::DataElement::DT_NONE;
             element.m_dataSize = 0;
             element.m_buffer.clear();
             element.m_stream->Seek(0, IO::GenericStream::ST_SEEK_BEGIN);
@@ -1061,11 +1072,6 @@ namespace AZ
 
             if (GetType() == ST_XML)
             {
-                if (m_textReadError)
-                {
-                    return false;
-                }
-
                 const char* values = nullptr;
                 AZ_Assert(m_xmlNode, "There are no more nodes to read!");
                 // The current node is the last node read, so
@@ -1116,7 +1122,7 @@ namespace AZ
                     {
                         if (AZStd::string_view(attr->value(), attr->value_size()).contains('\0'))
                         {
-                            m_textReadError = true;
+                            m_readError = true;
                             AZ_Error("Serialization", false, "ObjectStream XML values cannot contain embedded NUL characters. Loading aborted.");
                             return false;
                         }
@@ -1191,11 +1197,6 @@ namespace AZ
             }
             else if (GetType() == ST_JSON)
             {
-                if (m_textReadError)
-                {
-                    return false;
-                }
-
                 const char* values = nullptr;
                 // The current node is the last node read, so
                 // first advance to next node
@@ -1277,14 +1278,14 @@ namespace AZ
                 {
                     if (!valueIt->value.IsString())
                     {
-                        m_textReadError = true;
+                        m_readError = true;
                         AZ_Error("Serialization", false, "ObjectStream JSON values must be strings. Loading aborted.");
                         return false;
                     }
                     values = valueIt->value.GetString();
                     if (AZStd::string_view(values, valueIt->value.GetStringLength()).contains('\0'))
                     {
-                        m_textReadError = true;
+                        m_readError = true;
                         AZ_Error("Serialization", false, "ObjectStream JSON values cannot contain embedded NUL characters. Loading aborted.");
                         return false;
                     }
@@ -1391,8 +1392,6 @@ namespace AZ
                     element.m_id = specializedId;
                 }
 
-                element.m_dataType = SerializeContext::DataElement::DT_BINARY_BE;
-
                 // find the registered class data
                 cd = sc.FindClassData(element.m_id, parent, element.m_nameCrc);
                 if (cd && ShouldLookUpSpecializedTypeId(element))
@@ -1413,6 +1412,7 @@ namespace AZ
                 // Read value
                 if (flagsSize & ST_BINARYFLAG_HAS_VALUE)
                 {
+                    element.m_dataType = SerializeContext::DataElement::DT_BINARY_BE;
                     size_t valueBytes = static_cast<size_t>(flagsSize & ST_BINARY_VALUE_SIZE_MASK);
                     if (flagsSize & ST_BINARYFLAG_EXTRA_SIZE_FIELD)
                     {
@@ -1451,11 +1451,11 @@ namespace AZ
 
                     element.m_dataSize = valueBytes;
                     element.m_stream->Seek(0, IO::GenericStream::ST_SEEK_BEGIN);
-                    if (element.m_dataSize)
+                    if (valueBytes != 0 && element.m_stream->WriteFromStream(valueBytes, m_stream) != valueBytes)
                     {
-                        // Directly copy data from m_stream into element.m_stream
-                        [[maybe_unused]] IO::SizeType bytesWritten = element.m_stream->WriteFromStream(valueBytes, m_stream);
-                        AZ_Assert(bytesWritten == valueBytes, "Failed trying to read binary element value!");
+                        m_readError = true;
+                        AZ_Error("Serialization", false, "Incomplete binary ObjectStream value. Loading aborted.");
+                        return false;
                     }
                 }
                 else

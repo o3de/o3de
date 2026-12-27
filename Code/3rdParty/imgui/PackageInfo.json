@@ -1,0 +1,12 @@
+{
+    "PackageName": "imgui",
+    "Version": "1.93.1",
+    "URL": "https://github.com/ocornut/imgui",
+    "License": "MIT",
+    "LicenseFile": "LICENSE.txt",
+    "Source": {
+        "URL": "https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1.tar.gz",
+        "Revision": "1ddd7ee13d12cf2663ca175141e38398fab39711",
+        "SHA256": "ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af"
+    }
+}

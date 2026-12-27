@@ -38,7 +38,7 @@ ly_add_target(
             AZ::AzToolsFramework
             Gem::EditorPythonBindings.Static
     RUNTIME_DEPENDENCIES
-        3rdParty::pyside6
+        3rdParty::PySide6
         3rdParty::Qt::Test
 )
 
@@ -54,7 +54,7 @@ ly_add_target(
         PRIVATE
             Gem::${gem_name}.Editor.Static
     RUNTIME_DEPENDENCIES
-        3rdParty::pyside6::Tools
+        3rdParty::PySide6::Tools
         Gem::EditorPythonBindings.Editor
 )
 

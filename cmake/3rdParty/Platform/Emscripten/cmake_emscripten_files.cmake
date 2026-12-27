@@ -7,5 +7,6 @@
 #
 
 set(FILES
-    BuiltInPackages_emscripten.cmake
+    BuiltInPackages_emscripten_wasm32.cmake
+    BuiltInPackages_emscripten_wasm64.cmake
 )

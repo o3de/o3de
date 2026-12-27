@@ -95,14 +95,26 @@ namespace AzNetworking
         return ProcessData(name, value);
     }
 
-    bool StringifySerializer::SerializeBytes(uint8_t* buffer, uint32_t, bool isString, uint32_t&, const char* name)
+    bool StringifySerializer::SerializeBytes(
+        uint8_t* buffer,
+        uint32_t bufferCapacity,
+        bool isString,
+        uint32_t& outSize,
+        const char* name)
     {
-        if (isString)
+        if (!isString)
         {
-            AZ::CVarFixedString value = reinterpret_cast<char*>(buffer);
-            return ProcessData(name, value);
+            return false;
         }
-        return false;
+
+        if (outSize > bufferCapacity || (outSize > 0 && buffer == nullptr))
+        {
+            Invalidate();
+            return false;
+        }
+
+        const AZStd::string_view value{reinterpret_cast<const char*>(buffer), outSize};
+        return ProcessString(name, value);
     }
 
     bool StringifySerializer::BeginObject(const char* name)
@@ -138,18 +150,18 @@ namespace AzNetworking
     template <typename T>
     bool StringifySerializer::ProcessData(const char* name, const T& value)
     {
+        return ProcessString(name, AZ::ConsoleTypeHelpers::ValueToString(value));
+    }
+
+    bool StringifySerializer::ProcessString(const char* name, AZStd::string_view value)
+    {
         const AZStd::string keyString = m_prefix + name;
-        AZ::CVarFixedString valueString = AZ::ConsoleTypeHelpers::ValueToString(value);
-
-        // Verify that the serialization isn't silently accidentally replacing an existing key with a different value.
-        AZ_Assert(
-            !m_valueMap.contains(keyString) || (m_valueMap[keyString].compare(valueString.c_str()) == 0),
-            "Value map contains '%s' with value '%s', about to be overwritten with '%s'.",
-            keyString.c_str(),
-            m_valueMap[keyString].c_str(),
-            valueString.c_str());
-
-        m_valueMap[keyString] = valueString.c_str();
+        auto [entry, inserted] = m_valueMap.try_emplace(keyString, value);
+        if (!inserted)
+        {
+            AZ_Assert(entry->second == value, "Value map contains '%s' with a different value.", keyString.c_str());
+            entry->second = value;
+        }
         return true;
     }
 }

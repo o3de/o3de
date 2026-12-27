@@ -109,17 +109,8 @@ namespace AZ
             va_end(args);
         }
 
-        //! Don't use this directly, use AZLOG. Hashes a tag name and registers it with the current logger.
-        static AZ::HashValue32 RegisterTagName(const char* tagName)
-        {
-            const AZ::HashValue32 hashValue = AZ::TypeHash32(tagName);
-            if (ILogger* logger = AZ::Interface<ILogger>::Get())
-            {
-                logger->RegisterTag(hashValue, tagName);
-            }
-
-            return hashValue;
-        }
+        //! Don't use this directly, use AZLOG. Registers a tag even if the first call precedes logger creation.
+        static AZCORE_API AZ::HashValue32 RegisterTagName(const char* tagName);
     };
 
     // EBus wrapper for ScriptCanvas

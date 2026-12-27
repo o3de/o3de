@@ -239,6 +239,12 @@ namespace AZ
             container->FreeReservedElement(outputValue, address, context.GetSerializeContext());
             return context.Report(keyResult, "Failed to read key for associative container.");
         }
+        if (keyResult.GetProcessing() == JSR::Processing::Altered)
+        {
+            container->FreeReservedElement(outputValue, address, context.GetSerializeContext());
+            return context.Report(JSR::Tasks::ReadField, JSR::Outcomes::Unavailable,
+                "Unable to fully process an element for the associative container.");
+        }
 
         void* valueAddress = nullptr;
         bool keyExists = false;
@@ -279,8 +285,7 @@ namespace AZ
         }
 
         // Finalize loading
-        if (keyResult.GetProcessing() == JSR::Processing::Altered ||
-            valueResult.GetProcessing() == JSR::Processing::Altered)
+        if (valueResult.GetProcessing() == JSR::Processing::Altered)
         {
             container->FreeReservedElement(outputValue, address, context.GetSerializeContext());
             return context.Report(JSR::Tasks::ReadField, JSR::Outcomes::Unavailable,

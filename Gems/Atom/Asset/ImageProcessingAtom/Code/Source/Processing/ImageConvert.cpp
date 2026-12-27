@@ -172,6 +172,17 @@ namespace ImageProcessingAtom
             if (m_input->m_inputImage->HasImageFlags(EIF_Volumetexture))
             {
                 m_image = new ImageToProcess(m_input->m_inputImage);
+
+                // Volume textures skip the convert pixel format step, but still might
+                // be in a format that doesn't have an alpha channel.  There is no
+                // 24-bit runtime format, so expand the image to a R8G8B8A8 format
+                // if this is the case.
+                const EPixelFormat inputFormat = m_input->m_inputImage->GetPixelFormat();
+                if (inputFormat == ePixelFormat_R8G8B8 || inputFormat == ePixelFormat_B8G8R8)
+                {
+                    m_image->ConvertFormat(ePixelFormat_R8G8B8A8);
+                }
+
                 // And go straight into the final step next time UpdateProcess() is called.
                 m_progressStep = StepSaveToFile - 1;
                 break;
@@ -620,13 +631,21 @@ namespace ImageProcessingAtom
         EPixelFormat outputFormat;
         switch (m_input->m_presetSetting.m_outputTypeHandling)
         {
-        case PresetSettings::OutputTypeHandling::UseInputFormat:
-            outputFormat = m_input->m_inputImage->GetPixelFormat();
-            break;
-        case PresetSettings::OutputTypeHandling::UseSpecifiedOutputType:
-        default:
-            outputFormat = m_input->m_presetSetting.m_pixelFormat;
-            break;
+            case PresetSettings::OutputTypeHandling::UseInputFormat:
+                outputFormat = m_input->m_inputImage->GetPixelFormat();
+                break;
+            case PresetSettings::OutputTypeHandling::UseSpecifiedOutputType:
+            default:
+                outputFormat = m_input->m_presetSetting.m_pixelFormat;
+                break;
+        }
+
+        // Note that some formats, like R8G8B8, are not supported as an output (runtime) format,
+        // only for source input formats.  So if its output as one of those, then convert it to 
+        // something that is supported.
+        if (outputFormat == ePixelFormat_R8G8B8 || outputFormat == ePixelFormat_B8G8R8)
+        {
+            outputFormat = ePixelFormat_R8G8B8A8;
         }
 
         m_image->ConvertFormat(outputFormat);

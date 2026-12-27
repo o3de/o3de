@@ -31,13 +31,13 @@ namespace AzToolsFramework
         bool isPreview = false;                                         ///< indicates if a view pane is still pre-release
         QKeySequence shortcut;                                          ///< default shortcut to allow the user to open the view pane
         int builtInActionId = -1;                                       ///< for internal use; leave set to -1
-        bool isDockable = true;                                         ///< set to false if the view pane should not be dockable; this can be necessary in certain cases, such as with QOpenGLWidgets
+        bool isDockable = true;                                         ///< set to false if the view pane should not be dockable
         QString optionalMenuText;                                       ///< set this to the text you'd like to appear under the Tools menu; leave it blank to use the view pane name under the Tools menu instead
         bool isLegacy = false;                                          ///< set this to true if you are marking this as a legacy (and likely to be deprecated) viewpane
         bool isLegacyReplacement = false;                               ///< set this to true if this is a viewpane to replace an older viewpane
         QString saveKeyName;                                            ///< can be zero length; set this if you want to use a name other than the viewpane name set in RegisterViewPane.
 
-        bool detachedWindow = false;                                    ///< set to true if the view pane should use a detached, non-dockable widget. This is to workaround a problem with QOpenGLWidget on macOS. Currently this has no effect on other platforms.
+        bool detachedWindow = false;                                    ///< use a detached, non-dockable widget on macOS. This has no effect on other platforms.
         bool isDisabledInSimMode = false;                               ///< set to true if the view pane should not be openable from level editor menu when editor is in simulation mode.
 
         bool showOnToolsToolbar = false;                                ///< set to true if the view pane should create a button on the tools toolbar to open/close the pane

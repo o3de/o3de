@@ -41,7 +41,11 @@ namespace AzNetworking
     {
         Close();
 
-        const SslContextType contextType = (canAccept == UdpSocket::CanAcceptConnections::True) ? SslContextType::DtlsGeneric : SslContextType::DtlsClient;
+        SslContextType contextType = SslContextType::DtlsClient;
+        if (canAccept == CanAcceptConnections::True)
+        {
+            contextType = SslContextType::DtlsGeneric;
+        }
         m_sslContext = CreateSslContext(contextType, trustZone);
 
         if (m_sslContext == nullptr)
@@ -51,6 +55,18 @@ namespace AzNetworking
             Close();
             return false;
         }
+
+#if AZ_TRAIT_USE_OPENSSL
+        // A DTLS 1.3 ClientHello can exceed one datagram.
+        // New peers cannot reassemble a fragmented InitiateConnectionPacket.
+        if (SSL_CTX_set_max_proto_version(m_sslContext, DTLS1_2_VERSION) != OpenSslResultSuccess)
+        {
+            AZLOG_ERROR("Failed to set the maximum DTLS version");
+            PrintSslErrorStack();
+            Close();
+            return false;
+        }
+#endif
 
         if (!UdpSocket::Open(port, canAccept, trustZone))
         {

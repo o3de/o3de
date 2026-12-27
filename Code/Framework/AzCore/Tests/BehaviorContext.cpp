@@ -65,6 +65,40 @@ namespace UnitTest
         AZ::BehaviorContext m_behaviorContext;
     };
 
+    static void ConstructCounterFromSum(Counter0* address, int lhs, int rhs)
+    {
+        new (address) Counter0(lhs + rhs);
+    }
+
+    TEST_F(BehaviorContextTestFixture, CustomConstructorSupportsArgumentsWithoutAMatchingCppConstructor)
+    {
+        const auto reflect = [this]()
+        {
+            m_behaviorContext.Class<Counter0>("Counter0")
+                ->Constructor<int>()
+                ->Constructor(&ConstructCounterFromSum);
+        };
+        reflect();
+
+        const AZ::BehaviorClass* counterClass = m_behaviorContext.FindClassByTypeId(azrtti_typeid<Counter0>());
+        ASSERT_NE(counterClass, nullptr);
+        ASSERT_EQ(counterClass->m_constructors.size(), 2);
+
+        int lhs = 17;
+        int rhs = 25;
+        AZ::BehaviorArgument arguments[]{&lhs, &rhs};
+        {
+            auto counter = counterClass->CreateWithScope(AZStd::span<AZ::BehaviorArgument>{arguments});
+            ASSERT_TRUE(counter.IsValid());
+            EXPECT_EQ(static_cast<const Counter0*>(counter.m_behaviorObject.m_address)->val(), 42);
+        }
+
+        m_behaviorContext.EnableRemoveReflection();
+        reflect();
+        m_behaviorContext.DisableRemoveReflection();
+        EXPECT_EQ(m_behaviorContext.FindClassByTypeId(azrtti_typeid<Counter0>()), nullptr);
+    }
+
     TEST_F(BehaviorClassTest, BehaviorClass_Typing_ConstCharStar)
     {
         auto findIter = m_typingClass->m_properties.find("stringValue");

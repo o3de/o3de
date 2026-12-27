@@ -19,9 +19,12 @@ set(FILES
     Serialization/HashSerializerTests.cpp
     Serialization/NetworkInputOutputSerializerTests.cpp
     Serialization/StringifySerializerTests.cpp
+    Serialization/SymbolSerializerBenchmarks.cpp
+    Serialization/SymbolSerializerTests.cpp
     Serialization/TrackChangedSerializerTests.cpp
     Serialization/TypeValidatingSerializerTests.cpp
     TcpTransport/TcpTransportTests.cpp
+    TcpTransport/TlsCertificateTests.cpp
     UdpTransport/UdpTransportTests.cpp
     Utilities/CidrAddressTests.cpp
     Utilities/IpAddressTests.cpp

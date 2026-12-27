@@ -141,12 +141,12 @@ namespace ImageProcessingAtom
             if (pFmt->bCompressed)
             {
                 const AZ::u32 blocksInRow = (pEntry->m_width + (pFmt->blockWidth - 1)) / pFmt->blockWidth;
-                pEntry->m_pitch = (blocksInRow * pFmt->bitsPerBlock) / 8;
+                pEntry->m_pitch = blocksInRow * (pFmt->bitsPerBlock / 8);
                 pEntry->m_rowCount = (localHeight + (pFmt->blockHeight - 1)) / pFmt->blockHeight;
             }
             else
             {
-                pEntry->m_pitch = (pEntry->m_width * pFmt->bitsPerBlock) / 8;
+                pEntry->m_pitch = pEntry->m_width * (pFmt->bitsPerBlock / 8);
                 pEntry->m_rowCount = localHeight;
             }
 
@@ -262,6 +262,12 @@ namespace ImageProcessingAtom
     IImageObject* CImageObject::Clone(uint32_t maxMipCount) const
     {
         IImageObject* outImage = AllocateImage(maxMipCount);
+        if (!outImage)
+        {
+            AZ_Error("CImageObject", false, "Failed to allocate image with maxMipCount: %d", maxMipCount);
+            return nullptr;
+        }
+
         AZ::u32 mips = outImage->GetMipCount();
 
         for (AZ::u32 mip = 0; mip < mips; ++mip)
@@ -310,10 +316,11 @@ namespace ImageProcessingAtom
         AZ::u32 width = GetWidth(0);
         AZ::u32 height = GetHeight(0);
         AZ::u32 depth = GetDepth(0);
-
-        if (!CPixelFormats::GetInstance().IsImageSizeValid(pixelFormat, width, height, false))
+        
+        // We only need to check the size if the format is changing:
+        if (pixelFormat != m_pixelFormat && !CPixelFormats::GetInstance().IsImageSizeValid(pixelFormat, width, height, false))
         {
-            AZ_Assert(false, "Cann't allocate image with format: %d", pixelFormat);
+            AZ_Assert(false, "Can't allocate image with format: %d", pixelFormat);
             return nullptr;
         }
 

@@ -23,7 +23,7 @@ apt-get install -y gcc make linux-headers-$(uname -r)
 # Install Desktop environment with tools. Nice is only compatible with Gnome
 #
 echo Installing desktop environment and tools
-apt-get install ubuntu-desktop mesa-utils vulkan-tools awscli unzip -y
+apt-get install ubuntu-desktop vulkan-tools awscli unzip -y
 
 # Setup X desktop manager (Wayland needs to be turned off for GDM3)
 #

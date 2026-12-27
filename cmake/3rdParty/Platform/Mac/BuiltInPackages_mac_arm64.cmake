@@ -6,12 +6,13 @@
 #
 #
 
-# this file allows you to specify all 3p packages (provided by O3DE or the operating system) for Mac.
-
-ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev5-mac-arm64 TARGETS DirectXShaderCompilerDxc    PACKAGE_HASH 87895fb0cb802cc784b2b9c42c96c12cc1e7b02d221b5c70e74c5b365ccc18eb)
-ly_associate_package(PACKAGE_NAME openimageio-opencolorio-2.3.17-rev3-mac-arm64     TARGETS OpenImageIO OpenColorIO OpenColorIO::Runtime OpenImageIO::Tools::Binaries OpenImageIO::Tools::PythonPlugins PACKAGE_HASH 9cbbf7e66f3890af8eadac23076fe26d644f67d79f8fd5823678dde1d3af98bb)
-ly_associate_package(PACKAGE_NAME OpenSSL-3.6.3-rev1-mac-arm64                      TARGETS OpenSSL                     PACKAGE_HASH eebdb8acf4baf483e327206e615c4ebff42af40581822712eda06d8048a8c38d)
-ly_associate_package(PACKAGE_NAME OpenEXR-3.4.4-rev1-mac-arm64                      TARGETS OpenEXR Imath               PACKAGE_HASH 4a093f5ca03836631dc66166b8f493925d0445467219efcbca3a5a0ee2ccbf4b)
-ly_associate_package(PACKAGE_NAME qt-6.12.0-rev3-mac-arm64                          TARGETS Qt                          PACKAGE_HASH 854e6e06d8badf260f55472fb5118ee9f9ac2843f832eb2fab893755996df54d)
-ly_associate_package(PACKAGE_NAME pyside6-6.12.0-py3.15-rev2-mac-arm64              TARGETS pyside6                     PACKAGE_HASH 41a97b927337ea410c6f7778765ecb32ff6d6e748819c85e398ad0e1ad7af134)
-ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-mac-arm64                TARGETS ISPCTexComp                 PACKAGE_HASH 0992e6662f193379cdc9ba8ab9b7a24404564df9bcc5f39d9527b7258ae4172c)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev5-mac-arm64 TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 87895fb0cb802cc784b2b9c42c96c12cc1e7b02d221b5c70e74c5b365ccc18eb)
+ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev2-mac-a64                                TARGETS Imath                    PACKAGE_HASH 0f2699e9b6571d31f1fb0c0267ce2ca4d69a64b61d428a8320a2331c50d4a35d)
+ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-mac-arm64                      TARGETS ISPCTexComp              PACKAGE_HASH 0992e6662f193379cdc9ba8ab9b7a24404564df9bcc5f39d9527b7258ae4172c)
+ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev2-mac-a64                            TARGETS oneTBB TBB               PACKAGE_HASH a923d164d838fe851b2418cbb1be535e925ab9f56334eabb2914939e0e038788)
+ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev2-mac-a64                          TARGETS OpenColorIO              PACKAGE_HASH 25c2f11f8be73a81228dec768864a8a2618f5e22b988ee75e289a3e6851c63eb)
+ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev2-mac-a64                              TARGETS OpenEXR                  PACKAGE_HASH 84281a0521d1f7f868958c60357dd6af56e712ec8259142ba01f68a418dcd6ae)
+ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev3-mac-a64                        TARGETS OpenImageIO              PACKAGE_HASH 9992effb7d61a61e115c82916f3172bcc0e4153cb5d38024306f1dd01458aba7)
+ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-mac-a64                              TARGETS OpenSSL                  PACKAGE_HASH e00f1c655fea465507f54a772b3761634b84833762c3cc6c9783a4dbde07fb8d)
+ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-mac-arm64                    TARGETS PySide6                  PACKAGE_HASH 47781dccdcca818a7eeb403eea7de10b867e65c3d933c70f414764a0100ad6ec)
+ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-mac-arm64                                TARGETS Qt                       PACKAGE_HASH 504ec5348ee6a0c33258746fa6130b393a85d13e494c7d117857b4a78140d6bb)
