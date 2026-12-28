@@ -36,6 +36,7 @@
 #include <AzCore/Utils/Utils.h>
 
 #include <AzFramework/IO/LocalFileIO.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 
 #include <Atom/ImageProcessing/ImageObject.h>
 #include <Atom/ImageProcessing/ImageProcessingDefines.h>
@@ -175,6 +176,7 @@ namespace UnitTest
         AZStd::unique_ptr<AZ::JsonRegistrationContext> m_jsonRegistrationContext;
         AZStd::unique_ptr<AZ::JsonSystemComponent> m_jsonSystemComponent;
         AZStd::vector<AZStd::unique_ptr<AZ::Data::AssetHandler>> m_assetHandlers;
+        AZStd::unique_ptr<AZ::SettingsRegistryImpl> m_settingsRegistry;
         AZ::IO::Path m_gemFolder;
         AZ::IO::Path m_outputRootFolder;
         AZ::IO::Path m_outputFolder;
@@ -261,6 +263,12 @@ namespace UnitTest
             ASSERT_TRUE(localRegistry.Get(m_gemFolder.Native(), FixedValueString::format("%s/ImageProcessingAtom/Path",
                 AZ::SettingsRegistryMergeUtils::ManifestGemsRootKey)));
 
+            // The supported image extensions come from this gem's registry file
+            m_settingsRegistry = AZStd::make_unique<AZ::SettingsRegistryImpl>();
+            AZ::SettingsRegistry::Register(m_settingsRegistry.get());
+            ASSERT_TRUE(m_settingsRegistry->MergeSettingsFile(
+                (m_gemFolder / "Registry/source_images.setreg").Native(), AZ::SettingsRegistryInterface::Format::JsonMergePatch));
+
             m_outputFolder = m_gemFolder/ "Code/Tests/TestAssets/temp/";
 
             m_defaultSettingFolder = m_gemFolder / "Assets/Config/";
@@ -273,6 +281,12 @@ namespace UnitTest
 
         void TearDown() override
         {
+            if (m_settingsRegistry)
+            {
+                AZ::SettingsRegistry::Unregister(m_settingsRegistry.get());
+                m_settingsRegistry.reset();
+            }
+
             m_gemFolder = AZ::IO::Path{};
             m_outputFolder = AZ::IO::Path{};
             m_defaultSettingFolder = AZ::IO::Path{};

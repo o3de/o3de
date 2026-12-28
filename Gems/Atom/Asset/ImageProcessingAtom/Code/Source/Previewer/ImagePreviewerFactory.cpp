@@ -13,6 +13,7 @@ AZ_PUSH_DISABLE_WARNING(4251 4800, "-Wunknown-warning-option") // disable warnin
 #include <Source/Previewer/ImagePreviewerFactory.h>
 
 #include <AzCore/Asset/AssetTypeInfoBus.h>
+#include <AzCore/StringFunc/StringFunc.h>
 
 #include <AzToolsFramework/AssetBrowser/AssetBrowserEntry.h>
 #include <AzToolsFramework/AssetBrowser/EBusFindAssetTypeByName.h>
@@ -40,9 +41,9 @@ namespace ImageProcessingAtom
         case AssetBrowserEntry::AssetEntryType::Source:
         {
             const auto source = azrtti_cast<const SourceAssetBrowserEntry*>(entry);
-            AZStd::string extention = source->GetExtension();
-            // Skip the '.' when check the extension 
-            return IsExtensionSupported(extention.c_str() + 1);
+            AZStd::string extension;
+            AZ::StringFunc::Path::GetExtension(source->GetFullPath().c_str(), extension, /*includeDot*/false);
+            return IsExtensionSupported(extension.c_str());
         }
         case AssetBrowserEntry::AssetEntryType::Product:
             const auto product = azrtti_cast<const ProductAssetBrowserEntry*>(entry);

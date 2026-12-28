@@ -1,0 +1,24 @@
+{
+    "O3DE": {
+        "SourceImages": {
+            // Lowercase list of extensions that the engine supports as 
+            // source image file formats.  The engine currently has no way to
+            // send image formats to different builders like the scene pipeline has,
+            // anything you add here will get sent to the Atom Image Processing gem,
+            // and it will try to convert it.
+            "SupportedExtensions": {
+                "tif": "Tagged Image File Format",
+                "tiff": "Tagged Image File Format",
+                "png": "Portable Network Graphics",
+                "bmp": "Bitmap",
+                "jpg": "JPEG",
+                "jpeg": "JPEG",
+                "tga": "Truevision Targa",
+                "gif": "Graphics Interchange Format",
+                "dds": "DirectDraw Surface",
+                "exr": "OpenEXR",
+                "pgm": "Portable Graymap"
+            }
+        }
+    }
+}

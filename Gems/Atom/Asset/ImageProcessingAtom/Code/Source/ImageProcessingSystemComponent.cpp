@@ -15,11 +15,11 @@
 #include <AzCore/NativeUI/NativeUIRequests.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Serialization/EditContext.h>
-#include <AzCore/std/string/wildcard.h>
 
 #include <AzQtComponents/Components/Widgets/FileDialog.h>
 
 #include <AzToolsFramework/API/EditorAssetSystemAPI.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 #include <AzToolsFramework/AssetBrowser/EBusFindAssetTypeByName.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserEntry.h>
 
@@ -223,17 +223,7 @@ namespace ImageProcessingAtom
 
     bool ImageProcessingSystemComponent::HandlesSource(const AzToolsFramework::AssetBrowser::SourceAssetBrowserEntry* entry) const
     {
-        AZStd::string targetExtension = entry->GetExtension();
-
-        for (int i = 0; i < s_TotalSupportedImageExtensions; i++)
-        {
-            if (AZStd::wildcard_match(s_SupportedImageExtensions[i], targetExtension.c_str()))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return AzToolsFramework::AssetUtils::IsSupportedSourceImageExtension(entry->GetExtension());
     }
 
     const AzToolsFramework::AssetBrowser::PreviewerFactory* ImageProcessingSystemComponent::GetPreviewerFactory(const AzToolsFramework::AssetBrowser::AssetBrowserEntry* entry) const

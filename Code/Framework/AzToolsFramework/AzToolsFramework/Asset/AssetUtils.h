@@ -21,6 +21,11 @@ namespace AzToolsFramework::AssetUtils
     static constexpr const char* AssetImporterSettingsKey{ "/O3DE/SceneAPI/AssetImporter" };
     static constexpr const char* AssetImporterSupportedFileTypeKey{ "SupportedFileTypeExtensions" };
 
+    //! The location in the settings registry of the supported source image file extensions.
+    //! The keys of this object are the extensions (without dot) and the values are essentially just
+    //! comments describing the file type, unused by code.
+    static constexpr const char* SupportedSourceImageExtensionsKey{ "/O3DE/SourceImages/SupportedExtensions" };
+
     //! Reads the "/Amazon/AssetProcessor/Settings/Platforms" entry from the settings registry
     //! to retrieve all enabled platforms
     AZTF_API void ReadEnabledPlatformsFromSettingsRegistry(AZ::SettingsRegistryInterface& settingsRegistry,
@@ -57,4 +62,11 @@ namespace AzToolsFramework::AssetUtils
     //! @return if such a file does NOT exist, it returns FALSE, else returns TRUE.
     //! @note A very expensive function!  Call sparingly.
     AZTF_API bool UpdateFilePathToCorrectCase(AZStd::string_view root, AZStd::string& relativePathFromRoot, bool checkEntirePath = true);
+
+    //! Returns the file extensions of all supported source images, in lowercase and without a leading dot.
+    AZTF_API AZStd::vector<AZStd::string> GetSupportedSourceImageExtensions();
+
+    //! Returns true if the given file extension is a supported source image.
+    //! @param extension The file extension to check. Case and a leading dot are ignored.
+    AZTF_API bool IsSupportedSourceImageExtension(AZStd::string_view extension);
 } //namespace AzToolsFramework::AssetUtils
