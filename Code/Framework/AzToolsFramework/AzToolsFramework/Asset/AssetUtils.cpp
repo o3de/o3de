@@ -357,11 +357,22 @@ namespace AzToolsFramework::AssetUtils
             extension.remove_prefix(1);
         }
 
-        const AZStd::vector<AZStd::string> supportedExtensions = GetSupportedSourceImageExtensions();
-        return AZStd::any_of(supportedExtensions.begin(), supportedExtensions.end(),
-            [extension](const AZStd::string& supportedExtension)
+        bool matched = false;
+
+        if (AZ::SettingsRegistryInterface* settingsRegistry = AZ::SettingsRegistry::Get())
+        {
+            auto checkExtension = [&extension, &matched](const AZ::SettingsRegistryInterface::VisitArgs& visitArgs)
             {
-                return AZ::StringFunc::Equal(supportedExtension, extension);
-            });
+                if (AZ::StringFunc::Equal(visitArgs.m_fieldName, extension))
+                {
+                    matched = true;
+                    return AZ::SettingsRegistryInterface::VisitResponse::Done; // no point in continuing since we found a match
+                }
+                return AZ::SettingsRegistryInterface::VisitResponse::Skip; // move to next value.  No need to descend into child values.
+            };
+            AZ::SettingsRegistryVisitorUtils::VisitObject(*settingsRegistry, checkExtension, SupportedSourceImageExtensionsKey);
+        }
+
+        return matched;
     }
 } //namespace AzToolsFramework::AssetUtils
