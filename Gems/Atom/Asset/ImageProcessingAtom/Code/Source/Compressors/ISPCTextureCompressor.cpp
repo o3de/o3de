@@ -152,6 +152,13 @@ namespace ImageProcessingAtom
             return nullptr;
         }
 
+        // ISPC processes one 2D slice per mip.
+        if (sourceImage->GetDepth(0) > 1)
+        {
+            AZ_Error("ISPCCompressor", false, "ISPCCompressor::CompressImage can't operate on volume textures");
+            return nullptr;
+        }
+
         // Get quality setting and alpha setting
         ICompressor::EQuality quality = ICompressor::eQuality_Normal;
         bool discardAlpha = false;

@@ -802,12 +802,15 @@ namespace TextureAtlasBuilder
             }
 
             // The atlas is assembled by copying rows directly into an RGBA8 image, so every input must be RGBA8.
-            inputImage = inputImage->ConvertPixelFormat(ImageProcessingAtom::ePixelFormat_R8G8B8A8);
-
-            if (!inputImage)
+            // Check first, to avoid ConvertPixelFormat (Which clones the image) unless we need to convert.
+            if (inputImage->GetPixelFormat() != ImageProcessingAtom::ePixelFormat_R8G8B8A8)
             {
-                AZ_Error("AtlasBuilder", false, "Atlas Builder unable to convert file to RGBA8: %s", input.m_filePaths[i].c_str());
-                return;
+                inputImage = inputImage->ConvertPixelFormat(ImageProcessingAtom::ePixelFormat_R8G8B8A8);
+                if (!inputImage)
+                {
+                    AZ_Error("AtlasBuilder", false, "Atlas Builder unable to convert file to RGBA8: %s", input.m_filePaths[i].c_str());
+                    return;
+                }
             }
 
             images.push_back(inputImage);
@@ -961,6 +964,7 @@ namespace TextureAtlasBuilder
             AZ::u8* inBuffer = nullptr;
             AZ::u32 inPitch;
             images[data[i].first]->GetImagePointer(0, inBuffer, inPitch);
+            const AZ::u32 rowBytes = images[data[i].first]->GetWidth(0) * bytesPerPixel;
             int j = 0;
 
             // The padding calculated here is the amount of excess horizontal space measured in bytes that are in each
@@ -995,10 +999,10 @@ namespace TextureAtlasBuilder
                 // space. The number is 4 because in this format, each pixel is 4 bytes long.
                 memcpy(outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel),
                     inBuffer + inPitch * j,
-                    inPitch);
+                    rowBytes);
                 // Fill in the last bit of the row in the destination space with the same colors
-                SetPixels(outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) + inPitch,
-                    outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) + inPitch - bytesPerPixel,
+                SetPixels(outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) + rowBytes,
+                    outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) + rowBytes - bytesPerPixel,
                     rightPadding);
                 // Fill in the first bit of the row in the destination space with the same colors
                 SetPixels(outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) - leftPadding,
@@ -1010,13 +1014,13 @@ namespace TextureAtlasBuilder
             {
                 memcpy(outBuffer + (map[i].GetTop() + j) * outPitch + (map[i].GetLeft() * bytesPerPixel) - leftPadding,
                     outBuffer + (map[i].GetBottom() - 1) * outPitch + (map[i].GetLeft() * bytesPerPixel) - leftPadding,
-                    inPitch + leftPadding + rightPadding);
+                    rowBytes + leftPadding + rightPadding);
             }
             for (j = 1; j <= topPadding; ++j)
             {
                 memcpy(outBuffer + (map[i].GetTop() - j) * outPitch + (map[i].GetLeft() * bytesPerPixel) - leftPadding,
                     outBuffer + map[i].GetTop() * outPitch + (map[i].GetLeft() * bytesPerPixel) - leftPadding,
-                    inPitch + rightPadding + leftPadding);
+                    rowBytes + rightPadding + leftPadding);
             }
         }
 

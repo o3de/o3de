@@ -159,12 +159,25 @@ namespace ImageProcessingAtom
             uint32 dstPitch;
             dstImage->GetImagePointer(dwMip, dstPixelBuf, dstPitch);
 
-            const uint32 pixelCount = srcImage->GetPixelCount(dwMip);
+            size_t width = srcImage->GetWidth(dwMip);
+            size_t rows = static_cast<size_t>(srcImage->GetHeight(dwMip)) * srcImage->GetDepth(dwMip);
 
-            for (uint32 i = 0; i < pixelCount; ++i, srcPixelBuf += srcPixelBytes, dstPixelBuf += dstPixelBytes)
+            // Process the whole mip as one row when neither image has padding.
+            if (width * srcPixelBytes == srcPitch && width * dstPixelBytes == dstPitch)
             {
-                srcOp->GetRGBA(srcPixelBuf, r, g, b, a);
-                dstOp->SetRGBA(dstPixelBuf, r, g, b, a);
+                width *= rows;
+                rows = 1;
+            }
+
+            for (size_t row = 0; row < rows; ++row)
+            {
+                const uint8* src = srcPixelBuf + row * srcPitch;
+                uint8* dst = dstPixelBuf + row * dstPitch;
+                for (size_t x = 0; x < width; ++x, src += srcPixelBytes, dst += dstPixelBytes)
+                {
+                    srcOp->GetRGBA(src, r, g, b, a);
+                    dstOp->SetRGBA(dst, r, g, b, a);
+                }
             }
         }
 
@@ -198,8 +211,7 @@ namespace ImageProcessingAtom
             return nullptr; // Unknown format.
         }
 
-        // There is no IPixelOperation that can handle
-        // R32 data.
+        // R32_UINT has no pixel operation. R32F is supported.
         if (format == ePixelFormat_R32 || sourceFormat == ePixelFormat_R32)
         {
             AZ_Warning("Image processing", false, "ConvertPixelFormat() cannot handle R32 format as either source or destination\n");
@@ -220,7 +232,7 @@ namespace ImageProcessingAtom
             // this (for example, BC1 to BC7) and you really shouldn't be doing this in any
             // normal operation since it could be super lossy.
             // If you feel you HAVE to do this, explicitly decompress the image first and understand
-            // that you are going to be losing quality.
+            // that you may lose some quality.
             AZ_Warning("Image processing", false, "ConvertPixelFormat() cannot convert between compressed formats\n");
             return nullptr;
         }
