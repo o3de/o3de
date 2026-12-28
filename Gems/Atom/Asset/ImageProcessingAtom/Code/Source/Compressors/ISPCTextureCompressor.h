@@ -10,10 +10,6 @@
 
 #include <Compressors/Compressor.h>
 
-struct bc6h_enc_settings;
-struct bc7_enc_settings;
-struct astc_enc_settings;
-
 namespace ImageProcessingAtom
 {
     // ISPC Texture Compressor 
@@ -30,7 +26,6 @@ namespace ImageProcessingAtom
         IImageObjectPtr CompressImage(IImageObjectPtr sourceImage, EPixelFormat destinationFormat, const CompressOption* compressOption) const final;
         IImageObjectPtr DecompressImage(IImageObjectPtr sourceImage, EPixelFormat destinationFormat) const final;        
         const char* GetName() const final;
-
 
         EPixelFormat GetSuggestedUncompressedFormat(EPixelFormat compressedfmt, EPixelFormat uncompressedfmt) const final;
     };
