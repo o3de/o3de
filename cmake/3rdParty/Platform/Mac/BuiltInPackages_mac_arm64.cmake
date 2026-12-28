@@ -16,3 +16,4 @@ ly_associate_package(PACKAGE_NAME OpenImageIO-3.2.3.0-rev3-mac-a64              
 ly_associate_package(PACKAGE_NAME OpenSSL-4.1.1-rev3-mac-a64                              TARGETS OpenSSL                  PACKAGE_HASH e00f1c655fea465507f54a772b3761634b84833762c3cc6c9783a4dbde07fb8d)
 ly_associate_package(PACKAGE_NAME PySide6-6.12.1-py3.15-rev2-mac-arm64                    TARGETS PySide6                  PACKAGE_HASH 47781dccdcca818a7eeb403eea7de10b867e65c3d933c70f414764a0100ad6ec)
 ly_associate_package(PACKAGE_NAME qt-6.12.1-rev5-mac-arm64                                TARGETS Qt                       PACKAGE_HASH 504ec5348ee6a0c33258746fa6130b393a85d13e494c7d117857b4a78140d6bb)
+ly_associate_package(PACKAGE_NAME ispc-texture-compressor-2.0.0-rev1-mac-a64 TARGETS ispc-texture-compressor PACKAGE_HASH a324ffee894240843bcfb42dfcf015b53a7bf97dec5e1a7bc2b6a84e692425f2)
