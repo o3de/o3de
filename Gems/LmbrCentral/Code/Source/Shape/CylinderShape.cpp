@@ -218,8 +218,9 @@ namespace LmbrCentral
             break;
         case AZ::RandomDistributionType::UniformReal:
             {
-                std::uniform_real_distribution<float> uniformRealDist = std::uniform_real_distribution<float>(-maxRadius, maxRadius);
-                randomRadius = uniformRealDist(generator);
+                // The area within a radius grows with the square of the radius, so take the square root to spread the points evenly
+                std::uniform_real_distribution<float> uniformRealDist = std::uniform_real_distribution<float>(0.0f, 1.0f);
+                randomRadius = maxRadius * sqrtf(uniformRealDist(generator));
 
                 uniformRealDist = std::uniform_real_distribution<float>(-halfHeight, halfHeight);
                 randomZ = uniformRealDist(generator);

@@ -415,6 +415,33 @@ namespace UnitTest
         EXPECT_TRUE(RandomPointsAreInCylinder(AZ::RandomDistributionType::UniformReal));
     }
 
+    TEST_F(CylinderShapeTest, UniformRealDistributionRandomPointsAreSpreadEvenly)
+    {
+        const float radius = 10.0f;
+        AZ::Entity entity;
+        CreateCylinder(AZ::Transform::CreateIdentity(), radius, 10.0f, entity);
+
+        const AZ::u32 testPoints = 10000;
+        AZ::u32 innerPoints = 0;
+        for (AZ::u32 i = 0; i < testPoints; ++i)
+        {
+            AZ::Vector3 testPoint = AZ::Vector3::CreateZero();
+            LmbrCentral::ShapeComponentRequestsBus::EventResult(
+                testPoint,
+                entity.GetId(),
+                &LmbrCentral::ShapeComponentRequestsBus::Events::GenerateRandomPointInside,
+                AZ::RandomDistributionType::UniformReal);
+
+            if (AZ::Vector2(testPoint.GetX(), testPoint.GetY()).GetLength() < 0.5f * radius)
+            {
+                ++innerPoints;
+            }
+        }
+
+        // The inner half of the radius holds a quarter of the volume
+        EXPECT_NEAR(aznumeric_cast<float>(innerPoints) / testPoints, 0.25f, 0.03f);
+    }
+
     TEST_P(CylinderShapeRayIntersectTest, GetRayIntersectCylinder)
     {      
         const auto& [ray, cylinder, result] = GetParam();
