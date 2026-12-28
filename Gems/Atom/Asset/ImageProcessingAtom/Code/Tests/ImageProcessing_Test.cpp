@@ -1241,6 +1241,88 @@ namespace UnitTest
         }
     }
         
+    TEST_F(ImageProcessingTest, IspcCompressionPreservesColorAndAlphaAcrossMips)
+    {
+        constexpr EPixelFormat formats[] = {
+            ePixelFormat_BC3,
+            ePixelFormat_BC6UH,
+            ePixelFormat_BC7,
+            ePixelFormat_BC7t,
+        };
+        constexpr ICompressor::EQuality qualities[] = {
+            ICompressor::eQuality_Preview,
+            ICompressor::eQuality_Fast,
+            ICompressor::eQuality_Normal,
+            ICompressor::eQuality_Slow,
+        };
+
+        for (const auto format : formats)
+        {
+            SCOPED_TRACE(format);
+            const auto compressor = ICompressor::FindCompressor(format, ColorSpace::sRGB, true);
+            const auto decoder = ICompressor::FindCompressor(format, ColorSpace::sRGB, false);
+            ASSERT_TRUE(compressor);
+            ASSERT_STREQ(compressor->GetName(), "ISPCCompressor");
+            ASSERT_TRUE(decoder);
+            const auto inputFormat = compressor->GetSuggestedUncompressedFormat(format, ePixelFormat_R8G8B8A8);
+            const auto outputFormat = decoder->GetSuggestedUncompressedFormat(format, inputFormat);
+            const auto inputPixels = CreatePixelOperation(inputFormat);
+            const auto outputPixels = CreatePixelOperation(outputFormat);
+            ASSERT_TRUE(inputPixels);
+            ASSERT_TRUE(outputPixels);
+            IImageObjectPtr source(IImageObject::CreateImage(16, 8, 2, inputFormat));
+            float redByMip[] = { 0.75f, 0.25f };
+            if (format == ePixelFormat_BC6UH)
+            {
+                redByMip[0] = 4.0f;
+            }
+            for (AZ::u32 mip = 0; mip < source->GetMipCount(); ++mip)
+            {
+                AZ::u8* pixels{};
+                AZ::u32 pitch{};
+                source->GetImagePointer(mip, pixels, pitch);
+                const AZ::u32 stride = pitch / source->GetWidth(mip);
+                for (AZ::u32 offset = 0; offset < source->GetMipBufSize(mip); offset += stride)
+                {
+                    inputPixels->SetRGBA(pixels + offset, redByMip[mip], 0.5f, 0.125f, 0.25f);
+                }
+            }
+
+            for (const auto quality : qualities)
+            {
+                SCOPED_TRACE(quality);
+                ICompressor::CompressOption option;
+                option.compressQuality = quality;
+                option.discardAlpha = format == ePixelFormat_BC7;
+                const auto compressed = compressor->CompressImage(source, format, &option);
+                ASSERT_TRUE(compressed);
+                const auto decoded = decoder->DecompressImage(compressed, outputFormat);
+                ASSERT_TRUE(decoded);
+                ASSERT_EQ(decoded->GetMipCount(), 2u);
+                for (AZ::u32 mip = 0; mip < decoded->GetMipCount(); ++mip)
+                {
+                    SCOPED_TRACE(mip);
+                    AZ::u8* pixels{};
+                    AZ::u32 pitch{};
+                    decoded->GetImagePointer(mip, pixels, pitch);
+                    float r{}, g{}, b{}, a{};
+                    outputPixels->GetRGBA(pixels, r, g, b, a);
+                    EXPECT_NEAR(r, redByMip[mip], 0.04f);
+                    EXPECT_NEAR(g, 0.5f, 0.02f);
+                    EXPECT_NEAR(b, 0.125f, 0.02f);
+                    if (format == ePixelFormat_BC3 || format == ePixelFormat_BC7t)
+                    {
+                        EXPECT_NEAR(a, 0.25f, 0.01f);
+                    }
+                    else if (format == ePixelFormat_BC7)
+                    {
+                        EXPECT_NEAR(a, 1.0f, 0.01f);
+                    }
+                }
+            }
+        }
+    }
+
     TEST_F(ImageProcessingTest, Test_ConvertAllAstc_Success)
     {
         // Compress/Decompress to all astc formats (LDR)
