@@ -68,7 +68,7 @@ print(azpy)
 
 I can start the latest version of Adobe CC Substance Designer with the following .bat file:
 
-https://github.com/o3de/o3de/blob/development/Gems/AtomLyIntegration/TechnicalArt/DccScriptingInterface/Tools/DCC/Substance/windows_launch_substabce_designer.bat
+[win_launch_substance3d.bat](./win_launch_substance3d.bat)
 
 ### General Info
 
@@ -96,7 +96,7 @@ The DCCsi currently manages **<u>Substance Designer</u>** from this location:
 
 **Windows**: Currently you can start Substance Designer with O3DE extensions using the .bat file in the following location:
 
-[< o3de > / Gems / AtomLyIntegration / TechnicalArt / DccScriptingInterface / Tools / DCC / Substance / windows_launch_substance_designer.bat](https://github.com/o3de/o3de/tree/development/Gems/AtomLyIntegration/TechnicalArt/DccScriptingInterface/Tools/DCC/Substance/windows_launch_substance_designer.bat)
+[< o3de > / Gems / AtomLyIntegration / TechnicalArt / DccScriptingInterface / Tools / DCC / Substance / win_launch_substance3d.bat](./win_launch_substance3d.bat)
 
 **Mac**: < to do: not yet implemented or tested >
 
