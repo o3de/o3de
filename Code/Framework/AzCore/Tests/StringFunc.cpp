@@ -994,6 +994,47 @@ namespace AZ
         EXPECT_STREQ("D:\\p4\\some", s.c_str());
     }
 
+    TEST_F(StringFuncPathTest, IsExtension_WithoutDot)
+    {
+        const char* input = "D:\\p4\\some.file";
+        EXPECT_TRUE(AZ::StringFunc::Path::IsExtension(input, "file"));
+        EXPECT_FALSE(AZ::StringFunc::Path::IsExtension(input, "xml"));
+    }
+
+    TEST_F(StringFuncPathTest, IsExtension_WithDot)
+    {
+        const char* input = "D:\\p4\\some.file";
+        EXPECT_TRUE(AZ::StringFunc::Path::IsExtension(input, ".file"));
+        EXPECT_FALSE(AZ::StringFunc::Path::IsExtension(input, ".xml"));
+    }
+
+    TEST_F(StringFuncPathTest, IsExtension_InvokedOnPathWithoutExtension_ReturnsFalse)
+    {
+        const char* input = "D:\\p4\\some";
+        EXPECT_FALSE(AZ::StringFunc::Path::IsExtension(input, "file"));
+    }
+
+    TEST_F(StringFuncPathTest, IsExtension_WithDifferentCases_IsCaseInsensitiveByDefault)
+    {
+        const char* input = "D:\\p4\\some.file";
+        EXPECT_TRUE(AZ::StringFunc::Path::IsExtension(input, ".FILE"));
+    }
+
+    TEST_F(StringFuncPathTest, IsExtension_CaseInsensitive_WithDifferentCases_Success)
+    {
+        const char* input = "D:\\p4\\some.file";
+        constexpr bool caseInsensitive = true;
+        EXPECT_TRUE(AZ::StringFunc::Path::IsExtension(input, ".FILE", caseInsensitive));
+    }
+
+    TEST_F(StringFuncPathTest, IsExtension_CaseSensitive_WithDifferentCases_Fails)
+    {
+        const char* input = "D:\\p4\\some.file";
+        constexpr bool caseInsensitive = false;
+        EXPECT_TRUE(AZ::StringFunc::Path::IsExtension(input, ".file", caseInsensitive));
+        EXPECT_FALSE(AZ::StringFunc::Path::IsExtension(input, ".FILE", caseInsensitive));
+    }
+
     class TestPathStringArgs
     {
     public:
