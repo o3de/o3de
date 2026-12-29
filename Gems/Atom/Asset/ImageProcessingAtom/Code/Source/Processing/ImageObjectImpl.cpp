@@ -276,7 +276,16 @@ namespace ImageProcessingAtom
             AZ::u32 pitch;
             outImage->GetImagePointer(mip, dstMem, pitch);
 
-            memcpy(dstMem, m_mips[mip]->m_pData, GetMipBufSize(mip));
+            const MipLevel& src = *m_mips[mip];
+            if (src.m_pitch != pitch || src.GetSize() != outImage->GetMipBufSize(mip))
+            {
+                // Preserve padding so the clone has the same byte layout as its source.
+                auto* buffer = new AZ::u8[src.GetSize()];
+                outImage->SetMipData(mip, buffer, src.GetSize(), src.m_pitch);
+                delete[] dstMem;
+                dstMem = buffer;
+            }
+            memcpy(dstMem, src.m_pData, src.GetSize());
         }
         return outImage;
     }

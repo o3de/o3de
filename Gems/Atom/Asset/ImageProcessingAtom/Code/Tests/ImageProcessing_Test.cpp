@@ -919,6 +919,89 @@ namespace UnitTest
         EXPECT_FLOAT_EQ(pixel[3], 1.0f);
     }
 
+    TEST_F(ImageProcessingTest, ConvertPixelFormatReturnsExactFormatAndPreservesSource)
+    {
+        AZStd::unique_ptr<IImageObject> source(IImageObject::CreateImage(4, 4, 2, ePixelFormat_R8));
+        source->ClearColor(1.f, 1.f, 1.f, 1.f);
+        auto copy = source->ConvertPixelFormat(ePixelFormat_R8);
+        ASSERT_TRUE(copy);
+        EXPECT_NE(copy.get(), source.get());
+        EXPECT_TRUE(source->CompareImage(copy));
+        EXPECT_FALSE(source->ConvertPixelFormat(ePixelFormat_Unknown));
+        EXPECT_FALSE(source->ConvertPixelFormat(ePixelFormat_R32));
+
+        auto rgba = source->ConvertPixelFormat(ePixelFormat_R8G8B8A8);
+        ASSERT_TRUE(rgba);
+        EXPECT_EQ(source->GetPixelFormat(), ePixelFormat_R8);
+        source.reset();
+        EXPECT_EQ(ConvertImageForPreview(rgba), rgba);
+        EXPECT_EQ(rgba->GetPixelFormat(), ePixelFormat_R8G8B8A8);
+        ASSERT_EQ(rgba->GetMipCount(), 2);
+        for (AZ::u32 mip = 0; mip < rgba->GetMipCount(); ++mip)
+        {
+            AZ::u8* pixels = nullptr;
+            AZ::u32 pitch = 0;
+            rgba->GetImagePointer(mip, pixels, pitch);
+            EXPECT_EQ(pitch, rgba->GetWidth(mip) * 4);
+            for (size_t i = 0; i < rgba->GetMipBufSize(mip); ++i)
+            {
+                EXPECT_EQ(pixels[i], 255);
+            }
+        }
+    }
+
+    TEST_F(ImageProcessingTest, ConvertPixelFormatPreservesFloatSourceWhenCompressingNormals)
+    {
+        const IImageObjectPtr source(IImageObject::CreateImage(4, 4, 1, ePixelFormat_R32G32B32A32F));
+        source->ClearColor(0.25f, 0.5f, 1.f, 1.f);
+        const IImageObjectPtr original(source->Clone());
+
+        auto compressed = source->ConvertPixelFormat(ePixelFormat_BC5s);
+        ASSERT_TRUE(compressed);
+        EXPECT_EQ(compressed->GetPixelFormat(), ePixelFormat_BC5s);
+        EXPECT_TRUE(source->CompareImage(original));
+    }
+
+    TEST_F(ImageProcessingTest, ConvertPixelFormatSkipsRowPaddingAcrossVolumeSlices)
+    {
+        const IImageObjectPtr source(IImageObject::CreateImage(2, 2, 2, 1, ePixelFormat_R8));
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        source->GetImagePointer(0, data, pitch);
+        auto* padded = new AZ::u8[16]{ 10, 20, 99, 99, 30, 40, 99, 99, 50, 60, 99, 99, 70, 80, 99, 99 };
+        source->SetMipData(0, padded, 16, 4);
+        delete[] data;
+
+        const auto rgba = source->ConvertPixelFormat(ePixelFormat_R8G8B8A8);
+        ASSERT_TRUE(rgba);
+        ASSERT_EQ(rgba->GetDepth(0), 2);
+        rgba->GetImagePointer(0, data, pitch);
+        ASSERT_EQ(data[pitch], 30);
+        EXPECT_EQ(data[2 * pitch], 50);
+        EXPECT_EQ(data[3 * pitch + 4], 80);
+
+        const auto copy = source->ConvertPixelFormat(ePixelFormat_R8);
+        EXPECT_TRUE(source->CompareImage(copy));
+    }
+
+    TEST_F(ImageProcessingTest, ConvertPixelFormatRejectsBcVolumeCompressionAndDecompression)
+    {
+        const IImageObjectPtr rgba(IImageObject::CreateImage(4, 4, 2, 1, ePixelFormat_R8G8B8A8));
+        rgba->ClearColor(0.25f, 0.5f, 0.75f, 1.f);
+        const IImageObjectPtr bc(IImageObject::CreateImage(4, 4, 2, 1, ePixelFormat_BC1));
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        bc->GetImagePointer(0, data, pitch);
+        memset(data, 0, bc->GetMipBufSize(0));
+
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(rgba->ConvertPixelFormat(ePixelFormat_BC1));
+        EXPECT_FALSE(bc->ConvertPixelFormat(ePixelFormat_R8G8B8A8));
+        EXPECT_FALSE(rgba->ConvertPixelFormat(ePixelFormat_BC7));
+        EXPECT_FALSE(rgba->ConvertPixelFormat(ePixelFormat_BC6UH));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(8);
+    }
+
     TEST_F(ImageProcessingTest, ExrLoader_RejectsMultipleArbitraryChannels)
     {
         AZ::Test::ScopedAutoTempDirectory tempDirectory;

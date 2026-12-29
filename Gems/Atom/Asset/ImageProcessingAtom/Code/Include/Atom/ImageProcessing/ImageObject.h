@@ -96,6 +96,10 @@ namespace ImageProcessingAtom
         //compare whether two images are same. return true if they are same.
         virtual bool CompareImage(const IImageObjectPtr otherImage) const = 0;
 
+        //! Returns a new image in the requested format, or null if conversion fails.
+        //! If the format already matches, returns a clone.
+        virtual IImageObjectPtr ConvertPixelFormat(EPixelFormat format) const = 0;
+
         //get total image data size in memory of all mipmaps. Not includs header and flags.
         virtual AZ::u32 GetTextureMemory() const = 0;
 
