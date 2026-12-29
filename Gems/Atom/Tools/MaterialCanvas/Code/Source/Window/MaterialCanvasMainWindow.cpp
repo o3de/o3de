@@ -9,6 +9,7 @@
 #include <AtomToolsFramework/SettingsDialog/SettingsDialog.h>
 #include <AzCore/IO/FileIO.h>
 #include <AzQtComponents/Components/StyleManager.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 #include <GraphCanvas/Widgets/NodePalette/TreeItems/NodePaletteTreeItem.h>
 #include <Window/MaterialCanvasMainWindow.h>
 #include <Window/MaterialCanvasViewportContent.h>
@@ -25,6 +26,7 @@ namespace MaterialCanvas
     {
         m_assetBrowser->GetSearchWidget()->ClearTypeFilter();
         m_assetBrowser->GetSearchWidget()->SetTypeFilterVisible(false);
+        const auto imageExtensions = AzToolsFramework::AssetUtils::GetSupportedSourceImageExtensions();
         m_assetBrowser->SetFileTypeFilters({
             { tr("Material").toUtf8().constData(), { "material" }, true },
             { tr("Material Graph").toUtf8().constData(), { "materialgraph", "materialgraphtemplate" }, true },
@@ -34,7 +36,7 @@ namespace MaterialCanvas
             { tr("Shader").toUtf8().constData(), { "shader" }, true },
             { tr("Shader Template").toUtf8().constData(), { "shader.template" }, true },
             { tr("Shader Variant List").toUtf8().constData(), { "shadervariantlist" }, true },
-            { tr("Image").toUtf8().constData(), { "tif", "tiff", "png", "bmp", "jpg", "jpeg", "tga", "gif", "dds", "exr" }, true },
+            { tr("Image").toUtf8().constData(), { imageExtensions.begin(), imageExtensions.end() }, true },
             { tr("Lua").toUtf8().constData(), { "lua" }, true },
             { tr("AZSL").toUtf8().constData(), { "azsl", "azsli", "srgi" }, true },
         });

@@ -32,6 +32,7 @@
 #include <AzToolsFramework/API/EditorEntityAPI.h>
 #include <AzToolsFramework/API/EntityCompositionRequestBus.h>
 #include <AzToolsFramework/API/ToolsApplicationAPI.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserBus.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserEntry.h>
 #include <AzToolsFramework/AssetBrowser/AssetSelectionModel.h>
@@ -55,7 +56,6 @@
 #include <AzToolsFramework/ViewportSelection/EditorSelectionUtil.h>
 #include <MathConversion.h>
 
-#include <Atom/ImageProcessing/ImageProcessingDefines.h>
 #include <Atom/RPI.Public/ViewportContext.h>
 #include <Atom/RPI.Public/ViewportContextBus.h>
 #include <Atom/RPI.Reflect/Image/StreamingImageAsset.h>
@@ -804,17 +804,8 @@ AZStd::string SandboxIntegrationManager::GetComponentIconPath(const AZ::Uuid& co
                     // to cover any component icons that are still using other formats (e.g. png), that haven't been converted
                     // to .svg yet, or for customers that prefer to use image formats besides .svg.
                     AZStd::string extension;
-                    AzFramework::StringFunc::Path::GetExtension(iconPath.c_str(), extension);
-                    bool supportedStreamingImage = false;
-                    for (int i = 0; i < ImageProcessingAtom::s_TotalSupportedImageExtensions; ++i)
-                    {
-                        if (AZStd::wildcard_match(ImageProcessingAtom::s_SupportedImageExtensions[i], extension.c_str()))
-                        {
-                            supportedStreamingImage = true;
-                            break;
-                        }
-                    }
-                    if (supportedStreamingImage)
+                    AzFramework::StringFunc::Path::GetExtension(iconPath.c_str(), extension, /*includeDot*/ false);
+                    if (AzToolsFramework::AssetUtils::IsSupportedSourceImageExtension(extension))
                     {
                         iconPath = AZStd::string::format("%s.%s", iconPath.c_str(), AZ::RPI::StreamingImageAsset::Extension);
 

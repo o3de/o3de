@@ -20,6 +20,7 @@
 #include <Processing/ImageToProcess.h>
 #include <Processing/PixelFormatInfo.h>
 #include <AzFramework/API/ApplicationAPI.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 #include <AzCore/Serialization/EditContextConstants.inl>
 #include <QFile>
 
@@ -66,10 +67,13 @@ namespace ImageProcessingAtom
         AssetBuilderSDK::AssetBuilderDesc builderDescriptor;
         builderDescriptor.m_name = "Atom Image Builder";
 
-        for (int i = 0; i < s_TotalSupportedImageExtensions; i++)
+        for (const AZStd::string& extension : AzToolsFramework::AssetUtils::GetSupportedSourceImageExtensions())
         {
-            builderDescriptor.m_patterns.push_back(AssetBuilderSDK::AssetBuilderPattern(s_SupportedImageExtensions[i], AssetBuilderSDK::AssetBuilderPattern::PatternType::Wildcard));
+            builderDescriptor.m_patterns.push_back(AssetBuilderSDK::AssetBuilderPattern("*." + extension, AssetBuilderSDK::AssetBuilderPattern::PatternType::Wildcard));
         }
+        AZ_Error("Image Processing", !builderDescriptor.m_patterns.empty(),
+            "No source image extensions found at %s in the Settings Registry, so no images will be processed.",
+            AzToolsFramework::AssetUtils::SupportedSourceImageExtensionsKey);
 
         builderDescriptor.m_busId = azrtti_typeid<ImageBuilderWorker>();
         builderDescriptor.m_createJobFunction = AZStd::bind(&ImageBuilderWorker::CreateJobs, &m_imageBuilder, AZStd::placeholders::_1, AZStd::placeholders::_2);

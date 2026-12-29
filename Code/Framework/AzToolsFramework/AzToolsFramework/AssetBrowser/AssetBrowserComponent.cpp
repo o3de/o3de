@@ -14,6 +14,7 @@
 #include <AzFramework/StringFunc/StringFunc.h>
 
 #include <AzToolsFramework/API/ToolsApplicationAPI.h>
+#include <AzToolsFramework/Asset/AssetUtils.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserComponent.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserEntityInspectorWidget.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserModel.h>
@@ -327,15 +328,11 @@ namespace AzToolsFramework
                     }
                 }
 
-                static const char* sourceFormats[] = { ".tif", ".bmp", ".gif", ".jpg", ".jpeg", ".jpe", ".tga", ".png", ".exr", ".svg" };
-
-                for (unsigned int sourceImageFormatIndex = 0, numSources = AZ_ARRAY_SIZE(sourceFormats); sourceImageFormatIndex < numSources; ++sourceImageFormatIndex)
+                // We would like to use the "image file" icon for anything that's a standard
+                // source image file but also SVG which are used internally by the editor.
+                if (AssetUtils::IsSupportedSourceImageExtension(extension) || AzFramework::StringFunc::Equal(extension.c_str(), ".svg"))
                 {
-                    const char* sourceFormatExtension = sourceFormats[sourceImageFormatIndex];
-                    if (AzFramework::StringFunc::Equal(extension.c_str(), sourceFormatExtension))
-                    {
-                        return SourceFileDetails("Icons/AssetBrowser/PNG_80.svg");
-                    }
+                    return SourceFileDetails("Icons/AssetBrowser/PNG_80.svg");
                 }
             }
             return SourceFileDetails();

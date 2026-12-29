@@ -13,6 +13,9 @@
 #include <AzCore/Module/ModuleManagerBus.h>
 #include <AzCore/Module/DynamicModuleHandle.h>
 #include <AzCore/Settings/SettingsRegistryMergeUtils.h>
+#include <AzCore/Settings/SettingsRegistryVisitorUtils.h>
+#include <AzCore/std/algorithm.h>
+#include <AzCore/std/string/conversions.h> // for to_lower
 #include <AzCore/StringFunc/StringFunc.h>
 #include <AzCore/Utils/Utils.h>
 #include <AzFramework/IO/LocalFileIO.h>
@@ -330,5 +333,46 @@ namespace AzToolsFramework::AssetUtils
         }
 
         return success;
+    }
+
+    AZStd::vector<AZStd::string> GetSupportedSourceImageExtensions()
+    {
+        AZStd::vector<AZStd::string> extensions;
+        if (AZ::SettingsRegistryInterface* settingsRegistry = AZ::SettingsRegistry::Get())
+        {
+            auto addExtension = [&extensions](const AZ::SettingsRegistryInterface::VisitArgs& visitArgs)
+            {
+                AZStd::to_lower(extensions.emplace_back(visitArgs.m_fieldName));
+                return AZ::SettingsRegistryInterface::VisitResponse::Skip;
+            };
+            AZ::SettingsRegistryVisitorUtils::VisitObject(*settingsRegistry, addExtension, SupportedSourceImageExtensionsKey);
+        }
+        return extensions;
+    }
+
+    bool IsSupportedSourceImageExtension(AZStd::string_view extension)
+    {
+        if (extension.starts_with('.'))
+        {
+            extension.remove_prefix(1);
+        }
+
+        bool matched = false;
+
+        if (AZ::SettingsRegistryInterface* settingsRegistry = AZ::SettingsRegistry::Get())
+        {
+            auto checkExtension = [&extension, &matched](const AZ::SettingsRegistryInterface::VisitArgs& visitArgs)
+            {
+                if (AZ::StringFunc::Equal(visitArgs.m_fieldName, extension))
+                {
+                    matched = true;
+                    return AZ::SettingsRegistryInterface::VisitResponse::Done; // no point in continuing since we found a match
+                }
+                return AZ::SettingsRegistryInterface::VisitResponse::Skip; // move to next value.  No need to descend into child values.
+            };
+            AZ::SettingsRegistryVisitorUtils::VisitObject(*settingsRegistry, checkExtension, SupportedSourceImageExtensionsKey);
+        }
+
+        return matched;
     }
 } //namespace AzToolsFramework::AssetUtils

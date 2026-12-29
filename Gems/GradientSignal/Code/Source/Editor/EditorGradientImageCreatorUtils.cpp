@@ -46,7 +46,7 @@ namespace GradientSignal::ImageCreatorUtils
     {
         // Build filter for supported streaming image formats that will be used on the
         // native file dialog when creating/picking an output file for the painted image.
-        // ImageProcessingAtom::s_SupportedImageExtensions actually has more formats
+        // AzToolsFramework::AssetUtils::GetSupportedSourceImageExtensions() actually has more formats
         // that will produce streaming image assets, but not all of them support
         // all of the bit depths we care about (8/16/32), so we've reduced the list
         // to the image formats that do.
