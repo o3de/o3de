@@ -6,6 +6,7 @@
 #
 #
 
+import argparse
 import configparser
 import os
 import pytest
@@ -661,3 +662,31 @@ extra1 = XXXX
             assert is_error, f"Unexpected Error: {e}"
         else:
             assert not is_error, "Error expected"
+
+@pytest.mark.parametrize("setting_value", ["True", "False"])
+@pytest.mark.parametrize("args, expected_override", [
+    pytest.param([], None),
+    pytest.param(['-assets'], True),
+    pytest.param(['--build-assets'], True),
+    pytest.param(['-noassets'], False),
+    pytest.param(['--skip-build-assets'], False),
+])
+def test_boolean_argument_accepted_for_any_setting(tmp_path, setting_value, args, expected_override):
+    settings_file = tmp_path / '.unit_test_settings'
+    settings_file.write_text(f"[testing]\nbuild.assets = {setting_value}\n")
+
+    with patch("o3de.command_utils.O3DEConfig.apply_default_global_settings", return_value=settings_file):
+        config = command_utils.O3DEConfig(project_path=None,
+                                          settings_filename=settings_file.name,
+                                          settings_section_name='testing',
+                                          settings_description_list=[command_utils.SettingsDescription('build.assets', 'desc', is_boolean=True)])
+        parser = argparse.ArgumentParser()
+        # '-assets' must not be mistaken for this argument
+        parser.add_argument('-a', '--archive-output', choices=['none', 'zip'])
+        config.add_boolean_argument(parser, 'build.assets', ['-assets', '--build-assets'], 'on', ['-noassets', '--skip-build-assets'], 'off')
+
+        result = config.get_parsed_boolean_option(parser.parse_args(args), 'build.assets', 'build_assets', 'skip_build_assets')
+        assert result == (setting_value == "True" if expected_override is None else expected_override)
+
+        with pytest.raises(SystemExit):
+            parser.parse_args(['-assets', '-noassets'])

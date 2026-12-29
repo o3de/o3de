@@ -313,6 +313,7 @@ def test_asset_bundler_seed_combinations(tmp_path, test_seedlists, test_seedfile
     test_tools_sdk_path = (test_engine_path / 'bin/Windows/profile/Default')
 
     with patch('o3de.manifest.is_sdk_engine', return_value=True) as mock_is_sdk_engine,\
+         patch('o3de.manifest.is_script_only_project', return_value=False),\
          patch('o3de.export_project.has_monolithic_artifacts', return_value=True) as mock_has_mono_artifacts,\
          patch('o3de.export_project.get_platform_installer_folder_name', return_value="Windows") as mock_platform_folder_name,\
          patch('o3de.export_project.validate_project_artifact_paths', return_value=test_seedlists) as mock_validate_project_artifacts,\
@@ -484,6 +485,41 @@ def test_asset_processor_combinations(tmp_path, is_engine_centric, use_sdk, has_
 
                 mock_get_asset_processor_path.reset_mock()
                 mock_build_assets.reset_mock()
+
+
+@pytest.mark.parametrize("use_sdk", [True, False])
+@pytest.mark.parametrize("build_config, expect_error", [
+    pytest.param('profile', False),
+    pytest.param('release', True),
+    pytest.param('debug', True),
+])
+def test_script_only_project_is_profile_and_non_monolithic(tmp_path, use_sdk, build_config, expect_error):
+    mock_ctx = create_autospec(O3DEScriptExportContext)
+    mock_ctx.project_path = tmp_path / "project"
+    mock_ctx.engine_path = tmp_path / "engine"
+    mock_ctx.project_name = "TestProject"
+
+    with patch('o3de.manifest.is_sdk_engine', return_value=use_sdk),\
+         patch('o3de.manifest.is_script_only_project', return_value=True),\
+         patch('o3de.export_project.has_monolithic_artifacts', return_value=True),\
+         patch('o3de.export_project.validate_project_artifact_paths', return_value=[]),\
+         patch('export_utility.build_and_bundle_assets', return_value=tmp_path) as mock_build_assets,\
+         patch('o3de.export_project.build_game_targets') as mock_build_game_targets,\
+         patch('o3de.export_project.setup_launcher_layout_directory'):
+
+        def run_export():
+            export_standalone_project(mock_ctx, 'pc', tmp_path / "output", False, build_config, 'profile', [], [], [],
+                                      monolithic_build=True)
+
+        if expect_error:
+            # This must fail before spending time on the assets
+            with pytest.raises(ExportProjectError, match='--config profile'):
+                run_export()
+            mock_build_assets.assert_not_called()
+            mock_build_game_targets.assert_not_called()
+        else:
+            run_export()
+            assert mock_build_game_targets.call_args.kwargs['monolithic_build'] is False
 
 
 from itertools import chain, combinations

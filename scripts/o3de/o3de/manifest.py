@@ -359,6 +359,14 @@ def is_sdk_engine(engine_name:str = None, engine_path:str or pathlib.Path = None
 
 
 # project.json queries
+def is_script_only_project(project_path: str or pathlib.Path) -> bool:
+    """
+    Read the project.json and check if its a script only ("Quick Start") project.
+    """
+    project_json_data = get_project_json_data(project_path=project_path)
+    return bool(project_json_data and project_json_data.get('script_only', False))
+
+
 def get_project_gems(project_path:pathlib.Path, recurse:bool = False, gems_json_data_by_path:dict = None) -> list:
     """
     Get gems from the external subdirectories in project.json

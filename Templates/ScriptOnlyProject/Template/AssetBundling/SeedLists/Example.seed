@@ -8,7 +8,7 @@
                 "guid": "{B3C48432-037D-5AA5-BB1B-6D7AE19E89DF}",
                 "subId": 204440690
             },
-            "platformFlags": 2,
+            "platformFlags": 255,
             "pathHint": "levels/start/start.spawnable"
         }
     ]

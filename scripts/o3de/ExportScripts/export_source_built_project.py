@@ -96,6 +96,12 @@ def export_standalone_project(ctx: exp.O3DEScriptExportContext,
     # Calculate the tools and game build paths
     default_base_path = ctx.engine_path if engine_centric else ctx.project_path
     
+    # Script-only projects can't compile or link, so they use the prebuilt profile binaries and are never monolithic.
+    if manifest.is_script_only_project(ctx.project_path):
+        if build_config != exp.BUILD_CONFIG_PROFILE:
+            raise exp.ExportProjectError(f"Script-only projects can only be exported with '--config {exp.BUILD_CONFIG_PROFILE}', not '{build_config}'.")
+        monolithic_build = False
+
     # For installed SDKs, the monolithic option depends on the build configuration that is selected since only profile shared objects and release static libraries
     # are produced. Debug is not allowed.
     if is_installer_sdk:
@@ -339,7 +345,7 @@ def export_standalone_parse_args(o3de_context: exp.O3DEScriptExportContext, expo
                                            key=exp.SETTINGS_OPTION_BUILD_MONOLITHICALLY.key,
                                            enable_override_arg=['-mono', '--monolithic'],
                                            enable_override_desc="Build the launchers monolithically into a launcher executable.",
-                                           disable_override_arg=['-nomono', '--non-monolithic'],
+                                           disable_override_arg=['-nomono', '--non-monolithic', '--no-monolithic-build'],
                                            disable_override_desc="Build the launchers non-monolithically, i.e. a launcher executable alongside individual modules per Gem.")
 
 
