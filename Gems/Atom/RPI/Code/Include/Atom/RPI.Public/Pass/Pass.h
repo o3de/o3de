@@ -40,7 +40,7 @@
     friend class PassTree;                                                          \
     friend class ParentPass;                                                        \
     friend class RenderPipeline;                                                    \
-    friend class UnitTest::PassTests;                                               \
+    friend class UnitTest::PassTests
 
 namespace UnitTest
 {
@@ -764,10 +764,10 @@ namespace AZ
 // This macro will break in pass code (functions that belong to Pass or it's child classes)
 // if the name of the pass being executed is the same as the one specified for targeted debugging
 // in the pass system (see functions with "TargetedPassDebugging" above)
-#define AZ_RPI_BREAK_ON_TARGET_PASS  AZ::RPI::PassSystemInterface::Get()->DebugBreakOnPass(this);
+#define AZ_RPI_BREAK_ON_TARGET_PASS  AZ::RPI::PassSystemInterface::Get()->DebugBreakOnPass(this)
 
 #else
 
-#define AZ_RPI_BREAK_ON_TARGET_PASS
+#define AZ_RPI_BREAK_ON_TARGET_PASS ((void)0)
 
 #endif
