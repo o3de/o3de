@@ -138,7 +138,7 @@ namespace UnitTest
         ->Args({ GradientSignalTestHelpers::GetValuePermutation::SAMPLER_GET_VALUES, 1024 })                                              \
         ->Args({ GradientSignalTestHelpers::GetValuePermutation::SAMPLER_GET_VALUES, 2048 })                                              \
         ->ArgNames({ "SamplerGetValues", "size" })                                                                                        \
-        ->Unit(::benchmark::kMillisecond);
+        ->Unit(::benchmark::kMillisecond)
 #endif
 
 #endif
