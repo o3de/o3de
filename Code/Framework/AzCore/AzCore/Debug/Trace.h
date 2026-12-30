@@ -459,10 +459,10 @@ namespace AZ
 #if !defined(RELEASE)
 // Unconditional critical error log, enabled up to Performance config
 #define AZ_Fatal(window, format, ...)       AZ::Debug::Trace::Instance().Printf(window, "[FATAL] " format "\n", ##__VA_ARGS__)
-#define AZ_Crash()                          AZ::Debug::Trace::Instance().Crash();
+#define AZ_Crash()                          AZ::Debug::Trace::Instance().Crash()
 #else
 #define AZ_Fatal(window, format, ...) ((void)0)
-#define AZ_Crash()
+#define AZ_Crash() ((void)0)
 #endif
 
 #if defined(AZ_DEBUG_BUILD)
