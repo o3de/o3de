@@ -838,7 +838,7 @@ bool CTrackViewSequence::SetName(const char* name)
 
     if (pSequenceManager->GetSequenceByName(name))
     {
-        AZ_Warning("TrackViewSequence", false, "SetName(%s): Sequence with this name exists, request aborted.", name)
+        AZ_Warning("TrackViewSequence", false, "SetName(%s): Sequence with this name exists, request aborted.", name);
         return false;
     }
 

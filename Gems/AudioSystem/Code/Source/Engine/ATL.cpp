@@ -1671,7 +1671,7 @@ namespace Audio
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     EAudioRequestStatus CAudioTranslationLayer::RefreshAudioSystem(const char* const controlsPath, const char* const levelName, TAudioPreloadRequestID levelPreloadId)
     {
-        AZLOG_INFO("$8Beginning to refresh the AudioSystem...")
+        AZLOG_INFO("$8Beginning to refresh the AudioSystem...");
 
         if (!controlsPath || controlsPath[0] == '\0')
         {

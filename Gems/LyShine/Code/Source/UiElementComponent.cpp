@@ -381,7 +381,7 @@ void UiElementComponent::Reparent(AZ::Entity* newParent, AZ::Entity* insertBefor
 
     if (newParent == GetEntity())
     {
-        AZ_Warning("UI", false, "Cannot set an entity's parent to itself")
+        AZ_Warning("UI", false, "Cannot set an entity's parent to itself");
         return;
     }
 
@@ -1579,7 +1579,7 @@ void UiElementComponent::DoRecursiveEnabledNotification(bool newIsEnabledValue)
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 void UiElementComponent::EmitNotInitializedWarning() const
 {
-    AZ_Warning("UI", false, "UiElementComponent used before fully initialized, possibly on activate before FixupPostLoad was called on this element")
+    AZ_Warning("UI", false, "UiElementComponent used before fully initialized, possibly on activate before FixupPostLoad was called on this element");
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

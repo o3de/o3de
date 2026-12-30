@@ -17,7 +17,7 @@
 #define TAG_SCRIPT_NAME "n"
 
 //#define LOG_SERIALIZE_STACK(tag,szName) CryLogAlways( "<%s> %s/%s",tag,GetStackInfo().c_str(), szName);
-#define LOG_SERIALIZE_STACK(tag, szName)
+#define LOG_SERIALIZE_STACK(tag, szName) ((void)0)
 
 CSerializeXMLReaderImpl::CSerializeXMLReaderImpl(const XmlNodeRef& nodeRef)
     : m_nErrors(0)

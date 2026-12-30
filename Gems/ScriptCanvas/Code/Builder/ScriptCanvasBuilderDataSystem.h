@@ -30,9 +30,9 @@ namespace ScriptCanvasBuilder
 // #define SCRIPT_CANVAS_BUILDER_DATA_SYSTEM_DIAGNOSTICS_ENABLED
 
 #if defined(SCRIPT_CANVAS_BUILDER_DATA_SYSTEM_DIAGNOSTICS_ENABLED)
-#define DATA_SYSTEM_STATUS(window, ...) AZ_TracePrintf(window, __VA_ARGS__);
+#define DATA_SYSTEM_STATUS(window, ...) AZ_TracePrintf(window, __VA_ARGS__)
 #else
-#define DATA_SYSTEM_STATUS(window, ...)
+#define DATA_SYSTEM_STATUS(window, ...) ((void)0)
 #endif//defined(SCRIPT_CANVAS_BUILDER_DATA_SYSTEM_DIAGNOSTICS_ENABLED)
 
     /// <summary>

@@ -163,7 +163,7 @@ namespace ScriptCanvasEditor
                 {
                     anyFailures = true;
                     VE_LOG("Modifier: ERROR - Failed to gather dependencies from graph data: %s"
-                        , m_result.asset.RelativePath().c_str())
+                        , m_result.asset.RelativePath().c_str());
                 }
             }
             else

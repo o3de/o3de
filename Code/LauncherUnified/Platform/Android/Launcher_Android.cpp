@@ -52,8 +52,8 @@
 
     COutputPrintSink g_androidPrintSink;
 #else
-    #define LOGI(...)
-    #define LOGE(...)
+    #define LOGI(...) ((void)0)
+    #define LOGE(...) ((void)0)
 #endif // !defined(_RELEASE)
 
 

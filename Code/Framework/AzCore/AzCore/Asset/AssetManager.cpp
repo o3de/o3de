@@ -36,7 +36,7 @@
 #if ENABLE_ASSET_DEBUGGING == 1
 #define ASSET_DEBUG_OUTPUT(OUTPUT) AZ_Printf("AssetManager Debug", "%s\n", (OUTPUT).c_str())
 #else
-#define ASSET_DEBUG_OUTPUT(OUTPUT)
+#define ASSET_DEBUG_OUTPUT(OUTPUT) ((void)0)
 #endif
 
 AZ_INSTANTIATE_EBUS_MULTI_ADDRESS(AZCORE_API, AZ::Data::AssetLoadEvents);

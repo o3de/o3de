@@ -32,7 +32,7 @@ namespace Maestro
         if (existingKeyIndex >= 0)
         {
             AZ_Error("StringTrack", false, "CreateKey(%f): Key (%d) at this time already exists in track (%s).",
-                time, existingKeyIndex, (GetNode() ? GetNode()->GetName() : ""))
+                time, existingKeyIndex, (GetNode() ? GetNode()->GetName() : ""));
             return -1;
         }
 

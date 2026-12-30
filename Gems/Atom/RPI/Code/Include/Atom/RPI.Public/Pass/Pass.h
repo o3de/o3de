@@ -731,26 +731,30 @@ namespace AZ
         }                                                               \
     } while (false)
 #define AZ_RPI_PASS_ERROR(expression, ...)                              \
-    if (!(expression))                                                  \
+    do                                                                  \
     {                                                                   \
-        AZ_Error("Pass System", false, __VA_ARGS__);                    \
-        AZStd::string message = AZStd::string::format(__VA_ARGS__);     \
-        LogError( AZStd::string::format(__VA_ARGS__) );                 \
-    }                                                                   \
-
+        if (!(expression))                                              \
+        {                                                               \
+            AZ_Error("Pass System", false, __VA_ARGS__);                \
+            AZStd::string message = AZStd::string::format(__VA_ARGS__); \
+            LogError( AZStd::string::format(__VA_ARGS__) );             \
+        }                                                               \
+    } while (false)
 #define AZ_RPI_PASS_WARNING(expression, ...)                            \
-    if (!(expression))                                                  \
+    do                                                                  \
     {                                                                   \
-        AZ_Warning("Pass System", false, __VA_ARGS__);                  \
-        AZStd::string message = AZStd::string::format(__VA_ARGS__);     \
-        LogWarning( AZStd::string::format(__VA_ARGS__) );               \
-    }                                                                   \
-
+        if (!(expression))                                              \
+        {                                                               \
+            AZ_Warning("Pass System", false, __VA_ARGS__);              \
+            AZStd::string message = AZStd::string::format(__VA_ARGS__); \
+            LogWarning( AZStd::string::format(__VA_ARGS__) );           \
+        }                                                               \
+    } while (false)
 #else
 
 #define AZ_RPI_PASS_ASSERT(expression, ...)   AZ_Assert(false, __VA_ARGS__)
-#define AZ_RPI_PASS_ERROR(expression, ...)    AZ_Error("Pass System", false, __VA_ARGS__);
-#define AZ_RPI_PASS_WARNING(expression, ...)  AZ_Warning("Pass System", false, __VA_ARGS__);
+#define AZ_RPI_PASS_ERROR(expression, ...)    AZ_Error("Pass System", false, __VA_ARGS__)
+#define AZ_RPI_PASS_WARNING(expression, ...)  AZ_Warning("Pass System", false, __VA_ARGS__)
 
 #endif
 

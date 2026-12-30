@@ -90,7 +90,7 @@ namespace Multiplayer
             return networkEntityManager->GetEntityCount() > 0;
         }
 
-        AZ_Warning("MultiplayerEditorSystemComponent", false, "PyIsInGameMode returning false; NetworkEntityManager has not been created yet.")
+        AZ_Warning("MultiplayerEditorSystemComponent", false, "PyIsInGameMode returning false; NetworkEntityManager has not been created yet.");
         return false;
     }
 
@@ -388,7 +388,7 @@ namespace Multiplayer
             return;
         }
 
-        AZ_TracePrintf("MultiplayerEditor", "Editor is sending the editor-server the level data packet.")
+        AZ_TracePrintf("MultiplayerEditor", "Editor is sending the editor-server the level data packet.");
 
         m_levelSendData.m_sendConnection = connection;
         m_levelSendData.m_byteStream =
@@ -543,7 +543,7 @@ namespace Multiplayer
         {
             AZ::TickBus::Handler::BusDisconnect();
             MultiplayerEditorServerNotificationBus::Broadcast(&MultiplayerEditorServerNotificationBus::Events::OnEditorServerProcessStoppedUnexpectedly);
-            AZ_Warning("MultiplayerEditorSystemComponent", false, "The editor server process has unexpectedly stopped running. Did it crash or get accidentally closed?")
+            AZ_Warning("MultiplayerEditorSystemComponent", false, "The editor server process has unexpectedly stopped running. Did it crash or get accidentally closed?");
         }
 
         // Continue sending the level data to the server if any more data exists that needs to be sent.
@@ -561,7 +561,7 @@ namespace Multiplayer
         }
 
         MultiplayerEditorServerNotificationBus::Broadcast(&MultiplayerEditorServerNotificationBus::Events::OnEditorConnectionAttempt, m_connectionAttempts, editorsv_max_connection_attempts);
-        AZ_TracePrintf("MultiplayerEditor", "Editor TCP connection attempt #%i.", m_connectionAttempts)
+        AZ_TracePrintf("MultiplayerEditor", "Editor TCP connection attempt #%i.", m_connectionAttempts);
 
         const AZ::Name editorInterfaceName = AZ::Name(MpEditorInterfaceName);
         INetworkInterface* editorNetworkInterface = AZ::Interface<INetworking>::Get()->RetrieveNetworkInterface(editorInterfaceName);
@@ -571,7 +571,7 @@ namespace Multiplayer
         m_editorConnId = editorNetworkInterface->Connect(AzNetworking::IpAddress(remoteAddress.c_str(), editorsv_port, AzNetworking::ProtocolType::Tcp));
         if (m_editorConnId != AzNetworking::InvalidConnectionId)
         {
-            AZ_TracePrintf("MultiplayerEditor", "Editor has connected to the editor-server.")
+            AZ_TracePrintf("MultiplayerEditor", "Editor has connected to the editor-server.");
             m_connectionEvent.RemoveFromQueue();
             SendEditorServerLevelDataPacket(editorNetworkInterface->GetConnectionSet().GetConnection(m_editorConnId));
         }
@@ -653,7 +653,7 @@ namespace Multiplayer
                     "MultiplayerEditor", false,
                     "Launching editor server skipped because of incompatible settings. "
                     "When using editorsv_launch=true editorsv_serveraddr must be set to local address (127.0.0.1) instead %s",
-                    remoteAddress.c_str()) return;
+                    remoteAddress.c_str()); return;
             }
 
             // Find any existing server launchers before launching a new one.

@@ -147,7 +147,7 @@ namespace AZ
 
             if (result == false)
             {
-                AZ_Error("PoolAssetProducer", false, "Failed to save asset to cache")
+                AZ_Error("PoolAssetProducer", false, "Failed to save asset to cache");
                 response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                 return;
             }

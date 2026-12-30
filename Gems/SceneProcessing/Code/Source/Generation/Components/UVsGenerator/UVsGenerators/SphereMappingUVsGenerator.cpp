@@ -25,7 +25,7 @@ namespace AZ::UVsGeneration::Mesh::SphericalMapping
         unsigned int vertexCount = meshData->GetVertexCount();
         if (vertexCount == 0)
         {
-            AZ_Trace(AZ::SceneAPI::Utilities::LogWindow, "Mesh has 0 vertex count, skipping UV generation.")
+            AZ_Trace(AZ::SceneAPI::Utilities::LogWindow, "Mesh has 0 vertex count, skipping UV generation.");
             return true;
         }
 

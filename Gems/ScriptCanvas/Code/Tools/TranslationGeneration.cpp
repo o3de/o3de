@@ -182,7 +182,7 @@ namespace ScriptCanvasEditorTools
             azEventDescAttributeReader.Read<decltype(behaviorAzEventDesc)>(behaviorAzEventDesc);
             if (behaviorAzEventDesc.m_eventName.empty())
             {
-                AZ_Error("NodeUtils", false, "Cannot create an AzEvent node with empty event name")
+                AZ_Error("NodeUtils", false, "Cannot create an AzEvent node with empty event name");
             }
 
             auto scriptCanvasEntity = aznew AZ::Entity{ AZStd::string::format("SC-EventNode(%s)", behaviorAzEventDesc.m_eventName.c_str()) };

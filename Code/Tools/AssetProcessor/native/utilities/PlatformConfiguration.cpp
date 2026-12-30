@@ -637,7 +637,7 @@ namespace AssetProcessor
         if (settingsRegistry == nullptr)
         {
             AZ_Error(AssetProcessor::ConsoleChannel, false, "Global Settings Registry is not available, the "
-                "Engine Root folder cannot be queried")
+                "Engine Root folder cannot be queried");
                 return false;
         }
         AZ::IO::FixedMaxPath engineRoot;

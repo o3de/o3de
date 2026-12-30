@@ -557,7 +557,7 @@ namespace UnitTest
             }
             else
             {
-                AZ_Error("CreateDefaultEditorEntity", false, "Failed to create entity %s for test - Prefab CreateEntity failed", name)
+                AZ_Error("CreateDefaultEditorEntity", false, "Failed to create entity %s for test - Prefab CreateEntity failed", name);
                 return AZ::EntityId();
             }
 

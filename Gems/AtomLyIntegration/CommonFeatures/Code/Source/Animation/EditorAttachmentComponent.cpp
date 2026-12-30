@@ -196,7 +196,7 @@ namespace AZ
             // Warn about bad setups (it won't crash, but it's nice to handle this early)
             if (m_targetId == GetEntityId())
             {
-                AZ_Warning(GetEntity()->GetName().c_str(), false, "AttachmentComponent cannot target self.") m_targetId.SetInvalid();
+                AZ_Warning(GetEntity()->GetName().c_str(), false, "AttachmentComponent cannot target self."); m_targetId.SetInvalid();
             }
 
             // Warn about children attaching to a parent

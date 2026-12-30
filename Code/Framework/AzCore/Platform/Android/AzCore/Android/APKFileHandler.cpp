@@ -21,7 +21,7 @@
 #if VERBOSE_IO_LOGGING
     #define FILE_IO_LOG(...) AZ_Printf("LMBR", __VA_ARGS__)
 #else
-    #define FILE_IO_LOG(...)
+    #define FILE_IO_LOG(...) ((void)0)
 #endif
 
 namespace AZ

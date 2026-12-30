@@ -58,7 +58,7 @@ namespace AssetProcessor
                     cpuConcurrency);
                 cpuConcurrency = 4; // we can't query it on this platform, set a reasonable default that gets some work done
             }
-            AZ_Printf(ConsoleChannel, "Auto (0) selected for maxJobs - auto-configuring based on %u available CPU cores.\n", cpuConcurrency)
+            AZ_Printf(ConsoleChannel, "Auto (0) selected for maxJobs - auto-configuring based on %u available CPU cores.\n", cpuConcurrency);
 
                 // for very low numbers of cores, hand-tune the values, these might be logical cores (hyperthread) and not real ones.
                 // we will reserve about half of this for "backround processing" and then the other half will be reserved for on-demand

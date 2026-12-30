@@ -21,7 +21,7 @@
 #if ALLOW_FILEWATCHER_DEBUG_SPAM
 #define DEBUG_FILEWATCHER(...) printf("FileWatcher:" __VA_ARGS__)
 #else
-#define DEBUG_FILEWATCHER(...) 
+#define DEBUG_FILEWATCHER(...) ((void)0)
 #endif
 
 // There is a classic race for linux inotify file watching.  

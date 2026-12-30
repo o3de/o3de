@@ -100,7 +100,7 @@ namespace Vegetation
 
             if (!classElement.FindSubElementAndGetData(AZ_CRC_CE("Configuration"), configData))
             {
-                AZ_Error("Vegetation", false, "Failed to find and get data for Configuration element")
+                AZ_Error("Vegetation", false, "Failed to find and get data for Configuration element");
                     return false;
             }
 

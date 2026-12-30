@@ -280,14 +280,17 @@ namespace AZ
 
     #define AZ_Error(window, expression, ...)                                                                              \
     AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option")                                                              \
-    if (!(expression))                                                                                                     \
+    do                                                                                                                     \
     {                                                                                                                      \
-        AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                               \
-            "String used in place of boolean expression for AZ_Error.",                                                    \
-            "Did you mean AZ_Error("#window", false, \"%s\", "#expression"); ?",                                           \
-            "Did you mean AZ_Error("#window", false, "#expression", "#__VA_ARGS__"); ?");                                  \
-        AZ::Debug::Trace::Instance().Error(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);                \
-    }                                                                                                                      \
+        if (!(expression))                                                                                                 \
+        {                                                                                                                  \
+            AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                           \
+                "String used in place of boolean expression for AZ_Error.",                                                \
+                "Did you mean AZ_Error("#window", false, \"%s\", "#expression"); ?",                                       \
+                "Did you mean AZ_Error("#window", false, "#expression", "#__VA_ARGS__"); ?");                              \
+            AZ::Debug::Trace::Instance().Error(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);            \
+        }                                                                                                                  \
+    } while (false)                                                                                                        \
     AZ_POP_DISABLE_WARNING
 
     #define AZ_CONCAT_VAR_NAME(x, y) x ## y
@@ -298,31 +301,37 @@ namespace AZ
     //! will ever be output
     #define AZ_ErrorOnce(window, expression, ...)                                                                           \
     AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option")                                                               \
-    if (!(expression))                                                                                                      \
+    do                                                                                                                      \
     {                                                                                                                       \
-        AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                                \
-            "String used in place of boolean expression for AZ_ErrorOnce.",                                                 \
-            "Did you mean AZ_ErrorOnce("#window", false, \"%s\", "#expression"); ?",                                        \
-            "Did you mean AZ_ErrorOnce("#window", false, "#expression", "#__VA_ARGS__"); ?");                               \
-        static bool AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__) = false;                                                 \
-        if (!AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__))                                                                \
+        if (!(expression))                                                                                                  \
         {                                                                                                                   \
-            AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__) = true;                                                          \
-            AZ::Debug::Trace::Instance().Error(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);             \
+            AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                            \
+                "String used in place of boolean expression for AZ_ErrorOnce.",                                             \
+                "Did you mean AZ_ErrorOnce("#window", false, \"%s\", "#expression"); ?",                                    \
+                "Did you mean AZ_ErrorOnce("#window", false, "#expression", "#__VA_ARGS__"); ?");                           \
+            static bool AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__) = false;                                             \
+            if (!AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__))                                                            \
+            {                                                                                                               \
+                AZ_CONCAT_VAR_NAME(azErrorDisplayed, __LINE__) = true;                                                      \
+                AZ::Debug::Trace::Instance().Error(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);         \
+            }                                                                                                               \
         }                                                                                                                   \
-    }                                                                                                                       \
+    } while (false)                                                                                                         \
     AZ_POP_DISABLE_WARNING
 
     #define AZ_Warning(window, expression, ...)                                                                             \
     AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option")                                                               \
-    if (!(expression))                                                                                                      \
+    do                                                                                                                      \
     {                                                                                                                       \
-        AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                                \
-            "String used in place of boolean expression for AZ_Warning.",                                                   \
-            "Did you mean AZ_Warning("#window", false, \"%s\", "#expression"); ?",                                          \
-            "Did you mean AZ_Warning("#window", false, "#expression", "#__VA_ARGS__"); ?");                                 \
-        AZ::Debug::Trace::Instance().Warning(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);               \
-    }                                                                                                                       \
+        if (!(expression))                                                                                                  \
+        {                                                                                                                   \
+            AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                            \
+                "String used in place of boolean expression for AZ_Warning.",                                               \
+                "Did you mean AZ_Warning("#window", false, \"%s\", "#expression"); ?",                                      \
+                "Did you mean AZ_Warning("#window", false, "#expression", "#__VA_ARGS__"); ?");                             \
+            AZ::Debug::Trace::Instance().Warning(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);           \
+        }                                                                                                                   \
+    } while (false)                                                                                                         \
     AZ_POP_DISABLE_WARNING
 
     //! The AZ_WarningOnce macro output the result of the format string for once each use of the macro
@@ -331,38 +340,48 @@ namespace AZ
     //! will ever be output
     #define AZ_WarningOnce(window, expression, ...)                                                                             \
     AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option")                                                                   \
-    if (!(expression))                                                                                                          \
+    do                                                                                                                          \
     {                                                                                                                           \
-        AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                                    \
-            "String used in place of boolean expression for AZ_WarningOnce.",                                                   \
-            "Did you mean AZ_WarningOnce("#window", false, \"%s\", "#expression"); ?",                                          \
-            "Did you mean AZ_WarningOnce("#window", false, "#expression", "#__VA_ARGS__"); ?");                                 \
-        static bool AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__) = false;                                                   \
-        if (!AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__))                                                                  \
+        if (!(expression))                                                                                                      \
         {                                                                                                                       \
-            AZ::Debug::Trace::Instance().Warning(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);               \
-            AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__) = true;                                                            \
+            AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                                \
+                "String used in place of boolean expression for AZ_WarningOnce.",                                               \
+                "Did you mean AZ_WarningOnce("#window", false, \"%s\", "#expression"); ?",                                      \
+                "Did you mean AZ_WarningOnce("#window", false, "#expression", "#__VA_ARGS__"); ?");                             \
+            static bool AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__) = false;                                               \
+            if (!AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__))                                                              \
+            {                                                                                                                   \
+                AZ::Debug::Trace::Instance().Warning(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, window, __VA_ARGS__);           \
+                AZ_CONCAT_VAR_NAME(azWarningDisplayed, __LINE__) = true;                                                        \
+            }                                                                                                                   \
         }                                                                                                                       \
-    }                                                                                                                           \
+    } while (false)                                                                                                             \
     AZ_POP_DISABLE_WARNING
 
     #define AZ_Info(window, ...)                                                                                   \
-    if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Info))                      \
+    do                                                                                                             \
     {                                                                                                              \
-        AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                                  \
-    }
+        if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Info))                  \
+        {                                                                                                          \
+            AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                              \
+        }                                                                                                          \
+    } while (false)
 
     #define AZ_Trace(window, ...)                                                                                  \
-    if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Trace))                     \
+    do                                                                                                             \
     {                                                                                                              \
-        AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                                  \
-    }
+        if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Trace))                 \
+        {                                                                                                          \
+            AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                              \
+        }                                                                                                          \
+    } while (false)
 
     //! The AZ_TraceOnce macro output the result of the format string only once for each use of the macro
     //! It does not take into account the result of the format string to determine whether to output the string or not
     //! What this means is that if the formatting results in different output string result only the first result
     //! will ever be output
     #define AZ_TraceOnce(window, ...) \
+    do \
     { \
         static bool AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__) = false; \
         if (!AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__)) \
@@ -370,15 +389,18 @@ namespace AZ
             AZ_Trace(window, __VA_ARGS__); \
             AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__) = true; \
         } \
-    }
+    } while (false)
 
     // O3DE_DEPRECATION_NOTICE(GHI-xxxx) - Use AZ_Trace
     // Use of AZ_TracePrintf and AZ_TracePrintfOnce are deprecated
     #define AZ_TracePrintf(window, ...)                                                                            \
-    if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Info))                      \
+    do                                                                                                             \
     {                                                                                                              \
-        AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                                  \
-    }
+        if(AZ::Debug::Trace::Instance().IsTraceLoggingEnabledForLevel(AZ::Debug::LogLevel::Info))                  \
+        {                                                                                                          \
+            AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);                                              \
+        }                                                                                                          \
+    } while (false)
 
     // O3DE_DEPRECATION_NOTICE(GHI-xxxx) - Use AZ_TraceOnce
     //! The AZ_TrancePrintfOnce macro output the result of the format string only once for each use of the macro
@@ -386,6 +408,7 @@ namespace AZ
     //! What this means is that if the formatting results in different output string result only the first result
     //! will ever be output
     #define AZ_TracePrintfOnce(window, ...) \
+    do \
     { \
         static bool AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__) = false; \
         if (!AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__)) \
@@ -393,7 +416,7 @@ namespace AZ
             AZ_TracePrintf(window, __VA_ARGS__); \
             AZ_CONCAT_VAR_NAME(azTracePrintfDisplayed, __LINE__) = true; \
         } \
-    }
+    } while (false)
 
 /*!
  * Verify version of the trace checks evaluates the expression even in release.
@@ -415,15 +438,15 @@ namespace AZ
 #else // !AZ_ENABLE_TRACING
 
     #define AZ_Assert(...) ((void)0)
-    #define AZ_Error(...)
-    #define AZ_ErrorOnce(...)
-    #define AZ_Warning(...)
-    #define AZ_WarningOnce(...)
-    #define AZ_Info(...)
-    #define AZ_Trace(...)
-    #define AZ_TraceOnce(...)
-    #define AZ_TracePrintf(...)
-    #define AZ_TracePrintfOnce(...)
+    #define AZ_Error(...) ((void)0)
+    #define AZ_ErrorOnce(...) ((void)0)
+    #define AZ_Warning(...) ((void)0)
+    #define AZ_WarningOnce(...) ((void)0)
+    #define AZ_Info(...) ((void)0)
+    #define AZ_Trace(...) ((void)0)
+    #define AZ_TraceOnce(...) ((void)0)
+    #define AZ_TracePrintf(...) ((void)0)
+    #define AZ_TracePrintfOnce(...) ((void)0)
 
     #define AZ_Verify(expression, ...)                  AZ_UNUSED(expression)
     #define AZ_VerifyError(window, expression, ...)     AZ_UNUSED(expression)
@@ -431,14 +454,14 @@ namespace AZ
 
 #endif  // AZ_ENABLE_TRACING
 
-#define AZ_Printf(window, ...)       AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__);
+#define AZ_Printf(window, ...)       AZ::Debug::Trace::Instance().Printf(window, __VA_ARGS__)
 
 #if !defined(RELEASE)
 // Unconditional critical error log, enabled up to Performance config
-#define AZ_Fatal(window, format, ...)       AZ::Debug::Trace::Instance().Printf(window, "[FATAL] " format "\n", ##__VA_ARGS__);
+#define AZ_Fatal(window, format, ...)       AZ::Debug::Trace::Instance().Printf(window, "[FATAL] " format "\n", ##__VA_ARGS__)
 #define AZ_Crash()                          AZ::Debug::Trace::Instance().Crash();
 #else
-#define AZ_Fatal(window, format, ...)
+#define AZ_Fatal(window, format, ...) ((void)0)
 #define AZ_Crash()
 #endif
 

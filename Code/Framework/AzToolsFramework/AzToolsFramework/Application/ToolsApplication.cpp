@@ -1179,7 +1179,7 @@ namespace AzToolsFramework
         // such as specific controller destruction when such controller was added in a specific pipeline.
         if (m_ignoredEntities.contains(entityId))
         {
-            AZ_Trace("ToolsApplication", "AddDirtyEntity(%s) exits as the entity was added to the ignored list.", entityId.ToString().c_str())
+            AZ_Trace("ToolsApplication", "AddDirtyEntity(%s) exits as the entity was added to the ignored list.", entityId.ToString().c_str());
             return;
         }
 

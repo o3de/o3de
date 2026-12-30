@@ -194,11 +194,11 @@ namespace OpenMesh
     {                                                                                                                  \
         if (cl_whiteBoxLogMessages)                                                                                    \
         {                                                                                                              \
-            AZ_Printf(str, __VA_ARGS__)                                                                                \
+            AZ_Printf(str, __VA_ARGS__);                                                                               \
         }                                                                                                              \
-    } while (0);
+    } while (0)
 #else
-#define WHITEBOX_LOG(str, ...)
+#define WHITEBOX_LOG(str, ...) ((void)0)
 #endif
 
 namespace WhiteBox
@@ -3289,7 +3289,7 @@ namespace WhiteBox
         PolygonHandle TranslatePolygonAppend(
             WhiteBoxMesh& whiteBox, const PolygonHandle& polygonHandle, const float distance)
         {
-            WHITEBOX_LOG("White Box", "TranslatePolygonAppend ph(%s) %f", ToString(polygonHandle).c_str(), distance)
+            WHITEBOX_LOG("White Box", "TranslatePolygonAppend ph(%s) %f", ToString(polygonHandle).c_str(), distance);
             AZ_PROFILE_FUNCTION(AzToolsFramework);
 
             return TranslatePolygonAppendAdvanced(whiteBox, polygonHandle, distance).m_appendedPolygonHandle;
@@ -3299,7 +3299,7 @@ namespace WhiteBox
             WhiteBoxMesh& whiteBox, const PolygonHandle& polygonHandle, const float distance)
         {
             WHITEBOX_LOG(
-                "White Box", "TranslatePolygonAppendAdvanced ph(%s) %f", ToString(polygonHandle).c_str(), distance)
+                "White Box", "TranslatePolygonAppendAdvanced ph(%s) %f", ToString(polygonHandle).c_str(), distance);
             AZ_PROFILE_FUNCTION(AzToolsFramework);
 
             // check mesh has faces
@@ -3316,7 +3316,7 @@ namespace WhiteBox
 
         void TranslatePolygon(WhiteBoxMesh& whiteBox, const PolygonHandle& polygonHandle, const float distance)
         {
-            WHITEBOX_LOG("White Box", "TranslatePolygon ph(%s) %d", ToString(polygonHandle).c_str(), distance)
+            WHITEBOX_LOG("White Box", "TranslatePolygon ph(%s) %d", ToString(polygonHandle).c_str(), distance);
             AZ_PROFILE_FUNCTION(AzToolsFramework);
 
             const auto vertexHandles = PolygonVertexHandles(whiteBox, polygonHandle);

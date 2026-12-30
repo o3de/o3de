@@ -1887,7 +1887,7 @@ bool UiTransform2dComponent::IsFullyInitialized() const
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 void UiTransform2dComponent::EmitNotInitializedWarning() const
 {
-    AZ_Warning("UI", false, "UiTransform2dComponent used before fully initialized, possibly on activate before FixupPostLoad was called on this element")
+    AZ_Warning("UI", false, "UiTransform2dComponent used before fully initialized, possibly on activate before FixupPostLoad was called on this element");
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

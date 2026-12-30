@@ -67,7 +67,7 @@ namespace AzFramework
             (m_libevdev_get_abs_info) &&
             (m_libevdev_next_event))
         {
-            AZ_Trace("Input", "libevdev.so loaded and all symbols found.\n")
+            AZ_Trace("Input", "libevdev.so loaded and all symbols found.\n");
         }
         else
         {

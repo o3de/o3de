@@ -55,7 +55,7 @@ namespace EMStudio
             AZStd::string result;
             if (!EMStudio::GetCommandManager()->ExecuteCommandGroup(commandGroup, result))
             {
-                AZ_Error("EMotionFX", false, result.c_str())
+                AZ_Error("EMotionFX", false, result.c_str());
             }
         });
 
