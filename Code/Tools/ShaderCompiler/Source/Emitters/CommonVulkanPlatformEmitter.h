@@ -15,6 +15,11 @@ namespace AZ::ShaderCompiler
     struct CommonVulkanPlatformEmitter : PlatformEmitter
     {
     public:
+        string_view GetPreciseAttribute() const override
+        {
+            return R"([[vk::ext_decorate_string(5635, "__azsl$precise")]] )";
+        }
+
         [[nodiscard]]
         string GetSpecializationConstant(const CodeEmitter& codeEmitter, const IdentifierUID& symbol, const Options& options) const override;
 

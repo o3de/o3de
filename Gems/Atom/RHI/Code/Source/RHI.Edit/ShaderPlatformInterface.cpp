@@ -8,8 +8,8 @@
 
 #include <Atom/RHI.Edit/ShaderPlatformInterface.h>
 #include <AzCore/IO/Path/Path.h>
-#include <AzCore/IO/SystemFile.h>
 #include <AzCore/Utils/TypeHash.h>
+#include <AzCore/Utils/Utils.h>
 
 namespace AZ::RHI
 {
@@ -45,17 +45,16 @@ namespace AZ::RHI
         m_files.emplace(AZStd::move(key), AZStd::move(path));
     }
 
-    bool ShaderPlatformInterface::ByProducts::PublishListing(
-        const AZStd::string& scratchFile,
+    bool ShaderPlatformInterface::ByProducts::PublishListingText(
+        AZStd::string_view listing,
         const ShaderCompileContext& context,
         AZStd::string_view productName)
     {
-        // DXC opens short scratch paths. Asset Processor publishes debug products by basename.
         AZ::IO::Path productPath(context.m_compilerInputPath.ParentPath());
         productPath /= productName;
-        if (!AZ::IO::SystemFile::Rename(scratchFile.c_str(), productPath.c_str(), true))
+        if (auto result = AZ::Utils::WriteFile(listing, productPath.Native()); !result)
         {
-            AZ_Error("ShaderPlatformInterface", false, "Could not publish shader listing %s", productPath.c_str());
+            AZ_Error("ShaderPlatformInterface", false, "Could not publish shader listing %s. %s", productPath.c_str(), result.GetError().c_str());
             return false;
         }
         AddFile(AZStd::move(productPath.Native()));

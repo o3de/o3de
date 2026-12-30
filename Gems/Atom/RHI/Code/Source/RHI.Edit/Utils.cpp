@@ -493,24 +493,6 @@ namespace AZ::RHI
         }
     }
 
-    AZStd::string GetDirectXShaderCompilerPath(const char* defaultPathToDxc)
-    {
-        // To quickly test changes to the DXC compiler or as a workaround to the default.
-        static constexpr char DxcOverridePathKey[] = "/O3DE/Atom/DxcOverridePath";
-
-        if (auto setReg = AZ::Interface<SettingsRegistryInterface>::Get())
-        {
-            AZStd::string overridePath;
-            if (setReg->Get(overridePath, DxcOverridePathKey))
-            {
-                return overridePath;
-            }
-        }
-
-        AZ_Assert(defaultPathToDxc != nullptr, "Invalid default path to DXC.");
-        return AZStd::string(defaultPathToDxc);
-    }
-
     namespace CommandLineArgumentUtils
     {
         AZStd::vector<AZStd::string> GetListOfArgumentNames(AZStd::string_view commandLineString)

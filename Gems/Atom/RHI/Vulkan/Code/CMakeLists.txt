@@ -84,10 +84,11 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 Include
         BUILD_DEPENDENCIES
             PRIVATE
-                AZ::AzCore
                 AZ::AssetBuilderSDK
-                Gem::Atom_RHI.Reflect
+                AZ::AzCore
                 Gem::${gem_name}.Reflect
+                Gem::Atom_RHI.Edit
+                Gem::Atom_RHI.Reflect
     )
 
     ly_add_target(
@@ -112,6 +113,30 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
                 Gem::Atom_RHI.Edit
         )
 
+    if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
+        ly_add_target(
+            NAME ${gem_name}.Builders.Tests ${PAL_TRAIT_TEST_TARGET_TYPE}
+            NAMESPACE Gem
+            FILES_CMAKE
+                atom_rhi_vulkan_builders_tests_files.cmake
+            INCLUDE_DIRECTORIES
+                PRIVATE
+                    Source
+                    ${pal_source_dir}
+            BUILD_DEPENDENCIES
+                PRIVATE
+                    AZ::AssetBuilderSDK
+                    AZ::AzFramework
+                    AZ::AzTest
+                    Gem::${gem_name}.Builders.Static
+                    Gem::${gem_name}.Reflect
+                    Gem::Atom_RHI.Edit
+                    Gem::Atom_RHI.Public
+            RUNTIME_DEPENDENCIES
+                3rdParty::DirectXShaderCompiler
+        )
+        ly_add_googletest(NAME Gem::${gem_name}.Builders.Tests LABELS REQUIRES_tiaf)
+    endif()
 endif()
 
 if(NOT PAL_TRAIT_ATOM_RHI_VULKAN_SUPPORTED)

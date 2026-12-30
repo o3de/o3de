@@ -6,7 +6,7 @@
 #
 #
 
-ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev5-mac-arm64 TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 87895fb0cb802cc784b2b9c42c96c12cc1e7b02d221b5c70e74c5b365ccc18eb)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompiler-1.8.2505.1-rev2-mac-a64           TARGETS DirectXShaderCompiler    PACKAGE_HASH d4cb873fb8b77e032eab06d992c18e9dd53ffbe4c8e6e58b09403871510418f9)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev2-mac-a64                                TARGETS Imath                    PACKAGE_HASH 0f2699e9b6571d31f1fb0c0267ce2ca4d69a64b61d428a8320a2331c50d4a35d)
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev1-mac-arm64                      TARGETS ISPCTexComp              PACKAGE_HASH 0992e6662f193379cdc9ba8ab9b7a24404564df9bcc5f39d9527b7258ae4172c)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev2-mac-a64                            TARGETS oneTBB TBB               PACKAGE_HASH a923d164d838fe851b2418cbb1be535e925ab9f56334eabb2914939e0e038788)

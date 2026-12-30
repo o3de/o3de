@@ -6,19 +6,33 @@
  *
  */
 
-
 #include <RHI.Builders/ShaderPlatformInterface.h>
-
+#include <Atom/RHI.Edit/DxcCompiler.h>
 #include <Atom/RHI.Edit/Utils.h>
 #include <Atom/RHI.Reflect/DX12/PipelineLayoutDescriptor.h>
 #include <Atom/RHI.Reflect/DX12/ShaderStageFunction.h>
 #include <Atom/RHI/RHIUtils.h>
+#include <RHI/ShaderUtils.h>
 
-#include <AzCore/IO/FileIO.h>
 #include <AzCore/IO/Path/Path.h>
-#include <AzCore/IO/SystemFile.h>
-#include <AzCore/Serialization/Json/JsonUtils.h>
-#include <AzFramework/StringFunc/StringFunc.h>
+#include <AzCore/PlatformIncl.h>
+#include <AzCore/Utils/Utils.h>
+#include <AzCore/std/containers/array.h>
+#include <AzCore/std/containers/unordered_map.h>
+
+#include <dxc/DxilContainer/DxilContainer.h>
+AZ_PUSH_DISABLE_WARNING_MSVC(4702)
+#include <llvm/Bitcode/BitstreamReader.h>
+AZ_POP_DISABLE_WARNING_MSVC
+#include <llvm/Bitcode/LLVMBitCodes.h>
+#include <llvm/Bitcode/ReaderWriter.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/GlobalVariable.h>
+#include <llvm/IR/Instructions.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/Support/MemoryBuffer.h>
+#include <llvm/Support/raw_ostream.h>
 
 namespace AZ
 {
@@ -52,34 +66,7 @@ namespace AZ
             const int byteCodeIndex = 0;
             newShaderStageFunction->SetByteCode(byteCodeIndex, byteCode);
 
-            // Read the json data with the specialization constants offsets.
-            // If the shader was not compiled with specialization constants this attribute will be empty.
-            AZStd::string fileName;
-            if (!stageDescriptor.m_extraData.empty())
-            {
-                auto jsonOutcome = JsonSerializationUtils::ReadJsonFile(stageDescriptor.m_extraData);
-                if (!jsonOutcome.IsSuccess())
-                {
-                    AZ_Error(DX12ShaderPlatformName, false, "%s", jsonOutcome.GetError().c_str());
-                    return nullptr;
-                }
-
-                const rapidjson::Document& doc = jsonOutcome.GetValue();
-                ShaderStageFunction::SpecializationOffsets offsets;
-                for (auto itr = doc.MemberBegin(); itr != doc.MemberEnd(); ++itr)
-                {
-                    if (!AZ::StringFunc::LooksLikeInt(itr->name.GetString()))
-                    {
-                        AZ_Error(DX12ShaderPlatformName, false, "SpecializationId %s is not an Int", itr->name.GetString());
-                        continue;
-                    }
-                    uint32_t specializationId = static_cast<uint32_t>(AZ::StringFunc::ToInt(itr->name.GetString()));
-                    uint32_t offset = itr->value.GetUint();
-                    offsets[specializationId] = offset;
-                }
-                newShaderStageFunction->SetSpecializationOffsets(byteCodeIndex, offsets);
-            }
-         
+            newShaderStageFunction->SetSpecializationOffsets(byteCodeIndex, stageDescriptor.m_specializationOffsets);
             newShaderStageFunction->Finalize();
 
             return newShaderStageFunction;
@@ -120,6 +107,7 @@ namespace AZ
             PipelineLayoutDescriptor* pipelineLayoutDescriptor = azrtti_cast<PipelineLayoutDescriptor*>(pipelineLayoutDescriptorBase.get());
             AZ_Assert(pipelineLayoutDescriptor, "PipelineLayoutDescriptor should have been created by now");
 
+            const bool dxcDisableOptimizations = RHI::ShaderBuildArguments::HasArgument(shaderBuildArguments.m_dxcArguments, "-Od");
             for (const ShaderResourceGroupInfo& srgInfo : srgInfoList)
             {
                 ShaderResourceGroupVisibility srgVisibility;
@@ -143,7 +131,6 @@ namespace AZ
                     }
                 }
 
-                const bool dxcDisableOptimizations = RHI::ShaderBuildArguments::HasArgument(shaderBuildArguments.m_dxcArguments, "-Od");
                 if (dxcDisableOptimizations)
                 {
                     // When optimizations are disabled (-Od), all resources declared in the source file are available to all stages
@@ -172,52 +159,6 @@ namespace AZ
             return pipelineLayoutDescriptor->Finalize() == RHI::ResultCode::Success;
         }
 
-        bool ShaderPlatformInterface::CompilePlatformInternal(
-            [[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform,
-            const ShaderCompileContext& compileContext,
-            const AZStd::string& entryPoint,
-            RHI::ShaderHardwareStage shaderStage,
-            const AZ::IO::Path& stageTempFolder,
-            StageDescriptor& outputDescriptor,
-            const RHI::ShaderBuildArguments& shaderBuildArguments,
-            const bool useSpecializationConstants) const
-        {
-            AZStd::vector<uint8_t> shaderByteCode;
-            AZStd::string specializationOffsetsFile;
-            // Compile HLSL shader to byte code
-            const bool compiledSuccessfully = CompileHLSLShader(
-                compileContext,
-                stageTempFolder,
-                entryPoint,
-                shaderStage,
-                shaderBuildArguments,
-                shaderByteCode,
-                outputDescriptor.m_byProducts,
-                specializationOffsetsFile,
-                useSpecializationConstants);
-
-            if (!compiledSuccessfully)
-            {
-                AZ_Error(DX12ShaderPlatformName, false, "Failed to compile HLSL shader");
-                return false;
-            }
-
-            const char byteCodeHeader[] = { 'D', 'X', 'B', 'C' };
-            if (shaderByteCode.size() > sizeof(byteCodeHeader) && memcmp(shaderByteCode.data(), byteCodeHeader, sizeof(byteCodeHeader)) == 0)
-            {
-                outputDescriptor.m_stageType = shaderStage;
-                outputDescriptor.m_byteCode = AZStd::move(shaderByteCode);
-                outputDescriptor.m_extraData = AZStd::move(specializationOffsetsFile);
-            }
-            else
-            {
-                AZ_Error(DX12ShaderPlatformName, false, "Compiled shader for %s is invalid", compileContext.m_generatedHlslPath.c_str());
-                return false;
-            }
-
-            return true;
-        }
-
         RHI::ShaderPlatformInterface::HlslHeader ShaderPlatformInterface::GetHlslHeader(const AssetBuilderSDK::PlatformInfo&) const
         {
             return { PlatformShaderHeader, true };
@@ -229,148 +170,442 @@ namespace AZ
             return AzslShaderHeader;
         }
 
-        bool ShaderPlatformInterface::CompileHLSLShader(
-            const ShaderCompileContext& compileContext,
-            const AZ::IO::Path& stageTempFolder,
-            const AZStd::string& entryPoint,
-            const RHI::ShaderHardwareStage shaderStage,
-            const RHI::ShaderBuildArguments& shaderBuildArguments,
-            AZStd::vector<uint8_t>& compiledShader,
-            ByProducts& byProducts,
-            AZStd::string& specializationOffsetsFile,
-            const bool useSpecializationConstants) const
+        using SpecializationMarkers = AZStd::unordered_map<AZ::u32, llvm::ConstantInt*>;
+        constexpr AZ::u32 RootBlock = ~0u;
+
+        // The second call, with zero, prevents DXC from propagating a single argument through noinline.
+        // Replace calls only to the exact identity function emitted by AZSLc.
+        static bool LowerOptions(llvm::Function& helper, bool isLibrary, SpecializationMarkers& markers)
         {
-            const auto& shaderSourceFile = compileContext.m_generatedHlslPath.Native();
-            const auto& dxcInputFile = compileContext.m_compilerInputPath;
-            // Shader compiler executable
-            const auto dxcRelativePath = RHI::GetDirectXShaderCompilerPath("Builders/DirectXShaderCompiler/dxc.exe");
-
-            // NOTE:
-            // Running DX12 on PC with DXIL shaders requires modern GPUs and at least Windows 10 Build 1803 or later for Shader Model 6.2
-            // https://github.com/Microsoft/DirectXShaderCompiler/wiki/Running-Shaders
-
-            const char* profile = RHI::GetDxcTargetProfile(shaderStage);
-            if (!profile)
+            llvm::Module& module = *helper.getParent();
+            if (helper.arg_size() != 1 || !helper.getReturnType()->isIntegerTy(32) || helper.size() != 1)
             {
-                AZ_Error(DX12ShaderPlatformName, false, "Unsupported shader stage");
                 return false;
             }
-
-            AZStd::string_view selectedEntry;
-            AZStd::string dxcEntryPoint;
-            // DXC compiles all exports in a ray tracing library without selecting a single entry point with -E.
-            if (shaderStage != RHI::ShaderHardwareStage::RayTracing)
-            {
-                selectedEntry = entryPoint;
-                dxcEntryPoint = AZStd::string::format("-E %s", entryPoint.c_str());
-            }
-
-            AZStd::string shaderOutputFile = (stageTempFolder / "shader.dxil").Native();
-            const AZStd::string objectCodeOutputFile = (stageTempFolder / "shader.txt").Native();
-            const bool graphicsDevMode = RHI::IsGraphicsDevModeEnabled();
-            const bool emitDebugByProducts = !compileContext.m_sourceDigest.empty();
-
-            // Compilation parameters
-            auto dxcArguments = shaderBuildArguments.m_dxcArguments;
-            if (graphicsDevMode || BuildHasDebugInfo(shaderBuildArguments))
-            {
-                RHI::ShaderBuildArguments::AppendArguments(dxcArguments, { "-Zi", "-Zss", "-Od" });
-            }
-
-            AZStd::string listingName;
-            AZStd::string pdbArgument;
-            if (emitDebugByProducts)
-            {
-                // Include the entry identity because several stages share the same input digest.
-                listingName = compileContext.GetStageProductStem(profile, selectedEntry);
-                const AZStd::string identity = compileContext.m_sourceDigest + listingName;
-                const auto symbolId = Uuid::CreateName(identity).ToFixedString(false, false);
-                AZ::IO::Path symbolPath(dxcInputFile.ParentPath());
-                symbolPath /= symbolId;
-                symbolPath.ReplaceExtension("pdb");
-                pdbArgument = AZStd::string::format(" -Fd \"%s\"", symbolPath.c_str());
-                byProducts.AddFile(AZStd::move(symbolPath.Native()), listingName + ".pdb");
-                listingName += ".dxil.txt";
-            }
-            const auto params = RHI::ShaderBuildArguments::ListAsString(dxcArguments);
-            const auto dxcCommandOptions = AZStd::string::format(
-                "%s -T %s %s -Fo \"%s\" -Fh \"%s\"%s \"%s\"",
-                dxcEntryPoint.c_str(),
-                profile,
-                params.c_str(),
-                shaderOutputFile.c_str(),
-                objectCodeOutputFile.c_str(),
-                pdbArgument.c_str(),
-                dxcInputFile.c_str());
-
-            // Run Shader Compiler
-            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, stageTempFolder.Native(), "DXC"))
+            const auto* ret = llvm::dyn_cast<llvm::ReturnInst>(helper.front().getTerminator());
+            if (!ret || ret->getReturnValue() != &*helper.arg_begin())
             {
                 return false;
             }
 
-            if (useSpecializationConstants)
+            AZStd::array<llvm::GlobalVariable*, SpecializationOptionCount> globals{};
+            bool anchor = false;
+            while (!helper.use_empty())
             {
-                // Need to patch the shader so it can be used with specialization constants.
-                const auto dxscRelativePath = RHI::GetDirectXShaderCompilerPath("Builders/DirectXShaderCompiler/dxsc.exe");
-
-                AZStd::string patchedShaderOutput = (stageTempFolder / "patched.dxil").Native();
-                AZStd::string offsetsOutput = (stageTempFolder / "offsets.json").Native();
-
-                const auto dxscCommandOptions = AZStd::string::format(
-                    //   1.sentinel    3.offsets_output   
-                    //     |    2.output    |   4.dxil-in
-                    //     |       |        |      |
-                    "-sv=%lu -o=\"%s\" -f=\"%s\" \"%s\"",
-                    static_cast<unsigned long>(SCSentinelValue), // 1
-                    patchedShaderOutput.c_str(), // 2
-                    offsetsOutput.c_str(), // 3
-                    shaderOutputFile.c_str() // 4
-                );
-
-                if (!RHI::ExecuteShaderCompiler(dxscRelativePath, dxscCommandOptions, shaderSourceFile, stageTempFolder.Native(), "DXSC"))
+                auto* call = llvm::dyn_cast<llvm::CallInst>(*helper.user_begin());
+                if (!call || call->getCalledFunction() != &helper)
                 {
                     return false;
                 }
-                shaderOutputFile = AZStd::move(patchedShaderOutput);
-                specializationOffsetsFile = AZStd::move(offsetsOutput);
+                auto* arg = llvm::dyn_cast<llvm::ConstantInt>(call->getArgOperand(0));
+                if (!arg)
+                {
+                    return false;
+                }
+
+                // -Od keeps calls for unused global initializers. They have no operand to patch.
+                if (call->use_empty())
+                {
+                    call->eraseFromParent();
+                    continue;
+                }
+
+                llvm::Value* replacement = arg;
+                const AZ::u64 value = arg->getZExtValue();
+                if (!value)
+                {
+                    // Keep the subtraction. A literal sentinel used as an array index fails DXIL bounds validation.
+                    anchor = true;
+                }
+                else if (value <= SpecializationOptionCount)
+                {
+                    const AZ::u32 id = static_cast<AZ::u32>(value - 1);
+                    auto*& marker = markers[id];
+                    if (!marker)
+                    {
+                        // LLVM shares equal integers. Keep the ID in the low byte and skip any authored value.
+                        AZ::u32 tag = SCSentinelValue + id;
+                        do
+                        {
+                            if (tag > INT32_MAX)
+                            {
+                                return false;
+                            }
+                            marker = llvm::ConstantInt::get(llvm::Type::getInt32Ty(module.getContext()), tag);
+                            tag += SpecializationOptionCount;
+                        } while (!marker->use_empty() || marker->isUsedByMetadata());
+                    }
+                    replacement = marker;
+                    if (isLibrary)
+                    {
+                        // LLVM writes function-local constants once per export. Share one patch location across all exports.
+                        if (!globals[id])
+                        {
+                            globals[id] = new llvm::GlobalVariable(module, marker->getType(), true, llvm::GlobalValue::InternalLinkage, marker);
+                        }
+                        replacement = new llvm::LoadInst(globals[id], "", call);
+                    }
+                }
+                else
+                {
+                    return false;
+                }
+                call->replaceAllUsesWith(replacement);
+                call->eraseFromParent();
             }
 
-            auto shaderOutputFileLoadResult = AZ::RHI::LoadFileBytes(shaderOutputFile.c_str());
-            if (!shaderOutputFileLoadResult)
+            // The library's RDAT function table still describes the helper, even after its calls have been lowered.
+            if (!isLibrary)
             {
-                AZ_Error(DX12ShaderPlatformName, false, "%s", shaderOutputFileLoadResult.GetError().c_str());
+                helper.eraseFromParent();
+            }
+
+            // DXC can cancel the common zero call when comparing or subtracting two options.
+            return anchor || markers.size() != 1;
+        }
+
+        // A literal record code consumes no bits, so the VBR8 operand starts at the record's first bit.
+        static bool HasSingleVbr8Operand(const llvm::BitCodeAbbrev& format)
+        {
+            if (format.getNumOperandInfos() != 2 || !format.getOperandInfo(0).isLiteral())
+            {
+                return false;
+            }
+            const llvm::BitCodeAbbrevOp& operand = format.getOperandInfo(1);
+            if (operand.isLiteral() || operand.getEncoding() != llvm::BitCodeAbbrevOp::VBR)
+            {
+                return false;
+            }
+            return operand.getEncodingData() == 8;
+        }
+
+        static bool ReadConstant(
+            llvm::BitstreamCursor& cursor,
+            AZ::u32 abbreviation,
+            AZ::u32 int32Type,
+            bool& isInt32,
+            AZ::u64 base,
+            const SpecializationMarkers& markers,
+            ShaderStageFunction::SpecializationOffsets& offsets)
+        {
+            const AZ::u64 start = cursor.GetCurrentBitNo();
+            llvm::SmallVector<AZ::u64, 4> values;
+            const AZ::u32 code = cursor.readRecord(abbreviation, values);
+            if (code == llvm::bitc::CST_CODE_SETTYPE)
+            {
+                if (values.size() != 1)
+                {
+                    return false;
+                }
+                isInt32 = values[0] == int32Type;
+                return true;
+            }
+            if (!isInt32 || code != llvm::bitc::CST_CODE_INTEGER)
+            {
+                return true;
+            }
+
+            // Markers are positive integers. DXC stores the sign in the low bit.
+            if (values.size() != 1 || (values[0] & 1))
+            {
+                return true;
+            }
+
+            const AZ::u64 tag = values[0] >> 1;
+            const AZ::u32 id = static_cast<AZ::u32>(tag & ~SCSentinelMask);
+            const auto marker = markers.find(id);
+            if (marker == markers.end() || marker->second->getZExtValue() != tag)
+            {
+                return true;
+            }
+            if (start + base > UINT32_MAX
+                || abbreviation < llvm::bitc::FIRST_APPLICATION_ABBREV
+                || !HasSingleVbr8Operand(*cursor.getAbbrev(abbreviation)))
+            {
+                return false;
+            }
+            if (cursor.GetCurrentBitNo() - start != SpecializationEncodedBits)
+            {
+                return false;
+            }
+            return offsets.emplace(id, static_cast<AZ::u32>(base + start)).second;
+        }
+
+        static bool ReadBlock(
+            llvm::BitstreamCursor& cursor,
+            AZ::u32 block,
+            AZ::u32& int32Type,
+            AZ::u64 base,
+            const SpecializationMarkers& markers,
+            ShaderStageFunction::SpecializationOffsets& offsets)
+        {
+            AZ::u32 nextType = 0;
+            bool isInt32 = true; // LLVM starts each constants block with i32 until SETTYPE changes it.
+            while (!cursor.AtEndOfStream())
+            {
+                const llvm::BitstreamEntry entry = cursor.advance();
+                if (entry.Kind == llvm::BitstreamEntry::EndBlock)
+                {
+                    return true;
+                }
+                if (entry.Kind == llvm::BitstreamEntry::SubBlock)
+                {
+                    if (entry.ID == llvm::bitc::BLOCKINFO_BLOCK_ID)
+                    {
+                        if (cursor.ReadBlockInfoBlock())
+                        {
+                            return false;
+                        }
+                    }
+                    else if (entry.ID == llvm::bitc::MODULE_BLOCK_ID
+                        || entry.ID == llvm::bitc::TYPE_BLOCK_ID_NEW
+                        || entry.ID == llvm::bitc::FUNCTION_BLOCK_ID
+                        || entry.ID == llvm::bitc::CONSTANTS_BLOCK_ID)
+                    {
+                        if (cursor.EnterSubBlock(entry.ID))
+                        {
+                            return false;
+                        }
+                        if (!ReadBlock(cursor, entry.ID, int32Type, base, markers, offsets))
+                        {
+                            return false;
+                        }
+                    }
+                    else if (cursor.SkipBlock())
+                    {
+                        return false;
+                    }
+                    continue;
+                }
+                if (entry.Kind != llvm::BitstreamEntry::Record)
+                {
+                    return false;
+                }
+                if (block == llvm::bitc::TYPE_BLOCK_ID_NEW)
+                {
+                    llvm::SmallVector<AZ::u64, 4> values;
+                    const AZ::u32 code = cursor.readRecord(entry.ID, values);
+                    if (code == llvm::bitc::TYPE_CODE_INTEGER && values.size() == 1 && values[0] == 32)
+                    {
+                        int32Type = nextType;
+                    }
+                    if (code != llvm::bitc::TYPE_CODE_NUMENTRY && code != llvm::bitc::TYPE_CODE_STRUCT_NAME)
+                    {
+                        ++nextType;
+                    }
+                    continue;
+                }
+                if (block != llvm::bitc::CONSTANTS_BLOCK_ID)
+                {
+                    cursor.skipRecord(entry.ID);
+                    continue;
+                }
+                if (!ReadConstant(cursor, entry.ID, int32Type, isInt32, base, markers, offsets))
+                {
+                    return false;
+                }
+            }
+            return block == RootBlock;
+        }
+
+        // Lower AZSLc option calls and record the bit offset of each live DXIL integer operand.
+        static bool PrepareSpecialization(
+            AZStd::vector<AZ::u8>& bytes,
+            ShaderStageFunction::SpecializationOffsets& offsets)
+        {
+            auto* header = hlsl::IsDxilContainerLike(bytes.data(), bytes.size());
+            if (!header
+                || !hlsl::IsValidDxilContainer(header, bytes.size())
+                || header->ContainerSizeInBytes != bytes.size())
+            {
+                return false;
+            }
+            const auto* part = hlsl::GetDxilPartByType(header, hlsl::DFCC_DXIL);
+            if (!part || hlsl::GetDxilContainerPart(header, header->PartCount - 1) != part)
+            {
+                return false;
+            }
+            const auto* program = reinterpret_cast<const hlsl::DxilProgramHeader*>(hlsl::GetDxilPartData(part));
+            if (!hlsl::IsValidDxilProgramHeader(program, part->PartSize)
+                || program->SizeInUint32 * sizeof(AZ::u32) != part->PartSize
+                || program->BitcodeHeader.BitcodeOffset < sizeof(hlsl::DxilBitcodeHeader))
+            {
                 return false;
             }
 
-            compiledShader = shaderOutputFileLoadResult.TakeValue();
+            const char* data = nullptr;
+            AZ::u32 length = 0;
+            hlsl::GetDxilProgramBitcode(program, &data, &length);
 
-            // Count the dynamic branches by searching dxc.exe's generated header file.
-            // There might be a more ideal way to count the number of dynamic branches, perhaps using DXC libs, but doing it this way is quick and easy to set up.
-            auto objectCodeLoadResult = AZ::RHI::LoadFileString(objectCodeOutputFile.c_str());
-            if (objectCodeLoadResult)
-            {                
-                // The regex here is based on dxc source code, which lists terminating instructions as:
-                //    case Ret:    return "ret";
-                //    case Br:     return "br";
-                //    case Switch: return "switch";
-                //    case IndirectBr: return "indirectbr";
-                //    case Invoke: return "invoke";
-                //    case Resume: return "resume";
-                //    case Unreachable: return "unreachable";
-                // If you have to update this regex, also update UtilsTests RegexCount_DXIL
-                byProducts.m_dynamicBranchCount = aznumeric_cast<uint32_t>(AZ::RHI::RegexCount(objectCodeLoadResult.GetValue(), "^ *(br|indirectbr|switch) "));
-            }
-            else
+            llvm::LLVMContext context;
+            auto parsed = llvm::parseBitcodeFile(llvm::MemoryBufferRef(llvm::StringRef(data, length), "shader"), context);
+            if (!parsed)
             {
-                byProducts.m_dynamicBranchCount = ByProducts::UnknownDynamicBranchCount;
+                AZ_Error("DXIL", false, "Could not read the DXIL module");
+                return false;
             }
 
-            if (emitDebugByProducts)
+            auto* helper = (*parsed)->getFunction("\1?__azsl$option@@YAHH@Z");
+            if (!helper)
             {
-                return byProducts.PublishListing(objectCodeOutputFile, compileContext, listingName);
+                for (const llvm::Function& function : **parsed)
+                {
+                    if (function.getName().find("__azsl$option") != llvm::StringRef::npos)
+                    {
+                        AZ_Error("DXIL", false, "Unexpected AZSLc specialization helper signature");
+                        return false;
+                    }
+                }
+                return true;
             }
 
+            // Even without live options, -Od may have emitted calls for unused initializers.
+            SpecializationMarkers markers;
+            const bool isLibrary = hlsl::GetVersionShaderType(program->ProgramVersion) == hlsl::DXIL::ShaderKind::Library;
+            if (!LowerOptions(*helper, isLibrary, markers))
+            {
+                AZ_Error("DXIL", false, "Could not lower the AZSLc specialization helper");
+                return false;
+            }
+
+            llvm::SmallVector<char, 0> binary;
+            llvm::raw_svector_ostream output(binary);
+            llvm::WriteBitcodeToFile(parsed->get(), output);
+            output.flush();
+            const auto* start = reinterpret_cast<const AZ::u8*>(binary.data());
+            llvm::BitstreamReader reader(start, start + binary.size());
+            llvm::BitstreamCursor cursor(reader);
+            if (!llvm::isRawBitcode(start, start + binary.size()))
+            {
+                return false;
+            }
+            cursor.JumpToBit(32); // Skip the raw LLVM bitcode signature checked above.
+            const size_t prefix = reinterpret_cast<const AZ::u8*>(program) - bytes.data();
+            const size_t bitcodeOffset = prefix + sizeof(hlsl::DxilProgramHeader);
+            if (binary.size() % 4 || bitcodeOffset + binary.size() > hlsl::DxilContainerMaxSize)
+            {
+                AZ_Error("DXIL", false, "Invalid size for the rewritten DXIL program");
+                return false;
+            }
+            AZ::u32 int32Type = ~0u;
+            if (!ReadBlock(cursor, RootBlock, int32Type, bitcodeOffset * 8, markers, offsets) || offsets.size() != markers.size())
+            {
+                AZ_Error("DXIL", false, "Expected one distinct VBR8 operand for each live specialization constant");
+                return false;
+            }
+
+            // Retain reflection, debug identity, root signature, signatures and pipeline state validation.
+            // Only the final DXIL program changes. Reacquire pointers after resizing.
+            const AZ::u32 version = program->ProgramVersion;
+            const AZ::u32 dxilVersion = program->BitcodeHeader.DxilVersion;
+            bytes.resize(bitcodeOffset + binary.size());
+            header = reinterpret_cast<hlsl::DxilContainerHeader*>(bytes.data());
+            header->ContainerSizeInBytes = static_cast<AZ::u32>(bytes.size());
+            header->Hash = {};
+            auto* updated = hlsl::GetDxilContainerPart(header, header->PartCount - 1);
+            updated->PartSize = static_cast<AZ::u32>(sizeof(hlsl::DxilProgramHeader) + binary.size());
+            hlsl::InitProgramHeader(
+                *reinterpret_cast<hlsl::DxilProgramHeader*>(hlsl::GetDxilPartData(updated)),
+                version, dxilVersion, static_cast<AZ::u32>(binary.size()));
+            memcpy(bytes.data() + bitcodeOffset, binary.data(), binary.size());
+
+            // Restore the runtime sentinel only at the verified operand, leaving colliding literals untouched.
+            for (const auto& [id, marker] : markers)
+            {
+                const AZ::u32 tag = static_cast<AZ::u32>(marker->getZExtValue());
+                if (tag != SCSentinelValue + id && !ShaderUtils::ReplaceSpecializationValue(bytes, offsets.at(id), tag, SCSentinelValue + id))
+                {
+                    return false;
+                }
+            }
+            if (!hlsl::IsValidDxilContainer(header, bytes.size()))
+            {
+                return false;
+            }
+            return RHI::ValidateDxilWithDxc(bytes);
+        }
+
+        bool ShaderPlatformInterface::CompilePlatformInternal(
+            [[maybe_unused]] const AssetBuilderSDK::PlatformInfo& platform,
+            const ShaderCompileContext& compileContext,
+            const AZStd::string& entryPoint,
+            RHI::ShaderHardwareStage shaderStage,
+            [[maybe_unused]] const AZ::IO::Path& stageTempFolder,
+            StageDescriptor& outputDescriptor,
+            const RHI::ShaderBuildArguments& shaderBuildArguments,
+            const bool useSpecializationConstants) const
+        {
+            const char* profile = RHI::GetDxcTargetProfile(shaderStage);
+            if (!profile)
+            {
+                return false;
+            }
+            AZStd::string_view selectedEntry;
+            if (shaderStage != RHI::ShaderHardwareStage::RayTracing)
+            {
+                selectedEntry = entryPoint;
+            }
+            const bool debug = !compileContext.m_sourceDigest.empty();
+            auto args = shaderBuildArguments.m_dxcArguments;
+            if (RHI::IsGraphicsDevModeEnabled() || BuildHasDebugInfo(shaderBuildArguments))
+            {
+                RHI::ShaderBuildArguments::AppendArguments(args, { "-Zi", "-Zss", "-Od" });
+            }
+            AZStd::string stem;
+            IO::Path pdbPath;
+            if (debug)
+            {
+                stem = compileContext.GetStageProductStem(profile, selectedEntry);
+                const auto identity = Uuid::CreateName(compileContext.m_sourceDigest + stem).ToFixedString(false, false);
+                pdbPath = compileContext.m_compilerInputPath.ParentPath();
+                pdbPath /= identity;
+                pdbPath.ReplaceExtension("pdb");
+                args.emplace_back("-Fd");
+                args.push_back(pdbPath.Native());
+            }
+
+            RHI::DxcOutput output;
+            const RHI::DxcRequest request = {
+                .m_source = compileContext.m_compilerInputPath,
+                .m_stage = shaderStage,
+                .m_entryPoint = selectedEntry,
+                .m_arguments = args,
+                .m_target = RHI::DxcTarget::Dxil,
+                .m_disassemble = debug,
+            };
+            if (!RHI::CompileDxc(request, output))
+            {
+                return false;
+            }
+
+            ShaderStageFunction::SpecializationOffsets offsets;
+            if (useSpecializationConstants && !PrepareSpecialization(output.m_byteCode, offsets))
+            {
+                AZ_Error(DX12ShaderPlatformName, false, "DXIL specialization failed for %s (%s)", compileContext.m_generatedHlslPath.c_str(), profile);
+                return false;
+            }
+
+            if (debug)
+            {
+                if (output.m_symbols.empty())
+                {
+                    return false;
+                }
+                if (!AZ::Utils::WriteFile(output.m_symbols, pdbPath.Native()))
+                {
+                    return false;
+                }
+
+                if (!outputDescriptor.m_byProducts.PublishListingText(output.m_listing, compileContext, stem + ".dxil.txt"))
+                {
+                    return false;
+                }
+                outputDescriptor.m_byProducts.AddFile(pdbPath.Native(), stem + ".pdb");
+                outputDescriptor.m_byProducts.m_dynamicBranchCount = aznumeric_cast<AZ::u32>(RHI::RegexCount(output.m_listing, "^ *(br|indirectbr|switch) "));
+            }
+            outputDescriptor.m_stageType = shaderStage;
+            outputDescriptor.m_byteCode = AZStd::move(output.m_byteCode);
+            outputDescriptor.m_specializationOffsets = AZStd::move(offsets);
             return true;
         }
     }

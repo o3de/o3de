@@ -9,6 +9,7 @@
 
 #include <RHI.Builders/ShaderPlatformInterface.h>
 #include <AssetBuilderSDK/AssetBuilderSDK.h>
+#include <Atom/RHI.Edit/DxcCompiler.h>
 #include <Atom/RHI.Edit/Utils.h>
 #include <Atom/RHI.Reflect/Metal/Base.h>
 #include <Atom/RHI.Reflect/Metal/PipelineLayoutDescriptor.h>
@@ -16,6 +17,7 @@
 #include <Atom/RHI.Reflect/Limits.h>
 #include <Atom/RHI/RHIUtils.h>
 #include <AzCore/IO/Path/Path.h>
+#include <AzCore/Utils/Utils.h>
 #include <AzCore/std/string/regex.h>
 #include <AzFramework/StringFunc/StringFunc.h>
 
@@ -231,11 +233,7 @@ namespace AZ
             const bool includeDebugInfo,
             ByProducts& byProducts) const
         {
-            const auto& shaderSourceFile = compileContext.m_generatedHlslPath.Native();
             const auto& dxcInputFile = compileContext.m_compilerInputPath;
-            // Shader compiler executable
-            const auto dxcRelativePath = RHI::GetDirectXShaderCompilerPath("Builders/DirectXShaderCompiler/bin/dxc");
-
             const char* profile = RHI::GetDxcTargetProfile(shaderStage);
             if (!IsShaderStageForRaster(shaderStage) && !IsShaderStageForCompute(shaderStage))
             {
@@ -256,21 +254,24 @@ namespace AZ
                 // dump intermediate "true final HLSL" file (shadername.metal.shadersource.prepend)
                 byProducts.AddFile(dxcInputFile.Native());
             }
-            const auto params = RHI::ShaderBuildArguments::ListAsString(shaderBuildArguments.m_dxcArguments);
-            //                                                      1.entry   3.config       5.hlsl-in
-            //                                                          |   2.SM  |   4.output   |
-            //                                                          |     |   |       |      |
-            AZStd::string dxcCommandOptions = AZStd::string::format("-E %s -T %s %s -Fo \"%s\" \"%s\"",
-                                                                    entryPoint.c_str(),            // 1
-                                                                    profile,     // 2
-                                                                    params.c_str(),                // 3
-                                                                    shaderSpirvOutputFile.c_str(), // 4
-                                                                    dxcInputFile.c_str());         // 5
 
-            // Run dxc Compiler
-            if (!RHI::ExecuteShaderCompiler(dxcRelativePath, dxcCommandOptions, shaderSourceFile, stageTempFolder.Native(), "DXC"))
+            const RHI::DxcRequest request = {
+                .m_source = dxcInputFile,
+                .m_stage = shaderStage,
+                .m_entryPoint = entryPoint,
+                .m_arguments = shaderBuildArguments.m_dxcArguments,
+                .m_target = RHI::DxcTarget::Spirv,
+            };
+            RHI::DxcOutput output;
+            if (!RHI::CompileDxc(request, output))
             {
-                AZ_Error(MetalShaderPlatformName, false, "DXC failed to create the spirv file");
+                return false;
+            }
+
+            const auto writeResult = AZ::Utils::WriteFile(AZStd::as_bytes(AZStd::span(output.m_byteCode)), shaderSpirvOutputFile);
+            if (!writeResult)
+            {
+                AZ_Error(MetalShaderPlatformName, false, "%s", writeResult.GetError().c_str());
                 return false;
             }
             if (BuildHasDebugInfo(shaderBuildArguments))

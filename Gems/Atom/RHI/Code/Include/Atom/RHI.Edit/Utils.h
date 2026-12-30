@@ -77,12 +77,6 @@ namespace AZ::RHI
     //! Returns the DXC target profile for the hardware stage, or nullptr for an unsupported stage.
     const char* GetDxcTargetProfile(ShaderHardwareStage stage);
 
-    //! Returns the path to the DirectXShaderCompiler (also known as DXC) executable.
-    //! If the user has not provided a customized executable path
-    //! in the Settings Registry, then @defaultPathToDxc is returned.
-    //! @param defaultPathToDxc Default path for the current platform. Can not be nullptr.
-    AZStd::string GetDirectXShaderCompilerPath(const char* defaultPathToDxc);
-
     //! Runs a shader compiler executable with specific parameters.
     //! Returns true it compiled the shader without errors.
     //! Returns false otherwise and with compilation errors messages.

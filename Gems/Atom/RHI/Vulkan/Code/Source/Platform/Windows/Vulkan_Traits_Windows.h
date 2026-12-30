@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#define AZ_TRAIT_ATOM_SHADERBUILDER_DXC "Builders/DirectXShaderCompiler/dxc.exe"
 #define AZ_TRAIT_ATOM_AZSL_SHADER_HEADER "Builders/ShaderHeaders/Platform/Windows/Vulkan/AzslcHeader.azsli"
 #define AZ_TRAIT_ATOM_AZSL_PLATFORM_HEADER "Builders/ShaderHeaders/Platform/Windows/Vulkan/PlatformHeader.hlsli"
 #define AZ_TRAIT_ATOM_MOBILE_AZSL_SHADER_HEADER "Builders/ShaderHeaders/Platform/Android/Vulkan/AzslcHeader.azsli"

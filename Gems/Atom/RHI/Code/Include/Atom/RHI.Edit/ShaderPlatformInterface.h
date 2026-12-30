@@ -10,6 +10,8 @@
 
 #include <AzCore/IO/Path/Path.h>
 #include <AzCore/std/containers/map.h>
+#include <AzCore/std/containers/unordered_map.h>
+#include <AzCore/std/containers/vector.h>
 #include <AzCore/std/string/string.h>
 
 #include <Atom/RHI.Reflect/PipelineLayoutDescriptor.h>
@@ -107,8 +109,8 @@ namespace AZ::RHI
                 AZStd::string path,
                 AZStd::string_view logicalName = {});
 
-            bool PublishListing(
-                const AZStd::string& scratchFile,
+            bool PublishListingText(
+                AZStd::string_view listing,
                 const ShaderCompileContext& context,
                 AZStd::string_view productName);
 
@@ -125,9 +127,8 @@ namespace AZ::RHI
             AZStd::vector<char> m_sourceCode;
             AZStd::string m_entryFunctionName;
 
-            AZStd::string m_compiledBinaryPath; //!< Optional compiler output for offline stage analysis.
             ByProducts m_byProducts; //!< Debug products and compiler statistics.
-            AZStd::string m_extraData; //!< Backend-specific data used to create the stage function.
+            AZStd::unordered_map<u32, u32> m_specializationOffsets; //!< Maps specialization ids to bit offsets in DXIL.
         };
 
         //! See GetAPIUniqueIndex() for the index assigned to each backend.

@@ -6,6 +6,8 @@
 #
 #
 
+set(DXIL_BUILDER_DEPENDENCY 3rdParty::DirectXShaderCompiler::DxilBuilder)
+
 # win2012 nodes can build DX11/DX12, but can't run. Disable runtime support if d3d12.dll/d3d11.dll is not available
 set(PAL_TRAIT_ATOM_RHI_DX12_SUPPORTED FALSE)
 find_file(d3d12_dll

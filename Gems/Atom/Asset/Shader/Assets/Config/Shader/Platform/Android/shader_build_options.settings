@@ -28,7 +28,6 @@
               // decoration allows drivers to only compute 16-bits of precision if they want. We don't use "RelaxedPrecision" for
               // mobile because that decoration is not supported by most mobile drivers.
               , "-enable-16bit-types"
-              , "-fvk-disable-depth-hint" // Disable image depth hint because it causes some crashes on mobile drivers.
               , "-HV"  // Need HLSL Version 2018. See comment above, related with "PRE_HLSL_2021".
               , "2018"
         ]

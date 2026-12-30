@@ -6,7 +6,7 @@
 #
 #
 
-ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-linux-aarch64 TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 7cb521963ae5f4fcd2c488c0ddf8cddc2aeebe3dd37e48a528d87cb541b2f511)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompiler-1.8.2505.1-rev2-linux-a64             TARGETS DirectXShaderCompiler    PACKAGE_HASH b2bc6558f7cee5d38838cc727ec39591f0a61beee0a5fb67d53e7dbd4e7a657d)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev2-linux-a64                                  TARGETS Imath                    PACKAGE_HASH 8760a9bdd5f9e479159d15b9d2d0b5783ae2d305b03f55c746003575d1a1beec)
 ly_associate_package(PACKAGE_NAME ISPCTexComp-36b80aa-rev2-linux-aarch64                      TARGETS ISPCTexComp              PACKAGE_HASH c29aafa32f13839a394424cf674b5cdb323fab22bcca43c38b43adfe13fc415c)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev2-linux-a64                              TARGETS oneTBB TBB               PACKAGE_HASH 590b8286f3fbfe50fa9fc71dbebe41448218045dd5b73b305f258675923c51b1)

@@ -58,16 +58,6 @@ namespace AZ
         private:
             ShaderPlatformInterface() = delete;
 
-            bool CompileHLSLShader(
-                const ShaderCompileContext& compileContext,
-                const AZ::IO::Path& stageTempFolder,
-                const AZStd::string& entryPoint,
-                const RHI::ShaderHardwareStage shaderStage,
-                const RHI::ShaderBuildArguments& shaderBuildArguments,
-                AZStd::vector<uint8_t>& compiledShader,
-                ByProducts& byProducts,
-                AZStd::string& shaderOutputFile) const;
-
             const Name m_apiName{APINameString};
         };
     }

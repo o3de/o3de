@@ -217,11 +217,11 @@ namespace AZ
 
             // create the ray tracing pipeline state object
             m_rayTracingPipelineState = aznew RHI::RayTracingPipelineState;
-            m_rayTracingPipelineState->Init(RHI::RHISystemInterface::Get()->GetRayTracingSupport(), descriptor);
-
-            // register the ray tracing and global pipeline state object with the dispatch-item
-            m_dispatchRaysItem.SetRayTracingPipelineState(m_rayTracingPipelineState.get());
-            m_dispatchRaysItem.SetPipelineState(m_globalPipelineState.get());
+            if (m_rayTracingPipelineState->Init(RHI::RHISystemInterface::Get()->GetRayTracingSupport(), descriptor) != RHI::ResultCode::Success)
+            {
+                AZ_Error("RayTracingPass", false, "Failed to create ray tracing pipeline for %s", GetPathName().GetCStr());
+                m_rayTracingPipelineState.reset();
+            }
 
             // make sure the shader table rebuilds if we're hotreloading
             m_rayTracingShaderTableRevision = 0;
@@ -483,6 +483,11 @@ namespace AZ
                 m_proceduralGeometryTypeRevision = proceduralGeometryTypeRevision;
             }
 
+            if (!m_rayTracingPipelineState)
+            {
+                return;
+            }
+
             if (!m_rayTracingShaderTable || m_rayTracingShaderTableRevision != rayTracingFeatureProcessor->GetRevision())
             {
                 // scene changed, need to rebuild the shader table
@@ -515,7 +520,7 @@ namespace AZ
 
                 m_rayTracingShaderTable->Build(descriptor);
 
-                // register the shader-table with the dispatch item
+                m_dispatchRaysItem.SetPipelineState(m_globalPipelineState.get());
                 m_dispatchRaysItem.SetRayTracingPipelineState(m_rayTracingPipelineState.get());
                 m_dispatchRaysItem.SetRayTracingShaderTable(m_rayTracingShaderTable.get());
             }

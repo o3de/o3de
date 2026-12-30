@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#define AZ_TRAIT_ATOM_SHADERBUILDER_DXC "Builders/DirectXShaderCompiler/bin/dxc"
 #define AZ_TRAIT_ATOM_AZSL_SHADER_HEADER "" // Mac can not build vulkan shaders at the moment
 #define AZ_TRAIT_ATOM_AZSL_PLATFORM_HEADER "" // Mac can not build vulkan shaders at the moment
 #define AZ_TRAIT_ATOM_MOBILE_AZSL_SHADER_HEADER ""

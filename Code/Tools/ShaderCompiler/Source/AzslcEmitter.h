@@ -8,6 +8,7 @@
 #pragma once
 
 #include "AzslcBackend.h"
+#include "AzslcPlatformEmitter.h"
 #include "AzslcSymbolTranslation.h"
 #include "AzslcCodeEmissionMutator.h"
 
@@ -131,6 +132,11 @@ namespace AZ::ShaderCompiler
                 }
                 else
                 {
+                    if (param.m_typeInfo.CheckHasStorageFlag(StorageFlag::Precise)
+                        && IsPredefinedType(param.m_typeInfo.m_coreType.m_typeClass))
+                    {
+                        m_out << GetPlatformEmitter().GetPreciseAttribute();
+                    }
                     m_out << GetInputModifier(param.m_typeInfo.m_qualifiers) << " ";
 
                     m_out << GetTranslatedName(param.m_typeInfo, UsageContext::ReferenceSite, options);

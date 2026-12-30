@@ -13,10 +13,6 @@
 #include <filesystem>
 namespace StdFs = std::filesystem;
 
-// We should only include the base platform emitter
-// Every specific implementation is supplied via a factory get method
-#include "AzslcPlatformEmitter.h"
-
 namespace AZ::ShaderCompiler
 {
     // to activate argument dependent lookup from template utilities in AzslcUtils, this must be in a reachable namespace
@@ -744,6 +740,12 @@ namespace AZ::ShaderCompiler
 
         AstFuncSig* node = funcSub.m_defNode ? funcSub.m_defNode : funcSub.m_declNode;
 
+        if (node->hlslSemantic()
+            && funcSub.m_returnType.CheckHasStorageFlag(StorageFlag::Precise)
+            && IsPredefinedType(funcSub.m_returnType.m_coreType.m_typeClass))
+        {
+            m_out << GetPlatformEmitter().GetPreciseAttribute();
+        }
         EmitAllAttachedAttributes(uid);
 
         // emit some modifiers only in case of first declaration/definition
@@ -842,6 +844,12 @@ namespace AZ::ShaderCompiler
         {
             EmitAllAttachedAttributes(uid);
 
+            if ((declOptions & VarDeclHas::HlslSemantics)
+                && varInfo.CheckHasStorageFlag(StorageFlag::Precise)
+                && IsPredefinedType(varInfo.GetTypeClass()))
+            {
+                m_out << GetPlatformEmitter().GetPreciseAttribute();
+            }
             // parameter in/out modifiers
             if (declOptions & VarDeclHas::InOutModifiers)
             {

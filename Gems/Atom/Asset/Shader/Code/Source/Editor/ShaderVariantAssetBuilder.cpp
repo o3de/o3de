@@ -1023,6 +1023,8 @@ namespace AZ
                 compileContext.m_compilerInputPath = variantShaderSourcePath;
             }
 
+            const bool isVulkan = creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() == "vulkan";
+            const bool analyzeRegisters = shaderVariantInfo.m_enableRegisterAnalysis && isVulkan;
             AZStd::string fragmentBinaryPath;
             const uint32_t variantSubId = RPI::ShaderVariantAsset::MakeAssetProductSubId(
                 creationContext.m_shaderPlatformInterface.GetAPIUniqueIndex(),
@@ -1068,9 +1070,14 @@ namespace AZ
                 {
                     return AZ::Failure(AZStd::string::format("Could not compile the shader function %s", shaderEntryName.c_str()));
                 }
-                if (assetBuilderShaderType == RHI::ShaderHardwareStage::Fragment)
+                if (analyzeRegisters && assetBuilderShaderType == RHI::ShaderHardwareStage::Fragment)
                 {
-                    fragmentBinaryPath = AZStd::move(descriptor.m_compiledBinaryPath);
+                    fragmentBinaryPath = (stageFolder / "shader.spv").Native();
+                    auto writeResult = Utils::WriteFile(AZStd::as_bytes(AZStd::span(descriptor.m_byteCode)), fragmentBinaryPath);
+                    if (!writeResult.IsSuccess())
+                    {
+                        return AZ::Failure(writeResult.GetError());
+                    }
                 }
 
                 RHI::Ptr<RHI::ShaderStageFunction> shaderStageFunction = creationContext.m_shaderPlatformInterface.CreateShaderStageFunction(descriptor);
@@ -1097,7 +1104,7 @@ namespace AZ
 
             if (shaderVariantInfo.m_enableRegisterAnalysis)
             {
-                if (creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() != "vulkan")
+                if (!isVulkan)
                 {
                     AZ_Warning(ShaderVariantAssetBuilderName, false, "Register analysis is only available on Vulkan.");
                 }

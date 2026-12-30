@@ -179,10 +179,13 @@ if(PAL_TRAIT_BUILD_HOST_TOOLS)
             INCLUDE_DIRECTORIES
                 PRIVATE
                     Source
+                    ${pal_source_dir}
                 PUBLIC
                     Include
             BUILD_DEPENDENCIES
                 PRIVATE
+                    3rdParty::DirectXShaderCompiler::Host
+                    3rdParty::spirv-tools
                     AZ::AzToolsFramework
                     Gem::${gem_name}.Public
         )
@@ -211,6 +214,8 @@ if(PAL_TRAIT_BUILD_TESTS_SUPPORTED)
                     Gem::${gem_name}.Edit
                     Gem::${gem_name}.Public
                     Gem::Atom_Feature_Common.Public
+            RUNTIME_DEPENDENCIES
+                3rdParty::DirectXShaderCompiler
         )
         ly_add_googletest(
             NAME Gem::${gem_name}.Tests

@@ -17,20 +17,9 @@ This is why you'll find now code like this in some *.azsli or *.azsl files:
 By default the macro `PRE_HLSL_2021` is not defined, and the shaders will use the `and`, `or` and `select` intrinsics.
 
 ## When should the developer define the PRE_HLSL_2021 macro?
-Defining the PRE_HLSL_2021 is required if the developer customizes the DXC executable to version pre-HLSL 2021 like DXC 1.6.2112.
+Define `PRE_HLSL_2021` when compiling for an older HLSL language version, including the Android HLSL 2018 configuration.
 
-The DXC executable can be customized via the Settings Registry Key:
-`/O3DE/Atom/DxcOverridePath`.
-Here is a customization example in a *.setreg file:
-```json
-{
-    "O3DE": {
-        "Atom": {
-            "DxcOverridePath": "C:\\Users\\galib\\.o3de\\3rdParty\\packages\\DirectXShaderCompilerDxc-1.6.2112-o3de-rev1-windows\\DirectXShaderCompilerDxc\\bin\\Release\\dxc.exe"
-        }
-    }
-}
-```
+The asset worker loads DXC from `Builders/DXC` by default. To try another version, set `/O3DE/Atom/DxcOverridePath` to the directory containing `dxcompiler.dll` (Windows), `libdxcompiler.so` (Linux), or `libdxcompiler.dylib` (macOS) and restart the worker. Relative paths resolve from the worker's executable directory. Verify that the override supports your shader targets and works with Atom's DXIL specialization code.
 
 ## How to globally define the PRE_HLSL_2021 macro when compiling all shaders?
 Customization of command line arguments for shader compilation tools is described here:
