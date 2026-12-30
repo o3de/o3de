@@ -188,7 +188,7 @@ namespace Vegetation
 
     bool DistanceBetweenFilterComponent::Evaluate(const InstanceData& instanceData) const
     {
-        VEGETATION_PROFILE_FUNCTION_VERBOSE
+        VEGETATION_PROFILE_FUNCTION_VERBOSE;
 
         bool intersects = false;
 

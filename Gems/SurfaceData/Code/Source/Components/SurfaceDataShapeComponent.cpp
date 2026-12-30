@@ -156,7 +156,7 @@ namespace SurfaceData
     void SurfaceDataShapeComponent::GetSurfacePointsFromList(
         AZStd::span<const AZ::Vector3> inPositions, SurfacePointList& surfacePointList) const
     {
-        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE
+        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE;
 
         AZStd::shared_lock<decltype(m_cacheMutex)> lock(m_cacheMutex);
 
@@ -198,7 +198,7 @@ namespace SurfaceData
         AZStd::span<const AZ::EntityId> creatorEntityIds,
         AZStd::span<SurfaceData::SurfaceTagWeights> weights) const
     {
-        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE
+        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE;
 
         AZ_Assert(
             (positions.size() == creatorEntityIds.size()) && (positions.size() == weights.size()),

@@ -190,7 +190,7 @@ namespace Vegetation
 
     bool DistributionFilterComponent::Evaluate(const InstanceData& instanceData) const
     {
-        VEGETATION_PROFILE_FUNCTION_VERBOSE
+        VEGETATION_PROFILE_FUNCTION_VERBOSE;
 
         const GradientSignal::GradientSampleParams sampleParams(instanceData.m_position);
         const float noise = m_configuration.m_gradientSampler.GetValue(sampleParams);

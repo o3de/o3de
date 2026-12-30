@@ -12,10 +12,10 @@
 
 #if defined(AZ_PROFILER_MACRO_DISABLE) // by default we never disable the profiler registers as their overhead should be minimal, you can
                                        // still do that for your code though.
-#define AZ_PROFILE_SCOPE(...)
-#define AZ_PROFILE_FUNCTION(...)
-#define AZ_PROFILE_BEGIN(...)
-#define AZ_PROFILE_END(...)
+#define AZ_PROFILE_SCOPE(...) ((void)0)
+#define AZ_PROFILE_FUNCTION(...) ((void)0)
+#define AZ_PROFILE_BEGIN(...) ((void)0)
+#define AZ_PROFILE_END(...) ((void)0)
 #else
 
 /**
@@ -37,19 +37,19 @@
 #endif // AZ_PROFILER_MACRO_DISABLE
 
 #ifndef AZ_PROFILE_INTERVAL_START
-#define AZ_PROFILE_INTERVAL_START(...)
-#define AZ_PROFILE_INTERVAL_START_COLORED(...)
-#define AZ_PROFILE_INTERVAL_END(...)
+#define AZ_PROFILE_INTERVAL_START(...) ((void)0)
+#define AZ_PROFILE_INTERVAL_START_COLORED(...) ((void)0)
+#define AZ_PROFILE_INTERVAL_END(...) ((void)0)
 #define AZ_PROFILE_INTERVAL_SCOPED(budget, scopeNameId, ...) \
     static constexpr AZ::Crc32 AZ_JOIN(blockId, __LINE__)(scopeNameId); \
-    AZ::Statistics::StatisticalProfilerProxy::TimedScope AZ_JOIN(scope, __LINE__)(AZ_CRC_CE(#budget), AZ_JOIN(blockId, __LINE__));
+    AZ::Statistics::StatisticalProfilerProxy::TimedScope AZ_JOIN(scope, __LINE__)(AZ_CRC_CE(#budget), AZ_JOIN(blockId, __LINE__))
 
 #endif
 
 #ifndef AZ_PROFILE_DATAPOINT
 #define AZ_PROFILE_DATAPOINT(budget, value, counterName)\
     ::AZ::Debug::Profiler::ReportCounter(AZ_BUDGET_GETTER(budget)(), counterName, value)
-#define AZ_PROFILE_DATAPOINT_PERCENT(...)
+#define AZ_PROFILE_DATAPOINT_PERCENT(...) ((void)0)
 #endif
 
 #ifndef AZ_PROFILE_EVENT

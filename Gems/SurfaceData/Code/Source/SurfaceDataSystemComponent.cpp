@@ -346,7 +346,7 @@ namespace SurfaceData
         AZStd::span<const AZ::Vector3> inPositions, const AZ::Aabb& inPositionBounds,
         const SurfaceTagVector& desiredTags, SurfacePointList& surfacePointLists) const
     {
-        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE
+        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE;
 
         AZStd::shared_lock<decltype(m_registrationMutex)> registrationLock(m_registrationMutex);
 

@@ -10,5 +10,5 @@
 #if !defined(_RELEASE)
     #define AZ_MEMORY_PROFILE(...) (__VA_ARGS__)
 #else
-    #define AZ_MEMORY_PROFILE(...)
+    #define AZ_MEMORY_PROFILE(...) ((void)0)
 #endif

@@ -973,11 +973,11 @@ namespace EMotionFX
             bool m_isIncomingNode = false;
         };
 
-#define EMFX_ANIMGRAPH_PROFILE_NODE(animGraph, profileMode) ProfileSection section##__LINE__(this, animGraph, profileMode, false);
-#define EMFX_ANIMGRAPH_PROFILE_INCOMING_NODE(animGraph, profileMode) ProfileSection section##__LINE__(this, animGraph, profileMode, true);
+#define EMFX_ANIMGRAPH_PROFILE_NODE(animGraph, profileMode) ProfileSection section##__LINE__(this, animGraph, profileMode, false)
+#define EMFX_ANIMGRAPH_PROFILE_INCOMING_NODE(animGraph, profileMode) ProfileSection section##__LINE__(this, animGraph, profileMode, true)
 #else
-#define EMFX_ANIMGRAPH_PROFILE_NODE(...)
-#define EMFX_ANIMGRAPH_PROFILE_INCOMING_NODE(...)
+#define EMFX_ANIMGRAPH_PROFILE_NODE(...) ((void)0)
+#define EMFX_ANIMGRAPH_PROFILE_INCOMING_NODE(...) ((void)0)
 #endif
 
     protected:
