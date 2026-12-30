@@ -130,9 +130,12 @@ namespace AZ
         const char* GetResultString(const VkResult result);
 
         #define RETURN_RESULT_IF_UNSUCCESSFUL(result) \
-            if (result != RHI::ResultCode::Success) {\
-                return result;\
-            }
+            do \
+            { \
+                if (result != RHI::ResultCode::Success) { \
+                    return result; \
+                } \
+            } while (false)
 
         #define VK_RESULT_ASSERT(result) AZ_Assert((result) == VK_SUCCESS ,"ASSERT: Vulkan API method failed: %s", AZ::Vulkan::GetResultString(result))
 
