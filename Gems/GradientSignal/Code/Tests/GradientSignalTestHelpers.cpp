@@ -142,9 +142,8 @@ namespace UnitTest
     }
 
     AZ::Data::Asset<AZ::RPI::StreamingImageAsset> CreateSpecificPixelImageAsset(
-        AZ::u32 width, AZ::u32 height, AZ::u32 pixelX, AZ::u32 pixelY, AZStd::span<const AZ::u8> setPixelValues)
+        AZ::u32 width, AZ::u32 height, AZ::u32 pixelX, AZ::u32 pixelY, AZStd::span<const AZ::u8> setPixelValues, AZ::RHI::Format format)
     {
-        const auto format = AZ::RHI::Format::R8G8B8A8_UNORM;
         const AZ::u32 pixelSize = AZ::RHI::GetFormatComponentCount(format);
 
         AZStd::vector<uint8_t> data = BuildSpecificPixelImageData(width, height, pixelSize, pixelX, pixelY, setPixelValues);

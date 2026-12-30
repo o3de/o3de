@@ -77,9 +77,11 @@ namespace UnitTest
     //! \param pixelX The X coordinate of the pixel to set to a specific value
     //! \param pixelY The Y coordinate of the pixel to set to a specific value
     //! @param setPixelValues The values to set the one specific pixel to (one value per pixel channel, determined by pixelSize)
+    //! \param format The pixel format of the image.
     //! \return The AZ::RPI::StreamingImageAsset in a loaded ready state
     AZ::Data::Asset<AZ::RPI::StreamingImageAsset> CreateSpecificPixelImageAsset(
-        AZ::u32 width, AZ::u32 height, AZ::u32 pixelX, AZ::u32 pixelY, AZStd::span<const AZ::u8> setPixelValues);
+        AZ::u32 width, AZ::u32 height, AZ::u32 pixelX, AZ::u32 pixelY, AZStd::span<const AZ::u8> setPixelValues,
+        AZ::RHI::Format format = AZ::RHI::Format::R8G8B8A8_UNORM);
 
     //! Converts a set of pixel coordinates in an image to a world space value that represents the center of the pixel.
     //! \param pixelX The X coordinate of the pixel to convert.

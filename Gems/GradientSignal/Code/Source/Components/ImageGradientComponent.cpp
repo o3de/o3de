@@ -174,8 +174,20 @@ namespace GradientSignal
 
         // Prevent loading of the image data if an invalid configuration was specified by the user
         const auto numComponents = AZ::RHI::GetFormatComponentCount(format);
-        const AZ::u8 channel = aznumeric_cast<AZ::u8>(m_configuration.m_channelToUse);
-        if (m_configuration.m_channelToUse == ChannelToUse::Terrarium)
+
+        ChannelToUse channelToUse = m_configuration.m_channelToUse;
+        if (numComponents == 1 && (channelToUse == ChannelToUse::Green || channelToUse == ChannelToUse::Blue))
+        {
+            // The user has asked for green or blue channel, but the image only has one channel (we call it red)
+            // Technically this is user error, but, existing assets may be making use of this previously
+            // working, so we're going to mimic the old behavior, and issue a warning.
+            AZ_Warning("GradientSignal", false, "Image asset (%s) has only one channel, using red channel instead of requested green/blue",
+                m_configuration.m_imageAsset.ToString<AZStd::string>().c_str());
+            channelToUse = ChannelToUse::Red;
+        }
+
+        const AZ::u8 channel = aznumeric_cast<AZ::u8>(channelToUse);
+        if (channelToUse == ChannelToUse::Terrarium)
         {
             if (!DoesFormatSupportTerrarium(format))
             {
@@ -191,7 +203,7 @@ namespace GradientSignal
             return;
         }
 
-        m_currentChannel = m_configuration.m_channelToUse;
+        m_currentChannel = channelToUse;
         m_currentScaleType = m_configuration.m_customScaleType;
         m_currentSamplingType = m_configuration.m_samplingType;
 

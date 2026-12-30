@@ -900,6 +900,58 @@ namespace UnitTest
         checkMip(1, mip1);
     }
 
+    TEST_F(ImageProcessingTest, GeoTiffHeightsAreNormalized)
+    {
+        // The source image is 4x1 with 1 channel ("Band")
+        // Pixel values are:  -2.0 , 0.0 , 6.0, and FLOAT_MIN (meaning 'no data')
+        // When these values are normalized between 0 - 1, they should be 0.0, 0.25, 1.0, and 0.0.
+        // The "ModelPixelScale" in the image is [1, 1, 3.0]
+        // This test makes sure we DO NOT apply the Z scale, that is, the
+        // final output is still normalized within the 0-1 range.
+
+        const auto path = m_testFileFolder / "elevation.tif";
+        IImageObjectPtr image(LoadImageFromFile(path.Native()));
+        ASSERT_TRUE(image);
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R32F);
+        ASSERT_EQ(image->GetPixelCount(0), 4);
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        image->GetImagePointer(0, data, pitch);
+        const auto* values = reinterpret_cast<const float*>(data);
+        EXPECT_FLOAT_EQ(values[0], 0.0f);
+        EXPECT_FLOAT_EQ(values[1], 0.25f);
+        EXPECT_FLOAT_EQ(values[2], 1.0f);
+        EXPECT_FLOAT_EQ(values[3], 0.0f);
+    }
+
+    TEST_F(ImageProcessingTest, GeoTiffMultiBandLoadsExpectedValues)
+    {
+        // The source image has 2 bands and is a 2x1 image.
+        // Band 0:
+        //   10.0  20.0
+        // Band 1:
+        //    5.0  25.0
+        // The "ModelPixelScale" in the image is [1, 1, 2.0]
+
+        // This test makes sure we DO NOT apply the Z scale so the first band still ends up between 0 and 1.
+        // and that we don't mess with the other bands at all.
+        const auto path = m_testFileFolder / "elevation_multiband.tif";
+        IImageObjectPtr image(LoadImageFromFile(path.Native()));
+        ASSERT_TRUE(image);
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R32G32B32A32F);
+        ASSERT_EQ(image->GetPixelCount(0), 2);
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        image->GetImagePointer(0, data, pitch);
+        const auto* values = reinterpret_cast<const float*>(data);
+
+        constexpr float expected[] = { 0.25f, 10.0f, 0.0f, 1.0f, 0.75f, 50.0f, 0.0f, 1.0f };
+        for (size_t i = 0; i < AZStd::size(expected); ++i)
+        {
+            EXPECT_FLOAT_EQ(values[i], expected[i]) << "index " << i;
+        }
+    }
+
     TEST_F(ImageProcessingTest, ExrLoader_LoadsSingleAndPartialRgbaChannelLayouts)
     {
         AZ::Test::ScopedAutoTempDirectory tempDirectory;

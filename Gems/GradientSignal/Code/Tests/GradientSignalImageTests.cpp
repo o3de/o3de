@@ -54,6 +54,9 @@ namespace UnitTest
             float m_scaleRangeMax = 1.0f;
             GradientSignal::SamplingType m_samplingType = GradientSignal::SamplingType::Point;
 
+            // The pixel format of the source image. 
+            AZ::RHI::Format m_format = AZ::RHI::Format::R8G8B8A8_UNORM;
+
             static const AZ::Vector2 EndOfList;
         };
 
@@ -102,7 +105,8 @@ namespace UnitTest
             GradientSignal::ImageGradientConfig config;
             config.m_imageAsset = UnitTest::CreateSpecificPixelImageAsset(
                 test.m_imageSize, test.m_imageSize,
-                static_cast<AZ::u32>(test.m_pixel.GetX()), static_cast<AZ::u32>(test.m_pixel.GetY()), test.m_setPixelValues);
+                static_cast<AZ::u32>(test.m_pixel.GetX()), static_cast<AZ::u32>(test.m_pixel.GetY()),
+                AZStd::span<const AZ::u8>(test.m_setPixelValues, AZ::RHI::GetFormatComponentCount(test.m_format)), test.m_format);
             config.m_tiling = AZ::Vector2(test.m_tiling);
             config.m_channelToUse = test.m_channelToUse;
             config.m_customScaleType = test.m_customScaleType;
@@ -424,6 +428,102 @@ namespace UnitTest
         test.m_expectedSetPixelGradientValue = (terrariumBaseHeight + 32768.0f) / 65536.0f;
 
         RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelR)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Red                           // Use default Red channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelG)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Green                         // Use Green channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelB)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Blue                          // Use Blue channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelA)
+    {
+        // A single-channel image has no alpha channel, so it should not load
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, nothing is set
+            { PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Alpha                         // Use Alpha channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        // One error is expected, because the image doesn't have the requested data.
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        RunPixelTest(test);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageTerrarium)
+    {
+        // Terrarium needs separate red, green and blue channels, so a single-channel image should not load
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, nothing is set
+            { PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Terrarium                     // Use Terrarium format
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        // One error is expected, because the image doesn't have the requested data.
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        RunPixelTest(test);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
     }
 
     TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedManualScale)
