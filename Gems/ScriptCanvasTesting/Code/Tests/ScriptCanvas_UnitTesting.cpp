@@ -23,52 +23,82 @@
 using namespace ScriptCanvasEditor;
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_EQ(LHS, RHS)\
-    if (LHS == RHS)\
-        ++m_countEQSucceeded;\
-    else\
-        ++m_countEQFailed;
+    do\
+    {\
+        if (LHS == RHS)\
+            ++m_countEQSucceeded;\
+        else\
+            ++m_countEQFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_NE(LHS, RHS)\
-    if (LHS != RHS)\
-        ++m_countNESucceeded;\
-    else\
-        ++m_countNEFailed;
+    do\
+    {\
+        if (LHS != RHS)\
+            ++m_countNESucceeded;\
+        else\
+            ++m_countNEFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_GT(LHS, RHS)\
-    if (LHS > RHS)\
-        ++m_countGTSucceeded;\
-    else\
-        ++m_countGTFailed;
+    do\
+    {\
+        if (LHS > RHS)\
+            ++m_countGTSucceeded;\
+        else\
+            ++m_countGTFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_GE(LHS, RHS)\
-    if (LHS >= RHS)\
-        ++m_countGESucceeded;\
-    else\
-        ++m_countGEFailed;
+    do\
+    {\
+        if (LHS >= RHS)\
+            ++m_countGESucceeded;\
+        else\
+            ++m_countGEFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_LT(LHS, RHS)\
-    if (LHS < RHS)\
-        ++m_countLTSucceeded;\
-    else\
-        ++m_countLTFailed;
+    do\
+    {\
+        if (LHS < RHS)\
+            ++m_countLTSucceeded;\
+        else\
+            ++m_countLTFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_EXPECT_LE(LHS, RHS)\
-    if (LHS <= RHS)\
-        ++m_countLESucceeded;\
-    else\
-        ++m_countLEFailed;
+    do\
+    {\
+        if (LHS <= RHS)\
+            ++m_countLESucceeded;\
+        else\
+            ++m_countLEFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_VECTOR_EXPECT_GT(LHS, RHS)\
-    if((LHS.IsGreaterThan(RHS))) ++m_countGTSucceeded; else ++m_countGTFailed;
+    do\
+    {\
+        if((LHS.IsGreaterThan(RHS))) ++m_countGTSucceeded; else ++m_countGTFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_VECTOR_EXPECT_GE(LHS, RHS)\
-    if((LHS.IsGreaterEqualThan(RHS))) ++m_countGESucceeded; else ++m_countGEFailed;
+    do\
+    {\
+        if((LHS.IsGreaterEqualThan(RHS))) ++m_countGESucceeded; else ++m_countGEFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_VECTOR_EXPECT_LT(LHS, RHS)\
-    if((LHS.IsLessThan(RHS))) ++m_countLTSucceeded; else ++m_countLTFailed;
+    do\
+    {\
+        if((LHS.IsLessThan(RHS))) ++m_countLTSucceeded; else ++m_countLTFailed;\
+    } while (false)
 
 #define SCRIPT_CANVAS_UNIT_TEST_META_REPORTER_VECTOR_EXPECT_LE(LHS, RHS)\
-    if((LHS.IsLessEqualThan(RHS))) ++m_countLTSucceeded; else ++m_countLTFailed;
+    do\
+    {\
+        if((LHS.IsLessEqualThan(RHS))) ++m_countLTSucceeded; else ++m_countLTFailed;\
+    } while (false)
 
 
 namespace ScriptCanvas_UnitTestingCPP
