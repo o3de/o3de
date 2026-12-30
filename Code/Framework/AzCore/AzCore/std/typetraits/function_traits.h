@@ -181,7 +181,7 @@ namespace AZStd
                 template<size_t index> \
                 using get_arg_t = Internal::pack_traits_get_arg_t<index, Args...>; \
                 using arg_sequence = Internal::pack_traits_arg_sequence<Args...>; \
-            };
+            }
 
         // specializations for functions with const volatile ref qualifiers
         AZSTD_FUNCTION_TRAIT_HELPER(AZSTD_FUNCTION_TRAIT_NOARG, qualifier_flags::default_,);

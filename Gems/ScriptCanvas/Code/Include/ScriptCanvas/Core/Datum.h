@@ -422,7 +422,7 @@ namespace ScriptCanvas
                     ? reinterpret_cast<const NUMERIC_TYPE*>(numberStorage)\
                     : nullptr;\
             }\
-        };
+        }
 
     DATUM_GET_NUMBER_SPECIALIZE(char);
     DATUM_GET_NUMBER_SPECIALIZE(short);

@@ -20,7 +20,7 @@
                 serializeContext->Class<GenericFunction>()->Version(0); \
             } \
         } \
-    };
+    }
 
 namespace AZ
 {

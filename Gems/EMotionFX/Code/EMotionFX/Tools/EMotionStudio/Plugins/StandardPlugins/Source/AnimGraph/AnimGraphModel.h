@@ -314,7 +314,7 @@ namespace EMStudio
     private:                                                                                                    \
         [[maybe_unused]] AnimGraphModel& m_animGraphModel;                                                      \
     };                                                                                                          \
-    friend class CLASSNAME;
+    friend class CLASSNAME
 
         ANIMGRAPHMODEL_CALLBACK(CommandDidLoadAnimGraphCallback);
         ANIMGRAPHMODEL_CALLBACK(CommandDidCreateAnimGraphCallback);

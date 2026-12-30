@@ -286,7 +286,7 @@ T& non_const(const T& t)
 { return const_cast<T&>(t); }
 
 #define using_type(super, type) \
-    typedef typename super::type type;
+    typedef typename super::type type
 
 typedef unsigned char   uchar;
 typedef unsigned int uint;
