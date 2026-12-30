@@ -29,18 +29,16 @@ namespace AZ::ShaderCompiler
     bool CodeReflection::BuildIAElement(Json::Value& jsonVal, const IdentifierUID& uid, bool allowStruct) const
     {
         auto& varInfo = *m_ir->GetSymbolSubAs<VarInfo>(uid.m_name);
+        if (varInfo.CheckHasStorageFlag(StorageFlag::Static))
+        {
+            return true;
+        }
 
         if (IsPredefinedType(varInfo.GetTypeClass()))
         {
-            if (const auto semOpt = varInfo.m_declNode->SemanticOpt)
+            if (varInfo.m_declNode && varInfo.m_declNode->SemanticOpt)
             {
-                // Semantic name and index
-                auto semanticName = semOpt->Name->getText();
-                const size_t index = semanticName.find_last_not_of("0123456789") + 1;
-                const uint32_t semanticIndex = (index == semanticName.length()) ?
-                    0 : static_cast<uint32_t>(std::stoi(semanticName.substr(index)));
-                semanticName = semanticName.substr(0, index);
-                bool isSystemValue = (semOpt->Name->HLSLSemanticSystem() != nullptr);
+                const auto [semanticName, semanticIndex, isSystemValue] = ExtractHlslSemantic(varInfo.m_declNode->SemanticOpt);
 
                 // Array dimensions
                 Json::Value varArrayDimensions(Json::arrayValue);
@@ -101,7 +99,7 @@ namespace AZ::ShaderCompiler
         return jsonVal.size() > 0;
     }
 
-    bool CodeReflection::BuildOMStruct(const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, Json::Value& jsonVal, int& semanticIndex) const
+    bool CodeReflection::BuildOMStruct(const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, Json::Value& jsonVal, int& semanticIndex, set<IdentifierUID>& parents) const
     {
         auto idKind = m_ir->GetIdAndKindInfo(returnTypeRef.m_coreType.m_typeId.GetName());
         if (!idKind)
@@ -120,27 +118,23 @@ namespace AZ::ShaderCompiler
         for (const auto& memberVar : classInfo.GetMemberFields())
         {
             auto& attrVarInfo = *m_ir->GetSymbolSubAs<VarInfo>(memberVar.m_name);
-
-            if (!semanticOverride.empty())
+            if (attrVarInfo.CheckHasStorageFlag(StorageFlag::Static))
             {
-                if (!BuildOMElement(jsonVal, attrVarInfo.m_typeInfoExt, semanticOverride, semanticIndex, false))
+                continue;
+            }
+
+            // Generated padding has no declaration but still inherits an aggregate semantic.
+            if (semanticOverride.empty() && attrVarInfo.m_declNode && attrVarInfo.m_declNode->SemanticOpt)
+            {
+                auto [name, index, systemValue] = ExtractHlslSemantic(attrVarInfo.m_declNode->SemanticOpt);
+                if (!systemValue || !BuildOMElement(jsonVal, attrVarInfo.m_typeInfoExt, name, index, systemValue, parents))
                 {
                     return false;
                 }
             }
-            else
+            else if (!BuildOMElement(jsonVal, attrVarInfo.m_typeInfoExt, semanticOverride, semanticIndex, false, parents))
             {
-                // Semantic name and index
-                auto hlslSemantic = attrVarInfo.m_declNode->hlslSemantic();
-                if (hlslSemantic == nullptr || hlslSemantic->Name->HLSLSemanticSystem() == nullptr)
-                {
-                    return false;
-                }
-                auto [semanticName, memberSemanticIndex, isSystemValue] = ExtractHlslSemantic(hlslSemantic);
-                if (!BuildOMElement(jsonVal, attrVarInfo.m_typeInfoExt, semanticName.c_str(), memberSemanticIndex, isSystemValue))
-                {
-                    return false;
-                }
+                return false;
             }
         }
 
@@ -192,12 +186,20 @@ namespace AZ::ShaderCompiler
         return true;
     }
 
-    bool CodeReflection::BuildOMElement(Json::Value& jsonVal, const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, int& semanticIndex, bool isSystemValue) const
+    bool CodeReflection::BuildOMElement(Json::Value& jsonVal, const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, int& semanticIndex, bool isSystemValue, set<IdentifierUID>& parents) const
     {
         // Structs are allowed as pixel shader output, if the type is registered walk over its attributes here
         if (!IsPredefinedType(returnTypeRef.m_coreType.m_typeClass))
         {
-            return BuildOMStruct(returnTypeRef, semanticOverride, jsonVal, semanticIndex);
+            // A nested output can carry semantics only on its leaves. Reject recursive types.
+            auto [entry, inserted] = parents.insert(returnTypeRef.m_coreType.m_typeId);
+            if (!inserted)
+            {
+                return false;
+            }
+            const bool valid = BuildOMStruct(returnTypeRef, semanticOverride, jsonVal, semanticIndex, parents);
+            parents.erase(entry);
+            return valid;
         }
 
         if (!IsValidPSOutput(semanticOverride, semanticIndex, jsonVal, returnTypeRef))
@@ -228,10 +230,10 @@ namespace AZ::ShaderCompiler
         {
             semStream["format"] = OutputFormat::ToStr(OutputFormat::R32).data();
         }
-        else if (!(StartsWithNoCase(semanticOverride, "SV_")))
+        else if (!StartsWithNoCase(semanticOverride, "SV_"))
         {
-            // Can't end up here, which means there is newly added grammar - it should be handled properly
-            assert(false);
+            // Reflection visits other stages too. A user semantic is not a pixel output.
+            return false;
         }
 
         // This behavior conforms to how dxc and fxc layout output semantics.
@@ -246,31 +248,35 @@ namespace AZ::ShaderCompiler
         return true;
     }
 
-    Json::Value CodeReflection::GetShaderEntries(const char * const sEntry) const
+    void CodeReflection::DumpShaderEntries() const
     {
-        Json::Value inputLayouts(Json::arrayValue);
+        Json::Value entries(Json::objectValue);
+        entries["meta"] = "Shader entries exported by AZSLc";
+        entries["source"] = m_ir->OriginalSource();
+        entries["material"] = "Unknown material";
+        entries["inputLayouts"] = Json::Value(Json::arrayValue);
 
-        // Emit all vertex and compute shader entry functions
         for (const auto& symId : m_ir->m_symbols.GetOrderedSymbols())
         {
             const auto& [uid, sym] = *m_ir->m_symbols.GetIdAndKindInfo(symId.m_name);
-            const UnqualifiedName funcName{ExtractLeaf(uid.m_name)};
-
-            bool validFunc = ((sym.GetKind() == Kind::Function) && IsGlobal(uid.m_name) &&
-                (sEntry == nullptr || funcName == sEntry));
-            if (!validFunc)
-            {   // It's not a function or at least not the function we are looking for
+            if (sym.GetKind() != Kind::Function || !IsGlobal(uid.m_name))
+            {
                 continue;
             }
 
             Json::Value functionEntry(Json::objectValue);
-            functionEntry["entry"] = string{RemoveLastParenthesisGroup(funcName)};
+            functionEntry["entry"] = string{RemoveLastParenthesisGroup(ExtractLeaf(uid.m_name))};
 
             Json::Value semanticStreams(Json::arrayValue);
             const auto& funcSubInfo = sym.GetSubRefAs<FunctionInfo>();
+            bool validFunc = true;
             for (const auto& it : funcSubInfo.GetParameters(false))
             {
-                if (!it.m_varId.IsEmpty())
+                const auto& type = it.m_typeInfo;
+                const bool out = type.CheckHasStorageFlag(StorageFlag::Out);
+                const bool inout = type.CheckHasStorageFlag(StorageFlag::InOut);
+                const bool input = !out || inout || type.CheckHasStorageFlag(StorageFlag::In);
+                if (input && !it.m_varId.IsEmpty())
                 {
                     validFunc &= BuildIAElement(semanticStreams, it.m_varId, true/*Allow structs on the first level*/);
                 }
@@ -313,45 +319,63 @@ namespace AZ::ShaderCompiler
             if (validFunc || m_ir->m_symbols.GetAttribute(uid, "shader"))
             {
                 functionEntry["streams"] = semanticStreams;
-                inputLayouts.append(functionEntry);
+                entries["inputLayouts"].append(functionEntry);
             }
         }
 
-        return inputLayouts;        
+        m_out << entries;
     }
 
-    Json::Value CodeReflection::GetOutputMergerLayout(const char * const psEntry) const
+    void CodeReflection::DumpOutputMergerLayout() const
     {
-        Json::Value outputLayouts(Json::arrayValue);
+        Json::Value entries(Json::objectValue);
+        entries["meta"] = "Output Merger Layout exported by AZSLc";
+        entries["source"] = m_ir->OriginalSource();
+        entries["material"] = "Output Merger Layout exported by AZSLc";
+        entries["outputLayouts"] = Json::Value(Json::arrayValue);
 
         // Emit all pixel shader entry functions
         for (const auto& [uid, sym] : m_ir->GetOrderedSymbolsOfSubType_2<FunctionInfo>())
         {
-            UnqualifiedNameView funcName = ExtractLeaf(uid.m_name);
-
-            bool validFunc = (IsGlobal(uid.m_name)
-                              && (psEntry == nullptr || strcmp(psEntry, funcName.data()) == 0)
-                              && sym->m_defNode); // Regarding OM data, only defined functions are relevant.
-            if (!validFunc)
-            {   // It's not the function we are looking for
+            if (!IsGlobal(uid.m_name) || !sym->m_defNode)
+            {
                 continue;
             }
 
             Json::Value functionEntry(Json::objectValue);
-            functionEntry["entry"] = string{RemoveLastParenthesisGroup(funcName)};
+            functionEntry["entry"] = string{RemoveLastParenthesisGroup(ExtractLeaf(uid.m_name))};
 
+            bool validFunc = true;
             Json::Value renderTargets(Json::arrayValue);
+            set<IdentifierUID> parents;
             const auto& funcSubInfo = *sym;
 
-            string semanticName("");
-            int semanticIndex = 0;
-            bool isSystemValue = false;
-            if (funcSubInfo.m_defNode->hlslSemantic())
+            auto addOutput = [&](const ExtendedTypeInfo& type, azslParser::HlslSemanticContext* semantic)
             {
-                tie (semanticName, semanticIndex, isSystemValue) = ExtractHlslSemantic(funcSubInfo.m_defNode->hlslSemantic());
-            }
+                string name;
+                int index = 0;
+                bool systemValue = false;
+                if (semantic)
+                {
+                    tie(name, index, systemValue) = ExtractHlslSemantic(semantic);
+                }
+                return BuildOMElement(renderTargets, type, name, index, systemValue, parents);
+            };
 
-            validFunc &= BuildOMElement(renderTargets, funcSubInfo.m_returnType, semanticName, semanticIndex, isSystemValue);
+            // A void pixel shader can write through out parameters or have no color outputs.
+            auto* returnSemantic = funcSubInfo.m_defNode->hlslSemantic();
+            if (returnSemantic || funcSubInfo.m_returnType.m_coreType.m_typeClass != TypeClass::Void)
+            {
+                validFunc = addOutput(funcSubInfo.m_returnType, returnSemantic);
+            }
+            for (const auto& parameter : funcSubInfo.GetParameters(false))
+            {
+                const auto& type = parameter.m_typeInfo;
+                if (type.CheckHasStorageFlag(StorageFlag::Out) || type.CheckHasStorageFlag(StorageFlag::InOut))
+                {
+                    validFunc &= addOutput(type, parameter.m_semanticCtx);
+                }
+            }
 
             int depthFoundNTimes = 0;
             for (auto existingSemantic : renderTargets)
@@ -367,33 +391,11 @@ namespace AZ::ShaderCompiler
             if (validFunc)
             {
                 functionEntry["renderTargets"] = renderTargets;
-                outputLayouts.append(functionEntry);
+                entries["outputLayouts"].append(functionEntry);
             }
         }
 
-        return outputLayouts;        
-    }
-
-    void CodeReflection::DumpOutputMergerLayout(const char * const psEntry) const
-    {
-        Json::Value iaRoot(Json::objectValue);
-        iaRoot["meta"] = "Output Merger Layout exported by AZSLc";
-        iaRoot["source"] = m_ir->OriginalSource();
-        iaRoot["material"] = "Output Merger Layout exported by AZSLc";
-
-        iaRoot["outputLayouts"] = GetOutputMergerLayout(psEntry);
-        m_out << iaRoot;
-    }
-
-    void CodeReflection::DumpShaderEntries() const
-    {
-        Json::Value entries(Json::objectValue);
-        entries["meta"] = "Shader entries exported by AZSLc";
-        entries["source"] = m_ir->OriginalSource();
-        entries["material"] = "Unknown material";
-
-        entries["inputLayouts"] = GetShaderEntries(nullptr);
-        m_out << entries;                
+        m_out << entries;
     }
 
     uint32_t CodeReflection::GetViewStride(const IdentifierUID& memberId, const AZ::ShaderCompiler::Packing::Layout& layoutPacking, const Options& options) const

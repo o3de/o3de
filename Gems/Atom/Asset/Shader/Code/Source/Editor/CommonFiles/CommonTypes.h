@@ -10,7 +10,6 @@
 
 #include <limits>
 
-#include <Atom/RHI.Reflect/Format.h>
 #include <Atom/RHI.Reflect/SamplerState.h>
 #include <Atom/RHI.Reflect/ShaderResourceGroupLayoutDescriptor.h>
 #include <AzCore/std/string/string.h>
@@ -97,7 +96,6 @@ namespace AZ
         {
             Variable                     m_variable;
             AZStd::string                m_semanticText;
-            AZ::RHI::Format              m_format = AZ::RHI::Format::Unknown;
             int32_t                      m_semanticIndex = s_noSemanticIndex;
             Semantic                     m_semanticType = Semantic::NoSemanticSet;
             InterpolationModifier        m_interpolation = InterpolationModifier::NoInterpolationSet;
@@ -229,7 +227,6 @@ namespace AZ
         AZ::RHI::ComparisonFunc StringToComparisonFunc(const char* comparison);
         AZ::RHI::FilterMode StringToFilterMode(const char* filterMode);
         AZ::RHI::ReductionType StringToReductionType(const char* reductionType);
-        AZ::RHI::Format StringToFormat(const char* format);
 
         /// Reflection data about external resource usage
         /// This is fundamentally the reproduction of the JSON algebraic format output by AZSLc --bindingdep command

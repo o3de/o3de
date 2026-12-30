@@ -23,17 +23,11 @@ namespace AZ::ShaderCompiler
 
         // bring all non code emitting features here.
 
-        //! Reflect information about vertex and compute stage inputs
-        Json::Value GetShaderEntries(const char * const sEntry = nullptr) const;
-
-        //! Reflect information about fragment stage outputs
-        Json::Value GetOutputMergerLayout(const char * const psEntry = nullptr) const;
-
-        //! Dumps reflected information about fragment stage outputs
-        void DumpOutputMergerLayout(const char * const psEntry = nullptr) const;
-
-        //! Dumps reflected information about vertex and compute shader entries
+        //! Reflect input layouts and thread group dimensions.
         void DumpShaderEntries() const;
+
+        //! Reflect fragment stage outputs.
+        void DumpOutputMergerLayout() const;
 
         //! Reflect resource groups layout
         //! @param options  user configuration parsed from command line
@@ -65,9 +59,9 @@ namespace AZ::ShaderCompiler
 
         bool BuildIAElement(Json::Value& jsonVal, const IdentifierUID& uid, bool allowStruct) const;
 
-        bool BuildOMElement(Json::Value& jsonVal, const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, int& semanticIndex, bool systemValue) const;
+        bool BuildOMElement(Json::Value& jsonVal, const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, int& semanticIndex, bool systemValue, set<IdentifierUID>& parents) const;
 
-        bool BuildOMStruct(const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, Json::Value& jsonVal, int& semanticIndex) const;
+        bool BuildOMStruct(const ExtendedTypeInfo& returnTypeRef, string_view semanticOverride, Json::Value& jsonVal, int& semanticIndex, set<IdentifierUID>& parents) const;
 
         //! Populate a list of functions where a symbol appear as potentially used
         //! @param uid      The symbol to start the dependency analysis on

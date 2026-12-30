@@ -7,10 +7,12 @@
  */
 
 #include <AzTest/AzTest.h>
+#include <AzTest/Utils.h>
 #include <AzCore/UnitTest/TestTypes.h>
 
 #include "Common/ShaderBuilderTestFixture.h"
 
+#include <AzslCompiler.h>
 #include <ShaderBuilderUtility.h>
 
 namespace UnitTest
@@ -37,6 +39,143 @@ namespace UnitTest
         {
             EXPECT_TRUE(it == fileList.end()) << "Path '" << filePath << "' should not be in the include list.";
         }
+    }
+
+    TEST_F(ShaderBuilderUtilityTests, ContractsRequireLayoutsAndCountOnlyColorAttachments)
+    {
+        AZ::Test::ScopedAutoTempDirectory temp;
+        namespace Products = ShaderBuilder::ShaderBuilderUtility::AzslSubProducts;
+        const auto streamless = AZ::Test::CreateTestFile(temp, "valid.json", R"({
+            "inputLayouts":[{"entry":"Main","streams":[]}]
+        })");
+        const auto nested = AZ::Test::CreateTestFile(temp, "nested.json", R"({
+            "inputLayouts":[]
+        })");
+        ASSERT_TRUE(streamless);
+        ASSERT_TRUE(nested);
+        const auto missing = temp.Resolve("missing.json");
+        const auto pixel = AZ::Test::CreateTestFile(temp, "pixel.json", R"({
+            "outputLayouts":[{"entry":"Main","renderTargets":[
+                {"semanticName":"sv_target","semanticIndex":2,"cols":4},
+                {"semanticIndex":0,"semanticName":"SV_Target","cols":0},
+                {"semanticName":"SV_Coverage","cols":1},
+                {"semanticName":"SV_StencilRef","cols":1}
+            ]}]
+        })");
+        ASSERT_TRUE(pixel);
+        const auto srg = AZ::Test::CreateTestFile(temp, "srg.json", R"({"ShaderResourceGroups":[]})");
+        const auto options = AZ::Test::CreateTestFile(temp, "options.json", R"({"ShaderOptions":[],"specializationConstants":false})");
+        const auto bindings = AZ::Test::CreateTestFile(temp, "bindings.json", "{}");
+        ASSERT_TRUE(srg);
+        ASSERT_TRUE(options);
+        ASSERT_TRUE(bindings);
+
+        ShaderBuilder::AzslCompiler compiler("test.azsl", ".");
+        RPI::ShaderSourceData::ProgramSettings program;
+        program.m_entryPoints = { { "Main", RPI::ShaderStageType::Vertex } };
+        Products::Paths paths(Products::Paths::capacity());
+        paths[Products::srg] = srg->c_str();
+        paths[Products::options] = options->c_str();
+        paths[Products::bindingdep] = bindings->c_str();
+        paths[Products::om] = missing.c_str();
+        auto load = [&](const char* input)
+        {
+            paths[Products::ia] = input;
+            ShaderBuilder::AzslData data;
+            return ShaderBuilder::ShaderBuilderUtility::LoadAzslReflection(compiler, program, paths, data);
+        };
+        EXPECT_TRUE(load(streamless->c_str()));
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(load(nested->c_str()));
+        EXPECT_FALSE(load(missing.c_str()));
+        program.m_entryPoints.front().m_type = RPI::ShaderStageType::Fragment;
+        EXPECT_FALSE(load(streamless->c_str()));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(5);
+
+        paths[Products::ia] = streamless->c_str();
+        paths[Products::om] = pixel->c_str();
+        ShaderBuilder::AzslData data;
+        ASSERT_TRUE(ShaderBuilder::ShaderBuilderUtility::LoadAzslReflection(compiler, program, paths, data));
+        const auto& colors = data.m_outputContract.m_requiredColorAttachments;
+        ASSERT_EQ(3, colors.size());
+        EXPECT_EQ(1, colors[0].m_componentCount);
+        EXPECT_EQ(0, colors[1].m_componentCount);
+        EXPECT_EQ(4, colors[2].m_componentCount);
+    }
+
+    TEST_F(ShaderBuilderUtilityTests, ShaderOptionsRequireBooleanSpecializationMode)
+    {
+        ShaderBuilder::AzslCompiler compiler("test.azsl", ".");
+        bool specialize = false;
+        auto parse = [&](const char* json)
+        {
+            rapidjson::Document input;
+            input.Parse(json);
+            auto layout = RPI::ShaderOptionGroupLayout::Create();
+            return compiler.ParseOptionsPopulateOptionGroupLayout(input, layout, specialize);
+        };
+        ASSERT_TRUE(parse(R"({
+            "ShaderOptions":[{"name":"Quality","kind":"predefined","type":"?int","values":["0","7"],"range":true,"defaultValue":"1","keyOffset":0,"keySize":3,"order":0,"specializationId":0}],
+            "specializationConstants":true
+        })"));
+        EXPECT_TRUE(specialize);
+        ASSERT_TRUE(parse(R"({"ShaderOptions":[],"specializationConstants":false})"));
+        EXPECT_FALSE(specialize);
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        EXPECT_FALSE(parse(R"({"ShaderOptions":[],"specializationConstants":1})"));
+        EXPECT_FALSE(parse(R"({"ShaderOptions":[]})"));
+        AZ_TEST_STOP_TRACE_SUPPRESSION(2);
+    }
+
+    TEST_F(ShaderBuilderUtilityTests, EntryPointsKeepTheFirstLayoutForEachDeclaredName)
+    {
+        rapidjson::Document input;
+        input.Parse(R"({
+            "inputLayouts": [
+                { "entry": "Helper", "numthreads": [null] },
+                { "entry": "Empty", "streams": [] },
+                { "entry": "Empty", "numthreads": [2, 1, 1] },
+                { "entry": "CS", "numthreads": [1, 1, 1] },
+                { "entry": "CS", "numthreads": [2, 1, 1] },
+                { "entry": "GS", "streams": [], "maxvertexcount": [3] }
+            ]
+        })");
+        ShaderBuilder::AzslCompiler compiler("test.azsl", ".");
+        RPI::ShaderSourceData::ProgramSettings program;
+        program.m_entryPoints = {
+            { "Empty", RPI::ShaderStageType::Compute },
+            { "CS", RPI::ShaderStageType::Compute },
+            { "GS", RPI::ShaderStageType::Geometry },
+            { "Nested", RPI::ShaderStageType::Fragment },
+        };
+        ShaderBuilder::ShaderEntryPoints entries;
+        ASSERT_TRUE(compiler.ParseEntryPoints(input, program, entries));
+        ASSERT_EQ(4, entries.size());
+        EXPECT_FALSE(entries.contains("Helper"));
+        ASSERT_TRUE(entries.at("Empty").m_attributes);
+        EXPECT_TRUE(entries.at("Empty").m_attributes->empty());
+        const auto& compute = entries.at("CS");
+        ASSERT_TRUE(compute.m_attributes);
+        const auto& threads = compute.m_attributes->at(Name{ "numthreads" });
+        ASSERT_EQ(3, threads.size());
+        EXPECT_EQ(1, AZStd::any_cast<int>(threads.front()));
+        ASSERT_TRUE(entries.at("GS").m_attributes);
+        EXPECT_TRUE(entries.at("GS").m_attributes->contains(Name{ "maxvertexcount" }));
+        EXPECT_FALSE(entries.at("Nested").m_attributes);
+    }
+
+    TEST_F(ShaderBuilderUtilityTests, RayLibraryKeepsDeclaredStageWhenTheExportNameDiffers)
+    {
+        rapidjson::Document input;
+        input.Parse(R"({ "inputLayouts": [{ "entry": "ObbIntersection", "streams": [] }] })");
+        ShaderBuilder::AzslCompiler compiler("test.azsl", ".");
+        RPI::ShaderSourceData::ProgramSettings program;
+        program.m_entryPoints = { { "Intersection", RPI::ShaderStageType::RayTracing } };
+        ShaderBuilder::ShaderEntryPoints entries;
+        ASSERT_TRUE(compiler.ParseEntryPoints(input, program, entries));
+        ASSERT_EQ(1, entries.size());
+        EXPECT_EQ(RPI::ShaderStageType::RayTracing, entries.at("Intersection").m_type);
+        EXPECT_FALSE(entries.at("Intersection").m_attributes);
     }
 
     TEST_F(ShaderBuilderUtilityTests, IncludedFilesParser_ParseStringAndGetIncludedFiles)

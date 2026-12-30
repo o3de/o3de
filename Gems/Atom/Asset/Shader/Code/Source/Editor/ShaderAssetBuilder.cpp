@@ -268,8 +268,7 @@ namespace AZ
 
         static AZ::Outcome<RHI::ShaderStageAttributeMapList, AZStd::string> BuildAttributesMap(
             const RHI::ShaderPlatformInterface* shaderPlatformInterface,
-            const AzslData& azslData,
-            const MapOfStringToStageType& shaderEntryPoints,
+            const ShaderEntryPoints& shaderEntryPoints,
             bool& hasRasterProgram)
         {
             hasRasterProgram = false;
@@ -277,33 +276,22 @@ namespace AZ
             bool hasRayTracingProgram = false;
             RHI::ShaderStageAttributeMapList attributeMaps;
             attributeMaps.resize(RHI::ShaderStageCount);
-            for (const auto& shaderEntryPoint : shaderEntryPoints)
+            for (const auto& [shaderEntryName, entry] : shaderEntryPoints)
             {
-                auto shaderEntryName = shaderEntryPoint.first;
-                auto shaderStageType = shaderEntryPoint.second;
-                auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(shaderStageType);
+                const auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(entry.m_type);
                 hasRasterProgram |= shaderPlatformInterface->IsShaderStageForRaster(assetBuilderShaderType);
                 hasComputeProgram |= shaderPlatformInterface->IsShaderStageForCompute(assetBuilderShaderType);
                 hasRayTracingProgram |= shaderPlatformInterface->IsShaderStageForRayTracing(assetBuilderShaderType);
 
-                auto findId = AZStd::find_if(AZ_BEGIN_END(azslData.m_functions), [&shaderEntryPoint](const auto& func) {
-                    return func.m_name == shaderEntryPoint.first;
-                });
-
-                if (findId == azslData.m_functions.end())
+                if (!entry.m_attributes)
                 {
-                    // shaderData.m_functions only contains Vertex, Fragment and Compute entries for now
-                    // Tessellation shaders will need to be handled too
                     continue;
                 }
 
-                const auto shaderStage = ToRHIShaderStage(assetBuilderShaderType);
-                for (const auto& attr : findId->attributesList)
+                // Several entries can contribute attributes to a compound stage such as tessellation.
+                const auto stageIndex = static_cast<AZ::u32>(ToRHIShaderStage(assetBuilderShaderType));
+                for (const auto& [attributeName, args] : *entry.m_attributes)
                 {
-                    // Some stages like RHI::ShaderStage::Tessellation are compound and consist of two or more shader entries
-                    const Name& attributeName = attr.first;
-                    const RHI::ShaderStageAttributeArguments& args = attr.second;
-                    const auto stageIndex = static_cast<uint32_t>(shaderStage);
                     AZ_Assert(stageIndex < RHI::ShaderStageCount, "Invalid shader stage specified!");
                     attributeMaps[stageIndex][attributeName] = args;
                 }
@@ -504,29 +492,16 @@ namespace AZ
                         response.m_outputProducts.push_back(AZStd::move(jobProduct));
                     }
 
-                    AZStd::shared_ptr<ShaderFiles> files(new ShaderFiles);
-                    AzslData azslData(files);
-                    azslData.m_preprocessedFullPath = azslinFullPath;
-                    RPI::ShaderResourceGroupLayoutList srgLayoutList;
-                    RPI::Ptr<RPI::ShaderOptionGroupLayout> shaderOptionGroupLayout = RPI::ShaderOptionGroupLayout::Create();
-                    BindingDependencies bindingDependencies;
-                    RootConstantData rootConstantData;
-                    bool usesSpecializationConstants = false;
-                    AssetBuilderSDK::ProcessJobResultCode azslJsonReadResult = ShaderBuilderUtility::PopulateAzslDataFromJsonFiles(
-                        ShaderAssetBuilderName, subProductsPaths, azslData, srgLayoutList,
-                        shaderOptionGroupLayout,
-                        bindingDependencies,
-                        rootConstantData,
-                        request.m_tempDirPath,
-                        usesSpecializationConstants);
-                    if (azslJsonReadResult != AssetBuilderSDK::ProcessJobResult_Success)
+                    AzslData azslData;
+                    if (!ShaderBuilderUtility::LoadAzslReflection(azslc, shaderSourceData.m_programSettings, subProductsPaths, azslData))
                     {
-                        response.m_resultCode = azslJsonReadResult;
+                        response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                         return;
                     }
 
-                    shaderAssetCreator.SetSrgLayoutList(srgLayoutList);
-                    shaderAssetCreator.SetUseSpecializationConstants(usesSpecializationConstants);
+                    shaderAssetCreator.SetSrgLayoutList(azslData.m_srgLayoutList);
+                    shaderAssetCreator.SetUseSpecializationConstants(azslData.m_useSpecializationConstants);
+                    const auto& shaderOptionGroupLayout = azslData.m_shaderOptionGroupLayout;
 
                     if (!finalShaderOptionGroupLayout)
                     {
@@ -549,22 +524,9 @@ namespace AZ
                         }
                     }
 
-                    if (shaderSourceData.m_programSettings.m_entryPoints.empty())
-                    {
-                        AZ_Error( ShaderAssetBuilderName, false, "ProgramSettings must specify entry points.");
-                        response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
-                        return;
-                    }
-
-                    // Discover entry points & type of programs.
-                    MapOfStringToStageType shaderEntryPoints;
-                    for (const auto& entryPoint : shaderSourceData.m_programSettings.m_entryPoints)
-                    {
-                        shaderEntryPoints[entryPoint.m_name] = entryPoint.m_type;
-                    }
-
+                    const auto& shaderEntryPoints = azslData.m_shaderEntryPoints;
                     bool hasRasterProgram = false;
-                    auto attributeMapsOutcome = BuildAttributesMap(shaderPlatformInterface, azslData, shaderEntryPoints, hasRasterProgram);
+                    auto attributeMapsOutcome = BuildAttributesMap(shaderPlatformInterface, shaderEntryPoints, hasRasterProgram);
                     if (!attributeMapsOutcome.IsSuccess())
                     {
                         AZ_Error(ShaderAssetBuilderName, false, "%s\n", attributeMapsOutcome.GetError().c_str());
@@ -584,8 +546,8 @@ namespace AZ
 
                     RHI::Ptr<RHI::PipelineLayoutDescriptor> pipelineLayoutDescriptor =
                         ShaderBuilderUtility::BuildPipelineLayoutDescriptorForApi(
-                            ShaderAssetBuilderName, srgLayoutList, shaderEntryPoints, buildArgsManager.GetCurrentArguments(), rootConstantData,
-                            shaderPlatformInterface, bindingDependencies);
+                            ShaderAssetBuilderName, azslData.m_srgLayoutList, shaderEntryPoints, buildArgsManager.GetCurrentArguments(),
+                            azslData.m_rootConstantData, shaderPlatformInterface, azslData.m_bindingDependencies);
                     if (!pipelineLayoutDescriptor)
                     {
                         AZ_Error(
@@ -596,21 +558,12 @@ namespace AZ
                     }
 
                     shaderAssetCreator.SetPipelineLayout(pipelineLayoutDescriptor);
-
-
-                    RPI::ShaderInputContract shaderInputContract;
-                    RPI::ShaderOutputContract shaderOutputContract;
-                    size_t colorAttachmentCount = 0;
-                    ShaderBuilderUtility::CreateShaderInputAndOutputContracts(
-                        azslData, shaderEntryPoints, *shaderOptionGroupLayout.get(),
-                        subProductsPaths[ShaderBuilderUtility::AzslSubProducts::om],
-                        subProductsPaths[ShaderBuilderUtility::AzslSubProducts::ia],
-                        shaderInputContract, shaderOutputContract, colorAttachmentCount, request.m_tempDirPath);
-                    shaderAssetCreator.SetInputContract(shaderInputContract);
-                    shaderAssetCreator.SetOutputContract(shaderOutputContract);
+                    shaderAssetCreator.SetInputContract(azslData.m_inputContract);
+                    shaderAssetCreator.SetOutputContract(azslData.m_outputContract);
 
                     if (hasRasterProgram)
                     {
+                        const size_t colorAttachmentCount = azslData.m_outputContract.m_requiredColorAttachments.size();
                         RHI::RenderStates renderStates;
                         renderStates.m_rasterState = shaderSourceData.m_rasterState;
                         renderStates.m_depthStencilState = shaderSourceData.m_depthStencilState;
@@ -686,7 +639,7 @@ namespace AZ
                         superVariantAzslinStemName,
                         hlslFullPath,
                         hlslSourceCode,
-                        usesSpecializationConstants,
+                        azslData.m_useSpecializationConstants,
                         pipelineLayoutDescriptor.get(),
                         supervariantIndex,
                     };

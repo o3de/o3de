@@ -109,114 +109,6 @@ namespace AZ
                 }
             }
 
-            AZStd::shared_ptr<ShaderFiles> PrepareSourceInput(
-                [[maybe_unused]] const char* builderName,
-                const AZStd::string& shaderSourceFileFullPath,
-                RPI::ShaderSourceData& sourceAsset)
-            {
-                auto shaderAssetSourceFileParseOutput = ShaderBuilderUtility::LoadShaderDataJson(shaderSourceFileFullPath);
-                if (!shaderAssetSourceFileParseOutput.IsSuccess())
-                {
-                    AZ_Error(builderName, false, "Failed to load/parse Shader Descriptor JSON: %s", shaderAssetSourceFileParseOutput.GetError().c_str());
-                    return nullptr;
-                }
-                sourceAsset = AZStd::move(shaderAssetSourceFileParseOutput.GetValue());
-
-                AZStd::shared_ptr<ShaderFiles> files(new ShaderFiles);
-                const AZStd::string& specifiedAzslName = sourceAsset.m_source;
-                ShaderBuilderUtility::GetAbsolutePathToAzslFile(shaderSourceFileFullPath, specifiedAzslName, files->m_azslSourceFullPath);
-
-                // specifiedAzslName may have a relative path on it so need to strip it
-                AzFramework::StringFunc::Path::GetFileName(specifiedAzslName.c_str(), files->m_azslFileName);
-                return files;
-            }
-
-            AssetBuilderSDK::ProcessJobResultCode PopulateAzslDataFromJsonFiles(
-                const char* builderName,
-                const AzslSubProducts::Paths& pathOfJsonFiles,
-                AzslData& azslData,
-                RPI::ShaderResourceGroupLayoutList& srgLayoutList,
-                RPI::Ptr<RPI::ShaderOptionGroupLayout> shaderOptionGroupLayout,
-                BindingDependencies& bindingDependencies,
-                RootConstantData& rootConstantData,
-                const AZStd::string& tempFolder,
-                bool& useSpecializationConstants)
-            {
-                AzslCompiler azslc(azslData.m_preprocessedFullPath,  // set the input file for eventual error messages, but the compiler won't be called on it.
-                                   tempFolder);
-                bool allReadSuccess = true;
-                // read: input assembly reflection
-                //       shader resource group reflection
-                //       options reflection
-                //       binding dependencies reflection
-                int indicesOfInterest[] = {
-                    AzslSubProducts::ia, AzslSubProducts::srg, AzslSubProducts::options, AzslSubProducts::bindingdep};
-                AZStd::unordered_map<int, Outcome<rapidjson::Document, AZStd::string>> outcomes;
-                for (int i : indicesOfInterest)
-                {
-                    outcomes[i] = JsonSerializationUtils::ReadJsonFile(pathOfJsonFiles[i], AZ::RPI::JsonUtils::DefaultMaxFileSize);
-                    if (!outcomes[i].IsSuccess())
-                    {
-                        AZ_Error(builderName, false, "%s", outcomes[i].GetError().c_str());
-                        allReadSuccess = false;
-                    }
-                }
-                if (!allReadSuccess)
-                {
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // Get full list of functions eligible for vertex shader entry points
-                // along with metadata for constructing the InputAssembly for each of them
-                if (!azslc.ParseIaPopulateFunctionData(outcomes[AzslSubProducts::ia].GetValue(), azslData.m_functions))
-                {
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // Each SRG is built as a separate asset in the SrgLayoutBuilder, here we just
-                // build the list and load the data from multiple dependency assets.
-                if (!azslc.ParseSrgPopulateSrgData(outcomes[AzslSubProducts::srg].GetValue(), azslData.m_srgData))
-                {
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // Add all Shader Resource Group Assets that were defined in the shader code to the shader asset
-                if (!SrgLayoutUtility::LoadShaderResourceGroupLayouts(builderName, azslData.m_srgData, srgLayoutList))
-                {
-                    AZ_Error(builderName, false, "Failed to obtain shader resource group assets");
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // The shader options define what options are available, what are the allowed values/range
-                // for each option and what is its default value.
-                if (!azslc.ParseOptionsPopulateOptionGroupLayout(
-                        outcomes[AzslSubProducts::options].GetValue(), shaderOptionGroupLayout, useSpecializationConstants))
-                {
-                    AZ_Error(builderName, false, "Failed to find a valid list of shader options!");
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // It analyzes the shader external bindings (all SRG contents)
-                // and informs us on register indexes and shader stages using these resources
-                if (!azslc.ParseBindingdepPopulateBindingDependencies(
-                        outcomes[AzslSubProducts::bindingdep].GetValue(), bindingDependencies)) // consuming data from binding-dep
-                {
-                    AZ_Error(builderName, false, "Failed to obtain shader resource binding reflection");
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                // access the root constants reflection
-                if (!azslc.ParseSrgPopulateRootConstantData(
-                        outcomes[AzslSubProducts::srg].GetValue(),
-                        rootConstantData)) // consuming data from --srg ("RootConstantBuffer" subjson section)
-                {
-                    AZ_Error(builderName, false, "Failed to obtain root constant data reflection");
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                return AssetBuilderSDK::ProcessJobResult_Success;
-            }
-   
             RHI::ShaderHardwareStage ToAssetBuilderShaderType(RPI::ShaderStageType stageType)
             {
                 switch (stageType)
@@ -234,35 +126,6 @@ namespace AZ
                 }
                 AZ_Assert(false, "Unable to find Shader stage given RPI ShaderStage %d", stageType);
                 return RHI::ShaderHardwareStage::Invalid;
-            }
-
-            //! the binding dependency structure may store lots of high level function names which are not entry points
-            static void PruneNonEntryFunctions(
-                BindingDependencies& bindingDependencies /*inout*/, const MapOfStringToStageType& shaderEntryPoints)
-            {
-                auto cleaner = [&shaderEntryPoints](BindingDependencies::FunctionsNameVector& functionVector)
-                {
-                    functionVector.erase(
-                        AZStd::remove_if(
-                            functionVector.begin(),
-                            functionVector.end(),
-                            [&shaderEntryPoints](const AZStd::string& functionName)
-                            {
-                                return shaderEntryPoints.find(functionName) == shaderEntryPoints.end();
-                            }),
-                        functionVector.end());
-                };
-                for (auto& srg : bindingDependencies.m_orderedSrgs)
-                {
-                    cleaner(srg.m_srgConstantsDependencies.m_binding.m_dependentFunctions);
-                    AZStd::for_each(
-                        srg.m_resources.begin(),
-                        srg.m_resources.end(),
-                        [&cleaner](decltype(*srg.m_resources.begin())& nameResourcePair)
-                        {
-                            cleaner(nameResourcePair.second.m_dependentFunctions);
-                        });
-                }
             }
 
             static AZStd::string DumpCode(
@@ -544,32 +407,26 @@ namespace AZ
             }
 
             RHI::Ptr<RHI::PipelineLayoutDescriptor> BuildPipelineLayoutDescriptorForApi(
-                [[maybe_unused]] const char* builderName, const RPI::ShaderResourceGroupLayoutList& srgLayoutList, const MapOfStringToStageType& shaderEntryPoints,
-                const RHI::ShaderBuildArguments& shaderBuildArguments, const RootConstantData& rootConstantData,
-                RHI::ShaderPlatformInterface* shaderPlatformInterface, BindingDependencies& bindingDependencies /*inout*/)
+                [[maybe_unused]] const char* builderName,
+                const RPI::ShaderResourceGroupLayoutList& srgLayoutList,
+                const ShaderEntryPoints& shaderEntryPoints,
+                const RHI::ShaderBuildArguments& shaderBuildArguments,
+                const RootConstantData& rootConstantData,
+                RHI::ShaderPlatformInterface* shaderPlatformInterface,
+                const BindingDependencies& bindingDependencies)
             {
-                PruneNonEntryFunctions(bindingDependencies, shaderEntryPoints);
-
-                // Translates from a list of function names that use a resource to a shader stage mask.
-                auto getRHIShaderStageMask = [&shaderEntryPoints](const BindingDependencies::FunctionsNameVector& functions) {
+                // Only declared entry points contribute to resource visibility.
+                auto getRHIShaderStageMask = [&shaderEntryPoints](const BindingDependencies::FunctionsNameVector& functions)
+                {
                     RHI::ShaderStageMask mask = RHI::ShaderStageMask::None;
-                    // Iterate through all the functions that are using the resource.
                     for (const auto& functionName : functions)
                     {
-                        // Search the function name into the list of valid entry points into the shader.
-                        auto findId =
-                            AZStd::find_if(shaderEntryPoints.begin(), shaderEntryPoints.end(), [&functionName](const auto& item) {
-                                return item.first == functionName;
-                            });
-
-                        if (findId != shaderEntryPoints.end())
+                        if (auto entry = shaderEntryPoints.find(functionName); entry != shaderEntryPoints.end())
                         {
-                            // Use the entry point shader stage type to calculate the mask.
-                            RHI::ShaderHardwareStage hardwareStage = ToAssetBuilderShaderType(findId->second);
-                            mask |= static_cast<RHI::ShaderStageMask>(AZ_BIT(static_cast<uint32_t>(RHI::ToRHIShaderStage(hardwareStage))));
+                            const auto stage = RHI::ToRHIShaderStage(ToAssetBuilderShaderType(entry->second.m_type));
+                            mask |= static_cast<RHI::ShaderStageMask>(AZ_BIT(static_cast<AZ::u32>(stage)));
                         }
                     }
-
                     return mask;
                 };
 
@@ -654,25 +511,14 @@ namespace AZ
             }
 
             static bool CreateShaderInputContract(
-                const AzslData& azslData,
+                const AzslCompiler& azslc,
                 const AZStd::string& vertexShaderName,
                 const RPI::ShaderOptionGroupLayout& shaderOptionGroupLayout,
-                const AZStd::string& pathToIaJson,
-                RPI::ShaderInputContract& contract,
-                const AZStd::string& tempFolder)
+                const rapidjson::Document& inputLayout,
+                RPI::ShaderInputContract& contract)
             {
                 StructData inputStruct;
-                inputStruct.m_id = "";
-
-                auto jsonOutcome = JsonSerializationUtils::ReadJsonFile(pathToIaJson, AZ::RPI::JsonUtils::DefaultMaxFileSize);
-                if (!jsonOutcome.IsSuccess())
-                {
-                    AZ_Error(ShaderBuilderUtilityName, false, "%s", jsonOutcome.GetError().c_str());
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
-
-                AzslCompiler azslc(azslData.m_preprocessedFullPath, tempFolder);
-                if (!azslc.ParseIaPopulateStructData(jsonOutcome.GetValue(), vertexShaderName, inputStruct))
+                if (!azslc.ParseIaPopulateStructData(inputLayout, vertexShaderName, inputStruct))
                 {
                     AZ_Error(ShaderBuilderUtilityName, false, "Failed to parse input layout\n");
                     return false;
@@ -747,109 +593,80 @@ namespace AZ
                 return true;
             }
 
-            static bool CreateShaderOutputContract(
-                const AzslData& azslData,
-                const AZStd::string& fragmentShaderName,
-                const AZStd::string& pathToOmJson,
-                RPI::ShaderOutputContract& contract,
-                const AZStd::string& tempFolder)
+            bool LoadAzslReflection(
+                const AzslCompiler& azslc,
+                const RPI::ShaderSourceData::ProgramSettings& program,
+                const AzslSubProducts::Paths& paths,
+                AzslData& data)
             {
-                StructData outputStruct;
-                outputStruct.m_id = "";
-
-                auto jsonOutcome = JsonSerializationUtils::ReadJsonFile(pathToOmJson, AZ::RPI::JsonUtils::DefaultMaxFileSize);
-                if (!jsonOutcome.IsSuccess())
+                auto readJson = [&paths](AzslSubProducts::SuffixList product)
                 {
-                    AZ_Error(ShaderBuilderUtilityName, false, "%s", jsonOutcome.GetError().c_str());
-                    return AssetBuilderSDK::ProcessJobResult_Failed;
-                }
+                    auto result = JsonSerializationUtils::ReadJsonFile(paths[product], RPI::JsonUtils::DefaultMaxFileSize);
+                    if (!result.IsSuccess())
+                    {
+                        AZ_Error(ShaderBuilderUtilityName, false, "%s", result.GetError().c_str());
+                    }
+                    return result;
+                };
 
-                AzslCompiler azslc(azslData.m_preprocessedFullPath, tempFolder);
-                if (!azslc.ParseOmPopulateStructData(jsonOutcome.GetValue(), fragmentShaderName, outputStruct))
+                auto ia = readJson(AzslSubProducts::ia);
+                auto srg = readJson(AzslSubProducts::srg);
+                auto options = readJson(AzslSubProducts::options);
+                auto bindings = readJson(AzslSubProducts::bindingdep);
+                if (!ia.IsSuccess() || !srg.IsSuccess() || !options.IsSuccess() || !bindings.IsSuccess())
                 {
-                    AZ_Error(ShaderBuilderUtilityName, false, "Failed to parse output layout\n");
                     return false;
                 }
 
-                for (const auto& member : outputStruct.m_members)
+                SrgDataContainer srgData;
+                if (!azslc.ParseEntryPoints(ia.GetValue(), program, data.m_shaderEntryPoints)
+                    || !azslc.ParseSrgPopulateSrgData(srg.GetValue(), srgData))
                 {
-                    RHI::ShaderSemantic semantic = RHI::ShaderSemantic::Parse(member.m_semanticText);
-
-                    bool depthFound = false;
-
-                    if (semantic.m_name.GetStringView() == "SV_Target")
-                    {
-                        // Render targets only support 1-D vector types and those are always column-major (per DXC)
-                        contract.m_requiredColorAttachments.emplace_back().m_componentCount = member.m_variable.m_cols;
-                    }
-                    else if (
-                        semantic.m_name.GetStringView() == "SV_Depth" || semantic.m_name.GetStringView() == "SV_DepthGreaterEqual" ||
-                        semantic.m_name.GetStringView() == "SV_DepthLessEqual")
-                    {
-                        if (depthFound)
-                        {
-                            AZ_Error(
-                                ShaderBuilderUtilityName, false,
-                                "SV_Depth specified more than once in the fragment shader output structure");
-                            return false;
-                        }
-                        depthFound = true;
-                    }
-                    else
-                    {
-                        AZ_Error(
-                            ShaderBuilderUtilityName, false, "Unsupported shader output semantic '%s'.", semantic.m_name.GetCStr());
-                        return false;
-                    }
+                    return false;
+                }
+                if (!SrgLayoutUtility::LoadShaderResourceGroupLayouts(ShaderBuilderUtilityName, srgData, data.m_srgLayoutList))
+                {
+                    AZ_Error(ShaderBuilderUtilityName, false, "Failed to obtain shader resource group assets");
+                    return false;
                 }
 
-                return true;
-            }
-
-            bool CreateShaderInputAndOutputContracts(
-                const AzslData& azslData,
-                const MapOfStringToStageType& shaderEntryPoints,
-                const RPI::ShaderOptionGroupLayout& shaderOptionGroupLayout,
-                const AZStd::string& pathToOmJson,
-                const AZStd::string& pathToIaJson,
-                RPI::ShaderInputContract& shaderInputContract,
-                RPI::ShaderOutputContract& shaderOutputContract,
-                size_t& colorAttachmentCount,
-                const AZStd::string& tempFolder)
-            {
-                bool success = true;
-                for (const auto& shaderEntryPoint : shaderEntryPoints)
+                data.m_shaderOptionGroupLayout = RPI::ShaderOptionGroupLayout::Create();
+                if (!azslc.ParseOptionsPopulateOptionGroupLayout(
+                        options.GetValue(), data.m_shaderOptionGroupLayout, data.m_useSpecializationConstants))
                 {
-                    auto shaderEntryName = shaderEntryPoint.first;
-                    auto shaderStageType = shaderEntryPoint.second;
+                    AZ_Error(ShaderBuilderUtilityName, false, "Failed to find a valid list of shader options!");
+                    return false;
+                }
+                if (!azslc.ParseBindingdepPopulateBindingDependencies(bindings.GetValue(), data.m_bindingDependencies))
+                {
+                    AZ_Error(ShaderBuilderUtilityName, false, "Failed to obtain shader resource binding reflection");
+                    return false;
+                }
+                if (!azslc.ParseSrgPopulateRootConstantData(srg.GetValue(), data.m_rootConstantData))
+                {
+                    AZ_Error(ShaderBuilderUtilityName, false, "Failed to obtain root constant data reflection");
+                    return false;
+                }
 
-                    if (shaderStageType == RPI::ShaderStageType::Vertex)
+                bool success = true;
+                for (const auto& [name, entry] : data.m_shaderEntryPoints)
+                {
+                    if (entry.m_type == RPI::ShaderStageType::Vertex)
                     {
-                        const bool layoutCreated = CreateShaderInputContract(azslData, shaderEntryName, shaderOptionGroupLayout, pathToIaJson, shaderInputContract, tempFolder);
-                        if (!layoutCreated)
+                        if (!CreateShaderInputContract(azslc, name, *data.m_shaderOptionGroupLayout, ia.GetValue(), data.m_inputContract))
                         {
+                            AZ_Error(ShaderBuilderUtilityName, false, "Could not create the input contract for the vertex function %s", name.c_str());
                             success = false;
-                            AZ_Error(
-                                ShaderBuilderUtilityName, false, "Could not create the input contract for the vertex function %s",
-                                shaderEntryName.c_str());
-                            continue; // Using continue to report all the errors found
                         }
                     }
-
-                    if (shaderStageType == RPI::ShaderStageType::Fragment)
+                    else if (entry.m_type == RPI::ShaderStageType::Fragment)
                     {
-                        const bool layoutCreated =
-                            CreateShaderOutputContract(azslData, shaderEntryName, pathToOmJson, shaderOutputContract, tempFolder);
-                        if (!layoutCreated)
+                        auto om = readJson(AzslSubProducts::om);
+                        if (!om.IsSuccess() || !azslc.ParseOutputContract(om.GetValue(), name, data.m_outputContract))
                         {
+                            AZ_Error(ShaderBuilderUtilityName, false, "Could not create the output contract for the fragment function %s", name.c_str());
                             success = false;
-                            AZ_Error(
-                                ShaderBuilderUtilityName, false, "Could not create the output contract for the fragment function %s",
-                                shaderEntryName.c_str());
-                            continue; // Using continue to report all the errors found
                         }
-
-                        colorAttachmentCount = shaderOutputContract.m_requiredColorAttachments.size();
                     }
                 }
                 return success;

@@ -11,18 +11,13 @@
 #include <AzslData.h>
 #include <AzFramework/FileFunc/FileFunc.h>
 #include <Atom/RPI.Reflect/Base.h>
-#include <Editor/ShaderBuilderUtility.h>
+#include <ShaderBuilderUtility.h>
 
 namespace AZ
 {
     namespace RPI
     {
         class ShaderOptionGroupLayout;
-    }
-
-    namespace RHI
-    {
-        class ShaderPlatformInterface;
     }
 
     namespace ShaderBuilder
@@ -52,12 +47,12 @@ namespace AZ
             //! compile with --bindingdep independently
             bool EmitBindingDependencies(rapidjson::Document& output) const;
 
-            //! make sense of a --ia json document and fill up the function data
-            bool ParseIaPopulateFunctionData(const rapidjson::Document& input, AzslFunctions& functionData) const;
+            //! Attach the reflected metadata to the declared entry points.
+            bool ParseEntryPoints(const rapidjson::Document& input, const RPI::ShaderSourceData::ProgramSettings& program, ShaderEntryPoints& entryPoints) const;
             //! make sense of a --ia json document and fill up the struct data
             bool ParseIaPopulateStructData(const rapidjson::Document& input, const AZStd::string& vertexEntryName, StructData& outStructData) const;
-            //! make sense of a --om json document and fill up the struct data
-            bool ParseOmPopulateStructData(const rapidjson::Document& input, const AZStd::string& fragmentShaderName, StructData& outStructData) const;
+            //! Build the fragment output contract from the AZSLc --om document.
+            bool ParseOutputContract(const rapidjson::Document& input, const AZStd::string& fragmentShaderName, RPI::ShaderOutputContract& contract) const;
             //! make sense of a --srg json document and fill up the srg data container
             bool ParseSrgPopulateSrgData(const rapidjson::Document& input, SrgDataContainer& outSrgData) const;
             //! make sense of a --option json document and fill up the shader option group layout

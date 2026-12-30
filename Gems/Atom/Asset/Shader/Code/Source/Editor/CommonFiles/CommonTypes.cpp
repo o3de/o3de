@@ -16,51 +16,6 @@ namespace AZ
 {
     namespace ShaderBuilder
     {
-        [[maybe_unused]] static const char* s_azslShaderCompilerName = "AZSL Compiler";
-
-        AZ::RHI::Format StringToFormat(const char* format)
-        {
-            if (AzFramework::StringFunc::Equal(format, "R16G16B16A16_FLOAT"))
-            {
-                return AZ::RHI::Format::R16G16B16A16_FLOAT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R32"))     // can be Float32, Uint32 or Sint32
-            {
-                return AZ::RHI::Format::R32_FLOAT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R32G32"))  // can be Float32, Uint32 or Sint32
-            {
-                return AZ::RHI::Format::R32G32_FLOAT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R32A32"))  // can be Float32, Uint32 or Sint32
-            {
-                return AZ::RHI::Format::R32G32B32A32_FLOAT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R16G16B16A16_UNORM"))
-            {
-                return AZ::RHI::Format::R16G16B16A16_UNORM;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R16G16B16A16_SNORM"))
-            {
-                return AZ::RHI::Format::R16G16B16A16_SNORM;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R16G16B16A16_UINT"))
-            {
-                return AZ::RHI::Format::R16G16B16A16_UINT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R16G16B16A16_SINT"))
-            {
-                return AZ::RHI::Format::R16G16B16A16_SINT;
-            }
-            else if (AzFramework::StringFunc::Equal(format, "R32G32B32A32"))    // can be Float32, Uint32 or Sint32
-            {
-                return AZ::RHI::Format::R32G32B32A32_FLOAT;
-            }
-
-            AZ_Warning(s_azslShaderCompilerName, false, "Unknown format %s ", format);
-            return AZ::RHI::Format::R16G16B16A16_FLOAT;
-        }
-
         MemberType StringToBaseType(const char* baseType)
         {
             if (AzFramework::StringFunc::Equal(baseType, "float"))
