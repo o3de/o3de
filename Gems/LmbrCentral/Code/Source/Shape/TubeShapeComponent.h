@@ -58,7 +58,7 @@ namespace LmbrCentral
         void Draw(AzFramework::DebugDisplayRequests& debugDisplay) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(TubeShapeDebugDisplayComponent)
+        AZ_DISABLE_COPY_MOVE(TubeShapeDebugDisplayComponent);
 
         // ShapeComponentNotificationsBus
         void OnShapeChanged(ShapeChangeReasons changeReason) override;

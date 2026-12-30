@@ -959,7 +959,7 @@ namespace UnitTests
             {
                 AZ::IO::SystemFile::SetWritable(m_dirName.toUtf8().constData(), true);
             }
-            AZ_DISABLE_COPY_MOVE(AutoResetDirectoryReadOnlyState)
+            AZ_DISABLE_COPY_MOVE(AutoResetDirectoryReadOnlyState);
         private:
             QString m_dirName;
         };

@@ -58,7 +58,7 @@ namespace LmbrCentral
         void Draw(AzFramework::DebugDisplayRequests& debugDisplay) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(AxisAlignedBoxShapeDebugDisplayComponent)
+        AZ_DISABLE_COPY_MOVE(AxisAlignedBoxShapeDebugDisplayComponent);
 
         // ShapeComponentNotificationsBus
         void OnShapeChanged(ShapeChangeReasons changeReason) override;

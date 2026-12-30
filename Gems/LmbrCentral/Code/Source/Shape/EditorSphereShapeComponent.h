@@ -51,7 +51,7 @@ namespace LmbrCentral
         static void GetIncompatibleServices(AZ::ComponentDescriptor::DependencyArrayType& incompatible);
 
     private:
-        AZ_DISABLE_COPY_MOVE(EditorSphereShapeComponent)
+        AZ_DISABLE_COPY_MOVE(EditorSphereShapeComponent);
 
         // AzFramework::EntityDebugDisplayEventBus overrides ...
         void DisplayEntityViewport(

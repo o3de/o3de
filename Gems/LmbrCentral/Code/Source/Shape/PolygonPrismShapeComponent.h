@@ -93,7 +93,7 @@ namespace LmbrCentral
         void OnShapeChanged(ShapeChangeReasons changeReason) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(PolygonPrismShapeDebugDisplayComponent)
+        AZ_DISABLE_COPY_MOVE(PolygonPrismShapeDebugDisplayComponent);
 
         void GenerateVertices();
 

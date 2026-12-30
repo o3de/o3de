@@ -74,7 +74,7 @@ namespace AZ::RHI
 
         DrawPacketBuilder(const DrawPacketBuilder& other);
         DrawPacketBuilder& operator=(const DrawPacketBuilder& other);
-        AZ_DISABLE_MOVE(DrawPacketBuilder)
+        AZ_DISABLE_MOVE(DrawPacketBuilder);
 
         // NOTE: This is configurable; just used to control the amount of memory held by the builder.
         static const size_t DrawItemCountMax = 16;

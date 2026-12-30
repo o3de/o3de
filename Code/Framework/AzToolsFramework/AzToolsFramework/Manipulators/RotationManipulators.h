@@ -57,7 +57,7 @@ namespace AzToolsFramework
         void ProcessManipulators(const ManipulatorVisitCallback&) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(RotationManipulators)
+        AZ_DISABLE_COPY_MOVE(RotationManipulators);
 
         AZStd::array<AZStd::shared_ptr<AngularManipulator>, 3> m_localAngularManipulators;
         AZStd::shared_ptr<AngularManipulator> m_viewAngularManipulator;

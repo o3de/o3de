@@ -87,7 +87,7 @@ namespace AZ
             public:
 
                 PropertyGroup() = default;
-                AZ_DISABLE_COPY(PropertyGroup)
+                AZ_DISABLE_COPY(PropertyGroup);
 
                 const AZStd::string& GetName() const;
                 const AZStd::string& GetDisplayName() const;
@@ -168,7 +168,7 @@ namespace AZ
                 AZ_TYPE_INFO(AZ::RPI::MaterialTypeSourceData::PropertyLayout, "{AE53CF3F-5C3B-44F5-B2FB-306F0EB06393}");
 
                 PropertyLayout() = default;
-                AZ_DISABLE_COPY(PropertyLayout)
+                AZ_DISABLE_COPY(PropertyLayout);
 
                 //! This field is unused, and has been replaced by MaterialTypeSourceData::m_version below. It is kept for legacy file compatibility to suppress warnings and errors.
                 uint32_t m_versionOld = 0;
