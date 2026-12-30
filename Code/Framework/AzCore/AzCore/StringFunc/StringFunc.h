@@ -805,15 +805,15 @@ namespace AZ
             AZCORE_API bool HasExtension(const char* in);
 
             //! IsExtension
-            /*! returns if the c-string has an "extension", optionally case case sensitive
+            /*! returns if the c-string has an "extension", case insensitive by default.
             *! make sure its HasExtension()
             *! tolerate not having an AZ_FILESYSTEM_EXTENSION_SEPARATOR on the comparison
             *! EX: StringFunc::Path::IsExtension("C:\\p4\\game\\info\\some.file", "file") == true
             *! EX: StringFunc::Path::IsExtension("C:\\p4\\game\\info\\some.file", ".file") == true
-            *! EX: StringFunc::Path::IsExtension("\\p4\\game\\info\\some") == false
-            *! EX: StringFunc::Path::IsExtension("\\p4\\game\\info\\some.file", ".FILE", true) == false
+            *! EX: StringFunc::Path::IsExtension("\\p4\\game\\info\\some", "file") == false
+            *! EX: StringFunc::Path::IsExtension("\\p4\\game\\info\\some.file", ".FILE", false) == false
             */
-            AZCORE_API bool IsExtension(const char* in, const char* pExtension, bool bCaseInsenitive = true);
+            AZCORE_API bool IsExtension(const char* in, const char* pExtension, bool bCaseInsensitive = true);
 
             //! IsRelative
             /*! returns if the c-string fulfills the requirements to be "relative"

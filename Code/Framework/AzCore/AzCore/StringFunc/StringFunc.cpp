@@ -2085,7 +2085,7 @@ namespace AZ::StringFunc
             return AZ::IO::PathView(in).HasExtension();
         }
 
-        bool IsExtension(const char* in, const char* pExtension, bool bCaseInsenitive /*= false*/)
+        bool IsExtension(const char* in, const char* pExtension, bool bCaseInsensitive /*= true*/)
         {
             //it doesn't have an extension if it's empty
             if (!in || in[0] == '\0' || !pExtension || pExtension[0] == '\0')
@@ -2105,9 +2105,9 @@ namespace AZ::StringFunc
             }
 
             return AZStd::equal(pathExtension.begin(), pathExtension.end(), extensionView.begin(), extensionView.end(),
-                [bCaseInsenitive](const char lhs, const char rhs)
+                [bCaseInsensitive](const char lhs, const char rhs)
             {
-                return !bCaseInsenitive ? lhs == rhs : tolower(lhs) == tolower(rhs);
+                return !bCaseInsensitive ? lhs == rhs : tolower(lhs) == tolower(rhs);
             });
         }
 
