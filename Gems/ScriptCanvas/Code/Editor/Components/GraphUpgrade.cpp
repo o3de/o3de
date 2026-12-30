@@ -665,7 +665,7 @@ namespace ScriptCanvasEditor
     //
 
 
-#define RegisterState(stateName) m_states.emplace_back(new stateName(this));
+#define RegisterState(stateName) m_states.emplace_back(new stateName(this))
 
     EditorGraphUpgradeMachine::EditorGraphUpgradeMachine(EditorGraph* graph)
         : m_graph(graph)

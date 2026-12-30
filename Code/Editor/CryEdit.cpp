@@ -339,7 +339,7 @@ CCryEditDoc* CCryDocManager::OpenDocumentFile(const char* filename, bool addToMo
 
 #undef ON_COMMAND
 #define ON_COMMAND(id, method) \
-    MainWindow::instance()->GetActionManager()->RegisterActionHandler(id, this, &CCryEditApp::method);
+    MainWindow::instance()->GetActionManager()->RegisterActionHandler(id, this, &CCryEditApp::method)
 
 #undef ON_COMMAND_RANGE
 #define ON_COMMAND_RANGE(idStart, idEnd, method) \
