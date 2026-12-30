@@ -14,6 +14,7 @@
 #include <AzCore/Settings/SettingsRegistryMergeUtils.h>
 #include <AzCore/Symbol/Internal/SymbolStorage.h>
 #include <AzCore/Utils/Utils.h>
+#include <AzCore/std/string/conversions.h>
 
 namespace AZ
 {
@@ -100,29 +101,27 @@ namespace AZ
 
             bool alreadyLoaded = false;
 
-            wchar_t fileNameW[AZ_TRAIT_OS_MAX_PATH_LEN];
-            size_t numCharsConverted;
-            errno_t wcharResult = mbstowcs_s(&numCharsConverted, fileNameW, m_fileName.c_str(), AZ_ARRAY_SIZE(fileNameW) - 1);
-            if (wcharResult == 0)
+            AZStd::fixed_wstring<IO::MaxPathLength> fileNameW;
+            if (AZStd::to_wstring(fileNameW, m_fileName))
             {
-                alreadyLoaded = GetModuleHandleExW(0, fileNameW, &m_handle);
+                alreadyLoaded = GetModuleHandleExW(0, fileNameW.c_str(), &m_handle);
                 if (m_handle == nullptr && !CheckBitsAny(flags, LoadFlags::NoLoad))
                 {
                     Internal::ScopedSymbolModuleLoad symbolLoad;
                     // Note: Windows LoadLibrary has no concept of specifying that the module symbols are global or local
-                    m_handle = LoadLibraryExW(fileNameW, nullptr, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);
+                    m_handle = LoadLibraryExW(fileNameW.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);
                     if (!m_handle)
                     {
                         // If the first time failed, most likely occurred because @fileNameW is not a fully qualified path.
                         // Per API spec, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR requires a fully qualified path.
                         // Cases like "XInput9_1_0.dll" should be loaded without LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR.
-                        m_handle = LoadLibraryW(fileNameW);
+                        m_handle = LoadLibraryW(fileNameW.c_str());
                     }
                 }
             }
             else
             {
-                AZ_Assert(false, "Failed to convert %s to wchar with error %d!", m_fileName.c_str(), wcharResult);
+                AZ_Assert(false, "Invalid UTF-8 module path '%s'", m_fileName.c_str());
                 m_handle = nullptr;
                 return LoadStatus::LoadFailure;
             }
