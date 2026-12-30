@@ -301,11 +301,11 @@ namespace UnitTest
 #   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages)  AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages)
 #else
 // we can't test asserts, since they are not enabled for non trace-enabled builds!
-#   define AZ_TEST_START_TRACE_SUPPRESSION
-#   define AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages)
-#   define AZ_TEST_STOP_TRACE_SUPPRESSION_NO_COUNT
-#   define AZ_TEST_START_ASSERTTEST
-#   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages)
+#   define AZ_TEST_START_TRACE_SUPPRESSION ((void)0)
+#   define AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages) ((void)0)
+#   define AZ_TEST_STOP_TRACE_SUPPRESSION_NO_COUNT ((void)0)
+#   define AZ_TEST_START_ASSERTTEST ((void)0)
+#   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages) ((void)0)
 #endif
 
 #define AZ_TEST(...)
