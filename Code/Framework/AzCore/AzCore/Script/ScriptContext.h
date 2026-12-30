@@ -84,7 +84,7 @@ namespace AzLsvInternal
 #define LSV_END_VARIABLE(expectedStackChange) _LSV_stackValidator.SetExpectedStackChange(expectedStackChange)
 
 #else
-#define LSV_BEGIN(L, expectedStackChange) (void)L; (void)expectedStackChange
+#define LSV_BEGIN(L, expectedStackChange) do { (void)L; (void)expectedStackChange; } while (false)
 #define LSV_BEGIN_VARIABLE(L) (void)L
 #define LSV_END_VARIABLE(expectedStackChange) (void)(expectedStackChange)
 #endif // AZ_LUA_VALIDATE_STACK

@@ -76,6 +76,6 @@ namespace AZ::RHI
         } \
     } while(false)
 #else
-    #define AZ_RHI_DUMP_POOL_INFO_ON_FAIL(result)
+    #define AZ_RHI_DUMP_POOL_INFO_ON_FAIL(result) ((void)0)
 #endif
 

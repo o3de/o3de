@@ -2036,7 +2036,7 @@ int CCryEditApp::ExitInstance(int exitCode)
 
     m_bExiting = true;
 
-    HEAP_CHECK
+    HEAP_CHECK;
     ////////////////////////////////////////////////////////////////////////
     // Executed directly before termination of the editor, just write a
     // quick note to the log so that we can later see that the editor

@@ -24,11 +24,12 @@ namespace ImGui
 
 // Define for DrawLYCVarCheckbox, encapsulates lifetime management of static CVAR pointer
 #define IMGUI_DRAW_CVAR_CHECKBOX(cVarName, cVarTitle)                                   \
+do                                                                                      \
 {                                                                                       \
     if (gEnv && gEnv->pConsole)                                                         \
     {                                                                                   \
         static ICVar* staticCVAR = gEnv->pConsole->GetCVar(cVarName);                   \
         ImGui::LYImGuiUtils::DrawLYCVarCheckbox(cVarName, cVarTitle, staticCVAR);       \
     }                                                                                   \
-}
+} while (false)
 #endif // #ifdef IMGUI_ENABLED

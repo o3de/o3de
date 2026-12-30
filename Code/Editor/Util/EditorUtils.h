@@ -70,9 +70,9 @@ struct HeapCheck
 };
 
 #ifdef _DEBUG
-#define HEAP_CHECK HeapCheck::Check(__FILE__, __LINE__);
+#define HEAP_CHECK HeapCheck::Check(__FILE__, __LINE__)
 #else
-#define HEAP_CHECK
+#define HEAP_CHECK ((void)0)
 #endif
 
 #define MAKE_SURE(x, action) { if (!(x)) { assert(0 && #x); action; } \
