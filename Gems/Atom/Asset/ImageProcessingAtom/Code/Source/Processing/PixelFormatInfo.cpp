@@ -401,10 +401,12 @@ namespace ImageProcessingAtom
         }
 
         // get number of blocks and multiply with bits per block. Divided by 8 to get
-        // final byte size
-        return (AZ::DivideAndRoundUp(imageWidth, pFormatInfo->blockWidth) *
-                AZ::DivideAndRoundUp(imageHeight, pFormatInfo->blockHeight) *
-                pFormatInfo->bitsPerBlock) / 8;
+        // final byte size.  Convert to 64bit before doing the multiplication, and then divide again,
+        // because we can technically support 8192 x 8192 images which would otherwise overflow on 32-bit.
+        return static_cast<uint32>(
+            (static_cast<AZ::u64>(AZ::DivideAndRoundUp(imageWidth, pFormatInfo->blockWidth)) *
+            AZ::DivideAndRoundUp(imageHeight, pFormatInfo->blockHeight) *
+                pFormatInfo->bitsPerBlock) / 8);
     }
 
     bool CPixelFormats::IsFormatSingleChannel(EPixelFormat fmt)
