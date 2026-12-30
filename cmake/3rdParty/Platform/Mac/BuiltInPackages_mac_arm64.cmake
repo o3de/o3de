@@ -8,7 +8,7 @@
 
 ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev5-mac-arm64 TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 87895fb0cb802cc784b2b9c42c96c12cc1e7b02d221b5c70e74c5b365ccc18eb)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev2-mac-a64                                TARGETS Imath                    PACKAGE_HASH 0f2699e9b6571d31f1fb0c0267ce2ca4d69a64b61d428a8320a2331c50d4a35d)
-ly_associate_package(PACKAGE_NAME ispc-texture-compressor-2.0.0-rev1-mac-a64              TARGETS ISPCTexComp              PACKAGE_HASH a324ffee894240843bcfb42dfcf015b53a7bf97dec5e1a7bc2b6a84e692425f2)
+ly_associate_package(PACKAGE_NAME ispc-texture-compressor-2.0.0-rev2-mac-a64              TARGETS ispc-texture-compressor  PACKAGE_HASH 369d9cd0b60490a968125fb5a22e36dea70c691b35a59412435e149a958dcacd)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev2-mac-a64                            TARGETS oneTBB TBB               PACKAGE_HASH a923d164d838fe851b2418cbb1be535e925ab9f56334eabb2914939e0e038788)
 ly_associate_package(PACKAGE_NAME OpenColorIO-2.6.0-rev2-mac-a64                          TARGETS OpenColorIO              PACKAGE_HASH 25c2f11f8be73a81228dec768864a8a2618f5e22b988ee75e289a3e6851c63eb)
 ly_associate_package(PACKAGE_NAME OpenEXR-3.5.5-rev2-mac-a64                              TARGETS OpenEXR                  PACKAGE_HASH 84281a0521d1f7f868958c60357dd6af56e712ec8259142ba01f68a418dcd6ae)
