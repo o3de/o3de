@@ -42,17 +42,20 @@
 constexpr const char* s_logTag = "LMBR";
 
 #define MAIN_EXIT_FAILURE(_appState, ...) \
-    __android_log_print(ANDROID_LOG_INFO, s_logTag, "****************************************************************"); \
-    __android_log_print(ANDROID_LOG_INFO, s_logTag, "STARTUP FAILURE - EXITING"); \
-    __android_log_print(ANDROID_LOG_INFO, s_logTag, "REASON:"); \
-    __android_log_print(ANDROID_LOG_INFO, s_logTag, __VA_ARGS__); \
-    __android_log_print(ANDROID_LOG_INFO, s_logTag, "****************************************************************"); \
-    _appState->userData = nullptr; \
-    ANativeActivity_finish(_appState->activity); \
-    while (_appState->destroyRequested == 0) { \
-        g_eventDispatcher.PumpAllEvents(); \
-    } \
-    return;
+    do \
+    { \
+        __android_log_print(ANDROID_LOG_INFO, s_logTag, "****************************************************************"); \
+        __android_log_print(ANDROID_LOG_INFO, s_logTag, "STARTUP FAILURE - EXITING"); \
+        __android_log_print(ANDROID_LOG_INFO, s_logTag, "REASON:"); \
+        __android_log_print(ANDROID_LOG_INFO, s_logTag, __VA_ARGS__); \
+        __android_log_print(ANDROID_LOG_INFO, s_logTag, "****************************************************************"); \
+        _appState->userData = nullptr; \
+        ANativeActivity_finish(_appState->activity); \
+        while (_appState->destroyRequested == 0) { \
+            g_eventDispatcher.PumpAllEvents(); \
+        } \
+        return; \
+    } while (false)
 
 namespace AzTestRunner
 {
