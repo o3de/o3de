@@ -301,7 +301,7 @@ namespace AZ
                             m_indirectDispatchRaysBufferBinding->m_scopeAttachmentUsage == AZ::RHI::ScopeAttachmentUsage::Indirect,
                             "[RaytracingPass '%s']: Indirect dispatch buffer slot %s needs ScopeAttachmentUsage::Indirect.",
                             GetPathName().GetCStr(),
-                            m_indirectDispatchBufferSlotName.GetCStr())
+                            m_indirectDispatchBufferSlotName.GetCStr());
                     }
                 }
                 else

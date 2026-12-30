@@ -349,7 +349,7 @@ namespace AZ
             }
             else
             {
-                AZ_Assert(false, "preprocessed sources must start with #line directive, otherwise it's impossible to auto-detect the original file to mutate.")
+                AZ_Assert(false, "preprocessed sources must start with #line directive, otherwise it's impossible to auto-detect the original file to mutate.");
             }
         }
 

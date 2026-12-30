@@ -286,7 +286,7 @@ namespace AZ
                             m_indirectDispatchBufferBinding->m_scopeAttachmentUsage == AZ::RHI::ScopeAttachmentUsage::Indirect,
                             "[ComputePass '%s']: Indirect dispatch buffer slot %s needs ScopeAttachmentUsage::Indirect.",
                             GetPathName().GetCStr(),
-                            m_indirectDispatchBufferSlotName.GetCStr())
+                            m_indirectDispatchBufferSlotName.GetCStr());
                     }
                 }
                 else

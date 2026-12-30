@@ -17,14 +17,14 @@ namespace AzToolsFramework
     EditorInteractionSystemComponent::EditorInteractionSystemComponent()
         : m_viewportEditorMode(AZStd::make_unique<ViewportEditorModeTracker>())
     {
-        AZ_Assert(AZ::Interface<ViewportEditorModeTrackerInterface>::Get() == nullptr, "Unexpected registration of viewport editor mode tracker.")
+        AZ_Assert(AZ::Interface<ViewportEditorModeTrackerInterface>::Get() == nullptr, "Unexpected registration of viewport editor mode tracker.");
         AZ::Interface<ViewportEditorModeTrackerInterface>::Register(m_viewportEditorMode.get());
     }
 
     EditorInteractionSystemComponent::~EditorInteractionSystemComponent()
     {
         m_interactionRequests.reset();
-        AZ_Assert(AZ::Interface<ViewportEditorModeTrackerInterface>::Get() != nullptr, "Unexpected unregistration of viewport editor mode tracker.")
+        AZ_Assert(AZ::Interface<ViewportEditorModeTrackerInterface>::Get() != nullptr, "Unexpected unregistration of viewport editor mode tracker.");
         AZ::Interface<ViewportEditorModeTrackerInterface>::Unregister(m_viewportEditorMode.get());
     }
 

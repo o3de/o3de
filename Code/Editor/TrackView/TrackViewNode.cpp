@@ -310,7 +310,7 @@ void CTrackViewKeyBundle::AppendKey(const CTrackViewKeyHandle& keyHandle)
         const CTrackViewTrack* pOtherTrack = lastKey.GetTrack();
         if (!lastKey.IsValid() || !pOtherTrack)
         {
-            AZ_Assert(false, "Expected valid key handle in bundle.")
+            AZ_Assert(false, "Expected valid key handle in bundle.");
             return;
         }
 

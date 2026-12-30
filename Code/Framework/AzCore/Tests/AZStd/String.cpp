@@ -1057,7 +1057,7 @@ namespace UnitTest
         AZStd::string reStr("subject");
         AZStd::regex re("(sub)(.*)");
         AZ_TEST_ASSERT(AZStd::regex_match(reStr, re));
-        AZ_TEST_ASSERT(AZStd::regex_match(reStr.begin(), reStr.end(), re))
+        AZ_TEST_ASSERT(AZStd::regex_match(reStr.begin(), reStr.end(), re));
     }
 
     TEST_F(Regex, CMatch)
@@ -1122,7 +1122,7 @@ namespace UnitTest
             if (AZStd::regex_match(fnames[i], base_match, base_regex))
             {
                 AZ_TEST_ASSERT(base_match.size() == 2);
-                AZ_TEST_ASSERT(base_match[1] == "foo" || base_match[1] == "bar")
+                AZ_TEST_ASSERT(base_match[1] == "foo" || base_match[1] == "bar");
             }
         }
     }
@@ -1152,7 +1152,7 @@ namespace UnitTest
         AZStd::wstring reWStr(L"subject");
         AZStd::wregex reW(L"(sub)(.*)");
         AZ_TEST_ASSERT(AZStd::regex_match(reWStr, reW));
-        AZ_TEST_ASSERT(AZStd::regex_match(reWStr.begin(), reWStr.end(), reW))
+        AZ_TEST_ASSERT(AZStd::regex_match(reWStr.begin(), reWStr.end(), reW));
     }
 
     TEST_F(Regex, LongPatterns)

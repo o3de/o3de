@@ -42,7 +42,7 @@ namespace AZ::RHI
 
     void DeviceRayTracingShaderTable::Build(const AZStd::shared_ptr<DeviceRayTracingShaderTableDescriptor> descriptor)
     {
-        AZ_Assert(!m_isQueuedForBuild, "Attempting to build a DeviceRayTracingShaderTable that's already been queued. Only build once per frame.")
+        AZ_Assert(!m_isQueuedForBuild, "Attempting to build a DeviceRayTracingShaderTable that's already been queued. Only build once per frame.");
         m_descriptor = descriptor;
 
         RHI::RHISystemInterface::Get()->QueueRayTracingShaderTableForBuild(this);

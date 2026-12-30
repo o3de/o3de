@@ -197,7 +197,7 @@ struct ISelectKey
     //!< Copies stored key camera properties.
     void CopyCameraProperies(const ISelectKey& rhs)
     {
-        AZ_Assert(cameraAzEntityId == rhs.cameraAzEntityId, "Invalid camera data.")
+        AZ_Assert(cameraAzEntityId == rhs.cameraAzEntityId, "Invalid camera data.");
         m_FoV = rhs.m_FoV;
         m_nearZ = rhs.m_nearZ;
         m_position = rhs.m_position;

@@ -33,7 +33,7 @@
 #ifdef AZ_DEBUG_BUILD
 #   define AZ_MATH_ASSERT AZ_Assert
 #else
-#   define AZ_MATH_ASSERT(...)
+#   define AZ_MATH_ASSERT(...) ((void)0)
 #endif
 
 namespace AZ

@@ -565,7 +565,7 @@ namespace Multiplayer
 
         const AZ::Name editorInterfaceName = AZ::Name(MpEditorInterfaceName);
         INetworkInterface* editorNetworkInterface = AZ::Interface<INetworking>::Get()->RetrieveNetworkInterface(editorInterfaceName);
-        AZ_Assert(editorNetworkInterface, "MP Editor Network Interface was unregistered before Editor could connect.")
+        AZ_Assert(editorNetworkInterface, "MP Editor Network Interface was unregistered before Editor could connect.");
 
         const AZ::CVarFixedString remoteAddress = editorsv_serveraddr;
         m_editorConnId = editorNetworkInterface->Connect(AzNetworking::IpAddress(remoteAddress.c_str(), editorsv_port, AzNetworking::ProtocolType::Tcp));
@@ -597,8 +597,8 @@ namespace Multiplayer
 
         AZ::SerializeContext* serializeContext = nullptr;
         AZ::ComponentApplicationBus::BroadcastResult(serializeContext, &AZ::ComponentApplicationBus::Events::GetSerializeContext);
-        AZ_Assert(serializeContext, "Failed to retrieve application serialization context.")
-        AZ_Assert(!assetHint.empty(), "Asset hint is empty!")
+        AZ_Assert(serializeContext, "Failed to retrieve application serialization context.");
+        AZ_Assert(!assetHint.empty(), "Asset hint is empty!");
 
         // Store a clone of this spawnable for the server; we make a clone now before the spawnable is modified by aliasing.
         // Aliasing for this editor (client) is different from aliasing that will happen on the server.
@@ -624,7 +624,7 @@ namespace Multiplayer
             return;
         }
 
-        AZ_Assert(m_preAliasedSpawnablesForServer.empty(), "MultiplayerEditorSystemComponent already has pre-aliased spawnables! Please update code to clean-up the table between entering and existing play mode.")
+        AZ_Assert(m_preAliasedSpawnablesForServer.empty(), "MultiplayerEditorSystemComponent already has pre-aliased spawnables! Please update code to clean-up the table between entering and existing play mode.");
         AzToolsFramework::Prefab::PrefabToInMemorySpawnableNotificationBus::Handler::BusConnect();
     }
 

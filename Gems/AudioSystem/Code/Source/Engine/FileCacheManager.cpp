@@ -519,7 +519,7 @@ namespace Audio
     void CFileCacheManager::FinishAsyncStreamRequest(AZ::IO::FileRequestHandle request)
     {
         auto streamer = AZ::Interface<AZ::IO::IStreamer>::Get();
-        AZ_Assert(streamer, "FileCacheManager - AZ::IO::Streamer is not available.")
+        AZ_Assert(streamer, "FileCacheManager - AZ::IO::Streamer is not available.");
 
         // Find the file entry that matches the request handle...
         auto fileEntryIter = AZStd::find_if(m_audioFileEntries.begin(), m_audioFileEntries.end(),

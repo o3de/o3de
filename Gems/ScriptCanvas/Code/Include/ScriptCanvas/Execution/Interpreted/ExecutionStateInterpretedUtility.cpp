@@ -32,7 +32,7 @@ namespace ExecutionStateInterpretedUtilityCpp
                 AZ::BehaviorParameter param;
                 param.m_typeId = debugDataSource.m_slotDatumType.GetAZType();
                 debugDataSource.m_fromStack = FromLuaStack(behaviorContext, &param, behaviorClassUnused);
-                SC_RUNTIME_CHECK(debugDataSource.m_fromStack, "LuaLoadFromStack function not found")
+                SC_RUNTIME_CHECK(debugDataSource.m_fromStack, "LuaLoadFromStack function not found");
             }            
         }
     }

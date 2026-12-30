@@ -14,5 +14,5 @@
 #include <AzCore/Debug/Trace.h>
 #define EBUS_ASSERT(expr, msg) AZ_Assert(expr, msg)
 #else
-#define EBUS_ASSERT(...)
+#define EBUS_ASSERT(...) ((void)0)
 #endif

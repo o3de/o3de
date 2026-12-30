@@ -66,7 +66,7 @@ namespace UnitTest
             // now test with correct XML
             AZ_TEST_ASSERT(doc.parse<rapidxml::parse_full>(xmlData.data()));
             AZ_TEST_ASSERT(doc.isError() == false);
-            AZ_TEST_ASSERT(strlen(doc.getError()) == 0)
+            AZ_TEST_ASSERT(strlen(doc.getError()) == 0);
 
             // since we have parsed the XML declaration, it is the first node
             // (otherwise the first node would be our root node)

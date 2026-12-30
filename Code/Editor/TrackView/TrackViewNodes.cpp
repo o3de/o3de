@@ -502,7 +502,7 @@ void CTrackViewNodesCtrl::AddNodeRecord(CRecord* record, CTrackViewNode* pNode)
 {
     if (m_nodeToRecordMap.find(pNode) != m_nodeToRecordMap.end())
     {
-        AZ_Assert(false, "Node %p already added to the node to record map", pNode)
+        AZ_Assert(false, "Node %p already added to the node to record map", pNode);
 
         // For safety. Shouldn't happen
         return;

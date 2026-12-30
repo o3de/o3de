@@ -276,10 +276,10 @@ namespace UnitTest
 }
 
 
-#define AZ_TEST_ASSERT(exp) { \
+#define AZ_TEST_ASSERT(exp) do { \
     if (UnitTest::TestRunner::Instance().m_isAssertTest) \
         UnitTest::TestRunner::Instance().ProcessAssert(#exp, __FILE__, __LINE__, UnitTest::AssertionExpr(exp)); \
-    else GTEST_TEST_BOOLEAN_(exp, #exp, false, true, GTEST_NONFATAL_FAILURE_); }
+    else GTEST_TEST_BOOLEAN_(exp, #exp, false, true, GTEST_NONFATAL_FAILURE_); } while (false)
 
 #define AZ_TEST_ASSERT_CLOSE(_exp, _value, _eps) EXPECT_NEAR((double)_exp, (double)_value, (double)_eps)
 #define AZ_TEST_ASSERT_FLOAT_CLOSE(_exp, _value) EXPECT_NEAR(_exp, _value, 0.002f)

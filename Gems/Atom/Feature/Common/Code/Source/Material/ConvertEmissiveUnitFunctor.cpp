@@ -58,7 +58,7 @@ namespace AZ
             }
             else
             {
-                AZ_Assert(false, "ConvertEmissiveUnitFunctor doesn't recognize light unit.")
+                AZ_Assert(false, "ConvertEmissiveUnitFunctor doesn't recognize light unit.");
             }
         }
 
@@ -76,7 +76,7 @@ namespace AZ
             else
             {
                 sourceType = PhotometricUnit::Unknown;
-                AZ_Assert(false, "ConvertEmissiveUnitFunctor doesn't recognize light unit.")
+                AZ_Assert(false, "ConvertEmissiveUnitFunctor doesn't recognize light unit.");
             }
 
             return PhotometricValue::ConvertIntensityBetweenUnits(sourceType, PhotometricUnit::Nit, originalEmissiveIntensity);

@@ -19,7 +19,7 @@ namespace AZ::RHI
 
     void DrawListContext::Init(DrawListMask drawListMask)
     {
-        AZ_Assert(m_drawListMask.none(), "You must call Shutdown() before re-initializing DrawListContext.")
+        AZ_Assert(m_drawListMask.none(), "You must call Shutdown() before re-initializing DrawListContext.");
 
         if (drawListMask.any())
         {

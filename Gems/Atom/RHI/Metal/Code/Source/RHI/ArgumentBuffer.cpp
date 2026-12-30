@@ -48,7 +48,7 @@ namespace AZ
                     m_constantBuffer.SetName(constantBufferName.c_str());
 #endif
 
-                    AZ_Assert(m_constantBuffer.IsValid(), "Couldnt allocate memory for Constant buffer")
+                    AZ_Assert(m_constantBuffer.IsValid(), "Couldnt allocate memory for Constant buffer");
                 }
 
                 NSMutableArray* argBufferDecriptors = [[[NSMutableArray alloc] init] autorelease];
@@ -454,7 +454,7 @@ namespace AZ
             {
                 //Extract the visibility mask for the give resource
                 auto visMaskIt = srgResourcesVisInfo.m_resourcesStageMask.find(it.first);
-                AZ_Assert(visMaskIt != srgResourcesVisInfo.m_resourcesStageMask.end(), "No Visibility information available")
+                AZ_Assert(visMaskIt != srgResourcesVisInfo.m_resourcesStageMask.end(), "No Visibility information available");
 
                 //Only use this resource if it is used in one of the shaders
                 if (static_cast<uint32_t>(visMaskIt->second) > 0 &&
@@ -484,7 +484,7 @@ namespace AZ
             {
                 //Extract the visibility mask for the give resource
                 auto visMaskIt = srgResourcesVisInfo.m_resourcesStageMask.find(it.first);
-                AZ_Assert(visMaskIt != srgResourcesVisInfo.m_resourcesStageMask.end(), "No Visibility information available")
+                AZ_Assert(visMaskIt != srgResourcesVisInfo.m_resourcesStageMask.end(), "No Visibility information available");
 
                 //Only use this resource if it is used in one of the shaders
                 if (static_cast<uint32_t>(visMaskIt->second) > 0 &&

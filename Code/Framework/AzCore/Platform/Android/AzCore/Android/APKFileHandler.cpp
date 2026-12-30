@@ -126,7 +126,7 @@ namespace AZ
                         }
                         else
                         {
-                            AZ_Assert(false, "Failed to load %s to memory", filename)
+                            AZ_Assert(false, "Failed to load %s to memory", filename);
                         }
                     }
 

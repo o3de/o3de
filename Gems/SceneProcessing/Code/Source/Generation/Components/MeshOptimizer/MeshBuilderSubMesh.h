@@ -30,7 +30,7 @@ namespace AZ::MeshBuilder
         AZ::u8 GetPolygonVertexCount(size_t polyIndex) const { return m_polyVertexCounts[polyIndex]; }
         const MeshBuilderVertexLookup& GetVertex(size_t index) const
         {
-            AZ_Assert(m_vertexOrder.size() == m_numVertices, "Call GenerateVertexOrder() first")
+            AZ_Assert(m_vertexOrder.size() == m_numVertices, "Call GenerateVertexOrder() first");
             return m_vertexOrder[index];
         }
         const MeshBuilder* GetMesh() const { return m_mesh; }

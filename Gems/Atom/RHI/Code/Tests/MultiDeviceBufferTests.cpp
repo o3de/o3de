@@ -422,7 +422,7 @@ namespace UnitTest
         case RHI::BufferBindFlags::ShaderReadWrite:
             return "ShaderReadWrite";
         default:
-            AZ_Assert(false, "No string conversion was created for this bind flag setting.")
+            AZ_Assert(false, "No string conversion was created for this bind flag setting.");
             break;
         }
 

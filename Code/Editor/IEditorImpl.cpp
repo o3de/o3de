@@ -69,7 +69,7 @@ static CCryEditDoc * theDocument;
 #include <ToolsCrashHandler.h>
 #endif
 #ifndef VERIFY
-#define VERIFY(EXPRESSION) { auto e = EXPRESSION; assert(e); }
+#define VERIFY(EXPRESSION) do { auto e = EXPRESSION; assert(e); } while (false)
 #endif
 
 const char* CEditorImpl::m_crashLogFileName = "SessionStatus/editor_statuses.json";

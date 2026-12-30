@@ -242,7 +242,7 @@ typedef uintptr_t uintPointer;
 #ifndef MCORE_NO_ASSERT
     #define MCORE_ASSERT(x) AZ_Assert(x, "MCore Asserted")
 #else
-    #define MCORE_ASSERT(x)
+    #define MCORE_ASSERT(x) ((void)0)
 #endif
 
 

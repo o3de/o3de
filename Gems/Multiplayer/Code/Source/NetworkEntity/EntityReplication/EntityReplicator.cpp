@@ -228,7 +228,7 @@ namespace Multiplayer
                 else if (GetRemoteNetworkRole() == NetEntityRole::Autonomous)
                 {
                     // NOTE: Autonomous is not connected to ServerProxy, it is always connected to an Authority
-                    AZ_Assert(false, "Unexpected autonomous remote role")
+                    AZ_Assert(false, "Unexpected autonomous remote role");
                 }
                 break;
             case NetEntityRole::Client:

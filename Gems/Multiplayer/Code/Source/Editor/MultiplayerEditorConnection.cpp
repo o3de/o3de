@@ -85,7 +85,7 @@ namespace Multiplayer
         }
         m_isActivated = true;
         
-        AZ_Assert(m_networkEditorInterface, "MP Editor Network Interface was unregistered before Editor Server could start listening.")
+        AZ_Assert(m_networkEditorInterface, "MP Editor Network Interface was unregistered before Editor Server could start listening.");
 
         m_networkEditorInterface->Listen(editorsv_port);
     }
@@ -175,7 +175,7 @@ namespace Multiplayer
             m_inMemorySpawnableAssetContainer->CreateInMemorySpawnableAsset(rootSpawnableAssetDataInfoContainer, loadDependentAssets, "Root");
         if (!createSpawnableResult.IsSuccess())
         {
-            AZ_Assert(false, "MultiplayerEditorConnection failed to create level spawnable. Error result: %s", createSpawnableResult.GetError().c_str())
+            AZ_Assert(false, "MultiplayerEditorConnection failed to create level spawnable. Error result: %s", createSpawnableResult.GetError().c_str());
         }
 
         // Spawnable library needs to be rebuilt since now we have newly registered in-memory spawnable assets
@@ -190,7 +190,7 @@ namespace Multiplayer
         if (console->GetCvarValue("sv_port", sv_port) != AZ::GetValueResult::Success)
         {
             AZ_Assert(false,
-                "MultiplayerEditorConnection::HandleRequest for EditorServerLevelData failed! Could not find the sv_port cvar; we won't be able to listen on the correct port for incoming network messages! Please update this code to use a valid cvar!")
+                "MultiplayerEditorConnection::HandleRequest for EditorServerLevelData failed! Could not find the sv_port cvar; we won't be able to listen on the correct port for incoming network messages! Please update this code to use a valid cvar!");
         }
         
         networkInterface->Listen(sv_port);
@@ -225,14 +225,14 @@ namespace Multiplayer
         {
             AZ_Assert(false,
                 "MultiplayerEditorConnection::HandleRequest for EditorServerReady failed! Could not find the sv_port cvar; we may not be able to "
-                "connect to the correct port for incoming network messages! Please update this code to use a valid cvar!")
+                "connect to the correct port for incoming network messages! Please update this code to use a valid cvar!");
         }
 
         if (console->GetCvarValue("editorsv_serveraddr", editorsv_serveraddr) != AZ::GetValueResult::Success)
         {
             AZ_Assert(false,
                 "MultiplayerEditorConnection::HandleRequest for EditorServerReady failed! Could not find the editorsv_serveraddr cvar; we may not be able to "
-                "connect to the correct port for incoming network messages! Please update this code to use a valid cvar!")
+                "connect to the correct port for incoming network messages! Please update this code to use a valid cvar!");
         }
         
         // Connect the Editor to the editor server for Multiplayer simulation

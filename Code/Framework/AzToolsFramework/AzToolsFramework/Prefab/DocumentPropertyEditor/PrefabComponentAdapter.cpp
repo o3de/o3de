@@ -58,7 +58,7 @@ namespace AzToolsFramework::Prefab
 
         // Set the component alias before calling SetValue() in base SetComponent().
         // Otherwise, an empty component alias will be used in DOM data.
-        AZ_Assert(componentInstance, "PrefabComponentAdapter::SetComponent - component is null.")
+        AZ_Assert(componentInstance, "PrefabComponentAdapter::SetComponent - component is null.");
         m_componentAlias = componentInstance->GetSerializedIdentifier();
 
         // Do not assert on empty alias for disabled or pending components.

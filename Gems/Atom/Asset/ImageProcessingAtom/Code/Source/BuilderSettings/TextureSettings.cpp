@@ -152,7 +152,7 @@ namespace ImageProcessingAtom
             selfOverridesIter++;
         }
 
-        AZ_Assert(selfOverridesIter == selfOverrides.end() && otherOverridesIter == otherOverrides.end(), "Both iterators must be at the end by now.")
+        AZ_Assert(selfOverridesIter == selfOverrides.end() && otherOverridesIter == otherOverrides.end(), "Both iterators must be at the end by now.");
         return true;
     }
 

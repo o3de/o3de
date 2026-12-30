@@ -261,7 +261,7 @@ namespace O3DE::ProjectManager
 
     bool UpdateProjectCtrl::UpdateProjectSettings(bool shouldConfirm)
     {
-        AZ_Assert(m_updateSettingsScreen, "Update settings screen is nullptr.")
+        AZ_Assert(m_updateSettingsScreen, "Update settings screen is nullptr.");
 
         ProjectInfo newProjectSettings = m_updateSettingsScreen->GetProjectInfo();
 

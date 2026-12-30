@@ -119,7 +119,7 @@ CTrackViewKeyHandle CTrackViewSequence::FindSingleSelectedKey() const
     CTrackViewSequence* pSequence = GetIEditor()->GetAnimation()->GetSequence();
     if (!pSequence)
     {
-        AZ_Assert(false, "No sequence exists.")
+        AZ_Assert(false, "No sequence exists.");
         return CTrackViewKeyHandle();
     }
 

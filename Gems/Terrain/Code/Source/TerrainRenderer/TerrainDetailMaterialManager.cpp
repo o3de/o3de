@@ -1053,7 +1053,7 @@ namespace Terrain
                 return;
             }
         }
-        AZ_Assert(false, "Entity Id not found in container.")
+        AZ_Assert(false, "Entity Id not found in container.");
     }
 
 }

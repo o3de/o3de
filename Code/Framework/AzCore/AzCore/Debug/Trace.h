@@ -265,14 +265,17 @@ namespace AZ
     }
     #define AZ_Assert(expression, ...)                                                                                  \
     AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option")                                                           \
-    if(!(expression))                                                                                                   \
+    do                                                                                                                  \
     {                                                                                                                   \
-        AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                            \
-        "String used in place of boolean expression for AZ_Assert.",                                                    \
-        "Did you mean AZ_Assert(false, \"%s\", "#expression"); ?",                                                      \
-        "Did you mean AZ_Assert(false, "#expression", "#__VA_ARGS__"); ?");                                             \
-        AZ::Debug::Trace::Instance().Assert(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, __VA_ARGS__);                    \
-    }                                                                                                                   \
+        if(!(expression))                                                                                               \
+        {                                                                                                               \
+            AZ_TraceFmtCompileTimeCheck(expression, AZ_VA_HAS_ARGS(__VA_ARGS__),                                        \
+            "String used in place of boolean expression for AZ_Assert.",                                                \
+            "Did you mean AZ_Assert(false, \"%s\", "#expression"); ?",                                                  \
+            "Did you mean AZ_Assert(false, "#expression", "#__VA_ARGS__"); ?");                                         \
+            AZ::Debug::Trace::Instance().Assert(__FILE__, __LINE__, AZ_FUNCTION_SIGNATURE, __VA_ARGS__);                \
+        }                                                                                                               \
+    } while (false)                                                                                                     \
     AZ_POP_DISABLE_WARNING
 
     #define AZ_Error(window, expression, ...)                                                                              \
@@ -411,7 +414,7 @@ namespace AZ
 
 #else // !AZ_ENABLE_TRACING
 
-    #define AZ_Assert(...)
+    #define AZ_Assert(...) ((void)0)
     #define AZ_Error(...)
     #define AZ_ErrorOnce(...)
     #define AZ_Warning(...)
