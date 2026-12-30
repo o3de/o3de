@@ -12,16 +12,22 @@
 #include <AzCore/std/containers/array.h>
 
 #define AZ_TEST_VALIDATE_EMPTY_SET(_set)       \
-    EXPECT_EQ(0, _set.size());                 \
-    EXPECT_TRUE(_set.begin() == _set.end());   \
-    EXPECT_TRUE(_set.rbegin() == _set.rend()); \
-    EXPECT_TRUE(_set.empty());
+    do                                         \
+    {                                          \
+        EXPECT_EQ(0, _set.size());             \
+        EXPECT_TRUE(_set.begin() == _set.end()); \
+        EXPECT_TRUE(_set.rbegin() == _set.rend()); \
+        EXPECT_TRUE(_set.empty());             \
+    } while (false)
 
 #define AZ_TEST_VALIDATE_SET(_set, _NumElements)                                               \
-    EXPECT_EQ(_NumElements, _set.size());                                                      \
-    EXPECT_TRUE((_NumElements > 0) ? !_set.empty() : _set.empty());                            \
-    EXPECT_TRUE((_NumElements > 0) ? _set.begin() != _set.end() : _set.begin() == _set.end()); \
-    EXPECT_FALSE(_set.empty());
+    do                                                                                         \
+    {                                                                                          \
+        EXPECT_EQ(_NumElements, _set.size());                                                  \
+        EXPECT_TRUE((_NumElements > 0) ? !_set.empty() : _set.empty());                        \
+        EXPECT_TRUE((_NumElements > 0) ? _set.begin() != _set.end() : _set.begin() == _set.end()); \
+        EXPECT_FALSE(_set.empty());                                                            \
+    } while (false)
 
 namespace UnitTest
 {

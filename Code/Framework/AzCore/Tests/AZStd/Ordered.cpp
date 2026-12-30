@@ -18,15 +18,21 @@
 #include <AzCore/std/ranges/transform_view.h>
 
 #define AZ_TEST_VALIDATE_EMPTY_TREE(_Tree_) \
-    EXPECT_EQ(0, _Tree_.size());     \
-    EXPECT_TRUE(_Tree_.empty());         \
-    EXPECT_TRUE(_Tree_.begin() == _Tree_.end());
+    do                                      \
+    {                                       \
+        EXPECT_EQ(0, _Tree_.size());        \
+        EXPECT_TRUE(_Tree_.empty());        \
+        EXPECT_TRUE(_Tree_.begin() == _Tree_.end()); \
+    } while (false)
 
 #define AZ_TEST_VALIDATE_TREE(_Tree_, _NumElements)                                                    \
-    EXPECT_EQ(_NumElements, _Tree_.size());                                                     \
-    EXPECT_TRUE((_Tree_.size() > 0) ? !_Tree_.empty() : _Tree_.empty());                              \
-    EXPECT_TRUE((_NumElements > 0) ? _Tree_.begin() != _Tree_.end() : _Tree_.begin() == _Tree_.end()); \
-    EXPECT_FALSE(_Tree_.empty());
+    do                                                                                                 \
+    {                                                                                                  \
+        EXPECT_EQ(_NumElements, _Tree_.size());                                                        \
+        EXPECT_TRUE((_Tree_.size() > 0) ? !_Tree_.empty() : _Tree_.empty());                           \
+        EXPECT_TRUE((_NumElements > 0) ? _Tree_.begin() != _Tree_.end() : _Tree_.begin() == _Tree_.end()); \
+        EXPECT_FALSE(_Tree_.empty());                                                                  \
+    } while (false)
 
 namespace UnitTest
 {
