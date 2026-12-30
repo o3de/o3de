@@ -33,7 +33,7 @@ namespace Physics
             #define REFLECT_SHAPETYPE_ENUM_VALUE(EnumValue)                                                                                            \
                 behaviorContext->EnumProperty<(int)Physics::ShapeType::EnumValue>("ShapeType_"#EnumValue)                                                      \
                     ->Attribute(AZ::Script::Attributes::Scope, AZ::Script::Attributes::ScopeFlags::Automation)                                         \
-                    ->Attribute(AZ::Script::Attributes::Module, "physics");
+                    ->Attribute(AZ::Script::Attributes::Module, "physics")
 
             // Note: Here we only expose the types that are available to the user in the editor
             REFLECT_SHAPETYPE_ENUM_VALUE(Box);
