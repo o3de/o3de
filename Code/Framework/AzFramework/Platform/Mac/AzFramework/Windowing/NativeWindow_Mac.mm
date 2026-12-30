@@ -135,7 +135,14 @@ namespace AzFramework
         if (mask & WindowStyleMasks::WINDOW_STYLE_CLOSABLE) { nativeMask |= NSWindowStyleMaskClosable; }
         if (mask & WindowStyleMasks::WINDOW_STYLE_MINIMIZE) { nativeMask |= NSWindowStyleMaskMiniaturizable; }
 
-        const NSWindowStyleMask defaultMask = NSWindowStyleMaskResizable | NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+        constexpr NSWindowStyleMask defaultMask = NSWindowStyleMaskResizable | NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
+
+        // Atom requests only resize support, but mouse input needs a window that can become main.
+        if (styleMasks.m_platformSpecificStyleMask == 0 && mask == WindowStyleMasks::WINDOW_STYLE_RESIZEABLE)
+        {
+            return defaultMask;
+        }
+
         return nativeMask ? nativeMask : defaultMask;
     }
 
