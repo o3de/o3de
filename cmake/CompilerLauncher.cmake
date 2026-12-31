@@ -27,6 +27,56 @@
 
 include_guard(GLOBAL)
 
+# MSBuild has a program (tracker.exe) which tracks file access during compile.
+# If it detects file access, it adds the files to its tracking database, and considers
+# them as dependencies, causing rebuilds if they change.  For something like ccache
+# this can be a problem, since ccache will be touching files (in its cache_dir) during
+# compile, and then MSBuild considers those cache files as dependencies, causing unnecessary
+# rebuilds.   The ccache wiki used to suggest turning off TrackFileAccess in the MSBuild
+# settings, but this is actually super harmful, as it means that MSBuild starts to miss file
+# access events which do matter, causing a much worse issue (stale binaries)!
+# At least if it over builds, it still actually builds the binaries correctly!
+# There is a solution to this problem - there are certain hardcoded directories that
+# tracker.exe ignores: %LOCALAPPDATA%, %APPDATA%, %TEMP%, and %ProgramData%.
+# As long as your ccache_dir is in one of those, tracker.exe will ignore them.
+# Note: The CCache default cache_dir is %LOCALAPPDATA%/.ccache which is safe
+#       Unfortunately, ccache also checks if %USERPROFILE%/.ccache exists, and uses that preferentially.  
+# Helpfully warn the user if they are in this situation:
+function(_compilerlauncher_ccache_warnings ccache_executable)
+    execute_process(
+        COMMAND "${ccache_executable}" --get-config cache_dir
+        OUTPUT_VARIABLE cache_dir
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if (NOT cache_dir)
+        return()
+    endif ()
+
+    # Windows paths are case-insensitive, so compare them in lower case
+    string(TOLOWER "${cache_dir}" cache_path)
+    cmake_path(SET cache_path NORMALIZE "${cache_path}")
+    foreach (ignored_env IN ITEMS LOCALAPPDATA APPDATA TEMP ProgramData)
+        string(TOLOWER "$ENV{${ignored_env}}" ignored_path)
+        if (ignored_path)
+            cmake_path(SET ignored_path NORMALIZE "${ignored_path}")
+            cmake_path(IS_PREFIX ignored_path "${cache_path}" is_ignored)
+            if (is_ignored)
+                return() # we're ok
+            endif ()
+        endif ()
+    endforeach ()
+
+    ## Print a warning message in yellow color, but, without spamming the log with
+    ## callstacks.  The user has to fix this in their local config, so having callstack is just noise.
+    string(ASCII 27 _escape_sequence)
+    set(_color_warning "${_escape_sequence}[33m") # yellow warning color escape code
+
+    message(NOTICE "${_color_warning} Warning: ccache's cache_dir (${cache_dir}) is in a folder that MSBuild tracks, "
+        "which can cause unnecessary rebuilds. Set cache_dir to a folder under %LOCALAPPDATA%, %APPDATA%, %TEMP% or %ProgramData%."
+        "  You can ignore this warning if you are always doing clean builds (such as the AR CI/CD servers).")
+endfunction()
+
 function(_o3de_compiler_launcher)
     set(supported_languages C CXX)
     set(caching_launchers ccache sccache)
@@ -209,10 +259,18 @@ function(_o3de_compiler_launcher)
             message(STATUS "CompilerLauncher: Visual Studio cl.exe wrapper symlinked")
         endif ()
 
+        # Launcher-specific checks.   If we add more launcher-specific checks
+        # in the future, add them here:
+        get_filename_component(cl_vs_launcher_name "${cl_vs_launcher}" NAME_WE) # NAME_WE means name w/o the extension
+        string(TOLOWER "${cl_vs_launcher_name}" cl_vs_launcher_name)
+        if (cl_vs_launcher_name STREQUAL "ccache")
+            _compilerlauncher_ccache_warnings("${cl_vs_launcher}")
+        endif ()
+
         list(APPEND CMAKE_VS_GLOBALS
             "CLToolExe=cl.exe"
             "CLToolPath=${CMAKE_BINARY_DIR}"
-            "TrackFileAccess=false"
+            "TrackFileAccess=true"
             "UseMultiToolTask=true"
         )
         set(CMAKE_VS_GLOBALS "${CMAKE_VS_GLOBALS}" PARENT_SCOPE)
