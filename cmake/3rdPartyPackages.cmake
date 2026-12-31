@@ -623,12 +623,7 @@ function(ly_enable_package package_name)
         
         if(${package_name}_VALIDATED)
             set_property(GLOBAL PROPERTY LY_${package_name}_VALIDATED TRUE)
-            # this message is unconditional as it will help prove that the package even was
-            # attempted to be mounted using our package system.  In the absence of this message
-            # its going to be difficult to know why a package is missing in the logs
-            # its also consistent with cmake's other messages, like
-            # 'using Windows Target SDK xxxxx' or 'using clang  xyz'
-            message(STATUS "Using package ${DOWNLOAD_LOCATION}/${package_name}")
+            message(VERBOSE "Using package ${DOWNLOAD_LOCATION}/${package_name}")
             # if the package goes missing, we will reconfigure:
             # note that this is already likely the case, if you ever use find_package, but this can help when
             # the package contains nothing cmake-related, for example, its just extra tools or assets or 
