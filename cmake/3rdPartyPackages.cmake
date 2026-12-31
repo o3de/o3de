@@ -810,83 +810,17 @@ function(o3de_fetch_content arg_NAME)
         list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${arg_PATCH_FILES})
     endif()
 
-    # Set up cache directory for downloads
-    set(download_cache_dir "")
-    if(LY_PACKAGE_DOWNLOAD_CACHE_LOCATION)
-        set(download_cache_dir "${LY_PACKAGE_DOWNLOAD_CACHE_LOCATION}/${arg_NAME}")
-    endif()
-
-    # Try URL-based download first
-    set(url_download_succeeded FALSE)
+    set(archive "")
     if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
-        foreach(current_url IN LISTS arg_URL)
-            get_filename_component(url_filename "${current_url}" NAME)
-            if(download_cache_dir)
-                set(target_file "${download_cache_dir}/${arg_URL_HASH}-${url_filename}")
-            else()
-                set(target_file "${CMAKE_BINARY_DIR}/downloads/${arg_NAME}/${arg_URL_HASH}-${url_filename}")
-            endif()
-
-            # Check if we already have the file with the correct hash
-            set(need_download TRUE)
-            if(EXISTS "${target_file}")
-                file(SHA256 "${target_file}" existing_hash)
-                if("${existing_hash}" STREQUAL "${arg_URL_HASH}")
-                    ly_package_message(STATUS "Cached archive matches expected hash, reusing ${target_file}")
-                    set(need_download FALSE)
-                    set(url_download_succeeded TRUE)
-                else()
-                    ly_package_message(STATUS "Cached archive hash mismatch, re-downloading from ${current_url}")
-                    file(REMOVE "${target_file}")
-                endif()
-            endif()
-
-            if(need_download)
-                message(VERBOSE "Attempting URL download from ${current_url}")
-                get_filename_component(target_dir "${target_file}" DIRECTORY)
-                file(MAKE_DIRECTORY "${target_dir}")
-
-                download_file(
-                    URL "${current_url}"
-                    TARGET_FILE "${target_file}"
-                    EXPECTED_HASH "${arg_URL_HASH}"
-                    RESULTS download_results
-                )
-
-                list(GET download_results 0 download_code)
-                if(download_code EQUAL 0)
-                    set(url_download_succeeded TRUE)
-                else()
-                    list(REMOVE_AT download_results 0)
-                    message(WARNING "Failed to download from ${current_url}: ${download_results}")
-                    file(REMOVE "${target_file}")
-                endif()
-            endif()
-
-            if(url_download_succeeded)
-                break()
-            endif()
-        endforeach()
+        _o3de_fetch_archive(archive "${arg_NAME}" "${arg_URL_HASH}" ${arg_URL})
     endif()
-
-    if(url_download_succeeded)
-        # Use the successfully downloaded/cached archive via url.
-        # The archive is already in the cache at target_file, so we hand FetchContent
-        # a file:// path directly - no DOWNLOAD_DIR is needed for a local file.
-        list(APPEND fc_args
-            URL "file://${target_file}"
-            URL_HASH "SHA256=${arg_URL_HASH}"
-        )
+    if(archive)
+        list(APPEND fc_args URL "file://${archive}" URL_HASH "SHA256=${arg_URL_HASH}")
     elseif(arg_GIT)
-        list(APPEND fc_args
-            GIT_REPOSITORY "${arg_GIT}"
-            GIT_TAG "${arg_GIT_HASH}"
-        )
-
-        # Warn only if url downloads actually failed (not if intentionally skipped)
         if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
             message(WARNING "All url downloads failed, falling back to git clone from ${arg_GIT}")
         endif()
+        list(APPEND fc_args GIT_REPOSITORY "${arg_GIT}" GIT_TAG "${arg_GIT_HASH}")
     else()
         message(FATAL_ERROR "All URL downloads failed and no GIT was provided as fallback.")
     endif()
@@ -902,6 +836,40 @@ function(o3de_fetch_content arg_NAME)
     endif()
 
     message(STATUS "${status_msg}")
+endfunction()
+
+function(_o3de_fetch_archive result name hash)
+    if(LY_PACKAGE_DOWNLOAD_CACHE_LOCATION)
+        set(cache_dir "${LY_PACKAGE_DOWNLOAD_CACHE_LOCATION}/${name}")
+    else()
+        set(cache_dir "${CMAKE_BINARY_DIR}/downloads/${name}")
+    endif()
+
+    foreach(url IN LISTS ARGN)
+        get_filename_component(filename "${url}" NAME)
+        set(archive "${cache_dir}/${hash}-${filename}")
+        if(EXISTS "${archive}")
+            file(SHA256 "${archive}" existing_hash)
+            if(existing_hash STREQUAL hash)
+                ly_package_message(STATUS "Cached archive matches expected hash, reusing ${archive}")
+                set(${result} "${archive}" PARENT_SCOPE)
+                return()
+            endif()
+            ly_package_message(STATUS "Cached archive hash mismatch, re-downloading from ${url}")
+            file(REMOVE "${archive}")
+        endif()
+
+        message(VERBOSE "Attempting URL download from ${url}")
+        file(MAKE_DIRECTORY "${cache_dir}")
+        download_file(URL "${url}" TARGET_FILE "${archive}" EXPECTED_HASH "${hash}" RESULTS download_results)
+        list(POP_FRONT download_results download_code)
+        if(download_code EQUAL 0)
+            set(${result} "${archive}" PARENT_SCOPE)
+            return()
+        endif()
+        message(WARNING "Failed to download from ${url}: ${download_results}")
+        file(REMOVE "${archive}")
+    endforeach()
 endfunction()
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)
