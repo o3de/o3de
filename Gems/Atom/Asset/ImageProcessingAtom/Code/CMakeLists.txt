@@ -66,7 +66,7 @@ ly_add_target(
             3rdParty::astc-encoder
             3rdParty::squish-ccr
             3rdParty::TIFF
-            3rdParty::ISPCTexComp
+            3rdParty::ispc-texture-compressor
             3rdParty::OpenEXR
             AZ::AzFramework
             AZ::AzToolsFramework
