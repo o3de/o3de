@@ -21,6 +21,7 @@ import patch_ng
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true", help="Show successful patch diagnostics")
+    parser.add_argument("--record", type=Path, help="Append the patched file names to the package record")
     parser.add_argument("patch_files", nargs="+", type=Path, help="Unified diffs to apply in order")
     args = parser.parse_args()
 
@@ -34,6 +35,7 @@ def main() -> int:
 
     source_directory = Path.cwd()
     patches = []
+    outputs = set()
     try:
         for patch_file in args.patch_files:
             if not patch_file.is_file():
@@ -42,6 +44,8 @@ def main() -> int:
             if not patch_set:
                 raise ValueError("Unable to parse patch")
             patches.append((patch_file, patch_set))
+            if args.record:
+                outputs.update(patch_set.decode_clean(item.target, "b/") for item in patch_set.items)
 
         sys.stderr.write(diagnostics.getvalue())
         for patch_file, patch_set in patches:
@@ -50,6 +54,12 @@ def main() -> int:
             logging.info("Applying patch %s in %s", patch_file, source_directory)
             if not patch_set.apply(root=str(source_directory)):
                 raise ValueError("Failed to apply patch")
+
+        if args.record:
+            with args.record.open("a", encoding="utf-8") as record:
+                for path in sorted(outputs):
+                    if Path(path).is_file():
+                        print(path, file=record)
     except (OSError, ValueError) as error:
         print(f"ERROR: {error} ({patch_file} in {source_directory})", file=sys.stderr)
         print(diagnostics.getvalue(), file=sys.stderr, end="")

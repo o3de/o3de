@@ -750,7 +750,7 @@ endfunction()
 # NO_ADD_SUBDIR populates sources without configuring the upstream CMakeLists.txt.
 # It cannot be combined with an explicit SOURCE_SUBDIR.
 #
-# NOTE: This function only calls FetchContent_Declare.
+# Patched packages are populated in a separate CMake script so their entire working directory can be reset.
 # The caller must call FetchContent_MakeAvailable(<name>) after setting any desired build options.
 function(o3de_fetch_content arg_NAME)
     set(options NO_ADD_SUBDIR)
@@ -777,10 +777,8 @@ function(o3de_fetch_content arg_NAME)
 
     include(FetchContent)
 
-    # Common args shared by both URL and GIT paths
-    # Note: do NOT initialize to "" - that creates an empty list element which
-    # would insert a spurious empty argument into FetchContent_Declare.
-    set(fc_args)
+    # New sources need fresh timestamps so incremental builds recompile them (CMP0135).
+    set(fc_args DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 
     if(arg_NO_ADD_SUBDIR)
         if("SOURCE_SUBDIR" IN_LIST arg_UNPARSED_ARGUMENTS)
@@ -789,25 +787,124 @@ function(o3de_fetch_content arg_NAME)
         list(APPEND fc_args SOURCE_SUBDIR "no-add-subdir")
     endif()
 
-    # Stamp extracted files with the extraction time, matching CMP0135 NEW (see cmake/Policy.cmake).
-    # Keeping the archive's own timestamps makes a newly extracted version look older than the
-    # object files built from the previous one, so a version bump silently links stale objects
-    # against the new headers instead of recompiling.
-    list(APPEND fc_args DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
+    list(APPEND fc_args ${arg_UNPARSED_ARGUMENTS})
 
-    # Forward any extra arguments we don't explicitly handle
-    if(arg_UNPARSED_ARGUMENTS)
-        list(APPEND fc_args ${arg_UNPARSED_ARGUMENTS})
+    string(TOLOWER "${arg_NAME}" name_lower)
+    string(TOUPPER "${arg_NAME}" name_upper)
+    get_property(declared GLOBAL PROPERTY "O3DE_FETCHCONTENT_${name_lower}_DECLARED")
+    FetchContent_GetProperties(${arg_NAME} POPULATED populated)
+    if(declared OR populated)
+        return()
+    endif()
+    set_property(GLOBAL PROPERTY "O3DE_FETCHCONTENT_${name_lower}_DECLARED" TRUE)
+
+    if("PATCH_FILES" IN_LIST arg_KEYWORDS_MISSING_VALUES OR (DEFINED arg_PATCH_FILES AND arg_PATCH_FILES STREQUAL ""))
+        message(FATAL_ERROR "${arg_NAME} requires at least one file after PATCH_FILES.")
+    endif()
+    if(arg_PATCH_FILES AND ("PATCH_COMMAND" IN_LIST arg_UNPARSED_ARGUMENTS OR "PATCH_COMMAND" IN_LIST arg_PATCH_FILES))
+        message(FATAL_ERROR "PATCH_FILES and PATCH_COMMAND cannot both be specified.")
     endif()
 
-    if(arg_PATCH_FILES)
-        list(FIND arg_UNPARSED_ARGUMENTS "PATCH_COMMAND" patch_command_index)
-        list(FIND arg_PATCH_FILES "PATCH_COMMAND" patch_command_in_files_index)
-        if(NOT patch_command_index EQUAL -1 OR NOT patch_command_in_files_index EQUAL -1)
-            message(FATAL_ERROR "PATCH_FILES and PATCH_COMMAND cannot both be specified.")
+    set(status_msg "Using package ${arg_NAME}")
+    if(arg_VERSION)
+        string(APPEND status_msg " ${arg_VERSION}")
+    endif()
+    if(arg_LICENSE)
+        string(APPEND status_msg " (${arg_LICENSE})")
+    endif()
+    message(STATUS "${status_msg}")
+
+    if(FETCHCONTENT_SOURCE_DIR_${name_upper})
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
+    endif()
+
+    set(package_dir "${FETCHCONTENT_BASE_DIR}/${name_lower}")
+    set(stamp "${package_dir}/.patched")
+    set(pending "${package_dir}/.patching")
+    set(owner "FetchContent package ${name_lower}")
+    # The first line identifies the owner. Only a completed record can validate a cache hit.
+    set(record "")
+    if(EXISTS "${stamp}" AND NOT IS_SYMLINK "${stamp}" AND NOT IS_DIRECTORY "${stamp}")
+        file(STRINGS "${stamp}" record ENCODING UTF-8)
+    elseif(EXISTS "${pending}" AND NOT IS_SYMLINK "${pending}" AND NOT IS_DIRECTORY "${pending}")
+        file(STRINGS "${pending}" record LIMIT_COUNT 1)
+    endif()
+    list(POP_FRONT record previous_owner previous_digest)
+
+    # An empty patch list must also reset a previously patched package.
+    set(populate_script "")
+    if(arg_PATCH_FILES OR previous_owner STREQUAL owner)
+        if("SOURCE_DIR" IN_LIST arg_UNPARSED_ARGUMENTS)
+            message(FATAL_ERROR "Use FETCHCONTENT_SOURCE_DIR_${name_upper} to supply prepared sources for ${arg_NAME}.")
+        endif()
+        if(NOT name_lower MATCHES "^[a-z0-9_+-][a-z0-9_.+-]*$" OR NOT IS_ABSOLUTE "${FETCHCONTENT_BASE_DIR}"
+            OR IS_SYMLINK "${package_dir}" OR (EXISTS "${package_dir}" AND NOT previous_owner STREQUAL owner))
+            message(FATAL_ERROR "Refusing to replace unmanaged package directory: ${package_dir}")
         endif()
 
-        list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${arg_PATCH_FILES})
+        FetchContent_Declare(${arg_NAME} ${fc_args}
+            SOURCE_DIR "${package_dir}/src"
+            BINARY_DIR "${package_dir}/build"
+            SUBBUILD_DIR "${package_dir}/build/populate"
+        )
+        set(populate_script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Tools/PopulatePackage.cmake")
+        set(patcher "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py")
+        set(patch_files "")
+        foreach(path IN LISTS arg_PATCH_FILES)
+            cmake_path(ABSOLUTE_PATH path NORMALIZE)
+            if(NOT EXISTS "${path}" OR IS_DIRECTORY "${path}")
+                message(FATAL_ERROR "Missing patch file for ${arg_NAME}: ${path}")
+            endif()
+            list(APPEND patch_files "${path}")
+        endforeach()
+
+        set(inputs "${arg_GIT};${arg_GIT_HASH}")
+        if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
+            string(APPEND inputs ";${arg_URL_HASH}")
+        endif()
+        foreach(path IN ITEMS "${populate_script}" "${patcher}" ${patch_files})
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+            file(SHA256 "${path}" hash)
+            string(APPEND inputs ";${hash}")
+        endforeach()
+        string(SHA256 digest "${inputs}")
+
+        if(patch_files)
+            cmake_language(GET_MESSAGE_LOG_LEVEL log_level)
+            set(verbose "")
+            if(log_level MATCHES "^(VERBOSE|DEBUG|TRACE)$" OR O3DE_FETCHCONTENT_MESSAGE_LEVEL MATCHES "^(VERBOSE|DEBUG|TRACE)$")
+                set(verbose --verbose)
+                message(STATUS "Patches for ${arg_NAME}: ${patch_files}")
+            endif()
+        endif()
+
+        foreach(output IN LISTS record)
+            if(NOT EXISTS "${package_dir}/src/${output}")
+                unset(previous_digest)
+                break()
+            endif()
+        endforeach()
+
+        # A branch or tag can move without changing its name.
+        string(LENGTH "${arg_GIT_HASH}" revision_length)
+        if(EXISTS "${package_dir}/src/.git" AND NOT (revision_length EQUAL 40 AND arg_GIT_HASH MATCHES "^[0-9a-fA-F]+$")
+            AND NOT FETCHCONTENT_FULLY_DISCONNECTED AND NOT FETCHCONTENT_UPDATES_DISCONNECTED
+            AND NOT FETCHCONTENT_UPDATES_DISCONNECTED_${name_upper})
+            unset(previous_digest)
+        endif()
+        if(previous_digest STREQUAL digest)
+            file(GLOB contents "${package_dir}/src/*")
+            if(contents)
+                return()
+            endif()
+        endif()
+        if(FETCHCONTENT_FULLY_DISCONNECTED)
+            message(FATAL_ERROR "No matching patched sources for ${arg_NAME}. Reconfigure with FETCHCONTENT_FULLY_DISCONNECTED=OFF.")
+        endif()
+    elseif(FETCHCONTENT_FULLY_DISCONNECTED)
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
     endif()
 
     set(archive "")
@@ -825,17 +922,42 @@ function(o3de_fetch_content arg_NAME)
         message(FATAL_ERROR "All URL downloads failed and no GIT was provided as fallback.")
     endif()
 
-    FetchContent_Declare(${arg_NAME} ${fc_args})
-
-    set(status_msg "Using package ${arg_NAME}")
-    if(arg_VERSION)
-        string(APPEND status_msg " ${arg_VERSION}")
-    endif()
-    if(arg_LICENSE)
-        string(APPEND status_msg " (${arg_LICENSE})")
+    if(NOT populate_script)
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
     endif()
 
-    message(STATUS "${status_msg}")
+    if(previous_owner STREQUAL owner)
+        if(EXISTS "${stamp}")
+            file(RENAME "${stamp}" "${pending}")
+        endif()
+        file(REMOVE_RECURSE "${package_dir}")
+    endif()
+    if(EXISTS "${package_dir}")
+        message(FATAL_ERROR "Could not reset ${package_dir}")
+    endif()
+    file(WRITE "${pending}" "${owner}\n${digest}\n")
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCMAKE_GENERATOR=${CMAKE_GENERATOR}"
+            "-DCMAKE_GENERATOR_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+            "-DCMAKE_GENERATOR_TOOLSET=${CMAKE_GENERATOR_TOOLSET}"
+            "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+            "-Dpackage_name=${name_lower}"
+            "-Dpopulate_args=${fc_args}"
+            -P "${populate_script}"
+        WORKING_DIRECTORY "${package_dir}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(REMOVE_RECURSE "${package_dir}/populate")
+    if(patch_files)
+        execute_process(
+            COMMAND ${LY_PYTHON_CMD} "${patcher}" ${verbose} --record "${pending}" ${patch_files}
+            WORKING_DIRECTORY "${package_dir}/src"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+    endif()
+    file(RENAME "${pending}" "${stamp}")
 endfunction()
 
 function(_o3de_fetch_archive result name hash)
