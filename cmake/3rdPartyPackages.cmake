@@ -749,11 +749,12 @@ endfunction()
 # Downloads are cached in LY_PACKAGE_DOWNLOAD_CACHE_LOCATION/<name>/
 # NO_ADD_SUBDIR populates sources without configuring the upstream CMakeLists.txt.
 # It cannot be combined with an explicit SOURCE_SUBDIR.
+# MAKE_AVAILABLE calls FetchContent_MakeAvailable(<name>) immediately. Omit it to set
+# build options before calling FetchContent_MakeAvailable(<name>) yourself.
 #
 # Patched packages are populated in a separate CMake script so their entire working directory can be reset.
-# The caller must call FetchContent_MakeAvailable(<name>) after setting any desired build options.
 function(o3de_fetch_content arg_NAME)
-    set(options NO_ADD_SUBDIR)
+    set(options NO_ADD_SUBDIR MAKE_AVAILABLE)
     set(oneValueArgs
         VERSION # Human-readable version string (e.g. "v1.15.2")
         LICENSE # License identifier (e.g. "BSD-3-Clause", "MIT")
@@ -776,7 +777,17 @@ function(o3de_fetch_content arg_NAME)
     endif()
 
     include(FetchContent)
+    string(TOLOWER "${arg_NAME}" name_lower)
+    _o3de_declare_fetch_content()
 
+    if(arg_MAKE_AVAILABLE)
+        FetchContent_MakeAvailable(${arg_NAME})
+        return(PROPAGATE ${name_lower}_SOURCE_DIR ${name_lower}_BINARY_DIR ${name_lower}_POPULATED)
+    endif()
+endfunction()
+
+# Use the caller's parsed arguments in a separate function so early returns still allow MAKE_AVAILABLE.
+function(_o3de_declare_fetch_content)
     # New sources need fresh timestamps so incremental builds recompile them (CMP0135).
     set(fc_args DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 
@@ -789,7 +800,6 @@ function(o3de_fetch_content arg_NAME)
 
     list(APPEND fc_args ${arg_UNPARSED_ARGUMENTS})
 
-    string(TOLOWER "${arg_NAME}" name_lower)
     string(TOUPPER "${arg_NAME}" name_upper)
     get_property(declared GLOBAL PROPERTY "O3DE_FETCHCONTENT_${name_lower}_DECLARED")
     FetchContent_GetProperties(${arg_NAME} POPULATED populated)
