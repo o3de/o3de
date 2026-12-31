@@ -11,7 +11,6 @@
 #include <AzCore/Android/Utils.h>
 #include <AzCore/Android/AndroidEnv.h>
 #include <AzCore/Android/JNI/JNI.h>
-#include <AzCore/Android/Utils.h>
 #include <android/native_window.h>
 #include <android/api-level.h>
 
