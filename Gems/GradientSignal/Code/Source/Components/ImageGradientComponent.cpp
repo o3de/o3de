@@ -608,11 +608,17 @@ namespace GradientSignal
 
     void ImageGradientComponent::OnAssetReady(AZ::Data::Asset<AZ::Data::AssetData> asset)
     {
-        {
+        { // Scope opened for the lock.
             AZStd::unique_lock lock(m_queryMutex);
+            if (!ModificationBufferIsActive())
+            {
+                UpdateCachedImageBufferData({}, {});
+            }
+
             m_configuration.m_imageAsset = asset;
             GetSubImageData();
         }
+        // Now that the lock is dropped, we can notify:
         LmbrCentral::DependencyNotificationBus::Event(GetEntityId(), &LmbrCentral::DependencyNotificationBus::Events::OnCompositionChanged);
     }
 
@@ -897,7 +903,7 @@ namespace GradientSignal
 
             // Clear our cached image data unless we're currently using a modification buffer.
             // If we're using a modification buffer, we want to keep it active until the new image has finished loading in.
-            if (!asset.IsReady() && !ModificationBufferIsActive())
+            if (!ModificationBufferIsActive())
             {
                 UpdateCachedImageBufferData({}, {});
             }
