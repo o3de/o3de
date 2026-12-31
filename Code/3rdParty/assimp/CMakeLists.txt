@@ -14,8 +14,8 @@ o3de_fetch_content(assimp
     GIT_HASH "a79ff6bbce54d3e01186a918dc6374ed55317426"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/assimp.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(assimp)
 
 file(COPY
     "${assimp_SOURCE_DIR}/include/assimp"

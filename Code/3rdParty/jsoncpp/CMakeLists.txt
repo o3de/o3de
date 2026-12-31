@@ -13,8 +13,8 @@ o3de_fetch_content(jsoncpp
     GIT "https://github.com/open-source-parsers/jsoncpp.git"
     GIT_HASH "8519b8381f3c741ad1421f88237b1deda0b11412"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(jsoncpp)
 
 file(COPY "${jsoncpp_SOURCE_DIR}/include/json" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include")
 

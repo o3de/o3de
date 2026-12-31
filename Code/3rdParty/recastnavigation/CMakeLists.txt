@@ -13,8 +13,8 @@ o3de_fetch_content(recastnavigation
     GIT "https://github.com/recastnavigation/recastnavigation.git"
     GIT_HASH "6dc1667f580357e8a2154c28b7867bea7e8ad3a7"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(recastnavigation)
 
 foreach(component IN ITEMS Recast Detour DetourCrowd DetourTileCache DebugUtils)
     file(COPY

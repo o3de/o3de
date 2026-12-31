@@ -13,8 +13,8 @@ o3de_fetch_content(mcpp
     GIT "https://github.com/o3de/mcpp.git"
     GIT_HASH "ea985ce7beb7d3f750f1a7a3f452568bae06b2e7"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(mcpp)
 
 o3de_disable_warnings()
 

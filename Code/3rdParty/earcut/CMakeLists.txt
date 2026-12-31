@@ -13,8 +13,8 @@ o3de_fetch_content(earcut
     GIT "https://github.com/mapbox/earcut.hpp.git"
     GIT_HASH "92acda9e2ed96ff1f910cda35de444727e9da7b0"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(earcut)
 
 file(COPY
     "${earcut_SOURCE_DIR}/include/mapbox/earcut.hpp"

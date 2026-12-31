@@ -14,8 +14,8 @@ o3de_fetch_content(squish-ccr
     GIT_HASH "deb557d2fa647b191b37a2d8682df54ec8a7cfba"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/squish-ccr.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(squish-ccr)
 
 file(COPY
     "${squish-ccr_SOURCE_DIR}/coloursinglelookup_ccr_vector.inl"

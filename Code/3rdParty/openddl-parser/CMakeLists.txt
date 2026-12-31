@@ -14,8 +14,8 @@ o3de_fetch_content(openddl-parser
     GIT_HASH "d1c739ab851b57af8237945fe4ffafc682c1dd2f"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/openddl-parser.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(openddl-parser)
 
 file(COPY
     "${openddl-parser_SOURCE_DIR}/include/"

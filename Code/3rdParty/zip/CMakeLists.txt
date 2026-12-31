@@ -13,8 +13,8 @@ o3de_fetch_content(zip
     GIT "https://github.com/kuba--/zip.git"
     GIT_HASH "f57d98fbaa774c73de650fde16a9b5f8a92743ea"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(zip)
 
 file(COPY
     "${zip_SOURCE_DIR}/src/zip.h"

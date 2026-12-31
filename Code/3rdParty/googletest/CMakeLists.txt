@@ -13,8 +13,8 @@ o3de_fetch_content(googletest
     GIT "https://github.com/google/googletest.git"
     GIT_HASH "063de7e9578f82b369302001269680b4b1553359"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(googletest)
 
 file(COPY
     "${googletest_SOURCE_DIR}/googletest/include/gtest"

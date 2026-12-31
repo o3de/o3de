@@ -13,8 +13,8 @@ o3de_fetch_content(tiff
     GIT "https://gitlab.com/libtiff/libtiff.git"
     GIT_HASH "d01a94be176f5f6a87f7ee1c0b32e65416aa2b4d"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(tiff)
 
 include("${tiff_SOURCE_DIR}/cmake/ProcessorChecks.cmake")
 include("${tiff_SOURCE_DIR}/cmake/IncludeChecks.cmake")

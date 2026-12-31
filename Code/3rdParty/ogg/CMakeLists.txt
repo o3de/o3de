@@ -13,8 +13,8 @@ o3de_fetch_content(ogg
     GIT "https://github.com/xiph/ogg.git"
     GIT_HASH "be05b13e98b048f0b5a0f5fa8ce514d56db5f822"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(ogg)
 
 file(COPY
     "${ogg_SOURCE_DIR}/include/ogg/ogg.h"

@@ -14,8 +14,8 @@ o3de_fetch_content(expat
     GIT_HASH "a70841d9ffa64ddde29ab824ed6305035ebe4c47"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/expat.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(expat)
 
 include("${expat_SOURCE_DIR}/expat/ConfigureChecks.cmake")
 

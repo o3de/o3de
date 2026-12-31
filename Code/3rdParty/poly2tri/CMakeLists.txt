@@ -13,8 +13,8 @@ o3de_fetch_content(poly2tri
     GIT "https://github.com/jhasse/poly2tri.git"
     GIT_HASH "4732e46da88086c6b7b3935a5b4f6f87360062c3"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(poly2tri)
 
 file(COPY
     "${poly2tri_SOURCE_DIR}/poly2tri/poly2tri.h"

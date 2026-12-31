@@ -13,8 +13,8 @@ o3de_fetch_content(utf8cpp
     GIT "https://github.com/nemtrif/utfcpp.git"
     GIT_HASH "3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(utf8cpp)
 
 file(COPY
     "${utf8cpp_SOURCE_DIR}/source/utf8.h"

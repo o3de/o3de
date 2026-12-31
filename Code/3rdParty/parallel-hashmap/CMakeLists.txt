@@ -13,8 +13,8 @@ o3de_fetch_content(parallel-hashmap
     GIT "https://github.com/greg7mdp/parallel-hashmap.git"
     GIT_HASH "2a6e2aca3b129b907d3a108ecc562ef9ddc478b4"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(parallel-hashmap)
 
 file(
     COPY "${parallel-hashmap_SOURCE_DIR}/parallel_hashmap"

@@ -13,8 +13,8 @@ o3de_fetch_content(minizip
     GIT "https://github.com/zlib-ng/minizip-ng.git"
     GIT_HASH "7b2387161c542fa9f427352dcdef76097d0d692b"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(minizip)
 
 o3de_disable_warnings()
 

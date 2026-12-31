@@ -13,8 +13,8 @@ o3de_fetch_content(vulkan-headers
     GIT "https://github.com/KhronosGroup/Vulkan-Headers.git"
     GIT_HASH "88487f687f3100ebe1d3559a8a34d971ee85b977"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(vulkan-headers)
 
 file(
     COPY "${vulkan-headers_SOURCE_DIR}/include/"

@@ -13,8 +13,8 @@ o3de_fetch_content(pybind11
     GIT "https://github.com/pybind/pybind11.git"
     GIT_HASH "97bf890db679505a14dfe547a5e77bb2bd05dc90"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(pybind11)
 
 ly_add_target(
     NAME pybind11 HEADERONLY

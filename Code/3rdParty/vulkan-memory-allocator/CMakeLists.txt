@@ -13,8 +13,8 @@ o3de_fetch_content(vulkan-memory-allocator
     GIT "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git"
     GIT_HASH "0f1a757da579831283413295cc7f3b47eb521c77"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(vulkan-memory-allocator)
 
 file(
     COPY "${vulkan-memory-allocator_SOURCE_DIR}/include/"

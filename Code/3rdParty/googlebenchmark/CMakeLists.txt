@@ -14,8 +14,8 @@ o3de_fetch_content(googlebenchmark
     GIT_HASH "a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/googlebenchmark.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(googlebenchmark)
 
 file(COPY
     "${googlebenchmark_SOURCE_DIR}/include/benchmark"

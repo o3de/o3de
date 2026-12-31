@@ -14,8 +14,8 @@ o3de_fetch_content(stb
     GIT_HASH "4e9b368bfc071e97206ea5c6adba68dd0cbf8897"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/stb.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(stb)
 
 file(COPY
     "${stb_SOURCE_DIR}/stb_c_lexer.h"

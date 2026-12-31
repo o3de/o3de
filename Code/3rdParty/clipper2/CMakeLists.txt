@@ -13,8 +13,8 @@ o3de_fetch_content(clipper2
     GIT "https://github.com/PolyClipping/Clipper2.git"
     GIT_HASH "21ebba05db8894f0c7217ad35ea518080f324946"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(clipper2)
 
 file(COPY
     "${clipper2_SOURCE_DIR}/CPP/Clipper2Lib/include/clipper2"

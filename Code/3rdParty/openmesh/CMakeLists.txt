@@ -13,8 +13,8 @@ o3de_fetch_content(openmesh
     GIT "https://github.com/o3de/openmesh.git"
     GIT_HASH "8078b5bd01b568e61c6b8dd84af8673e7d9e6cae"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(openmesh)
 
 file(COPY
     "${openmesh_SOURCE_DIR}/src/OpenMesh/Core"

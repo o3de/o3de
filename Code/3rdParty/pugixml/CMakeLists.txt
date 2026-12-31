@@ -13,8 +13,8 @@ o3de_fetch_content(pugixml
     GIT "https://github.com/zeux/pugixml.git"
     GIT_HASH "c8033ce9d039e7f9d134877c363397b3cfe20816"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(pugixml)
 
 file(COPY
     "${pugixml_SOURCE_DIR}/src/pugixml.hpp"

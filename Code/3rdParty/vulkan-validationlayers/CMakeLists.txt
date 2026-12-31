@@ -13,8 +13,8 @@ o3de_fetch_content(vulkan-validationlayers
     GIT "https://github.com/KhronosGroup/Vulkan-ValidationLayers.git"
     GIT_HASH "317cff060893783f96d4174f50491e6374eb3714"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(vulkan-validationlayers)
 
 file(
     COPY "${vulkan-validationlayers_SOURCE_DIR}/layers/external/vma/vma.h"

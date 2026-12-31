@@ -14,8 +14,8 @@ o3de_fetch_content(lua
     GIT_HASH "7579fc9d7ed90240487251dfb69168f8e64e9294"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/lua.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(lua)
 
 file(COPY
     "${lua_SOURCE_DIR}/lauxlib.h"

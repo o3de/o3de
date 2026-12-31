@@ -14,8 +14,8 @@ o3de_fetch_content(miniaudio
     GIT "https://github.com/mackron/miniaudio.git"
     GIT_HASH "877ea4a7c2601c7b0f2a44e83dfac42e6470fea6"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(miniaudio)
 
 # Stage the headers at their existing SDK paths, including the relative includes used by the extras.
 set(miniaudio_include_dir "${CMAKE_BINARY_DIR}/include/miniaudio")

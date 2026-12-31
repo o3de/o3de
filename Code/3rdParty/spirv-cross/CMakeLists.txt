@@ -13,8 +13,8 @@ o3de_fetch_content(spirv-cross
     GIT "https://github.com/KhronosGroup/SPIRV-Cross.git"
     GIT_HASH "f11ba9f0b21ba8fc15153d50a2a1ae31ab1cf8f7"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(spirv-cross)
 
 o3de_disable_warnings()
 

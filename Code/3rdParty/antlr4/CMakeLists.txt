@@ -12,8 +12,8 @@ o3de_fetch_content(antlr4
     URL_HASH "c52fb2a90ae082ab5b5ec6b41f6c0e66f691962e4b4f772580e5da678fe51fed"
     GIT "https://github.com/antlr/antlr4.git"
     GIT_HASH "8e6fd9147b3c9d36b60e2b6656871a55227efb1b"
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(antlr4)
 
 set(antlr4_runtime_source_dir "${antlr4_SOURCE_DIR}/runtime/Cpp/runtime/src")
 set(antlr4_runtime_include_dir "${CMAKE_CURRENT_BINARY_DIR}/Include")

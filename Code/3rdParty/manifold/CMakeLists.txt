@@ -14,8 +14,8 @@ o3de_fetch_content(manifold
     GIT_HASH "32271a1a999ce721ffaf5ab10e9746ceeb696547"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/manifold.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(manifold)
 
 file(COPY
     "${manifold_SOURCE_DIR}/include/manifold"
