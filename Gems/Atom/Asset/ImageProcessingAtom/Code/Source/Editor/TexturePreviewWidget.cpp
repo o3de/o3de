@@ -145,7 +145,7 @@ namespace ImageProcessingAtomEditor
     {
         m_resolutionInfos = m_textureSetting->GetResolutionInfoForMipmap(m_platform);
         m_mipCount = (unsigned int)m_resolutionInfos.size();
-        if (m_currentMipIndex > (int)m_mipCount)
+        if (m_currentMipIndex >= (int)m_mipCount)
         {
             m_currentMipIndex = 0;
         }
