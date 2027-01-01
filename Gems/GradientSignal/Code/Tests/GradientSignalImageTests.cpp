@@ -54,6 +54,9 @@ namespace UnitTest
             float m_scaleRangeMax = 1.0f;
             GradientSignal::SamplingType m_samplingType = GradientSignal::SamplingType::Point;
 
+            // The pixel format of the source image. 
+            AZ::RHI::Format m_format = AZ::RHI::Format::R8G8B8A8_UNORM;
+
             static const AZ::Vector2 EndOfList;
         };
 
@@ -102,7 +105,8 @@ namespace UnitTest
             GradientSignal::ImageGradientConfig config;
             config.m_imageAsset = UnitTest::CreateSpecificPixelImageAsset(
                 test.m_imageSize, test.m_imageSize,
-                static_cast<AZ::u32>(test.m_pixel.GetX()), static_cast<AZ::u32>(test.m_pixel.GetY()), test.m_setPixelValues);
+                static_cast<AZ::u32>(test.m_pixel.GetX()), static_cast<AZ::u32>(test.m_pixel.GetY()),
+                AZStd::span<const AZ::u8>(test.m_setPixelValues, AZ::RHI::GetFormatComponentCount(test.m_format)), test.m_format);
             config.m_tiling = AZ::Vector2(test.m_tiling);
             config.m_channelToUse = test.m_channelToUse;
             config.m_customScaleType = test.m_customScaleType;
@@ -130,11 +134,8 @@ namespace UnitTest
             return entity;
         }
 
-        void RunPixelTest(const PixelTestSetup& test)
+        void ValidateGradientPixels(const PixelTestSetup& test, AZ::EntityId gradientEntityId)
         {
-            // Create the gradient entity with the proper configuration
-            auto entity = CreateGradientConfigEntity(test);
-
             // Build up a list of the locations that we expect to have non-zero values.
             AZStd::vector<AZ::Vector3> expectedPoints;
             for (const auto& expectedPoint : test.m_expectedPixels)
@@ -149,10 +150,18 @@ namespace UnitTest
 
             // Create a gradient sampler and run through a series of points to see if they match expectations.
             GradientSignal::GradientSampler gradientSampler;
-            gradientSampler.m_gradientId = entity->GetId();
+            gradientSampler.m_gradientId = gradientEntityId;
             TestPixels(
                 gradientSampler, test.m_validationSize, test.m_validationSize, test.m_stepSize, test.m_expectedSetPixelGradientValue,
                 expectedPoints);
+        }
+
+        void RunPixelTest(const PixelTestSetup& test)
+        {
+            // Create the gradient entity with the proper configuration
+            auto entity = CreateGradientConfigEntity(test);
+
+            ValidateGradientPixels(test, entity->GetId());
         }
     };
 
@@ -424,6 +433,150 @@ namespace UnitTest
         test.m_expectedSetPixelGradientValue = (terrariumBaseHeight + 32768.0f) / 65536.0f;
 
         RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelR)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Red                           // Use default Red channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelG)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Green                         // Use Green channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelB)
+    {
+        // Red, green and blue are all the same in a single-channel image, so each of them should read the one channel that exists
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Blue                          // Use Blue channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        RunPixelTest(test);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageChannelA)
+    {
+        // A single-channel image has no alpha channel, so it should not load
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, nothing is set
+            { PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Alpha                         // Use Alpha channel
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        // One error is expected, because the image doesn't have the requested data.
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        RunPixelTest(test);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedSingleChannelImageTerrarium)
+    {
+        // Terrarium needs separate red, green and blue channels, so a single-channel image should not load
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {200},                                // Source image:  4 x 4 with (0, 0) set to 200 in its only channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, nothing is set
+            { PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Terrarium                     // Use Terrarium format
+        };
+        test.m_format = AZ::RHI::Format::R8_UNORM;
+
+        // One error is expected, because the image doesn't have the requested data.
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        RunPixelTest(test);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+    }
+
+    TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedReloadWithMissingChannel)
+    {
+        // Its possible for an image to be set to reload with a different format or channel config
+        // than the existing one that was previously loaded.  When this happens, if the ner image is rejected
+        // we need to make sure that the old data isn't used for further queries and it behaves as if no image /
+        // invalid image is set.
+
+        // Same pixel setup as the above function.  Feed it a good image that we know works:
+        PixelTestSetup test =
+        {
+            4, AZ::Vector2(0, 0), {0, 0, 0, 200},                       // Source image:  4 x 4 with (0, 0) set to 200 in the alpha channel
+            4, 1.0f,                                                    // Mapped Shape:  4 x 4 with tiling (1.0, 1.0), unbounded
+            GradientSignal::WrappingType::None,
+            4, 1.0f, 200.0f/255.0f,                                     // Validate that in 4 x 4 range, only 0, 0 is set to 200/255
+            { AZ::Vector2(0, 0), PixelTestSetup::EndOfList },
+            true,                                                       // Enabled the advanced mode
+            GradientSignal::ChannelToUse::Alpha                         // Use Alpha channel
+        };
+
+        auto entity = CreateGradientConfigEntity(test);
+        ValidateGradientPixels(test, entity->GetId());
+
+        // Just so we don't cause an actual access violation during this test, 
+        // keep a refcount on the prior image:
+        GradientSignal::ImageGradientConfig config;
+        entity->FindComponent<GradientSignal::ImageGradientComponent>()->GetConfiguration(config);
+        const AZ::Data::Asset<AZ::RPI::StreamingImageAsset> originalImage = config.m_imageAsset;
+
+        // Prepare a replacement image that is missing required data, so that the gradient component
+        // will reject it.
+        const AZ::u8 setPixelValue[] = { 200 };
+        auto singleChannelImage = UnitTest::CreateSpecificPixelImageAsset(4, 4, 0, 0, setPixelValue, AZ::RHI::Format::R8_UNORM);
+
+        AZ_TEST_START_TRACE_SUPPRESSION;
+        AZ::Data::AssetBus::Event(originalImage.GetId(), &AZ::Data::AssetBus::Events::OnAssetReloaded, singleChannelImage);
+        AZ_TEST_STOP_TRACE_SUPPRESSION(1);
+
+        // We now expect the gradient to behave as if there isn't an image set:
+        PixelTestSetup emptyTest = test;
+        emptyTest.m_expectedPixels[0] = PixelTestSetup::EndOfList;
+        ValidateGradientPixels(emptyTest, entity->GetId());
+
+        // Just to be extra thorough, reload the original, and set it, so that we can prove that it doesn't 
+        // get into some weird state that is unrecoverable after a failed image reload:
+        AZ::Data::AssetBus::Event(originalImage.GetId(), &AZ::Data::AssetBus::Events::OnAssetReloaded, originalImage);
+        ValidateGradientPixels(test, entity->GetId());
     }
 
     TEST_F(GradientSignalImageTestsFixture, ImageGradientComponentAdvancedManualScale)

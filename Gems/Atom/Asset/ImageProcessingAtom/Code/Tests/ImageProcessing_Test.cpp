@@ -900,6 +900,67 @@ namespace UnitTest
         checkMip(1, mip1);
     }
 
+    TEST_F(ImageProcessingTest, GeoTiffHeightsAreNormalized)
+    {
+        // The source image is 4x1 with 1 channel ("Band")
+        // Pixel values are:  -2.0 , 0.0 , 6.0, and FLOAT_MIN (meaning 'no data')
+        // When these values are normalized between 0 - 1, they should be 0.0, 0.25, 1.0, and 0.0.
+        // The "ModelPixelScale" in the image is [1, 1, 3.0]
+      
+        // The current loader multiplies each band by the Z scale and then normalizes the first band.
+        // However, we only have 1 band in the test image, so the multiplication operation is hidden by the
+        // normalization, and we end up with a single result between 0-1.
+        const auto path = m_testFileFolder / "elevation.tif";
+        IImageObjectPtr image(LoadImageFromFile(path.Native()));
+        ASSERT_TRUE(image);
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R32F);
+        ASSERT_EQ(image->GetPixelCount(0), 4);
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        image->GetImagePointer(0, data, pitch);
+        const auto* values = reinterpret_cast<const float*>(data);
+        EXPECT_FLOAT_EQ(values[0], 0.0f);
+        EXPECT_FLOAT_EQ(values[1], 0.25f);
+        EXPECT_FLOAT_EQ(values[2], 1.0f);
+        EXPECT_FLOAT_EQ(values[3], 0.0f);
+    }
+
+    TEST_F(ImageProcessingTest, GeoTiffMultiBandLoadsExpectedValues)
+    {
+        // The source image has 2 bands (channels, so red, and green technically) and is a 2x1 image.
+        // Band 0:
+        //   10.0  20.0
+        // Band 1:
+        //    5.0  25.0
+        // The "ModelPixelScale" in the image is [1, 1, 2.0]
+        // While all bands are multiplied by the Z scale (2.0), only the first band
+        // is normalized between 0-1.  When normalizing, it uses the the min and max of all bands,
+        // so in this case, the min would end up being band 1's min and max, not band 0.
+        // This is why we end up with 0.25 and 0.75 being the results in the final image for band 0,
+        // not 0.0 and 1.0
+
+        const auto path = m_testFileFolder / "elevation_multiband.tif";
+        IImageObjectPtr image(LoadImageFromFile(path.Native()));
+        ASSERT_TRUE(image);
+        ASSERT_EQ(image->GetPixelFormat(), ePixelFormat_R32G32B32A32F);
+        ASSERT_EQ(image->GetPixelCount(0), 2);
+        AZ::u8* data = nullptr;
+        AZ::u32 pitch = 0;
+        image->GetImagePointer(0, data, pitch);
+        const auto* values = reinterpret_cast<const float*>(data);
+
+        // The result is a 2x1 image with 4 channels per pixel, with each pixel being a full
+        // R G B A (32bit float)
+        //                            Band 0    Band 1   Default Default
+        constexpr float expected[] = { 0.25f,   10.0f,     0.0f, 1.0f,    // Pixel 0 (R G B A)
+                                       0.75f,   50.0f,     0.0f, 1.0f };  // Pixel 1 (R G B A)
+       
+        for (size_t i = 0; i < AZStd::size(expected); ++i)
+        {
+            EXPECT_FLOAT_EQ(values[i], expected[i]) << "index " << i;
+        }
+    }
+
     TEST_F(ImageProcessingTest, ExrLoader_LoadsSingleAndPartialRgbaChannelLayouts)
     {
         AZ::Test::ScopedAutoTempDirectory tempDirectory;
