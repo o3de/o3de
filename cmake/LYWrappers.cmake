@@ -311,8 +311,8 @@ function(ly_add_target)
             # see https://cmake.org/cmake/help/latest/prop_tgt/UNITY_BUILD_RELOCATABLE.html
             # This can help when using compiler caches like ccache, because fewer full absolute paths
             # are written into the unity files.
-            # We don't apply this to targets with generated sources since those would be included with
-            # "../../.." relative paths, which makes the full path longer than the MSVC limit anyway.
+            # We don't apply this to targets with generated sources that could the filespaths in the unity file
+            # to exceed the maximum path length limit due to repeated ../../.. usage
             if(NOT ly_add_target_AUTOMOC AND NOT ly_add_target_AUTOGEN_RULES AND NOT ly_add_target_GENERATED_FILES)
                 set_target_properties(${ly_add_target_NAME} PROPERTIES UNITY_BUILD_RELOCATABLE ON)
             endif()

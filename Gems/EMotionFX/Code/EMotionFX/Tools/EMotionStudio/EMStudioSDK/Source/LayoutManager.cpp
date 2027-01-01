@@ -122,7 +122,7 @@ namespace EMStudio
         header.m_emfxVersionLow = EMotionFX::GetEMotionFX().GetLowVersion();
 
         azstrcpy(header.m_emfxCompileDate, 64, EMotionFX::GetEMotionFX().GetCompilationDate());
-        azstrcpy(header.m_compileDate, 64, MCORE_DATE);
+        azstrcpy(header.m_compileDate, 64, __DATE__);
         azstrcpy(header.m_description, 256, "");
 
         header.m_layoutVersionHigh = 0;

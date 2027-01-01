@@ -109,7 +109,7 @@ namespace EMotionFX
         BuildLowVersionString(lowVersionString);
 
         m_versionString = AZStd::string::format("EMotion FX v%d.%s RC4", EMFX_HIGHVERSION, lowVersionString.c_str());
-        m_compilationDate        = MCORE_DATE;
+        m_compilationDate        = __DATE__;
         m_highVersion            = EMFX_HIGHVERSION;
         m_lowVersion             = EMFX_LOWVERSION;
         m_importer               = nullptr;
