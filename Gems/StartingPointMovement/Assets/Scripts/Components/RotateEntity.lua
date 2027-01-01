@@ -31,7 +31,7 @@ function RotateEntity:ApplyRotation(floatValue)
     local localTM = TransformBus.Event.GetWorldTM(self.entityId)
     local translation = localTM:GetTranslation()
     localTM:SetTranslation(Vector3(0,0,0))
-    local scale = localTM:ExtractScale()
+    local scale = localTM:ExtractUniformScale()
     
     if not self.Properties.IsRelative then
         axisOfRotation = axisOfRotation * localTM
@@ -41,8 +41,8 @@ function RotateEntity:ApplyRotation(floatValue)
     local rotationAmount = floatValue * dt * Math.DegToRad(self.Properties.RotationSpeed)
     
     local finalTM = localTM * Transform.CreateFromQuaternion(Quaternion.CreateFromAxisAngle(axisOfRotation, rotationAmount):GetNormalized())
-    finalTM:SetPosition(translation)
-    finalTM:MultiplyByScale(scale)
+    finalTM:SetTranslation(translation)
+    finalTM:MultiplyByUniformScale(scale)
     TransformBus.Event.SetWorldTM(self.entityId, finalTM)
 end
 

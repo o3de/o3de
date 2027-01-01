@@ -29,7 +29,7 @@ function AddPhysicsImpulse:AddImpulse(vectorValue)
     if self.Properties.IsRelative then
         local localTM = TransformBus.Event.GetWorldTM(self.entityId)
         localTM:SetTranslation(Vector3(0,0,0))
-        localTM:ExtractScale()
+        localTM:ExtractUniformScale()
         PhysicsComponentRequestBus.Event.AddImpulse(self.entityId, localTM * (vectorValue*self.Properties.ImpulseScale))
     else
         PhysicsComponentRequestBus.Event.AddImpulse(self.entityId, vectorValue*self.Properties.ImpulseScale)
