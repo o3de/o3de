@@ -35,7 +35,7 @@ ly_add_target(
     BUILD_DEPENDENCIES
         PUBLIC
             AZ::AzCore
-            3rdParty::imgui
+            3rdParty::DearImGui
 )
 
 # Here add ${gem_name} target, it depends on the Private Object library and Public API interface

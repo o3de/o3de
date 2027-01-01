@@ -55,9 +55,8 @@ file(COPY
 o3de_disable_warnings()
 
 ly_add_target(
-    NAME imgui ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
+    NAME DearImGui ${PAL_TRAIT_MONOLITHIC_DRIVEN_LIBRARY_TYPE}
     NAMESPACE 3rdParty
-    OUTPUT_NAME DearImGui
     NO_UNITY
     FILES_CMAKE files.cmake
     INCLUDE_DIRECTORIES
@@ -78,13 +77,14 @@ ly_add_target(
             AZ::AzCore
 )
 
-set_target_properties(imgui PROPERTIES
+set_target_properties(DearImGui PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     SYSTEM TRUE
 )
 
 include(GenerateExportHeader)
-generate_export_header(imgui
+generate_export_header(DearImGui
+    BASE_NAME imgui
     EXPORT_MACRO_NAME IMGUI_API
     EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/Include/imgui/imgui_export.h"
 )
@@ -94,5 +94,5 @@ ly_install_files(
         LICENSE.txt
         PackageInfo.json
         ${imgui_debugger_files}
-    DESTINATION Code/3rdParty/imgui
+    DESTINATION Code/3rdParty/dearimgui
 )

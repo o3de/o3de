@@ -16,7 +16,7 @@ ly_add_target(
         INTERFACE Include
     BUILD_DEPENDENCIES
         INTERFACE
-            3rdParty::imgui
+            3rdParty::DearImGui
             AZ::AzFramework
 )
 

@@ -3,7 +3,7 @@
 If your project uses the ImGui gem, you can keep linking `Gem::ImGui.imguilib`.
 It now forwards to `Gem::ImGui.Headers`, which provides the gem headers and links Dear ImGui.
 
-For new code, please link `Gem::ImGui.Headers` if you use gem headers like `<ImGuiBus.h>`, or `3rdParty::imgui` if you only need Dear ImGui. Include `<imgui/imgui.h>` directly wherever you use Dear ImGui types or functions.
+For new code, please link `Gem::ImGui.Headers` if you use gem headers like `<ImGuiBus.h>`, or `3rdParty::DearImGui` if you only need Dear ImGui. Include `<imgui/imgui.h>` directly wherever you use Dear ImGui types or functions.
 
 When you rebuild against 1.93.1, check for these API changes.
 
