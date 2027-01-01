@@ -13,8 +13,8 @@ o3de_fetch_content(cli11
     GIT "https://github.com/CLIUtils/CLI11.git"
     GIT_HASH "37bb6edc5317e99af72ef48405e65d9ca5218861"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(cli11)
 
 file(COPY "${cli11_SOURCE_DIR}/include/CLI" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Include")
 

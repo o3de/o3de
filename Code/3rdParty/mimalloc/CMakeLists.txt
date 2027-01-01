@@ -13,8 +13,8 @@ o3de_fetch_content(mimalloc
     GIT "https://github.com/microsoft/mimalloc.git"
     GIT_HASH "d152301e379fd5040408a9a1f60b4b0db9811ab4"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(mimalloc)
 
 file(
     COPY "${mimalloc_SOURCE_DIR}/include/"

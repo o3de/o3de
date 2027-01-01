@@ -14,8 +14,8 @@ o3de_fetch_content(zstd
     GIT_HASH "916e8e70b33317d469a41ee837e47317807815c8"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/zstd.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(zstd)
 
 file(COPY
     "${zstd_SOURCE_DIR}/lib/zstd.h"

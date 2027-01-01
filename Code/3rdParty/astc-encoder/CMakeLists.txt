@@ -13,8 +13,8 @@ o3de_fetch_content(astc-encoder
     GIT "https://github.com/ARM-software/astc-encoder.git"
     GIT_HASH "0affb51aaf0e0de3a8b038fa32487d59754a1eed"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(astc-encoder)
 
 file(COPY
     "${astc-encoder_SOURCE_DIR}/Source/astcenc.h"

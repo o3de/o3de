@@ -13,8 +13,8 @@ o3de_fetch_content(zlib
     GIT "https://github.com/madler/zlib.git"
     GIT_HASH "99623ef7097352da7993ba614161fd6a311e046e"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(zlib)
 
 file(COPY
     "${zlib_SOURCE_DIR}/zlib.h"

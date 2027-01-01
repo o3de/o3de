@@ -13,8 +13,8 @@ o3de_fetch_content(png
     GIT "https://github.com/pnggroup/libpng.git"
     GIT_HASH "cd952f49f95bb27154ae77dbb103032d95f6e580"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(png)
 
 file(COPY
     "${png_SOURCE_DIR}/png.h"

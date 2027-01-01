@@ -13,8 +13,8 @@ o3de_fetch_content(opusfile
     GIT "https://github.com/xiph/opusfile.git"
     GIT_HASH "a55c164e9891a9326188b7d4d216ec9a88373739"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(opusfile)
 
 file(COPY
     "${opusfile_SOURCE_DIR}/include/opusfile.h"

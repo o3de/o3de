@@ -16,8 +16,8 @@ o3de_fetch_content(imgui
     GIT_HASH "1ddd7ee13d12cf2663ca175141e38398fab39711"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/imgui.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(imgui)
 
 file(COPY
     "${imgui_SOURCE_DIR}/imconfig.h"

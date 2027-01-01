@@ -10,8 +10,8 @@ o3de_fetch_content(sqlite
     LICENSE "blessing"
     URL "https://sqlite.org/2026/sqlite-amalgamation-3540100.zip"
     URL_HASH "0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9"
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(sqlite)
 
 o3de_disable_warnings()
 

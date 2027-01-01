@@ -13,8 +13,8 @@ o3de_fetch_content(directx-headers
     GIT "https://github.com/microsoft/DirectX-Headers.git"
     GIT_HASH "61c7718954ec73dbdd43c723240fe1a0452a3724"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(directx-headers)
 
 file(
     COPY "${directx-headers_SOURCE_DIR}/include/"

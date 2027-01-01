@@ -13,8 +13,8 @@ o3de_fetch_content(vulkan-utility-libraries
     GIT "https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git"
     GIT_HASH "57f01541b3959f2528f769043396e882851a7e75"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(vulkan-utility-libraries)
 
 file(
     COPY "${vulkan-utility-libraries_SOURCE_DIR}/include/"

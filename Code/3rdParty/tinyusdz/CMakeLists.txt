@@ -14,8 +14,8 @@ o3de_fetch_content(tinyusdz
     GIT_HASH "6050eef932f7d2788656d63297aa488fb0961ed1"
     PATCH_FILES "${CMAKE_CURRENT_LIST_DIR}/tinyusdz.patch"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(tinyusdz)
 
 file(COPY
     "${tinyusdz_SOURCE_DIR}/src/"

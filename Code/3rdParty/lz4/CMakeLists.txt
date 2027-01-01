@@ -13,8 +13,8 @@ o3de_fetch_content(lz4
     GIT "https://github.com/lz4/lz4.git"
     GIT_HASH "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(lz4)
 
 file(COPY
     "${lz4_SOURCE_DIR}/lib/lz4.c"

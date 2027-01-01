@@ -13,8 +13,8 @@ o3de_fetch_content(libsamplerate
     GIT "https://github.com/libsndfile/libsamplerate.git"
     GIT_HASH "c96f5e3de9c4488f4e6c97f59f5245f22fda22f7"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(libsamplerate)
 
 file(
     COPY "${libsamplerate_SOURCE_DIR}/include/samplerate.h"

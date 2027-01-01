@@ -13,8 +13,8 @@ o3de_fetch_content(rapidjson
     GIT "https://github.com/Tencent/rapidjson.git"
     GIT_HASH "24b5e7a8b27f42fa16b96fc70aade9106cf7102f"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(rapidjson)
 
 file(
     COPY "${rapidjson_SOURCE_DIR}/include/rapidjson"

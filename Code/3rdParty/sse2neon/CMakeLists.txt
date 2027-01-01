@@ -13,8 +13,8 @@ o3de_fetch_content(sse2neon
     GIT "https://github.com/DLTcollab/sse2neon.git"
     GIT_HASH "92f6de174717aef09033ad21568d5bb9e5470404"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(sse2neon)
 
 file(COPY
     "${sse2neon_SOURCE_DIR}/sse2neon.h"

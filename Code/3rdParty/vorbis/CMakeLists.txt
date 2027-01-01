@@ -13,8 +13,8 @@ o3de_fetch_content(vorbis
     GIT "https://github.com/xiph/vorbis.git"
     GIT_HASH "0657aee69dec8508a0011f47f3b69d7538e9d262"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(vorbis)
 
 file(COPY
     "${vorbis_SOURCE_DIR}/include/vorbis"

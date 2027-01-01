@@ -13,8 +13,8 @@ o3de_fetch_content(d3d12-memory-allocator
     GIT "https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator.git"
     GIT_HASH "600949266be004553f74c9ef809384380a9d44cf"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(d3d12-memory-allocator)
 
 file(
     COPY "${d3d12-memory-allocator_SOURCE_DIR}/include/"

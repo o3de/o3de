@@ -13,8 +13,8 @@ o3de_fetch_content(xxhash
     GIT "https://github.com/Cyan4973/xxHash.git"
     GIT_HASH "c87183a77d67f7d37e3d2d1b7eaac5e7c695e4f0"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(xxhash)
 
 file(
     COPY "${xxhash_SOURCE_DIR}/xxhash.h"

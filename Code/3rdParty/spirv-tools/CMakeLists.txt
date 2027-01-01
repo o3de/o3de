@@ -13,8 +13,8 @@ o3de_fetch_content(spirv-tools
     GIT "https://github.com/KhronosGroup/SPIRV-Tools.git"
     GIT_HASH "ef96ed763b43b59b33b31b362f09a02b729fa1c9"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(spirv-tools)
 
 file(
     COPY "${spirv-tools_SOURCE_DIR}/include/"

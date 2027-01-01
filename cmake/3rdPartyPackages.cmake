@@ -623,12 +623,7 @@ function(ly_enable_package package_name)
         
         if(${package_name}_VALIDATED)
             set_property(GLOBAL PROPERTY LY_${package_name}_VALIDATED TRUE)
-            # this message is unconditional as it will help prove that the package even was
-            # attempted to be mounted using our package system.  In the absence of this message
-            # its going to be difficult to know why a package is missing in the logs
-            # its also consistent with cmake's other messages, like
-            # 'using Windows Target SDK xxxxx' or 'using clang  xyz'
-            message(STATUS "Using package ${DOWNLOAD_LOCATION}/${package_name}")
+            message(VERBOSE "Using package ${DOWNLOAD_LOCATION}/${package_name}")
             # if the package goes missing, we will reconfigure:
             # note that this is already likely the case, if you ever use find_package, but this can help when
             # the package contains nothing cmake-related, for example, its just extra tools or assets or 
@@ -754,11 +749,12 @@ endfunction()
 # Downloads are cached in LY_PACKAGE_DOWNLOAD_CACHE_LOCATION/<name>/
 # NO_ADD_SUBDIR populates sources without configuring the upstream CMakeLists.txt.
 # It cannot be combined with an explicit SOURCE_SUBDIR.
+# MAKE_AVAILABLE calls FetchContent_MakeAvailable(<name>) immediately. Omit it to set
+# build options before calling FetchContent_MakeAvailable(<name>) yourself.
 #
-# NOTE: This function only calls FetchContent_Declare.
-# The caller must call FetchContent_MakeAvailable(<name>) after setting any desired build options.
+# Patched packages are populated in a separate CMake script so their entire working directory can be reset.
 function(o3de_fetch_content arg_NAME)
-    set(options NO_ADD_SUBDIR)
+    set(options NO_ADD_SUBDIR MAKE_AVAILABLE)
     set(oneValueArgs
         VERSION # Human-readable version string (e.g. "v1.15.2")
         LICENSE # License identifier (e.g. "BSD-3-Clause", "MIT")
@@ -781,11 +777,19 @@ function(o3de_fetch_content arg_NAME)
     endif()
 
     include(FetchContent)
+    string(TOLOWER "${arg_NAME}" name_lower)
+    _o3de_declare_fetch_content()
 
-    # Common args shared by both URL and GIT paths
-    # Note: do NOT initialize to "" - that creates an empty list element which
-    # would insert a spurious empty argument into FetchContent_Declare.
-    set(fc_args)
+    if(arg_MAKE_AVAILABLE)
+        FetchContent_MakeAvailable(${arg_NAME})
+        return(PROPAGATE ${name_lower}_SOURCE_DIR ${name_lower}_BINARY_DIR ${name_lower}_POPULATED)
+    endif()
+endfunction()
+
+# Use the caller's parsed arguments in a separate function so early returns still allow MAKE_AVAILABLE.
+function(_o3de_declare_fetch_content)
+    # New sources need fresh timestamps so incremental builds recompile them (CMP0135).
+    set(fc_args DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 
     if(arg_NO_ADD_SUBDIR)
         if("SOURCE_SUBDIR" IN_LIST arg_UNPARSED_ARGUMENTS)
@@ -794,109 +798,22 @@ function(o3de_fetch_content arg_NAME)
         list(APPEND fc_args SOURCE_SUBDIR "no-add-subdir")
     endif()
 
-    # Stamp extracted files with the extraction time, matching CMP0135 NEW (see cmake/Policy.cmake).
-    # Keeping the archive's own timestamps makes a newly extracted version look older than the
-    # object files built from the previous one, so a version bump silently links stale objects
-    # against the new headers instead of recompiling.
-    list(APPEND fc_args DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
+    list(APPEND fc_args ${arg_UNPARSED_ARGUMENTS})
 
-    # Forward any extra arguments we don't explicitly handle
-    if(arg_UNPARSED_ARGUMENTS)
-        list(APPEND fc_args ${arg_UNPARSED_ARGUMENTS})
+    string(TOUPPER "${arg_NAME}" name_upper)
+    get_property(declared GLOBAL PROPERTY "O3DE_FETCHCONTENT_${name_lower}_DECLARED")
+    FetchContent_GetProperties(${arg_NAME} POPULATED populated)
+    if(declared OR populated)
+        return()
     endif()
+    set_property(GLOBAL PROPERTY "O3DE_FETCHCONTENT_${name_lower}_DECLARED" TRUE)
 
-    if(arg_PATCH_FILES)
-        list(FIND arg_UNPARSED_ARGUMENTS "PATCH_COMMAND" patch_command_index)
-        list(FIND arg_PATCH_FILES "PATCH_COMMAND" patch_command_in_files_index)
-        if(NOT patch_command_index EQUAL -1 OR NOT patch_command_in_files_index EQUAL -1)
-            message(FATAL_ERROR "PATCH_FILES and PATCH_COMMAND cannot both be specified.")
-        endif()
-
-        list(APPEND fc_args PATCH_COMMAND ${LY_PYTHON_CMD} "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py" ${arg_PATCH_FILES})
+    if("PATCH_FILES" IN_LIST arg_KEYWORDS_MISSING_VALUES OR (DEFINED arg_PATCH_FILES AND arg_PATCH_FILES STREQUAL ""))
+        message(FATAL_ERROR "${arg_NAME} requires at least one file after PATCH_FILES.")
     endif()
-
-    # Set up cache directory for downloads
-    set(download_cache_dir "")
-    if(LY_PACKAGE_DOWNLOAD_CACHE_LOCATION)
-        set(download_cache_dir "${LY_PACKAGE_DOWNLOAD_CACHE_LOCATION}/${arg_NAME}")
+    if(arg_PATCH_FILES AND ("PATCH_COMMAND" IN_LIST arg_UNPARSED_ARGUMENTS OR "PATCH_COMMAND" IN_LIST arg_PATCH_FILES))
+        message(FATAL_ERROR "PATCH_FILES and PATCH_COMMAND cannot both be specified.")
     endif()
-
-    # Try URL-based download first
-    set(url_download_succeeded FALSE)
-    if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
-        foreach(current_url IN LISTS arg_URL)
-            get_filename_component(url_filename "${current_url}" NAME)
-            if(download_cache_dir)
-                set(target_file "${download_cache_dir}/${arg_URL_HASH}-${url_filename}")
-            else()
-                set(target_file "${CMAKE_BINARY_DIR}/downloads/${arg_NAME}/${arg_URL_HASH}-${url_filename}")
-            endif()
-
-            # Check if we already have the file with the correct hash
-            set(need_download TRUE)
-            if(EXISTS "${target_file}")
-                file(SHA256 "${target_file}" existing_hash)
-                if("${existing_hash}" STREQUAL "${arg_URL_HASH}")
-                    ly_package_message(STATUS "Cached archive matches expected hash, reusing ${target_file}")
-                    set(need_download FALSE)
-                    set(url_download_succeeded TRUE)
-                else()
-                    ly_package_message(STATUS "Cached archive hash mismatch, re-downloading from ${current_url}")
-                    file(REMOVE "${target_file}")
-                endif()
-            endif()
-
-            if(need_download)
-                message(VERBOSE "Attempting URL download from ${current_url}")
-                get_filename_component(target_dir "${target_file}" DIRECTORY)
-                file(MAKE_DIRECTORY "${target_dir}")
-
-                download_file(
-                    URL "${current_url}"
-                    TARGET_FILE "${target_file}"
-                    EXPECTED_HASH "${arg_URL_HASH}"
-                    RESULTS download_results
-                )
-
-                list(GET download_results 0 download_code)
-                if(download_code EQUAL 0)
-                    set(url_download_succeeded TRUE)
-                else()
-                    list(REMOVE_AT download_results 0)
-                    message(WARNING "Failed to download from ${current_url}: ${download_results}")
-                    file(REMOVE "${target_file}")
-                endif()
-            endif()
-
-            if(url_download_succeeded)
-                break()
-            endif()
-        endforeach()
-    endif()
-
-    if(url_download_succeeded)
-        # Use the successfully downloaded/cached archive via url.
-        # The archive is already in the cache at target_file, so we hand FetchContent
-        # a file:// path directly - no DOWNLOAD_DIR is needed for a local file.
-        list(APPEND fc_args
-            URL "file://${target_file}"
-            URL_HASH "SHA256=${arg_URL_HASH}"
-        )
-    elseif(arg_GIT)
-        list(APPEND fc_args
-            GIT_REPOSITORY "${arg_GIT}"
-            GIT_TAG "${arg_GIT_HASH}"
-        )
-
-        # Warn only if url downloads actually failed (not if intentionally skipped)
-        if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
-            message(WARNING "All url downloads failed, falling back to git clone from ${arg_GIT}")
-        endif()
-    else()
-        message(FATAL_ERROR "All URL downloads failed and no GIT was provided as fallback.")
-    endif()
-
-    FetchContent_Declare(${arg_NAME} ${fc_args})
 
     set(status_msg "Using package ${arg_NAME}")
     if(arg_VERSION)
@@ -905,8 +822,186 @@ function(o3de_fetch_content arg_NAME)
     if(arg_LICENSE)
         string(APPEND status_msg " (${arg_LICENSE})")
     endif()
-
     message(STATUS "${status_msg}")
+
+    if(FETCHCONTENT_SOURCE_DIR_${name_upper})
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
+    endif()
+
+    set(package_dir "${FETCHCONTENT_BASE_DIR}/${name_lower}")
+    set(stamp "${package_dir}/.patched")
+    set(pending "${package_dir}/.patching")
+    set(owner "FetchContent package ${name_lower}")
+    # The first line identifies the owner. Only a completed record can validate a cache hit.
+    set(record "")
+    if(EXISTS "${stamp}" AND NOT IS_SYMLINK "${stamp}" AND NOT IS_DIRECTORY "${stamp}")
+        file(STRINGS "${stamp}" record ENCODING UTF-8)
+    elseif(EXISTS "${pending}" AND NOT IS_SYMLINK "${pending}" AND NOT IS_DIRECTORY "${pending}")
+        file(STRINGS "${pending}" record LIMIT_COUNT 1)
+    endif()
+    list(POP_FRONT record previous_owner previous_digest)
+
+    # An empty patch list must also reset a previously patched package.
+    set(populate_script "")
+    if(arg_PATCH_FILES OR previous_owner STREQUAL owner)
+        if("SOURCE_DIR" IN_LIST arg_UNPARSED_ARGUMENTS)
+            message(FATAL_ERROR "Use FETCHCONTENT_SOURCE_DIR_${name_upper} to supply prepared sources for ${arg_NAME}.")
+        endif()
+        if(NOT name_lower MATCHES "^[a-z0-9_+-][a-z0-9_.+-]*$" OR NOT IS_ABSOLUTE "${FETCHCONTENT_BASE_DIR}"
+            OR IS_SYMLINK "${package_dir}" OR (EXISTS "${package_dir}" AND NOT previous_owner STREQUAL owner))
+            message(FATAL_ERROR "Refusing to replace unmanaged package directory: ${package_dir}")
+        endif()
+
+        FetchContent_Declare(${arg_NAME} ${fc_args}
+            SOURCE_DIR "${package_dir}/src"
+            BINARY_DIR "${package_dir}/build"
+            SUBBUILD_DIR "${package_dir}/build/populate"
+        )
+        set(populate_script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Tools/PopulatePackage.cmake")
+        set(patcher "${LY_ROOT_FOLDER}/cmake/Tools/apply_patch.py")
+        set(patch_files "")
+        foreach(path IN LISTS arg_PATCH_FILES)
+            cmake_path(ABSOLUTE_PATH path NORMALIZE)
+            if(NOT EXISTS "${path}" OR IS_DIRECTORY "${path}")
+                message(FATAL_ERROR "Missing patch file for ${arg_NAME}: ${path}")
+            endif()
+            list(APPEND patch_files "${path}")
+        endforeach()
+
+        set(inputs "${arg_GIT};${arg_GIT_HASH}")
+        if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
+            string(APPEND inputs ";${arg_URL_HASH}")
+        endif()
+        foreach(path IN ITEMS "${populate_script}" "${patcher}" ${patch_files})
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+            file(SHA256 "${path}" hash)
+            string(APPEND inputs ";${hash}")
+        endforeach()
+        string(SHA256 digest "${inputs}")
+
+        if(patch_files)
+            cmake_language(GET_MESSAGE_LOG_LEVEL log_level)
+            set(verbose "")
+            if(log_level MATCHES "^(VERBOSE|DEBUG|TRACE)$" OR O3DE_FETCHCONTENT_MESSAGE_LEVEL MATCHES "^(VERBOSE|DEBUG|TRACE)$")
+                set(verbose --verbose)
+                message(STATUS "Patches for ${arg_NAME}: ${patch_files}")
+            endif()
+        endif()
+
+        foreach(output IN LISTS record)
+            if(NOT EXISTS "${package_dir}/src/${output}")
+                unset(previous_digest)
+                break()
+            endif()
+        endforeach()
+
+        # A branch or tag can move without changing its name.
+        string(LENGTH "${arg_GIT_HASH}" revision_length)
+        if(EXISTS "${package_dir}/src/.git" AND NOT (revision_length EQUAL 40 AND arg_GIT_HASH MATCHES "^[0-9a-fA-F]+$")
+            AND NOT FETCHCONTENT_FULLY_DISCONNECTED AND NOT FETCHCONTENT_UPDATES_DISCONNECTED
+            AND NOT FETCHCONTENT_UPDATES_DISCONNECTED_${name_upper})
+            unset(previous_digest)
+        endif()
+        if(previous_digest STREQUAL digest)
+            file(GLOB contents "${package_dir}/src/*")
+            if(contents)
+                return()
+            endif()
+        endif()
+        if(FETCHCONTENT_FULLY_DISCONNECTED)
+            message(FATAL_ERROR "No matching patched sources for ${arg_NAME}. Reconfigure with FETCHCONTENT_FULLY_DISCONNECTED=OFF.")
+        endif()
+    elseif(FETCHCONTENT_FULLY_DISCONNECTED)
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
+    endif()
+
+    set(archive "")
+    if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
+        _o3de_fetch_archive(archive "${arg_NAME}" "${arg_URL_HASH}" ${arg_URL})
+    endif()
+    if(archive)
+        list(APPEND fc_args URL "file://${archive}" URL_HASH "SHA256=${arg_URL_HASH}")
+    elseif(arg_GIT)
+        if(arg_URL AND NOT O3DE_FETCHCONTENT_FORCE_GIT)
+            message(WARNING "All url downloads failed, falling back to git clone from ${arg_GIT}")
+        endif()
+        list(APPEND fc_args GIT_REPOSITORY "${arg_GIT}" GIT_TAG "${arg_GIT_HASH}")
+    else()
+        message(FATAL_ERROR "All URL downloads failed and no GIT was provided as fallback.")
+    endif()
+
+    if(NOT populate_script)
+        FetchContent_Declare(${arg_NAME} ${fc_args})
+        return()
+    endif()
+
+    if(previous_owner STREQUAL owner)
+        if(EXISTS "${stamp}")
+            file(RENAME "${stamp}" "${pending}")
+        endif()
+        file(REMOVE_RECURSE "${package_dir}")
+    endif()
+    if(EXISTS "${package_dir}")
+        message(FATAL_ERROR "Could not reset ${package_dir}")
+    endif()
+    file(WRITE "${pending}" "${owner}\n${digest}\n")
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCMAKE_GENERATOR=${CMAKE_GENERATOR}"
+            "-DCMAKE_GENERATOR_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+            "-DCMAKE_GENERATOR_TOOLSET=${CMAKE_GENERATOR_TOOLSET}"
+            "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+            "-Dpackage_name=${name_lower}"
+            "-Dpopulate_args=${fc_args}"
+            -P "${populate_script}"
+        WORKING_DIRECTORY "${package_dir}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(REMOVE_RECURSE "${package_dir}/populate")
+    if(patch_files)
+        execute_process(
+            COMMAND ${LY_PYTHON_CMD} "${patcher}" ${verbose} --record "${pending}" ${patch_files}
+            WORKING_DIRECTORY "${package_dir}/src"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+    endif()
+    file(RENAME "${pending}" "${stamp}")
+endfunction()
+
+function(_o3de_fetch_archive result name hash)
+    if(LY_PACKAGE_DOWNLOAD_CACHE_LOCATION)
+        set(cache_dir "${LY_PACKAGE_DOWNLOAD_CACHE_LOCATION}/${name}")
+    else()
+        set(cache_dir "${CMAKE_BINARY_DIR}/downloads/${name}")
+    endif()
+
+    foreach(url IN LISTS ARGN)
+        get_filename_component(filename "${url}" NAME)
+        set(archive "${cache_dir}/${hash}-${filename}")
+        if(EXISTS "${archive}")
+            file(SHA256 "${archive}" existing_hash)
+            if(existing_hash STREQUAL hash)
+                ly_package_message(STATUS "Cached archive matches expected hash, reusing ${archive}")
+                set(${result} "${archive}" PARENT_SCOPE)
+                return()
+            endif()
+            ly_package_message(STATUS "Cached archive hash mismatch, re-downloading from ${url}")
+            file(REMOVE "${archive}")
+        endif()
+
+        message(VERBOSE "Attempting URL download from ${url}")
+        file(MAKE_DIRECTORY "${cache_dir}")
+        download_file(URL "${url}" TARGET_FILE "${archive}" EXPECTED_HASH "${hash}" RESULTS download_results)
+        list(POP_FRONT download_results download_code)
+        if(download_code EQUAL 0)
+            set(${result} "${archive}" PARENT_SCOPE)
+            return()
+        endif()
+        message(WARNING "Failed to download from ${url}: ${download_results}")
+        file(REMOVE "${archive}")
+    endforeach()
 endfunction()
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)

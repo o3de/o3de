@@ -13,8 +13,8 @@ o3de_fetch_content(draco
     GIT "https://github.com/google/draco.git"
     GIT_HASH "554628821c3448319d7d4ae48db170b8c63e1aaf"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(draco)
 
 file(COPY
     "${draco_SOURCE_DIR}/src/draco"

@@ -13,8 +13,8 @@ o3de_fetch_content(meshoptimizer
     GIT "https://github.com/zeux/meshoptimizer.git"
     GIT_HASH "9e1f07b159d3cb777f1c67ed31fc11fd117986f4"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(meshoptimizer)
 
 file(
     COPY "${meshoptimizer_SOURCE_DIR}/src/meshoptimizer.h"

@@ -13,8 +13,8 @@ o3de_fetch_content(v-hacd
     GIT "https://github.com/kmammou/v-hacd.git"
     GIT_HASH "22ec20a7f8ea221ab600df869369b9c6a258cb10"
     NO_ADD_SUBDIR
+    MAKE_AVAILABLE
 )
-FetchContent_MakeAvailable(v-hacd)
 
 file(
     COPY "${v-hacd_SOURCE_DIR}/include/VHACD.h"
