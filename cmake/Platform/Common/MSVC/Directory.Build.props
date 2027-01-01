@@ -24,6 +24,9 @@ SPDX-License-Identifier: Apache-2.0 OR MIT
             <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
             <!-- We also disable the analysis of external headers. -->
             <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+            <!-- Visual Studio and command line builds use different defaults for this, which stops compiler caches like ccache
+                 from sharing results between them. -->
+            <ErrorReporting>Queue</ErrorReporting>
         </ClCompile>
     </ItemDefinitionGroup>
     <!-- Continue scanning upwards to pick up all Directory.Build.props -->

@@ -37,10 +37,11 @@ include_guard(GLOBAL)
 # access events which do matter, causing a much worse issue (stale binaries)!
 # At least if it over builds, it still actually builds the binaries correctly!
 # There is a solution to this problem - there are certain hardcoded directories that
-# tracker.exe ignores: %LOCALAPPDATA%, %APPDATA%, %TEMP%, and %ProgramData%.
+# tracker.exe ignores: %LOCALAPPDATA%, %APPDATA%, %TMP%, and %ProgramData%.
 # As long as your ccache_dir is in one of those, tracker.exe will ignore them.
-# Note: The CCache default cache_dir is %LOCALAPPDATA%/.ccache which is safe
-#       Unfortunately, ccache also checks if %USERPROFILE%/.ccache exists, and uses that preferentially.  
+# Note: The CCache default cache_dir is %LOCALAPPDATA%/ccache which is safe
+#       Unfortunately, ccache also checks if %USERPROFILE%/.ccache exists, and uses that preferentially.
+#       That folder is NOT safe but does not exist by default.
 # Helpfully warn the user if they are in this situation:
 function(_compilerlauncher_ccache_warnings ccache_executable)
     execute_process(
@@ -56,7 +57,12 @@ function(_compilerlauncher_ccache_warnings ccache_executable)
     # Windows paths are case-insensitive, so compare them in lower case
     string(TOLOWER "${cache_dir}" cache_path)
     cmake_path(SET cache_path NORMALIZE "${cache_path}")
-    foreach (ignored_env IN ITEMS LOCALAPPDATA APPDATA TEMP ProgramData)
+    # Windows will use TMP first, and only use TEMP if TMP is not set.
+    set(temp_env TMP)
+    if ("$ENV{TMP}" STREQUAL "")
+        set(temp_env TEMP)
+    endif ()
+    foreach (ignored_env IN ITEMS LOCALAPPDATA APPDATA ${temp_env} ProgramData)
         string(TOLOWER "$ENV{${ignored_env}}" ignored_path)
         if (ignored_path)
             cmake_path(SET ignored_path NORMALIZE "${ignored_path}")
@@ -73,8 +79,8 @@ function(_compilerlauncher_ccache_warnings ccache_executable)
     set(_color_warning "${_escape_sequence}[33m") # yellow warning color escape code
 
     message(NOTICE "${_color_warning} Warning: ccache's cache_dir (${cache_dir}) is in a folder that MSBuild tracks, "
-        "which can cause unnecessary rebuilds. Set cache_dir to a folder under %LOCALAPPDATA%, %APPDATA%, %TEMP% or %ProgramData%."
-        "  You can ignore this warning if you are always doing clean builds (such as the AR CI/CD servers).")
+        "which can cause unnecessary rebuilds, and will delete things out of the ccache if you tell visual studio to clean. "
+        "Set cache_dir to a folder under %LOCALAPPDATA%, %APPDATA%, %TMP% or %ProgramData% to avoid these problems.")
 endfunction()
 
 function(_o3de_compiler_launcher)
@@ -270,7 +276,6 @@ function(_o3de_compiler_launcher)
         list(APPEND CMAKE_VS_GLOBALS
             "CLToolExe=cl.exe"
             "CLToolPath=${CMAKE_BINARY_DIR}"
-            "TrackFileAccess=true"
             "UseMultiToolTask=true"
         )
         set(CMAKE_VS_GLOBALS "${CMAKE_VS_GLOBALS}" PARENT_SCOPE)
