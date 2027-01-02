@@ -375,7 +375,7 @@ namespace
         {
             AZ::RPI::ViewportContextPtr viewportContext = viewportContextRequests->GetDefaultViewportContext();
             AZ::Transform transform = viewportContext->GetCameraTransform();
-            transform.SetRotation(AZ::Quaternion::CreateFromEulerAnglesDegrees(AZ::Vector3(x, y, z)));
+            transform.SetRotation(AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(x, y, z)));
             viewportContextRequests->GetDefaultViewportContext()->SetCameraTransform(transform);
         }
     }

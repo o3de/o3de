@@ -418,10 +418,12 @@ namespace AZ
 
             /// Returns asset instance flags
             /// Deprecated - use GetAutoLoadBehavior
+            AZ_DEPRECATED("Use GetAutoLoadBehavior() instead.")
             u8 GetFlags() const;
 
             /// You can change the flags only when we don't have an asset bound (ie. GetData() == null)
             /// Deprecated - use SetAutoLoadBehavior
+            AZ_DEPRECATED("Use SetAutoLoadBehavior() instead.")
             bool SetFlags(u8 flags);
 
             /**

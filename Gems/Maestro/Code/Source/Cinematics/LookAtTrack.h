@@ -27,9 +27,11 @@ namespace Maestro
         {
         }
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
 
         void GetKeyInfo(int keyIndex, const char*& description, float& duration) const override;
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void SerializeKey(ILookAtKey& key, XmlNodeRef& keyNode, bool bLoading) override;
 
         int GetAnimationLayerIndex() const override

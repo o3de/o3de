@@ -34,6 +34,7 @@ namespace Camera
         virtual ~CameraComponentRequests() = default;
         //! Gets the camera's field of view in degrees
         //! @return The camera's field of view in degrees
+        AZ_DEPRECATED("Use GetFovDegrees() or GetFovRadians() instead.")
         virtual float GetFov()
         {
             AZ_WarningOnce("CameraBus", false, "GetFov is deprecated.  Please use GetFovDegrees or GetFovRadians.");
@@ -73,6 +74,7 @@ namespace Camera
 
         //! Sets the camera's field of view in degrees between 0 < fov < 180 degrees
         //! @param fov The camera frustum's new field of view in degrees
+        AZ_DEPRECATED("Use SetFovDegrees() or SetFovRadians() instead.")
         virtual void SetFov(float fov)
         {
             AZ_WarningOnce("CameraBus", false, "SetFov is deprecated.  Please use SetFovDegrees or SetFovRadians.");

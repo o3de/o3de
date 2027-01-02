@@ -18,7 +18,7 @@ namespace ScriptCanvas
         namespace Internal
         {
             //! Deprecated: see TimerNodeable
-            class BaseTimerNode
+            class AZ_DEPRECATED("Use TimerNodeable instead.") BaseTimerNode
                 : public Node
                 , public NodePropertyInterfaceListener
             {

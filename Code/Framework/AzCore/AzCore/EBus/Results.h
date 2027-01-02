@@ -178,13 +178,13 @@ namespace AZ
      * @deprecated Use EBusReduceResult instead.
      */
     template <class T, class Arithmetic>
-    using EBusArithmericResult = EBusReduceResult<T, Arithmetic>;
+    using EBusArithmericResult AZ_DEPRECATED("Use EBusReduceResult instead.") = EBusReduceResult<T, Arithmetic>;
 
     /**
      * @deprecated Use EBusReduceResult instead.
      */
     template<class T, class Operator>
-    using EBusLogicalResult = EBusReduceResult<T, Operator>;
+    using EBusLogicalResult AZ_DEPRECATED("Use EBusReduceResult instead.") = EBusReduceResult<T, Operator>;
     /// @endcond
 
     /**

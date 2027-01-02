@@ -558,10 +558,12 @@ namespace AZ
     }
 
 
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     AZ_MATH_INLINE Vector3 Quaternion::GetEulerDegrees() const
     {
         return Vector3RadToDeg(GetEulerRadians());
     }
+    AZ_POP_DISABLE_WARNING
 
 
     AZ_MATH_INLINE Vector3 Quaternion::GetEulerDegreesXYZ() const
@@ -584,7 +586,7 @@ namespace AZ
 
     AZ_MATH_INLINE void Quaternion::SetFromEulerDegrees(const Vector3& eulerDegrees)
     {
-        SetFromEulerRadians(Vector3DegToRad(eulerDegrees));
+        *this = CreateFromEulerDegreesXYZ(eulerDegrees);
     }
 
 
@@ -615,6 +617,7 @@ namespace AZ
 
 
     // Non-member functionality belonging to the AZ namespace
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     AZ_MATH_INLINE Vector3 ConvertQuaternionToEulerDegrees(const Quaternion& q)
     {
         return q.GetEulerDegrees();
@@ -625,21 +628,18 @@ namespace AZ
     {
         return q.GetEulerRadians();
     }
+    AZ_POP_DISABLE_WARNING
 
 
     AZ_MATH_INLINE Quaternion ConvertEulerRadiansToQuaternion(const Vector3& eulerRadians)
     {
-        Quaternion q;
-        q.SetFromEulerRadians(eulerRadians);
-        return q;
+        return Quaternion::CreateFromEulerRadiansXYZ(eulerRadians);
     }
 
 
     AZ_MATH_INLINE Quaternion ConvertEulerDegreesToQuaternion(const Vector3& eulerDegrees)
     {
-        Quaternion q;
-        q.SetFromEulerDegrees(eulerDegrees);
-        return q;
+        return Quaternion::CreateFromEulerDegreesXYZ(eulerDegrees);
     }
 
 

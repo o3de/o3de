@@ -210,6 +210,7 @@ struct ISelectKey
 struct ISequenceKey
     : public IKey
 {
+    AZ_DEPRECATED("Use sequenceEntityId instead.")
     AZStd::string szSelection;          //!@deprecated : use sequenceEntityId to identify sequences
     AZ::EntityId sequenceEntityId;
     float fDuration;

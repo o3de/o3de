@@ -59,7 +59,7 @@ namespace AZ
         ///                                     need to be queried manually.
         ///
         /// \return True if the module loaded successfully.
-        AZ_DEPRECATED_MESSAGE("This method has been deprecated. Please use DynamicModuleHandle::Load(LoadFlags flags) function instead")
+        AZ_DEPRECATED("Use the Load() overload that takes LoadFlags instead.")
         bool Load(bool isInitializeFunctionRequired, bool globalSymbols = false);
 
         /// Loads the module.

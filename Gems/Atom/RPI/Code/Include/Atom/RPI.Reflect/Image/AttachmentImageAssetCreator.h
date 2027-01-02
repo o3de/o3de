@@ -40,6 +40,7 @@ namespace AZ
             //! @deprecated. Deprecated, use SetName() instead
             //! Set a string to asset's hint. This info is only kept for runtime generated asset.
             //! For asset on disc, the asset system will assign asset path to asset hint
+            AZ_DEPRECATED("Use SetName() instead.")
             void SetAssetHint(AZStd::string_view hint);
                         
             //! Set a name for this attachment image.

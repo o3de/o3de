@@ -104,6 +104,7 @@ namespace AzToolsFramework
             int row() const;
 
             //! @deprecated: Use "AssetBrowserEntryUtils::FromMimeData" instead
+            AZ_DEPRECATED("Use AssetBrowserEntryUtils::FromMimeData() instead.")
             static bool FromMimeData(const QMimeData* mimeData, AZStd::vector<const AssetBrowserEntry*>& entries);
            
             static QString GetMimeType();

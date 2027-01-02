@@ -18,11 +18,11 @@ template <class T>
 struct Color_tpl;
 
 // O3DE_DEPRECATION_NOTICE(GHI-19504) - Use AZ::Color
-AZ_DEPRECATED_MESSAGE("ColorB is deprecated, use AZ::Color instead.")
+AZ_DEPRECATED("Use AZ::Color instead.")
 typedef Color_tpl<uint8> ColorB; // [ 0,  255]
 
 // O3DE_DEPRECATION_NOTICE(GHI-19504) - Use AZ::Color
-AZ_DEPRECATED_MESSAGE("ColorF is deprecated, use AZ::Color instead.")
+AZ_DEPRECATED("Use AZ::Color instead.")
 typedef Color_tpl<float> ColorF; // [0.0, 1.0]
 
 //////////////////////////////////////////////////////////////////////////////////////////////
@@ -45,10 +45,8 @@ struct Color_tpl
     // works together with pack_abgr8888
     ILINE Color_tpl(const unsigned int abgr);
     ILINE Color_tpl(const f32 c);
-    AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
-    ILINE Color_tpl(const ColorF& c);
-    ILINE Color_tpl(const ColorF& c, float fAlpha);
-    AZ_POP_DISABLE_WARNING;
+    ILINE Color_tpl(const Color_tpl<float>& c);
+    ILINE Color_tpl(const Color_tpl<float>& c, float fAlpha);
     ILINE Color_tpl(const Vec3& c, float fAlpha);
     ILINE Color_tpl(const Vec4& c);
 
@@ -282,9 +280,8 @@ ILINE Color_tpl<uint8>::Color_tpl(const float c)
     a = (uint8)(c * 255);
 }
 //-----------------------------------------------------------------------------
-AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
 template<>
-ILINE Color_tpl<f32>::Color_tpl(const ColorF& c)
+ILINE Color_tpl<f32>::Color_tpl(const Color_tpl<float>& c)
 {
     r = c.r;
     g = c.g;
@@ -292,7 +289,7 @@ ILINE Color_tpl<f32>::Color_tpl(const ColorF& c)
     a = c.a;
 }
 template<>
-ILINE Color_tpl<uint8>::Color_tpl(const ColorF& c)
+ILINE Color_tpl<uint8>::Color_tpl(const Color_tpl<float>& c)
 {
     r = (uint8)(c.r * 255);
     g = (uint8)(c.g * 255);
@@ -301,14 +298,13 @@ ILINE Color_tpl<uint8>::Color_tpl(const ColorF& c)
 }
 
 template<>
-ILINE Color_tpl<f32>::Color_tpl(const ColorF& c, float fAlpha)
+ILINE Color_tpl<f32>::Color_tpl(const Color_tpl<float>& c, float fAlpha)
 {
     r = c.r;
     g = c.g;
     b = c.b;
     a = fAlpha;
 }
-AZ_POP_DISABLE_WARNING;
 
 template<>
 ILINE Color_tpl<f32>::Color_tpl(const Vec3& c, float fAlpha)
@@ -328,16 +324,14 @@ ILINE Color_tpl<f32>::Color_tpl(const Vec4& c)
     a = c.w;
 }
 
-AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
 template<>
-ILINE Color_tpl<uint8>::Color_tpl(const ColorF& c, float fAlpha)
+ILINE Color_tpl<uint8>::Color_tpl(const Color_tpl<float>& c, float fAlpha)
 {
     r = (uint8)(c.r * 255);
     g = (uint8)(c.g * 255);
     b = (uint8)(c.b * 255);
     a = (uint8)(fAlpha * 255);
 }
-AZ_POP_DISABLE_WARNING;
 
 template<>
 ILINE Color_tpl<uint8>::Color_tpl(const Vec3& c, float fAlpha)

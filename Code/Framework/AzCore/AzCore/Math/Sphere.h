@@ -33,6 +33,7 @@ namespace AZ
 
         // O3DE_DEPRECATION_NOTICE(GHI-9453)
         //! @deprecated can be set through an assignment
+        AZ_DEPRECATED("Use the assignment operator instead.")
         void Set(const Sphere& sphere);
 
         bool operator==(const Sphere& rhs) const;

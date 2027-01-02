@@ -248,8 +248,11 @@ namespace AzToolsFramework
             FocusModeInterface* m_focusModeInterface = nullptr;
 
             // Deprecated
+            AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
             AZ::InterpolationMode m_interpolatePosition;
+            AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
             AZ::InterpolationMode m_interpolateRotation;
+            AZ_DEPRECATED("This setting is retained for compatibility with legacy networked transforms.")
             bool m_netSyncEnabled = false;
         };
     }

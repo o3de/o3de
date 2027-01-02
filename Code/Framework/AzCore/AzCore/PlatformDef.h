@@ -66,9 +66,13 @@
     #define AZ_HAS_DLL_SUPPORT
 #endif
 
-/// Deprecated macro
-#define AZ_DEPRECATED(_decl, _message) [[deprecated(_message)]] _decl
-#define AZ_DEPRECATED_MESSAGE(_message) [[deprecated(_message)]]
+/// Use AZ_DEPRECATED("Use NewFunction() instead.") before a declaration.
+#define AZ_DEPRECATED(...) AZ_MACRO_SPECIALIZE(AZ_DEPRECATED_, AZ_VA_NUM_ARGS(__VA_ARGS__), (__VA_ARGS__))
+#define AZ_DEPRECATED_1(_message) [[deprecated(_message)]]
+
+// Retain the original two-argument form and AZ_DEPRECATED_MESSAGE for existing callers.
+#define AZ_DEPRECATED_2(_decl, _message) AZ_DEPRECATED_1(_message) _decl
+#define AZ_DEPRECATED_MESSAGE(_message) AZ_DEPRECATED(_message)
 
 #define AZ_STRINGIZE_I(text) #text
 
@@ -143,7 +147,7 @@
 #define AZ_POP_DISABLE_WARNING_GCC
 
 // Variadic definitions for AZ_PUSH_DISABLE_WARNING for the current compiler
-#define AZ_PUSH_DISABLE_WARNING_1(_1)
+#define AZ_PUSH_DISABLE_WARNING_1(_1)                   _Pragma("clang diagnostic push")
 #define AZ_PUSH_DISABLE_WARNING_2(_1, _clangOption)     AZ_PUSH_DISABLE_WARNING_CLANG(_clangOption)
 #define AZ_PUSH_DISABLE_WARNING_3(_1, _clangOption, _2) AZ_PUSH_DISABLE_WARNING_CLANG(_clangOption)
 
@@ -169,13 +173,13 @@
     _Pragma("GCC diagnostic pop")
 
 // Variadic definitions for AZ_PUSH_DISABLE_WARNING for the current compiler
-#define AZ_PUSH_DISABLE_WARNING_1(_1)
-#define AZ_PUSH_DISABLE_WARNING_2(_1, _2)
+// Balance the pop even when the caller only specifies MSVC or Clang warnings.
+#define AZ_PUSH_DISABLE_WARNING_1(_1)                   _Pragma("GCC diagnostic push")
+#define AZ_PUSH_DISABLE_WARNING_2(_1, _2)               _Pragma("GCC diagnostic push")
 #define AZ_PUSH_DISABLE_WARNING_3(_1, _2, _gccOption)   AZ_PUSH_DISABLE_WARNING_GCC(_gccOption)
 
 /// Pops the warning stack. For use matched with an AZ_PUSH_DISABLE_WARNING
-#define AZ_POP_DISABLE_WARNING
-    _Pragma("GCC diagnostic pop")
+#define AZ_POP_DISABLE_WARNING                         AZ_POP_DISABLE_WARNING_GCC
 
 #endif // defined(AZ_COMPILER_CLANG)
 
@@ -192,6 +196,9 @@
 #endif
 
 #define AZ_PUSH_DISABLE_WARNING(...) AZ_MACRO_SPECIALIZE(AZ_PUSH_DISABLE_WARNING_, AZ_VA_NUM_ARGS(__VA_ARGS__), (__VA_ARGS__))
+
+/// Suppress deprecation warnings in compatibility code. Pair with AZ_POP_DISABLE_WARNING.
+#define AZ_PUSH_DISABLE_DEPRECATION_WARNINGS AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations", "-Wdeprecated-declarations")
 
 // We need to define AZ_DEBUG_BUILD in debug mode. We can also define it in debug optimized mode (left up to the user).
 // note that _DEBUG is not in fact always defined on all platforms, and only AZ_DEBUG_BUILD should be relied on.

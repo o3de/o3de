@@ -33,6 +33,7 @@ namespace ScriptCanvas
 
         //! Deprecated field, keep it for backward compatible
         using NodeList = AZStd::vector<AZStd::pair<AZ::Uuid, AZStd::string>>;
+        AZ_DEPRECATED("Use m_nodes for registered node IDs instead.")
         AZStd::unordered_map<AZ::Uuid, NodeList> m_nodeMap;
     };
 

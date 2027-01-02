@@ -93,7 +93,9 @@ namespace PhysX
         void OnRagdollConfigurationReady(const Physics::RagdollConfiguration& ragdollConfiguration) override;
 
         // deprecated Cry functions
+        AZ_DEPRECATED("Use EnableSimulation() or EnableSimulationQueued() instead.")
         void EnterRagdoll() override;
+        AZ_DEPRECATED("Use DisableSimulation() or DisableSimulationQueued() instead.")
         void ExitRagdoll() override;
 
     private:

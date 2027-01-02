@@ -251,7 +251,7 @@ namespace Vegetation
         const AZ::Vector3& min = useOverrides ? instanceData.m_descriptorPtr->GetRotationMin() : GetRangeMin();
         const AZ::Vector3& max = useOverrides ? instanceData.m_descriptorPtr->GetRotationMax() : GetRangeMax();
 
-        instanceData.m_rotation = AZ::ConvertEulerDegreesToQuaternion(AZ::Vector3(
+        instanceData.m_rotation = AZ::Quaternion::CreateFromEulerDegreesXYZ(AZ::Vector3(
             factorX * (max.GetX() - min.GetX()) + min.GetX(),
             factorY * (max.GetY() - min.GetY()) + min.GetY(),
             factorZ * (max.GetZ() - min.GetZ()) + min.GetZ()));

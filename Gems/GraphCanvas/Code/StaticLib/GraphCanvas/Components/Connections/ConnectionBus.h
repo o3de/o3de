@@ -149,13 +149,15 @@ namespace GraphCanvas
         {
             if (isValidConnection)
             {
+                AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
                 OnMoveComplete();
+                AZ_POP_DISABLE_WARNING
             }
         }
 
         // ConnectionNotification OnMoveComplete renamed to OnMoveFinalized to allow for additional parameter
-        // Will be removed in a future release. Cannot deprecate method because it generates tons of warnings
-        // for default NotificationBus handler connection.
+        // OnMoveComplete is retained for existing notification handlers.
+        AZ_DEPRECATED("Use OnMoveFinalized() instead.")
         virtual void OnMoveComplete() {}
         
     };

@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <AzCore/PlatformDef.h>
+
 // Static common parameters IDs of animation node.
 //
 // You need to register new params in Movie.cpp/RegisterParamTypes for serialization.
@@ -33,7 +35,7 @@ enum class AnimParamType
     Sequence                         = 13,
     // Expression                    = 14,       ///@deprecated Jan 2016
     Console                          = 17,
-    Music                            = 18,       ///@deprecated in 1.11, July 2017 - left in for legacy serialization
+    Music AZ_DEPRECATED("This value is only used to load legacy sequences.")                            = 18,       ///@deprecated in 1.11, July 2017 - left in for legacy serialization
     Float                            = 19,
     // FaceSequence                  = 20,       ///@deprecated Jan 2016
     LookAt                           = 21,

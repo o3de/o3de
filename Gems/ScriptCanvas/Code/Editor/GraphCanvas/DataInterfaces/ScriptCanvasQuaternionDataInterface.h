@@ -65,7 +65,7 @@ namespace ScriptCanvasEditor
                 {
                     m_eulerAngles.SetElement(index, aznumeric_cast<float>(value));
 
-                    AZ::Quaternion newValue = AZ::ConvertEulerDegreesToQuaternion(m_eulerAngles);
+                    AZ::Quaternion newValue = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_eulerAngles);
 
                     datumView.SetAs(newValue);
                     

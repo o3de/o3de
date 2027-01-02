@@ -36,6 +36,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector3 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector3 constructor instead.")
     Vector3 Vector2ToVector3(const Vector2& v);
     /**
     * Converts a Vector2 to a Vector3
@@ -48,6 +49,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector3 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector3 constructor instead.")
     Vector3 Vector2ToVector3(const Vector2& v, const float z);
 
     /**
@@ -60,6 +62,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector4 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector4 constructor instead.")
     Vector4 Vector2ToVector4(const Vector2& v);
     /**
     * Converts a Vector2 to a Vector4
@@ -72,6 +75,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector4 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector4 constructor instead.")
     Vector4 Vector2ToVector4(const Vector2& v, const float z);
     /**
     * Converts a Vector2 to a Vector4
@@ -85,6 +89,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector4 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector4 constructor instead.")
     Vector4 Vector2ToVector4(const Vector2& v, const float z, const float w);
 
     /*
@@ -103,6 +108,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector2 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector2 constructor instead.")
     Vector2 Vector3ToVector2(const Vector3& v);
     /**
     * Converts a Vector3 to a Vector4
@@ -114,6 +120,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector4 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector4 constructor instead.")
     Vector4 Vector3ToVector4(const Vector3& v);
     /**
     * Converts a Vector3 to a Vector4
@@ -126,6 +133,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector4 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector4 constructor instead.")
     Vector4 Vector3ToVector4(const Vector3& v, const float w);
 
     /*
@@ -144,6 +152,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector2 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector2 constructor instead.")
     Vector2 Vector4ToVector2(const Vector4& v);
     /**
     * Converts a Vector4 to a Vector3
@@ -157,6 +166,7 @@ namespace AZ
     * O3DE_DEPRECATION_NOTICE(GHI-10596)
     * @deprecated use AZ::Vector3 constructor
     */
+    AZ_DEPRECATED("Use the AZ::Vector3 constructor instead.")
     Vector3 Vector4ToVector3(const Vector4& v);
 
 } //namespace AZ

@@ -43,7 +43,7 @@ namespace PhysX
     //! This class is only used to keep the serialization data intact inside
     //! EditorColliderComponent so it can be converted to EditorMeshColliderComponent
     //! when running the console command 'ed_physxUpdatePrefabsWithColliderComponents'.
-    struct LegacyEditorProxyAssetShapeConfig
+    struct AZ_DEPRECATED("Use EditorMeshColliderComponent for physics asset shapes instead.") LegacyEditorProxyAssetShapeConfig
     {
         AZ_CLASS_ALLOCATOR(LegacyEditorProxyAssetShapeConfig, AZ::SystemAllocator);
         AZ_TYPE_INFO(LegacyEditorProxyAssetShapeConfig, "{C1B46450-C2A3-4115-A2FB-E5FF3BAAAD15}");
@@ -93,6 +93,7 @@ namespace PhysX
         Physics::BoxShapeConfiguration m_box;
         Physics::CapsuleShapeConfiguration m_capsule;
         EditorProxyCylinderShapeConfig m_cylinder;
+        AZ_DEPRECATED("Use EditorMeshColliderComponent for physics asset shapes instead.")
         LegacyEditorProxyAssetShapeConfig m_legacyPhysicsAsset; // O3DE_DEPRECATION_NOTICE(GHI-14718)
         bool m_hasNonUniformScale = false; //!< Whether there is a non-uniform scale component on this entity.
         AZ::u8 m_subdivisionLevel = 4; //!< The level of subdivision if a primitive shape is replaced with a convex mesh due to scaling.

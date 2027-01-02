@@ -36,6 +36,7 @@ namespace Maestro
         void Animate(SAnimContext& ac) override;
         void OnReset() override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
         //~ Overrides from CAnimNode
 

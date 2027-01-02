@@ -505,7 +505,7 @@ namespace PhysX
                 // PhysX heightfields are always defined to have the height in the Y direction, not the Z direction, so we need
                 // to provide additional rotations to make it Z-up.
                 physx::PxQuat pxQuat = PxMathConvert(
-                    AZ::Quaternion::CreateFromEulerAnglesRadians(AZ::Vector3(AZ::Constants::HalfPi, AZ::Constants::HalfPi, 0.0f)));
+                    AZ::Quaternion::CreateFromEulerRadiansXYZ(AZ::Vector3(AZ::Constants::HalfPi, AZ::Constants::HalfPi, 0.0f)));
                 physx::PxTransform pxHeightfieldTransform = physx::PxTransform(PxMathConvert(offset), pxQuat);
                 shape->setLocalPose(pxHeightfieldTransform);
             }

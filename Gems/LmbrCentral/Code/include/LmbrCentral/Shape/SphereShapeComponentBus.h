@@ -32,12 +32,14 @@ namespace LmbrCentral
         SphereShapeConfig() = default;
         explicit SphereShapeConfig(float radius) : m_radius(radius) {}
 
+        AZ_DEPRECATED("Use m_radius directly.")
         void SetRadius(float radius)
         {
             AZ_WarningOnce("LmbrCentral", false, "SetRadius Deprecated - Please use m_radius");
             m_radius = radius;
         }
 
+        AZ_DEPRECATED("Use m_radius directly.")
         float GetRadius() const
         {
             AZ_WarningOnce("LmbrCentral", false, "GetRadius Deprecated - Please use m_radius");
@@ -48,7 +50,7 @@ namespace LmbrCentral
         AZ::Vector3 m_translationOffset = AZ::Vector3::CreateZero(); ///< Translation offset from the entity position.
     };
 
-    using SphereShapeConfiguration = SphereShapeConfig; ///< @deprecated Use SphereShapeConfig.
+    using SphereShapeConfiguration AZ_DEPRECATED("Use SphereShapeConfig instead.") = SphereShapeConfig; ///< @deprecated Use SphereShapeConfig.
 
     /// Services provided by the Sphere Shape Component.
     class SphereShapeComponentRequests 

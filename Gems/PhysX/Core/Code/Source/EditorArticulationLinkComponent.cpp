@@ -336,7 +336,7 @@ namespace PhysX
         if (m_config.m_fixJointLocation)
         {
             const AZ::Transform localJoint = AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation), m_config.m_localPosition);
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation), m_config.m_localPosition);
             const AZ::Transform worldJoint = m_cachedWorldTM * localJoint;
 
             const AZ::Transform localFromWorld = worldTM.GetInverse();
@@ -416,7 +416,7 @@ namespace PhysX
             const AZ::Transform followerWorldTransform = PhysX::Utils::GetEntityWorldTransformWithoutScale(GetEntityId());
             const AZ::Vector3 followerWorldPosition = followerWorldTransform.GetTranslation();
 
-            const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation),
+            const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation),
                 m_config.m_localPosition);
             const AZ::Vector3 jointWorldPosition = PhysX::Utils::ComputeJointWorldTransform(jointLocalTransform, followerWorldTransform).GetTranslation();
 
@@ -467,7 +467,7 @@ namespace PhysX
 
         const AZ::EntityId& entityId = GetEntityId();
         const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(
-            AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation), m_config.m_localPosition);
+            AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation), m_config.m_localPosition);
         const AZ::Transform jointWorldTransform = PhysX::Utils::GetEntityWorldTransformWithoutScale(entityId) * jointLocalTransform;
         const AzFramework::CameraState cameraState = AzToolsFramework::GetCameraState(viewportInfo.m_viewportId);
 
@@ -579,7 +579,7 @@ namespace PhysX
         const AZ::EntityId& entityId = GetEntityId();
 
         const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(
-            AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation), m_config.m_localPosition);
+            AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation), m_config.m_localPosition);
         const AZ::Transform jointWorldTransform = PhysX::Utils::GetEntityWorldTransformWithoutScale(entityId) * jointLocalTransform;
 
         const AzFramework::CameraState cameraState = AzToolsFramework::GetCameraState(viewportInfo.m_viewportId);

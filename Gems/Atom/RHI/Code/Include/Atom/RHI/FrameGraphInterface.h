@@ -68,7 +68,7 @@ namespace AZ::RHI
             return m_frameGraph.UseAttachment(descriptor, access, usage, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseAttachment(
             const BufferScopeAttachmentDescriptor& descriptor, ScopeAttachmentAccess access, ScopeAttachmentUsage usage)
         {
@@ -85,7 +85,7 @@ namespace AZ::RHI
             return m_frameGraph.UseAttachment(descriptor, access, usage, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseAttachment(const ImageScopeAttachmentDescriptor& descriptor, ScopeAttachmentAccess access, ScopeAttachmentUsage usage)
         {
             return UseAttachment(descriptor, access, usage, ScopeAttachmentStage::Any);
@@ -101,7 +101,7 @@ namespace AZ::RHI
             return m_frameGraph.UseAttachments(descriptors, access, usage, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseAttachments with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseAttachments(
             AZStd::span<const ImageScopeAttachmentDescriptor> descriptors, ScopeAttachmentAccess access, ScopeAttachmentUsage usage)
         {
@@ -127,7 +127,7 @@ namespace AZ::RHI
             return m_frameGraph.UseSubpassInputAttachments(descriptors, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseSubpassInputAttachments with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseSubpassInputAttachments(AZStd::span<const ImageScopeAttachmentDescriptor> descriptors)
         {
             return UseSubpassInputAttachments(descriptors, ScopeAttachmentStage::AnyGraphics);
@@ -142,7 +142,7 @@ namespace AZ::RHI
             return m_frameGraph.UseSubpassInputAttachment(descriptor, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseSubpassInputAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseSubpassInputAttachment(const ImageScopeAttachmentDescriptor& descriptor)
         {
             return UseSubpassInputAttachment(descriptor, ScopeAttachmentStage::AnyGraphics);
@@ -164,7 +164,7 @@ namespace AZ::RHI
             return m_frameGraph.UseDepthStencilAttachment(descriptor, access, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseDepthStencilAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseDepthStencilAttachment(const ImageScopeAttachmentDescriptor& descriptor, ScopeAttachmentAccess access)
         {
             return UseDepthStencilAttachment(
@@ -180,7 +180,7 @@ namespace AZ::RHI
             return m_frameGraph.UseShaderAttachment(descriptor, access, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseShaderAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseShaderAttachment(const BufferScopeAttachmentDescriptor& descriptor, ScopeAttachmentAccess access)
         {
             return UseShaderAttachment(descriptor, access, ScopeAttachmentStage::AnyGraphics);
@@ -196,7 +196,7 @@ namespace AZ::RHI
             return m_frameGraph.UseShaderAttachment(descriptor, access, stage);
         }
 
-        AZ_DEPRECATED_MESSAGE("Deprecated. Please use UseShaderAttachment with a ScopeAttachmentStage parameter")
+        AZ_DEPRECATED("Use the overload that takes a ScopeAttachmentStage instead.")
         ResultCode UseShaderAttachment(const ImageScopeAttachmentDescriptor& descriptor, ScopeAttachmentAccess access)
         {
             return UseShaderAttachment(descriptor, access, ScopeAttachmentStage::AnyGraphics);

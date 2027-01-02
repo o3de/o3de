@@ -26,7 +26,7 @@ namespace EditorUtilsTest
 
    TEST_F(LegacryDeprecationHelper, TestLegacyMatrix44_HMatrixConversion)
     {
-       AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
+       AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 
         // Validation for AffineParts::Decompose and AffineParts::SpectralDecompose
         Matrix34 tm(0.0f, 1.0f, 2.0f, 3.0f, 10.0f, 11.0f, 12.0f, 13.0f, 20.0f, 21.0f, 22.0f, 23.0f);
@@ -49,12 +49,12 @@ namespace EditorUtilsTest
                 ASSERT_FLOAT_EQ(legacyH[r][c], newH[r][c]);
             }
         }
-        AZ_POP_DISABLE_WARNING;
+        AZ_POP_DISABLE_WARNING
     }
 
     TEST_F(LegacryDeprecationHelper, TestLegacyMatrix33_CreateFromEulerAngles)
     {
-        AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 
         // The legacy function Matrix33::CreateRotationXYZ is equivalent to the AZ::Matrix3x3 constructur with Quaternion argument created
         // by AZ::Quaternion::CreateFromEulerRadiansZYX
@@ -70,12 +70,12 @@ namespace EditorUtilsTest
             }
         }
 
-        AZ_POP_DISABLE_WARNING;
+        AZ_POP_DISABLE_WARNING
     }
 
     TEST_F(LegacryDeprecationHelper, TestLegacyMatrix33_GetEulerAngles)
     {
-        AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 
         Matrix33 legacyMatrix = Matrix33::CreateRotationXYZ(Ang3(1.f, 2.f, 3.f));
         AZ::Matrix3x3 newMatrix = AZ::Matrix3x3::CreateFromRowMajorFloat9(legacyMatrix.GetData());
@@ -91,24 +91,24 @@ namespace EditorUtilsTest
             ASSERT_NEAR(legacyAngles[r], newAngles[r], 1e-6f);
         }
 
-        AZ_POP_DISABLE_WARNING;
+        AZ_POP_DISABLE_WARNING
     }
 
     TEST_F(LegacryDeprecationHelper, TestLegacyColor_ToU32)
     {
-        AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 
         ColorB legacyColor(50, 100, 150, 200);
         AZ::Color newColor(50, 100, 150, 200);
 
         ASSERT_EQ(legacyColor.pack_abgr8888(), newColor.ToU32());
 
-        AZ_POP_DISABLE_WARNING;
+        AZ_POP_DISABLE_WARNING
     }
 
     TEST_F(LegacryDeprecationHelper, TestLegacyColor_FromU32)
    {
-       AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations");
+       AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 
        ColorF legacyColor(3365299250u);
        AZ::Color newColor;
@@ -119,6 +119,6 @@ namespace EditorUtilsTest
            ASSERT_NEAR(legacyColor[r], newColor.GetElement(r), 1e-6f);
        }
 
-       AZ_POP_DISABLE_WARNING;
+       AZ_POP_DISABLE_WARNING
    }
 } // namespace EditorUtilsTest

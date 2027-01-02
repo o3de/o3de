@@ -68,6 +68,7 @@ namespace AzFramework
          * @deprecated Please use OnSliceInstantiationFailedOrCanceled
          * @param sliceAssetId A reference to the slice asset ID.
          */
+        AZ_DEPRECATED("Use OnSliceInstantiationFailedOrCanceled() instead.")
         virtual void OnSliceInstantiationFailed(const AZ::Data::AssetId& /*sliceAssetId*/) {}
 
         /**

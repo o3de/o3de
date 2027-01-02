@@ -35,7 +35,7 @@ namespace Physics
             CollisionLayer = 1 << 0,
             MaterialSelection = 1 << 1,
             IsTrigger = 1 << 2,
-            IsVisible = 1 << 3, ///< @deprecated This property will be removed in a future release.
+            IsVisible AZ_DEPRECATED("This setting is retained for compatibility with legacy collider data.") = 1 << 3, ///< @deprecated This property will be removed in a future release.
             Offset = 1 << 4, ///< Whether the rotation and position offsets should be visible.
             Tag = 1 << 5, ///< Whether the collider tag should be visible.
             ContactOffset = 1 << 6 ///< Whether rest and contact offset values should be visible.
@@ -70,6 +70,7 @@ namespace Physics
         AZ::u8 m_propertyVisibilityFlags = (std::numeric_limits<AZ::u8>::max)(); ///< Visibility flags for collider.
                                                                                  ///< Note: added parenthesis for std::numeric_limits is
                                                                                  ///< to avoid collision with `max` macro in uber builds.
+        AZ_DEPRECATED("This setting is retained for compatibility with legacy collider data.")
         bool m_visible = false; ///< @deprecated This property will be removed in a future release. Display the collider in editor view.
         AZStd::string m_tag; ///< Identification tag for the collider.
         float m_restOffset = 0.0f; ///< Bodies will come to rest separated by the sum of their rest offsets.

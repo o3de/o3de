@@ -64,11 +64,11 @@ namespace AzToolsFramework
 
     /// Alias for EditorEntityVisibilityNotifications - prefer EditorEntityVisibilityNotifications,
     /// EditorVisibilityNotifications is deprecated.
-    using EditorVisibilityNotifications = EditorEntityVisibilityNotifications;
+    using EditorVisibilityNotifications AZ_DEPRECATED("Use EditorEntityVisibilityNotifications instead.") = EditorEntityVisibilityNotifications;
 
     /// Alias for EditorEntityVisibilityNotificationBus - prefer EditorEntityVisibilityNotificationBus,
     /// EditorVisibilityNotificationBus is deprecated.
-    using EditorVisibilityNotificationBus = EditorEntityVisibilityNotificationBus;
+    using EditorVisibilityNotificationBus AZ_DEPRECATED("Use EditorEntityVisibilityNotificationBus instead.") = EditorEntityVisibilityNotificationBus;
 
 } // namespace AzToolsFramework
 

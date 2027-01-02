@@ -184,10 +184,7 @@ namespace AzToolsFramework
         AzQtComponents::VectorElement** elements = GUI->getElements();
 
         AZ::Vector3 eulerRotation(static_cast<float>(elements[0]->getValue()), static_cast<float>(elements[1]->getValue()), static_cast<float>(elements[2]->getValue()));
-        AZ::Quaternion newValue;
-        newValue.SetFromEulerDegrees(eulerRotation);
-
-        instance = static_cast<AZ::Quaternion>(newValue);
+        instance = AZ::Quaternion::CreateFromEulerDegreesXYZ(eulerRotation);
     }
 
     bool QuaternionPropertyHandler::ReadValuesIntoGUI(size_t, AzQtComponents::VectorInput* GUI, const AZ::Quaternion& instance, InstanceDataNode*)

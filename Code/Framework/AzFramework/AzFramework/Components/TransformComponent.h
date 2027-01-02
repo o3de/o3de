@@ -28,7 +28,7 @@ namespace AzFramework
     class GameEntityContextComponent;
 
     /// @deprecated Use AZ::TransformConfig
-    using TransformComponentConfiguration = AZ::TransformConfig;
+    using TransformComponentConfiguration AZ_DEPRECATED("Use AZ::TransformConfig instead.") = AZ::TransformConfig;
 
     //! Fundamental component that describes the entity in 3D space.
     class AZF_API TransformComponent

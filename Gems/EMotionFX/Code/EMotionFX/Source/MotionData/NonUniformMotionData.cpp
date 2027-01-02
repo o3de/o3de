@@ -1249,7 +1249,7 @@ namespace EMotionFX
 
                     // Final root rotation only keeps the rotation around Z-axis
                     const AZ::Vector3 rootRotEuler = AZ::ConvertQuaternionToEulerRadians(sampleJointRotation);
-                    const AZ::Quaternion finalRootRotation = AZ::ConvertEulerRadiansToQuaternion(AZ::Vector3(0, 0, rootRotEuler.GetZ()));
+                    const AZ::Quaternion finalRootRotation = AZ::Quaternion::CreateFromEulerRadiansXYZ(AZ::Vector3(0, 0, rootRotEuler.GetZ()));
 
                     // Calculate the final sample rotation
                     const AZ::Quaternion finalSampleRotation = finalRootRotation.GetInverseFull() * sampleJointRotation;

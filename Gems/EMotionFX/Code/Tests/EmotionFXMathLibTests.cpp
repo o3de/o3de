@@ -92,7 +92,7 @@ TEST(EmotionFXMathLibTests, AZQuaternion_EulerGetSet1ComponentAxis_Success)
 
     //euler out and in
     euler1 = AZ::ConvertQuaternionToEulerRadians(azQuaternion1);
-    test1 = AZ::ConvertEulerRadiansToQuaternion(euler1);
+    test1 = AZ::Quaternion::CreateFromEulerRadiansXYZ(euler1);
 
     //generate vertex value 2
     vertexOut2 = test1.TransformVector(vertexIn);
@@ -116,7 +116,7 @@ TEST(EmotionFXMathLibTests, AZQuaternion_EulerGetSet2ComponentAxis_Success)
 
     //euler out and in
     euler1 = AZ::ConvertQuaternionToEulerRadians(azQuaternion1);
-    test1 = AZ::ConvertEulerRadiansToQuaternion(euler1);
+    test1 = AZ::Quaternion::CreateFromEulerRadiansXYZ(euler1);
 
     //generate vertex value 2
     vertexOut2 = test1.TransformVector(vertexIn);
@@ -140,7 +140,7 @@ TEST(EmotionFXMathLibTests, AZQuaternion_EulerInOutRotationTest3DAxis_Success)
 
     //euler out and in
     euler1 = AZ::ConvertQuaternionToEulerRadians(azQuaternion1);
-    test1 = AZ::ConvertEulerRadiansToQuaternion(euler1);
+    test1 = AZ::Quaternion::CreateFromEulerRadiansXYZ(euler1);
 
     //generate vertex value 2
     vertexOut2 = test1.TransformVector(vertexIn);
@@ -166,12 +166,12 @@ TEST(EmotionFXMathLibTests, AZQuaternion_EulerGetSet3ComponentAxisCompareTransfo
     //use Transform to generate euler
     AZ::Transform TransformFromQuat = AZ::Transform::CreateFromQuaternion(azQuaternion1);
     eulerVectorFromTransform = AZ::ConvertTransformToEulerRadians(TransformFromQuat);
-    testTransformQuat = AZ::ConvertEulerRadiansToQuaternion(eulerVectorFromTransform);
+    testTransformQuat = AZ::Quaternion::CreateFromEulerRadiansXYZ(eulerVectorFromTransform);
     vertexTransform = testTransformQuat.TransformVector(vertexIn);
 
     //use existing convert function
     euler1 = AZ::ConvertQuaternionToEulerRadians(azQuaternion1);
-    test1 = AZ::ConvertEulerRadiansToQuaternion(euler1);
+    test1 = AZ::Quaternion::CreateFromEulerRadiansXYZ(euler1);
 
     //generate vertex value 2
     vertexOut2 = test1.TransformVector(vertexIn);
@@ -191,13 +191,13 @@ TEST(EmotionFXMathLibTests, AZQuaternionConversion_ToEulerEquivalent_Success)
     AZ::Quaternion test, test2;
     AZ::Vector3 eulerOut1, eulerOut2;
 
-    test = AZ::ConvertEulerRadiansToQuaternion(eulerIn);
+    test = AZ::Quaternion::CreateFromEulerRadiansXYZ(eulerIn);
     test.Normalize();
     outVertex1 = test.TransformVector(testVertex);
 
     eulerOut1 = AZ::ConvertQuaternionToEulerRadians(test);
 
-    test2 = AZ::ConvertEulerRadiansToQuaternion(eulerOut1);
+    test2 = AZ::Quaternion::CreateFromEulerRadiansXYZ(eulerOut1);
     test2.Normalize();
     outVertex2 = test2.TransformVector(testVertex);
 

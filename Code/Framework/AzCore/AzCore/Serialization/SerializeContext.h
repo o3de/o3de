@@ -307,7 +307,9 @@ namespace AZ
         bool EnumerateInstance(EnumerateInstanceCallContext* callContext, void* ptr, Uuid classId, const ClassData* classData, const ClassElement* classElement) const;
 
         // Deprecated overloads for EnumerateInstance*. Prefer versions that take a \ref EnumerateInstanceCallContext directly.
+        AZ_DEPRECATED("Use the overload that takes an EnumerateInstanceCallContext instead.")
         bool EnumerateInstanceConst(const void* ptr, const Uuid& classId, const BeginElemEnumCB& beginElemCB, const EndElemEnumCB& endElemCB, unsigned int accessFlags, const ClassData* classData, const ClassElement* classElement, ErrorHandler* errorHandler = nullptr) const;
+        AZ_DEPRECATED("Use the overload that takes an EnumerateInstanceCallContext instead.")
         bool EnumerateInstance(void* ptr, const Uuid& classId, const BeginElemEnumCB& beginElemCB, const EndElemEnumCB& endElemCB, unsigned int accessFlags, const ClassData* classData, const ClassElement* classElement, ErrorHandler* errorHandler = nullptr) const;
 
         /// Traverses a give object \ref EnumerateInstance assuming that object is a root element (not classData/classElement information).
@@ -1352,6 +1354,7 @@ namespace AZ::Serialize
 
         //! @deprecated Use GetData instead
         template <typename T>
+        AZ_DEPRECATED("Use GetData() instead.")
         bool GetDataHierarchy(SerializeContext&, T& value, SerializeContext::ErrorHandler* errorHandler = nullptr);
 
         template <typename T>
@@ -1918,7 +1921,8 @@ namespace AZ
 
         void* classPtr = SerializeTypeInfo<T>::RttiCast(obj, SerializeTypeInfo<T>::GetRttiTypeId(obj));
         const Uuid& classId = SerializeTypeInfo<T>::GetUuid(obj);
-        return EnumerateInstance(classPtr, classId, beginElemCB, endElemCB, accessFlags, nullptr, nullptr, errorHandler);
+        EnumerateInstanceCallContext callContext(beginElemCB, endElemCB, this, accessFlags, errorHandler);
+        return EnumerateInstance(&callContext, classPtr, classId, nullptr, nullptr);
     }
 
     template<class T>
@@ -1928,7 +1932,8 @@ namespace AZ
 
         const void* classPtr = SerializeTypeInfo<T>::RttiCast(obj, SerializeTypeInfo<T>::GetRttiTypeId(obj));
         const Uuid& classId = SerializeTypeInfo<T>::GetUuid(obj);
-        return EnumerateInstanceConst(classPtr, classId, beginElemCB, endElemCB, accessFlags, nullptr, nullptr, errorHandler);
+        EnumerateInstanceCallContext callContext(beginElemCB, endElemCB, this, accessFlags, errorHandler);
+        return EnumerateInstanceConst(&callContext, classPtr, classId, nullptr, nullptr);
     }
 
     //=========================================================================

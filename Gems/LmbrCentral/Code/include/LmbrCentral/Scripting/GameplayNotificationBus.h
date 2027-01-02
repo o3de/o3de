@@ -29,11 +29,13 @@ namespace AZ
 
         //////////////////////////////////////////////////////////////////////////
         // Deprecated constructors.  These will be removed in 1.12
+        AZ_DEPRECATED("Pass the payload type to the GameplayNotificationId constructor.")
         GameplayNotificationId(const AZ::EntityId& entityChannel, AZ::Crc32 actionNameCrc)
             : GameplayNotificationId(entityChannel, actionNameCrc, AZ::Uuid::CreateNull())
         {
             AZ_Warning("GameplayNotificationId", false, "You are using a deprecated constructor.  You must now create the bus id with the type you are expecting to send/receive");
         }
+        AZ_DEPRECATED("Pass the payload type to the GameplayNotificationId constructor.")
         GameplayNotificationId(const AZ::EntityId&  entityChannel, const char* actionName)
             : GameplayNotificationId(entityChannel, AZ::Crc32(actionName)) { }
         //////////////////////////////////////////////////////////////////////////

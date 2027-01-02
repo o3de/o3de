@@ -1494,18 +1494,20 @@ namespace AZ
         ///< \deprecated Use "Method(const char*, Function, const BehaviorParameterOverridesArray<Function>&, const char*)" instead
         ///< This method does not support passing in argument names and tooltips nor does it support overriding specific parameter Behavior traits
         template<class Function>
-        GlobalMethodBuilder Method(const char* name, Function f, BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+        AZ_DEPRECATED("Use the Method() overload that takes a BehaviorParameterOverridesArray instead.")
+        GlobalMethodBuilder Method(const char* name, Function f, BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         ///< \deprecated Use "Method(const char*, Function, const char*, const BehaviorParameterOverridesArray<Function>&, const char*)" instead
         ///< This method does not support passing in argument names and tooltips nor does it support overriding specific parameter Behavior traits
         template<class Function>
-        GlobalMethodBuilder Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues = nullptr, const char* dbgDesc = nullptr);
+        AZ_DEPRECATED("Use the Method() overload that takes a BehaviorParameterOverridesArray instead.")
+        GlobalMethodBuilder Method(const char* name, Function f, const char* deprecatedName, BehaviorValues* defaultValues, const char* dbgDesc = nullptr);
 
         template<class Function>
-        GlobalMethodBuilder Method(const char* name, Function f, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+        GlobalMethodBuilder Method(const char* name, Function f, const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Function>
-        GlobalMethodBuilder Method(const char* name, Function f, const char* deprecatedName, const BehaviorParameterOverridesArray<Function>& args, const char* dbgDesc = nullptr);
+        GlobalMethodBuilder Method(const char* name, Function f, const char* deprecatedName, const BehaviorParameterOverridesArray<Function>& args = {}, const char* dbgDesc = nullptr);
 
         template<class Getter, class Setter>
         GlobalPropertyBuilder Property(const char* name, Getter getter, Setter setter);
@@ -2337,7 +2339,9 @@ namespace AZ
     template<class Function>
     BehaviorContext::GlobalMethodBuilder BehaviorContext::Method(const char* name, Function f, BehaviorValues* defaultValues, const char* dbgDesc)
     {
-        return Method(name, f, nullptr, defaultValues, dbgDesc);
+        BehaviorParameterOverridesArray<Function> parameterOverrides;
+        InitializeParameterOverrides(defaultValues, parameterOverrides.data(), parameterOverrides.size());
+        return Method(name, f, nullptr, parameterOverrides, dbgDesc);
     }
 
 

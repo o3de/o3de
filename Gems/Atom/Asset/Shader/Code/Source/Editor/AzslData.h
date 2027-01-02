@@ -84,7 +84,7 @@ namespace AZ
         //! DEPRECATED [ATOM-15472]
         //! This class is used to collect all the json files produced by the compilation
         //! of an AZSL file as objects.
-        struct AzslData
+        struct AZ_DEPRECATED("Use AzslData2 instead.") AzslData
         {
             AzslData(const AZStd::shared_ptr<ShaderFiles>& a_sources) : m_sources(a_sources) { }
 

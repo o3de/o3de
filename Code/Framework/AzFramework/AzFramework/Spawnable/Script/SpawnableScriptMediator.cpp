@@ -118,9 +118,9 @@ namespace AzFramework::Scripts
 
             if (entityTransform)
             {
-                AZ::Quaternion rotationQuat = AZ::Quaternion::CreateFromEulerAnglesDegrees(rotation);
+                AZ::Quaternion rotationQuat = AZ::Quaternion::CreateFromEulerDegreesXYZ(rotation);
 
-                TransformComponentConfiguration transformConfig;
+                AZ::TransformConfig transformConfig;
                 transformConfig.m_parentId = parentId;
                 transformConfig.m_localTransform = AZ::Transform(translation, rotationQuat, scale);
                 entityTransform->SetConfiguration(transformConfig);

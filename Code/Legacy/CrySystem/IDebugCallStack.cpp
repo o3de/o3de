@@ -143,8 +143,6 @@ const char* IDebugCallStack::TranslateExceptionCode(AZ::u32 dwExcept)
 
 void IDebugCallStack::PutVersion(char* str, size_t length)
 {
-AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
-
     if (!gEnv || !gEnv->pSystem)
     {
         return;
@@ -160,11 +158,12 @@ AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
     //! Get time.
     time_t ltime;
     time(&ltime);
-    tm* today = localtime(&ltime);
+    tm today{};
+    azlocaltime(&ltime, &today);
 
     char s[1024];
     //! Use strftime to build a customized time string.
-    strftime(s, 128, "Logged at %c\n", today);
+    strftime(s, 128, "Logged at %c\n", &today);
     azstrcat(str, length, s);
     azsprintf(s, "FileVersion: %s\n", sFileVersion);
     azstrcat(str, length, s);
@@ -203,7 +202,6 @@ AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
 #   endif
     }
 #endif
-AZ_POP_DISABLE_WARNING
 }
 
 

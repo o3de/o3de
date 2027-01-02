@@ -52,6 +52,7 @@ namespace AZ
             //! @deprecated use OnRenderPipelineChanged(RenderPipeline*, RenderPipelineChangeType::Added)
             //! Notifies when a render pipeline is added to this scene. 
             //! @param pipeline The render pipeline which was added
+            AZ_DEPRECATED("Use OnRenderPipelineChanged() with RenderPipelineChangeType::Added instead.")
             virtual void OnRenderPipelineAdded([[maybe_unused]] RenderPipelinePtr pipeline) {};
                         
             //! O3DE_DEPRECATION_NOTICE(GHI-12687)
@@ -60,12 +61,14 @@ namespace AZ
             //! This includes adding a pass, removing a pass, or if pass data changed (such as attachments, draw list tags, etc.)
             //! Feature processors may need to use it to update their cached pipeline states
             //! @param pipeline The render pipeline which was modified
+            AZ_DEPRECATED("Use OnRenderPipelineChanged() with RenderPipelineChangeType::PassChanged instead.")
             virtual void OnRenderPipelinePassesChanged([[maybe_unused]] RenderPipeline* renderPipeline) {}
 
             //! O3DE_DEPRECATION_NOTICE(GHI-12687)
             //! @deprecated use OnRenderPipelineChanged(RenderPipeline*, RenderPipelineChangeType::Removed)
             //! Notifies when a render pipeline is removed from this scene.
             //! @param pipeline The render pipeline which was removed
+            AZ_DEPRECATED("Use OnRenderPipelineChanged() with RenderPipelineChangeType::Removed instead.")
             virtual void OnRenderPipelineRemoved([[maybe_unused]] RenderPipeline* pipeline) {};
 
             //! Notifies when a render pipeline was added, removed or changed

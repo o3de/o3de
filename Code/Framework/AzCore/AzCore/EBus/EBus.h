@@ -844,10 +844,10 @@ namespace AZ
     /// Helper macro to deprecate the helper typedef EBus<_Interface, _BusTraits> _BusName
     /// Where _Interface is a deprecated EBus API class and/or _BusTraits is a deprecated EBusTraits class
 #   define DEPRECATE_EBUS_WITH_TRAITS(_Interface, _BusTraits, _BusName, _message)       \
-    AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations")                          \
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS                                                \
     typedef AZ::EBus<_Interface, _BusTraits> DeprecatedBus_##_Interface##_BusTraits;    \
     AZ_POP_DISABLE_WARNING                                                              \
-    AZ_DEPRECATED(typedef DeprecatedBus_##_Interface##_BusTraits _BusName, _message);
+    AZ_DEPRECATED(_message) typedef DeprecatedBus_##_Interface##_BusTraits _BusName;
 
     // The macros below correspond to functions in BusImpl.h.
     // The macros enable you to write shorter code, but don't work as well for code completion.

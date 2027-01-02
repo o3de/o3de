@@ -48,6 +48,7 @@ namespace AZ
             static void StreamAligned(int32_t* __restrict addr, Int32ArgType value); // addr *must* be 16-byte aligned
 
             static float SelectIndex0(FloatArgType value);
+            AZ_DEPRECATED("Use SelectIndex0() instead.")
             static float AZ_MATH_INLINE SelectFirst(FloatArgType value) { return SelectIndex0(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
 
             static FloatType Splat(float value);

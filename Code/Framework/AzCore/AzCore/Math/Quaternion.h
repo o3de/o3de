@@ -93,11 +93,13 @@ namespace AZ
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use CreateFromEulerDegreesXYZ()
         //! Creates a quaternion using rotation in degrees about the axes. First rotated about the X axis, followed by the Y axis, then the Z axis.
+        AZ_DEPRECATED("Use CreateFromEulerDegreesXYZ() instead.")
         static const Quaternion CreateFromEulerAnglesDegrees(const Vector3& anglesInDegrees);
 
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use CreateFromEulerRadiansXYZ()
         //! Creates a quaternion using rotation in radians about the axes. First rotated about the X axis, followed by the Y axis, then the Z axis.
+        AZ_DEPRECATED("Use CreateFromEulerRadiansXYZ() instead.")
         static const Quaternion CreateFromEulerAnglesRadians(const Vector3& anglesInRadians);
 
         //! Stores the vector to an array of 4 floats. The floats need only be 4 byte aligned, 16 byte alignment is not required.
@@ -248,6 +250,7 @@ namespace AZ
         //! @return Vector3 A vector containing component-wise rotation angles in degrees.
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use GetEulerDegreesXYZ()
+        AZ_DEPRECATED("Use GetEulerDegreesXYZ() instead.")
         Vector3 GetEulerDegrees() const;
 
         //! Create, from the quaternion, a set of Euler (actually Tait-Bryan) angles of rotations around:
@@ -255,6 +258,7 @@ namespace AZ
         //! @return Vector3 A vector containing component-wise rotation angles in radians.
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use GetEulerRadiansXYZ()
+        AZ_DEPRECATED("Use GetEulerRadiansXYZ() instead.")
         Vector3 GetEulerRadians() const;
 
         //! Compute, from the quaternion, a set of Euler (actually Tait-Bryan) angles of rotations around:
@@ -304,11 +308,13 @@ namespace AZ
         //! @param eulerRadians A vector containing component-wise rotation angles in radians.
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use CreateFromEulerRadiansXYZ()
+        AZ_DEPRECATED("Use CreateFromEulerRadiansXYZ() instead.")
         void SetFromEulerRadians(const Vector3& eulerRadians);
 
         //! @param eulerDegrees A vector containing component-wise rotation angles in degrees.
         //! O3DE_DEPRECATION_NOTICE(GHI-10929)
         //! @deprecated use CreateFromEulerDegreesXYZ()
+        AZ_DEPRECATED("Use CreateFromEulerDegreesXYZ() instead.")
         void SetFromEulerDegrees(const Vector3& eulerDegrees);
 
         //! Populate axis and angle of rotation from Quaternion
@@ -356,6 +362,7 @@ namespace AZ
     //! Create, from a quaternion, a set of Euler angles of rotations around first z-axis, then y-axis and then x-axis.
     //! @param q a quaternion representing the rotation
     //! @return A vector containing component-wise rotation angles in degrees.
+    AZ_DEPRECATED("Use Quaternion::GetEulerDegreesXYZ() instead.")
     Vector3 ConvertQuaternionToEulerDegrees(const Quaternion& q);
 
     //! O3DE_DEPRECATION_NOTICE(GHI-10929)
@@ -363,18 +370,21 @@ namespace AZ
     //! Create, from a quaternion, a set of Euler angles of rotations around first z-axis, then y-axis and then x-axis.
     //! @param q a quaternion representing the rotation
     //! @return A vector containing component-wise rotation angles in radians.
+    AZ_DEPRECATED("Use Quaternion::GetEulerRadiansXYZ() instead.")
     Vector3 ConvertQuaternionToEulerRadians(const Quaternion& q);
 
     //! O3DE_DEPRECATION_NOTICE(GHI-10929)
     //! @deprecated use Quaternion::CreateFromEulerRadiansXYZ()
     //! @param eulerRadians A vector containing component-wise rotation angles in radians.
     //! @return a quaternion made from composition of rotations around principle axes.
+    AZ_DEPRECATED("Use Quaternion::CreateFromEulerRadiansXYZ() instead.")
     Quaternion ConvertEulerRadiansToQuaternion(const Vector3& eulerRadians);
 
     //! O3DE_DEPRECATION_NOTICE(GHI-10929)
     //! @deprecated use Quaternion::CreateFromEulerDegreesXYZ()
     //! @param eulerDegrees A vector containing component-wise rotation angles in degrees.
     //! @return a quaternion made from composition of rotations around principle axes.
+    AZ_DEPRECATED("Use Quaternion::CreateFromEulerDegreesXYZ() instead.")
     Quaternion ConvertEulerDegreesToQuaternion(const Vector3& eulerDegrees);
 
     //! Populate axis and angle of rotation from Quaternion.

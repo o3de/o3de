@@ -136,16 +136,9 @@ namespace AZ
                 return true;
             };
 
-            context->EnumerateInstance(
-                classPtr,
-                classUuid,
-                beginCB,
-                endCB,
-                AZ::SerializeContext::ENUM_ACCESS_FOR_WRITE,
-                nullptr,
-                nullptr,
-                nullptr
-            );
+            AZ::SerializeContext::EnumerateInstanceCallContext callContext(
+                beginCB, endCB, context, AZ::SerializeContext::ENUM_ACCESS_FOR_WRITE, nullptr);
+            context->EnumerateInstance(&callContext, classPtr, classUuid, nullptr, nullptr);
 
             return replaced;
         }
@@ -239,16 +232,9 @@ namespace AZ
                 return true;
             };
 
-            context->EnumerateInstance(
-                classPtr,
-                classUuid,
-                beginCB,
-                endCB,
-                AZ::SerializeContext::ENUM_ACCESS_FOR_WRITE,
-                nullptr,
-                nullptr,
-                nullptr
-            );
+            AZ::SerializeContext::EnumerateInstanceCallContext callContext(
+                beginCB, endCB, context, AZ::SerializeContext::ENUM_ACCESS_FOR_WRITE, nullptr);
+            context->EnumerateInstance(&callContext, classPtr, classUuid, nullptr, nullptr);
 
             return replaced;
         }

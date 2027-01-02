@@ -134,7 +134,7 @@ namespace PhysX
     /// <EditorColliderValidationRequests>
     /// Bus used to validate that non-convex meshes are not used with simulation types which do not support them.
     /// </EditorColliderValidationRequests>
-    class AZ_DEPRECATED(EditorColliderValidationRequests, "Functionality moved to EditorMeshColliderValidationRequests")
+    class AZ_DEPRECATED("Use EditorMeshColliderValidationRequests instead.") EditorColliderValidationRequests
         : public AZ::ComponentBus
     {
     public:
@@ -142,9 +142,9 @@ namespace PhysX
         virtual void ValidateRigidBodyMeshGeometryType() = 0;
     };
 
-    AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations", "-Wdeprecated-declarations");
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     using EditorColliderValidationRequestBus = AZ::EBus<EditorColliderValidationRequests>;
-    AZ_POP_DISABLE_WARNING;
+    AZ_POP_DISABLE_WARNING
     
     //! Bus used to validate that non-convex meshes are not used with simulation types which do not support them.
     class EditorMeshColliderValidationRequests : public AZ::ComponentBus

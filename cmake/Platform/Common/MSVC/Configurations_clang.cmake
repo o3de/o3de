@@ -55,6 +55,7 @@ ly_append_configurations_options(
         /GS             # Enable Buffer security check
         /sdl            # Enable additional security checks
 
+        -Wno-error=deprecated-declarations
         -Wno-cast-function-type-mismatch
         -Wno-deprecated-copy
         -Wno-dllexport-explicit-instantiation-decl

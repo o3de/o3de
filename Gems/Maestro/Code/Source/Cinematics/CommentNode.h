@@ -37,6 +37,7 @@ namespace Maestro
 
         void Activate(bool bActivate) override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
 
         //-----------------------------------------------------------------------------

@@ -775,7 +775,7 @@ bool CSystem::Init(const SSystemInitParams& startupParams)
         OSVERSIONINFO osvi;
 
         osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
-        AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
         GetVersionExW(&osvi);
         AZ_POP_DISABLE_WARNING
 

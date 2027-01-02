@@ -509,7 +509,7 @@ void CSystem::EnableFloatExceptions([[maybe_unused]] int type)
 
 #endif //#if defined(WIN32) && !defined(WIN64)
 
-AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
+AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     _controlfp(_DN_FLUSH, _MCW_DN);
 
     if (type == 0)

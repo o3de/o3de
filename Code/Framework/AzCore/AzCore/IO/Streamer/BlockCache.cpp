@@ -116,7 +116,7 @@ namespace AZ::IO
         }
         m_recentlyUsed = RecentlyUsedBlockIndex(m_numBlocks);
 
-        m_cache = reinterpret_cast<u8*>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().Allocate(
+        m_cache = static_cast<u8*>(AZ::AllocatorInstance<AZ::SystemAllocator>::Get().allocate(
             m_cacheSize, alignment));
         m_cachedPaths = AZStd::unique_ptr<RequestPath[]>(new RequestPath[m_numBlocks]);
         m_cachedOffsets = AZStd::unique_ptr<u64[]>(new u64[m_numBlocks]);
@@ -127,7 +127,7 @@ namespace AZ::IO
 
     BlockCache::~BlockCache()
     {
-        AZ::AllocatorInstance<AZ::SystemAllocator>::Get().DeAllocate(m_cache, m_cacheSize, m_alignment);
+        AZ::AllocatorInstance<AZ::SystemAllocator>::Get().deallocate(m_cache, m_cacheSize, m_alignment);
     }
 
     void BlockCache::QueueRequest(FileRequest* request)

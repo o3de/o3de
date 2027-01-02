@@ -95,6 +95,7 @@ namespace AzToolsFramework
         //! This prevents any value refreshes from the inspected values from occurring as well as disabling user input.
         void PreventDataAccess(bool shouldPrevent) override;
         // O3DE_DEPRECATED(LY-120821)
+        AZ_DEPRECATED("Use PreventDataAccess() instead.")
         void PreventRefresh(bool shouldPrevent){PreventDataAccess(shouldPrevent);}
 
         void SetAutoResizeLabels(bool autoResizeLabels) override;

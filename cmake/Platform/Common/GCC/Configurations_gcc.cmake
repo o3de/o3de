@@ -58,6 +58,7 @@ ly_append_configurations_options(
         -fvisibility=hidden
         -Wall
         -Werror
+        -Wno-error=deprecated-declarations
 
         -fpie                   # Position-Independent Executables
         -fstack-protector-all   # Enable stack protectors for all functions
@@ -70,6 +71,7 @@ ly_append_configurations_options(
         -fvisibility-inlines-hidden
         -Wall
         -Werror
+        -Wno-error=deprecated-declarations
 
         -fpie                   # Position-Independent Executables
         -fstack-protector-all   # Enable stack protectors for all functions

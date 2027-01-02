@@ -61,14 +61,16 @@ namespace GraphCanvas
         NodePropertyDisplay(DataInterface* dataInterface);
         virtual ~NodePropertyDisplay();
         
-        AZ_DEPRECATED(void SetId(const AZ::EntityId& id), "Function deprecated. Use SetSlotId instead")
+        AZ_DEPRECATED("Use SetSlotId() instead.")
+        void SetId(const AZ::EntityId& id)
         {
             SetSlotId(id);
         }
 
         void SetSlotId(const SlotId& slotId);
 
-        AZ_DEPRECATED(const AZ::EntityId& GetId() const, "Function deprecated. Use GetSlotId instead.") { return GetSlotId(); }
+        AZ_DEPRECATED("Use GetSlotId() instead.")
+        const AZ::EntityId& GetId() const { return GetSlotId(); }
         const SlotId& GetSlotId() const { return m_slotId; }
         
         void SetNodeId(const AZ::EntityId& nodeId);        

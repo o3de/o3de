@@ -15,24 +15,23 @@
         pointer_type do_malloc(
             size_type byteSize,
             size_type alignment,
-            int flags,
-            const char* name,
-            const char* fileName,
-            int lineNum,
-            unsigned int suppressStackRecord)
+            [[maybe_unused]] int flags,
+            [[maybe_unused]] const char* name,
+            [[maybe_unused]] const char* fileName,
+            [[maybe_unused]] int lineNum,
+            [[maybe_unused]] unsigned int suppressStackRecord)
         {
-            return AllocatorInstance<RapidJSONAllocator>::Get().Allocate(
-                byteSize, alignment, flags, name, fileName, lineNum, suppressStackRecord);
+            return AllocatorInstance<RapidJSONAllocator>::Get().allocate(byteSize, alignment);
         }
 
         pointer_type do_realloc(pointer_type ptr, size_type newSize, size_type newAlignment)
         {
-            return AllocatorInstance<RapidJSONAllocator>::Get().ReAllocate(ptr, newSize, newAlignment);
+            return AllocatorInstance<RapidJSONAllocator>::Get().reallocate(ptr, newSize, newAlignment);
         }
 
         void do_free(pointer_type ptr)
         {
-            return AllocatorInstance<RapidJSONAllocator>::Get().DeAllocate(ptr);
+            AllocatorInstance<RapidJSONAllocator>::Get().deallocate(ptr);
         }
     } // namespace AZ::JSON
 

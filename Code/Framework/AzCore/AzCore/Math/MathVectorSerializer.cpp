@@ -298,7 +298,7 @@ namespace AZ
             }
 
             auto eulerAnglesDegrees = Vector3::CreateFromFloat3(values);
-            reinterpret_cast<Quaternion*>(outputValue)->SetFromEulerDegrees(eulerAnglesDegrees);
+            *static_cast<Quaternion*>(outputValue) = Quaternion::CreateFromEulerDegreesXYZ(eulerAnglesDegrees);
             return context.Report(JSR::Tasks::ReadField, JSR::Outcomes::Success, "Successfully read quaternion.");
         }
 

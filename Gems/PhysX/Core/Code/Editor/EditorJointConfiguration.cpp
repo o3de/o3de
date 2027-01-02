@@ -375,7 +375,7 @@ namespace PhysX
     {
         return JointComponentConfiguration(
             AZ::Transform::CreateFromQuaternionAndTranslation(
-                AZ::Quaternion::CreateFromEulerAnglesDegrees(m_localRotation),
+                AZ::Quaternion::CreateFromEulerDegreesXYZ(m_localRotation),
                 m_localPosition),
             m_leadEntity,
             m_followerEntity);

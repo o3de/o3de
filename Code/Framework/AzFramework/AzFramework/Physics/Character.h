@@ -120,6 +120,7 @@ namespace Physics
 
         // O3DE_DEPRECATION_NOTICE(GHI-10883)
         // Please use AddVelocityForTick or AddVelocityForPhysicsTimestep as appropriate.
+        AZ_DEPRECATED("Use AddVelocityForTick() or AddVelocityForPhysicsTimestep() instead.")
         virtual void AddVelocity(const AZ::Vector3& velocity)
         {
             AZ_WarningOnce(

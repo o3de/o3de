@@ -59,9 +59,13 @@ namespace AZ
             static float SelectIndex1(FloatArgType value);
             static float SelectIndex2(FloatArgType value);
             static float SelectIndex3(FloatArgType value);
+            AZ_DEPRECATED("Use SelectIndex0() instead.")
             static float AZ_MATH_INLINE SelectFirst (FloatArgType value) { return SelectIndex0(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SelectIndex1() instead.")
             static float AZ_MATH_INLINE SelectSecond(FloatArgType value) { return SelectIndex1(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SelectIndex2() instead.")
             static float AZ_MATH_INLINE SelectThird (FloatArgType value) { return SelectIndex2(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SelectIndex3() instead.")
             static float AZ_MATH_INLINE SelectFourth(FloatArgType value) { return SelectIndex3(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
 
             static FloatType Splat(float value);
@@ -71,9 +75,13 @@ namespace AZ
             static FloatType SplatIndex1(FloatArgType value);
             static FloatType SplatIndex2(FloatArgType value);
             static FloatType SplatIndex3(FloatArgType value);
+            AZ_DEPRECATED("Use SplatIndex0() instead.")
             static FloatType AZ_MATH_INLINE SplatFirst (FloatArgType value) { return SplatIndex0(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SplatIndex1() instead.")
             static FloatType AZ_MATH_INLINE SplatSecond(FloatArgType value) { return SplatIndex1(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SplatIndex2() instead.")
             static FloatType AZ_MATH_INLINE SplatThird (FloatArgType value) { return SplatIndex2(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use SplatIndex3() instead.")
             static FloatType AZ_MATH_INLINE SplatFourth(FloatArgType value) { return SplatIndex3(value); } // O3DE_DEPRECATION_NOTICE(PR-16251)
 
             static FloatType ReplaceIndex0(FloatArgType a, float b);
@@ -84,13 +92,21 @@ namespace AZ
             static FloatType ReplaceIndex2(FloatArgType a, FloatArgType b);
             static FloatType ReplaceIndex3(FloatArgType a, float b);
             static FloatType ReplaceIndex3(FloatArgType a, FloatArgType b);
+            AZ_DEPRECATED("Use ReplaceIndex0() instead.")
             static FloatType AZ_MATH_INLINE ReplaceFirst (FloatArgType a,        float b) { return ReplaceIndex0(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex0() instead.")
             static FloatType AZ_MATH_INLINE ReplaceFirst (FloatArgType a, FloatArgType b) { return ReplaceIndex0(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex1() instead.")
             static FloatType AZ_MATH_INLINE ReplaceSecond(FloatArgType a,        float b) { return ReplaceIndex1(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex1() instead.")
             static FloatType AZ_MATH_INLINE ReplaceSecond(FloatArgType a, FloatArgType b) { return ReplaceIndex1(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex2() instead.")
             static FloatType AZ_MATH_INLINE ReplaceThird (FloatArgType a,        float b) { return ReplaceIndex2(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex2() instead.")
             static FloatType AZ_MATH_INLINE ReplaceThird (FloatArgType a, FloatArgType b) { return ReplaceIndex2(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex3() instead.")
             static FloatType AZ_MATH_INLINE ReplaceFourth(FloatArgType a,        float b) { return ReplaceIndex3(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
+            AZ_DEPRECATED("Use ReplaceIndex3() instead.")
             static FloatType AZ_MATH_INLINE ReplaceFourth(FloatArgType a, FloatArgType b) { return ReplaceIndex3(a, b); } // O3DE_DEPRECATION_NOTICE(PR-16251)
 
             static FloatType LoadImmediate(float x, float y, float z, float w);

@@ -171,13 +171,16 @@ namespace AZ
                 AZ_DISABLE_COPY(PropertyLayout)
 
                 //! This field is unused, and has been replaced by MaterialTypeSourceData::m_version below. It is kept for legacy file compatibility to suppress warnings and errors.
+                AZ_DEPRECATED("Use MaterialTypeSourceData::m_version instead.")
                 uint32_t m_versionOld = 0;
 
                 //! @deprecated: Use m_propertyGroups instead
                 //! List of groups that will contain the available properties
+                AZ_DEPRECATED("Use m_propertyGroups instead.")
                 AZStd::vector<GroupDefinition> m_groupsOld;
 
                 //! @deprecated: Use m_propertyGroups instead
+                AZ_DEPRECATED("Use m_propertyGroups instead.")
                 AZStd::map<AZStd::string /*group name*/, AZStd::vector<MaterialPropertySourceData>> m_propertiesOld;
                 
                 //! Collection of all available user-facing properties

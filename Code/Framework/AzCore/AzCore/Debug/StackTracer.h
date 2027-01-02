@@ -71,6 +71,7 @@ namespace AZ
              * Use to load module info data captured at a different system.
              */
             /// Load module data symbols (deprecated platform export)
+            AZ_DEPRECATED("The symbol loader ignores the supplied module data.")
             static void         LoadModuleData(const void* moduleInfoData, unsigned int moduleInfoDataSize);
 
             /// Return pointer to the data with module information. Data is platform dependent

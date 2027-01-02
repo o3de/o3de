@@ -21,6 +21,7 @@ namespace Maestro
         AZ_RTTI(CSequenceTrack, "{5801883A-5289-4FA1-BECE-9EF02C1D62F5}", IAnimTrack);
 
         void GetKeyInfo(int keyIndex, const char*& description, float& duration) const override;
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void SerializeKey(ISequenceKey& key, XmlNodeRef& keyNode, bool bLoading) override;
 
         static void Reflect(AZ::ReflectContext* context);

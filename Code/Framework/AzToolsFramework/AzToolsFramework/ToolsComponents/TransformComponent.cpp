@@ -577,7 +577,7 @@ namespace AzToolsFramework
             AZ::Transform localRotate = AZ::ConvertEulerDegreesToTransform(m_editorTransform.m_rotate);
             AZ::Vector3 xAxis = localRotate.GetBasisX();
             AZ::Quaternion xRotate = AZ::Quaternion::CreateFromAxisAngle(xAxis, eulerAngleRadian);
-            AZ::Quaternion currentRotate = AZ::ConvertEulerDegreesToQuaternion(m_editorTransform.m_rotate);
+            AZ::Quaternion currentRotate = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_editorTransform.m_rotate);
             AZ::Quaternion newRotate = xRotate * currentRotate;
             newRotate.Normalize();
             m_editorTransform.m_rotate = newRotate.GetEulerDegrees();
@@ -589,7 +589,7 @@ namespace AzToolsFramework
             AZ::Transform localRotate = AZ::ConvertEulerDegreesToTransform(m_editorTransform.m_rotate);
             AZ::Vector3 yAxis = localRotate.GetBasisY();
             AZ::Quaternion yRotate = AZ::Quaternion::CreateFromAxisAngle(yAxis, eulerAngleRadian);
-            AZ::Quaternion currentRotate = AZ::ConvertEulerDegreesToQuaternion(m_editorTransform.m_rotate);
+            AZ::Quaternion currentRotate = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_editorTransform.m_rotate);
             AZ::Quaternion newRotate = yRotate * currentRotate;
             newRotate.Normalize();
             m_editorTransform.m_rotate = newRotate.GetEulerDegrees();
@@ -602,7 +602,7 @@ namespace AzToolsFramework
             AZ::Transform localRotate = AZ::ConvertEulerDegreesToTransform(m_editorTransform.m_rotate);
             AZ::Vector3 zAxis = localRotate.GetBasisZ();
             AZ::Quaternion zRotate = AZ::Quaternion::CreateFromAxisAngle(zAxis, eulerAngleRadian);
-            AZ::Quaternion currentRotate = AZ::ConvertEulerDegreesToQuaternion(m_editorTransform.m_rotate);
+            AZ::Quaternion currentRotate = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_editorTransform.m_rotate);
             AZ::Quaternion newRotate = zRotate * currentRotate;
             newRotate.Normalize();
             m_editorTransform.m_rotate = newRotate.GetEulerDegrees();
@@ -618,7 +618,7 @@ namespace AzToolsFramework
 
         AZ::Quaternion TransformComponent::GetLocalRotationQuaternion()
         {
-            AZ::Quaternion result = AZ::ConvertEulerDegreesToQuaternion(m_editorTransform.m_rotate);
+            AZ::Quaternion result = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_editorTransform.m_rotate);
             return result;
         }
 

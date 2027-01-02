@@ -105,11 +105,13 @@ namespace AzFramework
         /// @cond EXCLUDE_DOCS
         /// @deprecated Please use generic ragdoll functions instead of legacy cry ragdoll functions.
         /// Causes an entity with a skinned mesh component to disable its current physics and enable ragdoll physics.
+        AZ_DEPRECATED("Use EnableSimulation() or EnableSimulationQueued() instead.")
         virtual void EnterRagdoll() = 0;
 
         /// @cond EXCLUDE_DOCS
         /// @deprecated Please use generic ragdoll functions instead of legacy cry ragdoll functions.
         /// This will cause the ragdoll component to deactivate itself and re-enable the entity physics component.
+        AZ_DEPRECATED("Use DisableSimulation() or DisableSimulationQueued() instead.")
         virtual void ExitRagdoll() = 0;
     };
 

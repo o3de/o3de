@@ -166,6 +166,7 @@ namespace ScriptCanvas
         virtual void DeleteVariableData(const VariableData& variableData) = 0;
 
         // <Deprecated>
+        AZ_DEPRECATED("Use IsNameValid() instead.")
         bool IsNameAvailable(AZStd::string_view key)
         {
             return IsNameValid(key).IsSuccess();

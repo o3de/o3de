@@ -153,7 +153,7 @@ namespace AssetBuilderSDK
     * DEPRECATED  -  LEGACY - this is retained for code compatbility with previous versions.  Please just use the m_enabledPlatforms
     * structure in all new code.
     **/
-    enum Platform : AZ::u32
+    enum AZ_DEPRECATED("Use m_enabledPlatforms instead.") Platform : AZ::u32
     {
         Platform_NONE       = 0x00,
         Platform_PC         = 0x01,
@@ -434,6 +434,7 @@ namespace AssetBuilderSDK
         * consider using m_platformIdentifier (via getter/setter) instead.  This will still work but as new platforms are added
         * using the data-driven approach, your enum will no longer be sufficient.
         */
+        AZ_DEPRECATED("Use GetPlatformIdentifier() and SetPlatformIdentifier() instead.")
         int m_platform = Platform_NONE;
 #endif // defined(ENABLE_LEGACY_PLATFORMFLAGS_SUPPORT)
 
@@ -471,6 +472,7 @@ namespace AssetBuilderSDK
         * This is retained for backward compatiblity only
         * Construct a JobDescriptor using the platform index from the Platform enum.
         */
+        AZ_DEPRECATED("Use the JobDescriptor constructor that takes a platform identifier instead.")
         JobDescriptor(AZStd::string additionalFingerprintInfo, int platform, const AZStd::string& jobKey);
 #endif // defined(ENABLE_LEGACY_PLATFORMFLAGS_SUPPORT)
 
@@ -557,29 +559,34 @@ namespace AssetBuilderSDK
         * Legacy - DEPRECATED - use m_enabledPlatforms instead.
         * returns the number of platforms that are enabled for the source file
         */
+        AZ_DEPRECATED("Use m_enabledPlatforms instead.")
         size_t GetEnabledPlatformsCount() const;
 
         /***
         * Legacy - DEPRECATED - use m_enabledPlatforms instead.
         * returns the enabled platform by index, if no platform is found then we will return  Platform_NONE.
         */
+        AZ_DEPRECATED("Use m_enabledPlatforms instead.")
         AssetBuilderSDK::Platform GetEnabledPlatformAt(size_t index) const;
 
         /***
         * Legacy - DEPRECATED - use m_enabledPlatforms instead.
         * determine whether the platform is enabled or not, returns true if enabled  otherwise false
         */
+        AZ_DEPRECATED("Use m_enabledPlatforms instead.")
         bool IsPlatformEnabled(AZ::u32 platform) const;
 
         /***
         * Legacy - DEPRECATED - use m_enabledPlatforms instead.
         * determine whether the inputted platform is valid or not, returns true if valid otherwise false
         */
+        AZ_DEPRECATED("Use m_enabledPlatforms instead.")
         bool IsPlatformValid(AZ::u32 platform) const;
         /**
         * Legacy - deprecated!  Only here for backward compatibility.  Will not support new platforms - please use the m_enabledPlatform APIs going forward
         * Platform flags informs the builder which platforms the Asset Processor is interested in.  Its the platforms enum as bitmasks
         */
+        AZ_DEPRECATED("Use m_enabledPlatforms instead.")
         int m_platformFlags = 0;
 #endif // defined(ENABLE_LEGACY_PLATFORMFLAGS_SUPPORT)
 

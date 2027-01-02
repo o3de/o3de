@@ -22,7 +22,7 @@
 
 #if defined(HAVE_BENCHMARK)
 
-AZ_PUSH_DISABLE_WARNING(, "-Wdeprecated-declarations", "-Wdeprecated-declarations")
+AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
 #include <benchmark/benchmark.h>
 AZ_POP_DISABLE_WARNING
 

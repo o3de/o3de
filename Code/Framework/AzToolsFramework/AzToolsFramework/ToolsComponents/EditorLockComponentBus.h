@@ -55,11 +55,11 @@ namespace AzToolsFramework
 
     /// Alias for EditorEntityLockComponentNotifications - prefer EditorEntityLockComponentNotifications,
     /// EditorLockComponentNotifications is deprecated.
-    using EditorLockComponentNotifications = EditorEntityLockComponentNotifications;
+    using EditorLockComponentNotifications AZ_DEPRECATED("Use EditorEntityLockComponentNotifications instead.") = EditorEntityLockComponentNotifications;
 
     /// Alias for EditorEntityLockComponentNotificationBus - prefer EditorEntityLockComponentNotificationBus,
     /// EditorLockComponentNotificationBus is deprecated.
-    using EditorLockComponentNotificationBus = EditorEntityLockComponentNotificationBus;
+    using EditorLockComponentNotificationBus AZ_DEPRECATED("Use EditorEntityLockComponentNotificationBus instead.") = EditorEntityLockComponentNotificationBus;
 
 } // namespace AzToolsFramework
 

@@ -112,8 +112,6 @@ namespace AZ
     {
         m_reference = RHS.m_reference;
         m_instance = RHS.m_instance;
-        first = m_reference;
-        second = m_instance;
         return *this;
     }
 

@@ -43,12 +43,14 @@ namespace LmbrCentral
         BoxShapeConfig() = default;
         explicit BoxShapeConfig(const AZ::Vector3& dimensions) : m_dimensions(dimensions) {}
 
+        AZ_DEPRECATED("Use m_dimensions directly.")
         void SetDimensions(const AZ::Vector3& dimensions)
         {
             AZ_WarningOnce("LmbrCentral", false, "SetDimensions Deprecated - Please use m_dimensions");
             m_dimensions = dimensions;
         }
 
+        AZ_DEPRECATED("Use m_dimensions directly.")
         AZ::Vector3 GetDimensions() const
         {
             AZ_WarningOnce("LmbrCentral", false, "GetDimensions Deprecated - Please use m_dimensions");

@@ -382,16 +382,12 @@ namespace AZ
 
     const Quaternion Quaternion::CreateFromEulerAnglesDegrees(const Vector3& anglesInDegrees)
     {
-        Quaternion result;
-        result.SetFromEulerDegrees(anglesInDegrees);
-        return result;
+        return CreateFromEulerDegreesXYZ(anglesInDegrees);
     }
 
     const Quaternion Quaternion::CreateFromEulerAnglesRadians(const Vector3& anglesInRadians)
     {
-        Quaternion result;
-        result.SetFromEulerRadians(anglesInRadians);
-        return result;
+        return CreateFromEulerRadiansXYZ(anglesInRadians);
     }
 
     Quaternion Quaternion::Slerp(const Quaternion& dest, float t) const
@@ -595,25 +591,7 @@ namespace AZ
 
     void Quaternion::SetFromEulerRadians(const Vector3& eulerRadians)
     {
-        const Simd::Vec3::FloatType half = Simd::Vec3::Splat(0.5f);
-        const Simd::Vec3::FloatType angles = Simd::Vec3::Mul(half, eulerRadians.GetSimdValue());
-        Simd::Vec3::FloatType sin, cos;
-        Simd::Vec3::SinCos(angles, sin, cos);
-
-        const float sx = Simd::Vec3::SelectIndex0(sin);
-        const float sy = Simd::Vec3::SelectIndex1(sin);
-        const float sz = Simd::Vec3::SelectIndex2(sin);
-        const float cx = Simd::Vec3::SelectIndex0(cos);
-        const float cy = Simd::Vec3::SelectIndex1(cos);
-        const float cz = Simd::Vec3::SelectIndex2(cos);
-
-        // rot = rotx * roty * rotz
-        const float w = cx * cy * cz - sx * sy * sz;
-        const float x = cx * sy * sz + sx * cy * cz;
-        const float y = cx * sy * cz - sx * cy * sz;
-        const float z = cx * cy * sz + sx * sy * cz;
-
-        Set(x, y, z, w);
+        *this = CreateFromEulerRadiansXYZ(eulerRadians);
     }
 
     Quaternion Quaternion::CreateFromEulerRadiansXYZ(const Vector3& eulerRadians)

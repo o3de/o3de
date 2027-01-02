@@ -327,6 +327,7 @@ namespace AZ
         namespace UISliceFlags
         {
             // IMPORANT: Start at the first bit NOT used by SliceFlags above.
+            AZ_DEPRECATED("This flag is only needed for legacy UI slices.")
             const static AZ::u32 PushableEvenIfInvisible = 1 << 3;  ///< Deprecated - Used currently only by UI slices, and will be phased out in the future. Forces display of hidden fields on Push widget.
         }
 

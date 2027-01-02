@@ -27,24 +27,28 @@ namespace LmbrCentral
         AZ_RTTI(CapsuleShapeConfig, "{00931AEB-2AD8-42CE-B1DC-FA4332F51501}", ComponentConfig);
         static void Reflect(AZ::ReflectContext* context);
 
+        AZ_DEPRECATED("Use m_height directly.")
         void SetHeight(float height)
         {
             AZ_WarningOnce("LmbrCentral", false, "SetHeight Deprecated - Please use m_height");
             m_height = height;
         }
 
+        AZ_DEPRECATED("Use m_height directly.")
         float GetHeight() const
         {
             AZ_WarningOnce("LmbrCentral", false, "GetHeight Deprecated - Please use m_height");
             return m_height;
         }
 
+        AZ_DEPRECATED("Use m_radius directly.")
         void SetRadius(float radius)
         {
             AZ_WarningOnce("LmbrCentral", false, "SetRadius Deprecated - Please use m_radius");
             m_radius = radius;
         }
 
+        AZ_DEPRECATED("Use m_radius directly.")
         float GetRadius() const
         {
             AZ_WarningOnce("LmbrCentral", false, "GetRadius Deprecated - Please use m_radius");

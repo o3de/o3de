@@ -33,7 +33,7 @@ namespace AzToolsFramework
 {
     namespace AssetBrowser
     {
-        class AZTF_API SearchParametersWidget
+        class AZ_DEPRECATED("Use AzQtComponents::FilteredSearchWidget instead.") AZTF_API SearchParametersWidget
             : public QWidget
         {
             Q_OBJECT

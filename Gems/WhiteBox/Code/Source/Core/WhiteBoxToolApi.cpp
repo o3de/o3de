@@ -71,7 +71,7 @@ namespace OpenMesh
 
 // OpenMesh includes
 AZ_PUSH_DISABLE_WARNING(4702, "-Wunknown-warning-option") // OpenMesh\Core\Utils\Property.hh has unreachable code
-AZ_PUSH_DISABLE_WARNING(4996, "-Wdeprecated-declarations") // OpenMesh\Core\Utils\PropertyManager.hh uses deprecated functions
+AZ_PUSH_DISABLE_DEPRECATION_WARNINGS // OpenMesh\Core\Utils\PropertyManager.hh uses deprecated functions
 AZ_PUSH_DISABLE_WARNING(4127, "-Wunknown-warning-option") // Conditional expression is constant.
 AZ_PUSH_DISABLE_WARNING(, "-Wdeprecated-literal-operator") // OpenMesh\Core\Geometry\Vector11T.hh uses deprecated literal operator
 #include <OpenMesh/Core/IO/MeshIO.hh>

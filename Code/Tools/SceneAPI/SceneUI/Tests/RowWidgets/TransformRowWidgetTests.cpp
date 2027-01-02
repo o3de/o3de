@@ -99,7 +99,7 @@ namespace AZ
 
             TEST_F(TransformRowWidgetTest, GetTransform_RotateAndTranslateInMatrix_ReconstructedTransformMatchesOriginal)
             {
-                Quaternion quaternion = AZ::ConvertEulerDegreesToQuaternion(m_rotation);
+                Quaternion quaternion = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_rotation);
                 m_transform = Transform::CreateFromQuaternionAndTranslation(quaternion, m_translation);
                 m_expanded.SetTransform(m_transform);
 
@@ -111,7 +111,7 @@ namespace AZ
             
             TEST_F(TransformRowWidgetTest, GetTransform_RotateTranslateAndScaleInMatrix_ReconstructedTransformMatchesOriginal)
             {
-                Quaternion quaternion = AZ::ConvertEulerDegreesToQuaternion(m_rotation);
+                Quaternion quaternion = AZ::Quaternion::CreateFromEulerDegreesXYZ(m_rotation);
                 m_transform = Transform::CreateFromQuaternionAndTranslation(quaternion, m_translation);
                 m_transform.MultiplyByUniformScale(m_scale);
                 m_expanded.SetTransform(m_transform);

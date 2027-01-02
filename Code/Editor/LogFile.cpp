@@ -202,9 +202,9 @@ namespace LogFileInternal
         OSVERSIONINFO osVersionInfo;
         osVersionInfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
 
-        AZ_PUSH_DISABLE_WARNING(4996, "-Wunknown-warning-option")
+        AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
             GetVersionEx(&osVersionInfo);
-        AZ_POP_DISABLE_WARNING;
+        AZ_POP_DISABLE_WARNING
 
         // Default the name of the operating system to just Windows as the version information
         // is based on the manifest at the time application was built, which probably
@@ -440,7 +440,7 @@ void CLogFile::AboutSystem()
 
     int majorVersion = 0;
     int minorVersion = 0;
-    AZ_PUSH_DISABLE_WARNING(, "-Wdeprecated-declarations")
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     Gestalt(gestaltSystemVersionMajor, &majorVersion);
     Gestalt(gestaltSystemVersionMinor, &minorVersion);
     AZ_POP_DISABLE_WARNING
@@ -779,7 +779,7 @@ void CLogFile::GetMemoryStatusMB(AZ::u32 &totalPhysicalMemory, AZ::u32& availabl
     }
 #elif defined(AZ_PLATFORM_MAC)
     SInt32 mb = 0, lmb = 0;
-    AZ_PUSH_DISABLE_WARNING(, "-Wdeprecated-declarations")
+    AZ_PUSH_DISABLE_DEPRECATION_WARNINGS
     Gestalt(gestaltPhysicalRAMSizeInMegabytes, &mb);
     Gestalt(gestaltLogicalRAMSize, &lmb);
     AZ_POP_DISABLE_WARNING

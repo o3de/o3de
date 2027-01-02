@@ -22,6 +22,7 @@ namespace AZ
             virtual MaterialAssignmentMap GetDefaultMaterialMap() const = 0;
 
             // O3DE_DEPRECATION_NOTICE(GHI-16783) Function is being replaced by GetDefaultMaterialMap
+            AZ_DEPRECATED("Use GetDefaultMaterialMap() instead.")
             virtual MaterialAssignmentMap GetDefautMaterialMap() const
             {
                 return GetDefaultMaterialMap();
@@ -246,6 +247,7 @@ namespace AZ
             virtual MaterialAssignmentMap GetDefaultMaterialMap() const = 0;
 
             // O3DE_DEPRECATION_NOTICE(GHI-16783) Function is being replaced by GetDefaultMaterialMap
+            AZ_DEPRECATED("Use GetDefaultMaterialMap() instead.")
             virtual MaterialAssignmentMap GetDefautMaterialMap() const
             {
                 return GetDefaultMaterialMap();

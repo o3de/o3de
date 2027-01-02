@@ -203,7 +203,7 @@ namespace PhysX
     {
         if (parameterName == JointsComponentModeCommon::ParameterNames::Transform)
         {
-            return AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation),
+            return AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation),
                 m_config.m_localPosition);
         }
         AZ_Error("EditorJointComponent::GetTransformValue", false, "Transform value parameter not recognized: %s", parameterName.c_str());
@@ -307,7 +307,7 @@ namespace PhysX
             const AZ::Transform followerWorldTransform = PhysX::Utils::GetEntityWorldTransformWithoutScale(m_config.m_followerEntity);
             const AZ::Vector3 followerWorldPosition = followerWorldTransform.GetTranslation();
 
-            const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerAnglesDegrees(m_config.m_localRotation),
+            const AZ::Transform jointLocalTransform = AZ::Transform::CreateFromQuaternionAndTranslation(AZ::Quaternion::CreateFromEulerDegreesXYZ(m_config.m_localRotation),
                 m_config.m_localPosition);
             const AZ::Vector3 jointWorldPosition = PhysX::Utils::ComputeJointWorldTransform(jointLocalTransform, followerWorldTransform).GetTranslation();
 

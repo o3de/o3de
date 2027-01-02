@@ -62,6 +62,7 @@ namespace Maestro
         void Animate(SAnimContext& ec) override;
         void CreateDefaultTracks() override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
 
         void Activate(bool bActivate) override;

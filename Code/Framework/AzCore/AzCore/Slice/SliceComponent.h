@@ -70,7 +70,9 @@ namespace AZ
             // DEPRECATED
             // SlinceInstanceAddress used to be an AZStd::pair, so 'first' and 'second' are provided to maintain backwards compatibility.
             // Use GetReference() and GetInstance() instead.
+            AZ_DEPRECATED("Use GetReference() instead.")
             SliceReference*& first;
+            AZ_DEPRECATED("Use GetInstance() instead.")
             SliceInstance*& second;
 
         private:
@@ -87,16 +89,16 @@ namespace AZ
         using SliceInstanceId = AZ::Uuid;
 
         /// @deprecated Use SliceReference.
-        using PrefabReference = SliceReference;
+        using PrefabReference AZ_DEPRECATED("Use SliceReference instead.") = SliceReference;
 
         /// @deprecated Use SliceInstance.
-        using PrefabInstance = SliceInstance;
+        using PrefabInstance AZ_DEPRECATED("Use SliceInstance instead.") = SliceInstance;
 
         /// @deprecated Use SliceInstanceAddress.
-        using PrefabInstanceAddress = SliceInstanceAddress;
+        using PrefabInstanceAddress AZ_DEPRECATED("Use SliceInstanceAddress instead.") = SliceInstanceAddress;
 
         /// @deprecated Use SliceInstanceId.
-        using PrefabInstanceId = SliceInstanceId;
+        using PrefabInstanceId AZ_DEPRECATED("Use SliceInstanceId instead.") = SliceInstanceId;
 
         /**
          * For each entity, flags which may affect slice data inheritance.
@@ -418,7 +420,7 @@ namespace AZ
             using SliceInstances = AZStd::unordered_set<SliceInstance>;
 
             /// @deprecated Use SliceInstances
-            using PrefabInstances = SliceInstances;
+            using PrefabInstances AZ_DEPRECATED("Use SliceInstances instead.") = SliceInstances;
 
             AZ_TYPE_INFO(SliceReference, "{F181B80D-44F0-4093-BB0D-C638A9A734BE}");
 
@@ -1083,7 +1085,7 @@ namespace AZ
     };
 
     /// @deprecated Use SliceComponent.
-    using PrefabComponent = SliceComponent;
+    using PrefabComponent AZ_DEPRECATED("Use SliceComponent instead.") = SliceComponent;
 
     namespace EntityUtils
     {

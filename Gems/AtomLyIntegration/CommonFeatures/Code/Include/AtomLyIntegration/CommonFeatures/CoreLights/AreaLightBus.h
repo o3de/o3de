@@ -59,6 +59,7 @@ namespace AZ
             
             //! Sets an area light's intensity and intensity mode. This value is independent from its color.
             //! O3DE_DEPRECATION_NOTICE(GHI-16553)
+            AZ_DEPRECATED("Use SetIntensityAndMode() instead.")
             virtual void SetIntensity(float intensity, PhotometricUnit intensityMode) = 0;
 
             //! Sets an area light's intensity. This value is independent from its color.

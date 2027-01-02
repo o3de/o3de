@@ -23,6 +23,7 @@ namespace ScriptCanvas
     // A place holder identifier for unique runtime graph on Entity that is running more than one instance of the same graph.
     // This allows multiple instances of the same graph to be addressed individually on the same entity.
     // The actual value in each location initialized to UniqueId is populated at run-time.
-    using RuntimeIdType = AZ::EntityId;
+    using RuntimeIdType AZ_DEPRECATED("Use AZ::EntityId instead.") = AZ::EntityId;
+    AZ_DEPRECATED("This placeholder is only needed for legacy runtime graph IDs.")
     static const RuntimeIdType UniqueId = AZ::EntityId(0xfee1baad);
 } // namespace ScriptCanvas

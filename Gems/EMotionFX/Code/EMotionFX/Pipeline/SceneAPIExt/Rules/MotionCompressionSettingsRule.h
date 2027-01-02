@@ -23,7 +23,7 @@ namespace EMotionFX
         namespace Rule
         {
             // Deprecated. MotionCompressionSettingsRule become part of the motion sampling rule.
-            class MotionCompressionSettingsRule
+            class AZ_DEPRECATED("Use MotionSamplingRule instead.") MotionCompressionSettingsRule
                 : public IMotionCompressionSettingsRule
             {
             public:

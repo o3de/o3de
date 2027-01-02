@@ -30,11 +30,13 @@ namespace Maestro
         void GetValue(float time, bool& value) const override;
         void SetValue(float time, const bool& value, bool bDefault = false) override;
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void SerializeKey([[maybe_unused]] IBoolKey& key, [[maybe_unused]] XmlNodeRef& keyNode, [[maybe_unused]] bool bLoading) override {}
         void GetKeyInfo(int keyIndex, const char*& description, float& duration) const override;
 
         void SetDefaultValue(const bool bDefaultValue);
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks = true) override;
 
         static void Reflect(AZ::ReflectContext* context);

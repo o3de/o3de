@@ -189,8 +189,7 @@ namespace AZ
         {
             // We store the page struct at the end of the block
             char* memBlock;
-            memBlock = reinterpret_cast<char*>(
-                m_pageAllocator->Allocate(m_pageSize, m_pageSize));
+            memBlock = static_cast<char*>(m_pageAllocator->allocate(m_pageSize, m_pageSize));
             size_t pageDataSize = m_pageSize - sizeof(Page);
             Page* page = new (memBlock + pageDataSize) Page();
             page->SetupFreeList(elementSize, pageDataSize);
@@ -206,7 +205,7 @@ namespace AZ
             // We store the page struct at the end of the block
             char* memBlock = reinterpret_cast<char*>(page) - m_pageSize + sizeof(Page);
             page->~Page(); // destroy the page
-            m_pageAllocator->DeAllocate(memBlock);
+            m_pageAllocator->deallocate(memBlock);
         }
 
         inline Page* PageFromAddress(void* address)

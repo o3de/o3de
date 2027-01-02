@@ -184,6 +184,7 @@ namespace Maestro
         {
         }
 
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
         void InitPostLoad(IAnimSequence* sequence) override;
 

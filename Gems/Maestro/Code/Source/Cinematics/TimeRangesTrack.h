@@ -24,7 +24,9 @@ namespace Maestro
 
         // IAnimTrack.
         void GetKeyInfo(int keyIndex, const char*& description, float& duration) const override;
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         bool Serialize(XmlNodeRef& xmlNode, bool bLoading, bool bLoadEmptyTracks) override;
+        AZ_DEPRECATED("Use AZ::SerializeContext for sequence data instead.")
         void SerializeKey(ITimeRangeKey& key, XmlNodeRef& keyNode, bool bLoading) override;
 
         //! Gets the duration of an animation key.

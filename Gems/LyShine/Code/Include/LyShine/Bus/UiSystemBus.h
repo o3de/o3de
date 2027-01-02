@@ -22,11 +22,13 @@ public:
     //! @deprecated Use standard Category attributes in component EditContext reflection instead.
     //! The add-component menu now uses the standard ComponentPaletteWidget with Category-based organization.
     //! This function is only used for legacy component ordering in the properties pane.
+    AZ_DEPRECATED("Use the Category attribute in component EditContext reflection instead.")
     virtual void RegisterComponentTypeForMenuOrdering([[maybe_unused]] const AZ::Uuid& typeUuid) {}
 
     //! @deprecated Use standard Category attributes in component EditContext reflection instead.
     //! The add-component menu now uses the standard ComponentPaletteWidget with Category-based organization.
     //! This function is only used for legacy component ordering in the properties pane.
+    AZ_DEPRECATED("Use the Category attribute in component EditContext reflection instead.")
     virtual const AZStd::vector<AZ::Uuid>* GetComponentTypesForMenuOrdering() = 0;
 
     //! We use this for metrics to find out which components are part of the LyShine Gem

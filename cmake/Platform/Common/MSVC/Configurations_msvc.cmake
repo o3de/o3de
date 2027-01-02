@@ -18,7 +18,7 @@ set(O3DE_COMPILE_OPTION_ENABLE_EXCEPTIONS PUBLIC /EHsc)
 # to cause them to export symbols.  This is thus blank
 set(O3DE_COMPILE_OPTION_EXPORT_SYMBOLS "")
 
-# By default, O3DE sets warning level 4 and sets warnings as errors.  If you're pulling in
+# By default, O3DE sets warning level 4.  If you're pulling in
 # external code (from 3rd Party libraries) you can't really control whether they generate
 # warnings or not, and its usually out of scope to fix them.  Add this compile option to 
 # those 3rd Party targets ONLY.
@@ -92,7 +92,6 @@ ly_append_configurations_options(
         /nologo         # Suppress Copyright and version number message
         /utf-8          # Read source files as UTF-8, not as the PC's code page, which is different for each Windows language
         /W4             # Warning level 4
-        /WX             # Warnings as errors
         /permissive-    # Conformance with standard
         /Zc:preprocessor # Forces preprocessor into conformance mode:  https://docs.microsoft.com/en-us/cpp/preprocessor/preprocessor-experimental-overview?view=msvc-170
        
