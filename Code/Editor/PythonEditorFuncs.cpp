@@ -31,8 +31,6 @@
 #include "GenericSelectItemDialog.h"
 #include "Commands/CommandManager.h"
 
-AZ_CVAR_EXTERNED(bool, ed_previewGameInFullscreen_once);
-
 namespace
 {
     //////////////////////////////////////////////////////////////////////////
@@ -169,8 +167,10 @@ namespace
 
     void PyEnterGameModeFullscreen()
     {
-        ed_previewGameInFullscreen_once = true;
-        PyEnterGameMode();
+        if (auto* gameEngine = GetIEditor()->GetGameEngine())
+        {
+            gameEngine->RequestSetGameMode(true, GamePreviewMode::Fullscreen);
+        }
     }
 
     void PyExitGameMode()

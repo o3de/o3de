@@ -489,7 +489,7 @@ bool CGameEngine::ReloadLevel()
     return true;
 }
 
-void CGameEngine::SwitchToInGame()
+void CGameEngine::SwitchToInGame(GamePreviewMode previewMode)
 {
     auto streamer = AZ::Interface<AZ::IO::IStreamer>::Get();
     if (streamer)
@@ -501,6 +501,8 @@ void CGameEngine::SwitchToInGame()
         wait.acquire();
     }
 
+    // Publish the presentation of this transition before notifying the editor viewports.
+    m_gamePreviewMode = previewMode;
     GetIEditor()->Notify(eNotify_OnBeginGameMode);
 
     IMovieSystem* movieSystem = AZ::Interface<IMovieSystem>::Get();
@@ -566,6 +568,7 @@ void CGameEngine::SwitchToInEditor()
     }
 
 
+    m_gamePreviewMode = GamePreviewMode::Viewport;
     GetIEditor()->Notify(eNotify_OnEndGameMode);
 
     // Unconstrain the system cursor and make it visible (important to do this last)
@@ -591,21 +594,28 @@ void CGameEngine::HandleQuitRequest(IConsoleCmdArgs* /*args*/)
 
 void CGameEngine::RequestSetGameMode(bool inGame)
 {
-    m_ePendingGameMode = inGame ? ePGM_SwitchToInGame : ePGM_SwitchToInEditor;
+    RequestSetGameMode(inGame, GamePreviewMode::Viewport);
+}
 
-    if (m_ePendingGameMode == ePGM_SwitchToInGame)
+void CGameEngine::RequestSetGameMode(bool inGame, GamePreviewMode previewMode)
+{
+    // Keep the presentation in the pending transition so a replacement or cancelled
+    // request cannot leak a fullscreen preference into the next game mode.
+    if (inGame)
     {
+        m_ePendingGameMode = previewMode == GamePreviewMode::Fullscreen ? ePGM_SwitchToInGameFullscreen : ePGM_SwitchToInGame;
         AzToolsFramework::EditorLegacyGameModeNotificationBus::Broadcast(
             &AzToolsFramework::EditorLegacyGameModeNotificationBus::Events::OnStartGameModeRequest);
     }
-    else if (m_ePendingGameMode == ePGM_SwitchToInEditor)
+    else
     {
+        m_ePendingGameMode = ePGM_SwitchToInEditor;
         AzToolsFramework::EditorLegacyGameModeNotificationBus::Broadcast(
             &AzToolsFramework::EditorLegacyGameModeNotificationBus::Events::OnStopGameModeRequest);
     }
 }
 
-void CGameEngine::SetGameMode(bool bInGame)
+void CGameEngine::SetGameMode(bool bInGame, GamePreviewMode previewMode)
 {
     if (m_bInGameMode == bInGame)
     {
@@ -631,7 +641,7 @@ void CGameEngine::SetGameMode(bool bInGame)
 
     if (bInGame)
     {
-        SwitchToInGame();
+        SwitchToInGame(previewMode);
     }
     else
     {
@@ -731,8 +741,12 @@ void CGameEngine::Update()
     switch (m_ePendingGameMode)
     {
     case ePGM_SwitchToInGame:
+    case ePGM_SwitchToInGameFullscreen:
     {
-        SetGameMode(true);
+        const GamePreviewMode previewMode = m_ePendingGameMode == ePGM_SwitchToInGameFullscreen
+            ? GamePreviewMode::Fullscreen
+            : GamePreviewMode::Viewport;
+        SetGameMode(true, previewMode);
         m_ePendingGameMode = ePGM_NotPending;
         break;
     }

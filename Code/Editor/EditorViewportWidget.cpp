@@ -2107,42 +2107,23 @@ bool EditorViewportSettings::OnlyShowHelpersForSelectedEntities() const
     return AzToolsFramework::OnlyShowHelpersForSelectedEntities();
 }
 
-AZ_CVAR_EXTERNED(bool, ed_previewGameInFullscreen_once);
-
 bool EditorViewportWidget::ShouldPreviewFullscreen() const
 {
+    const auto* gameEngine = GetIEditor()->GetGameEngine();
+    if (!gameEngine || gameEngine->GetGamePreviewMode() != GamePreviewMode::Fullscreen)
+    {
+        return false;
+    }
+
     CLayoutWnd* layout = GetIEditor()->GetViewManager()->GetLayout();
     if (!layout)
     {
-        AZ_Assert(false, "CRenderViewport: No View Manager layout");
+        AZ_Assert(false, "EditorViewportWidget: No View Manager layout");
         return false;
     }
 
-    // Doesn't work with split layout
-    if (layout->GetLayout() != EViewLayout::ET_Layout0)
-    {
-        return false;
-    }
-
-    // If level not loaded, don't preview in fullscreen (preview shouldn't work at all without a level, but it does)
-    if (auto ge = GetIEditor()->GetGameEngine())
-    {
-        if (!ge->IsLevelLoaded())
-        {
-            return false;
-        }
-    }
-
-    // Check 'ed_previewGameInFullscreen_once'
-    if (ed_previewGameInFullscreen_once)
-    {
-        ed_previewGameInFullscreen_once = false;
-        return true;
-    }
-    else
-    {
-        return false;
-    }
+    // Fullscreen preview requires a single viewport layout and a loaded level.
+    return layout->GetLayout() == EViewLayout::ET_Layout0 && gameEngine->IsLevelLoaded();
 }
 
 void EditorViewportWidget::StartFullscreenPreview()
