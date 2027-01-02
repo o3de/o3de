@@ -54,7 +54,10 @@ namespace AZ
             {
                 ConsoleFunctorBase* functorPtr = this;
                 m_console->LinkDeferredFunctors(functorPtr);
-                m_console->GetConsoleCommandRegisteredEvent().Signal(this);
+                if (m_console)
+                {
+                    m_console->GetConsoleCommandRegisteredEvent().Signal(this);
+                }
             }
         }
         else
