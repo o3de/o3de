@@ -24,11 +24,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
             -fpie
             -Wl,-z,relro,-z,now
             -Wl,-z,noexecstack
+            -latomic
         LINK_EXE
             -fpie
             -Wl,-z,relro,-z,now
             -Wl,-z,noexecstack
             -Wl,--disable-new-dtags
+            -latomic
     )
 
     ly_set(CMAKE_CXX_EXTENSIONS OFF)
@@ -58,6 +60,7 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
             -Wl,--no-undefined
             -lpthread
             -Wl,--disable-new-dtags
+            -latomic
     )
     ly_set(CMAKE_CXX_EXTENSIONS OFF)
 
