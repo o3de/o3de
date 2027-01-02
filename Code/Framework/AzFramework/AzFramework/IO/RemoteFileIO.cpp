@@ -72,8 +72,8 @@ namespace AZ
         #define REMOTEFILE_LOG_CALL(x) LogCall lc(x)
         #define REMOTEFILE_LOG_APPEND(x) lc.Append(x)
 #else
-        #define REMOTEFILE_LOG_CALL(x) {}
-        #define REMOTEFILE_LOG_APPEND(x) {}
+        #define REMOTEFILE_LOG_CALL(x) ((void)0)
+        #define REMOTEFILE_LOG_APPEND(x) ((void)0)
 
 #endif
 

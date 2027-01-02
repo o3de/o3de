@@ -477,7 +477,7 @@ int main(int argc, char** argv)                                                 
         {                                                                           \
             return unitTestMain.ReturnCode();                                       \
         }                                                                           \
-    } while (0); // safe multi-line macro - creates a single statement
+    } while (0) // safe multi-line macro - creates a single statement
 
 // Some implementations use a commandLine rather than argc/argv
 #define INVOKE_AZ_UNIT_TEST_MAIN_COMMAND_LINE(...)                                  \
@@ -487,4 +487,4 @@ int main(int argc, char** argv)                                                 
         {                                                                           \
             return unitTestMain.ReturnCode();                                       \
         }                                                                           \
-    } while (0); // safe multi-line macro - creates a single statement
+    } while (0) // safe multi-line macro - creates a single statement

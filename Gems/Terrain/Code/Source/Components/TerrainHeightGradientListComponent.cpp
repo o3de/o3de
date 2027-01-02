@@ -209,7 +209,7 @@ namespace Terrain
     void TerrainHeightGradientListComponent::GetHeights(
         AZStd::span<AZ::Vector3> inOutPositionList, AZStd::span<bool> terrainExistsList)
     {
-        TERRAIN_PROFILE_FUNCTION_VERBOSE
+        TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
         // Make sure we don't run queries simultaneously with changing any of the cached data.
         AZStd::shared_lock lock(m_queryMutex);

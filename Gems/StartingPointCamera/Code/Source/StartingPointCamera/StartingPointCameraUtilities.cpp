@@ -46,7 +46,7 @@ namespace Camera
 
         if (v.IsZero())
         {
-            AZ_Warning("StartingPointCameraUtilities", false, "MaskComponentFromNormalizedVector: trying to normalize zero vector.")
+            AZ_Warning("StartingPointCameraUtilities", false, "MaskComponentFromNormalizedVector: trying to normalize zero vector.");
             return;
         }
         v.Normalize();

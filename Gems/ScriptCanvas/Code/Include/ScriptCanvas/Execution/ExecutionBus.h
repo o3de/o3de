@@ -21,18 +21,18 @@
 #endif
 
 #if defined(SCRIPT_CANVAS_PERFORMANCE_TRACKING_ENABLED)
-#define SCRIPT_CANVAS_PERFORMANCE_FINALIZE_TIMER(executionState) ScriptCanvas::Execution::FinalizePerformanceReport(executionState);
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_INITIALIZATION(executionState) ScriptCanvas::Execution::PerformanceScopeInitialization initializationScope(executionState);
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_EXECUTION(executionState) ScriptCanvas::Execution::PerformanceScopeExecution executionScope(executionState);
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT(executionState) ScriptCanvas::Execution::PerformanceScopeLatent latentScope(executionState);
+#define SCRIPT_CANVAS_PERFORMANCE_FINALIZE_TIMER(executionState) ScriptCanvas::Execution::FinalizePerformanceReport(executionState)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_INITIALIZATION(executionState) ScriptCanvas::Execution::PerformanceScopeInitialization initializationScope(executionState)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_EXECUTION(executionState) ScriptCanvas::Execution::PerformanceScopeExecution executionScope(executionState)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT(executionState) ScriptCanvas::Execution::PerformanceScopeLatent latentScope(executionState)
 // use this to protect nodeables from implementation changes
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT_NODEABLE ScriptCanvas::Execution::PerformanceScopeLatent latentScope(GetExecutionState());
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT_NODEABLE ScriptCanvas::Execution::PerformanceScopeLatent latentScope(GetExecutionState())
 #else
-#define SCRIPT_CANVAS_PERFORMANCE_FINALIZE_TIMER(executionState)
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_INITIALIZATION(executionState)
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_EXECUTION(executionState)
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT(executionState)
-#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT_NODEABLE
+#define SCRIPT_CANVAS_PERFORMANCE_FINALIZE_TIMER(executionState) ((void)0)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_INITIALIZATION(executionState) ((void)0)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_EXECUTION(executionState) ((void)0)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT(executionState) ((void)0)
+#define SCRIPT_CANVAS_PERFORMANCE_SCOPE_LATENT_NODEABLE ((void)0)
 #endif
 
 namespace ScriptCanvas

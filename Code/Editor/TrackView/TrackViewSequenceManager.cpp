@@ -509,7 +509,7 @@ CTrackViewAnimNodeBundle CTrackViewSequenceManager::GetAllRelatedAnimNodes(const
 
     if (!entityId.IsValid())
     {
-        AZ_Assert(false, "Expected valid EntityId.")
+        AZ_Assert(false, "Expected valid EntityId.");
         return nodeBundle;
     }
 

@@ -24,34 +24,43 @@
  * Empty vector as all AZStd containers should not have allocated any memory. Empty and clean containers are not the same.
  */
 #define AZ_TEST_VALIDATE_EMPTY_VECTOR(_Vector)        \
-    EXPECT_TRUE(_Vector.validate());               \
-    EXPECT_EQ(0, _Vector.size());              \
-    EXPECT_TRUE(_Vector.empty());                  \
-    EXPECT_EQ(0, _Vector.capacity());          \
-    EXPECT_TRUE(_Vector.begin() == _Vector.end()); \
-    EXPECT_EQ(nullptr, _Vector.data())
+    do                                                \
+    {                                                 \
+        EXPECT_TRUE(_Vector.validate());              \
+        EXPECT_EQ(0, _Vector.size());                 \
+        EXPECT_TRUE(_Vector.empty());                 \
+        EXPECT_EQ(0, _Vector.capacity());             \
+        EXPECT_TRUE(_Vector.begin() == _Vector.end()); \
+        EXPECT_EQ(nullptr, _Vector.data());           \
+    } while (false)
 
 /**
  * Validate a vector for certain number of elements.
  */
 #define AZ_TEST_VALIDATE_VECTOR(_Vector, _NumElements)  \
-    EXPECT_NE(_NumElements, 0);                         \
-    EXPECT_TRUE(_Vector.validate());                    \
-    EXPECT_EQ(_NumElements, _Vector.size());            \
-    EXPECT_TRUE(!_Vector.empty());                      \
-    EXPECT_TRUE(_Vector.capacity() >= _NumElements);    \
-    EXPECT_TRUE(_Vector.begin() != _Vector.end());      \
-    EXPECT_NE(nullptr, _Vector.data())
+    do                                                  \
+    {                                                   \
+        EXPECT_NE(_NumElements, 0);                     \
+        EXPECT_TRUE(_Vector.validate());                \
+        EXPECT_EQ(_NumElements, _Vector.size());        \
+        EXPECT_TRUE(!_Vector.empty());                  \
+        EXPECT_TRUE(_Vector.capacity() >= _NumElements); \
+        EXPECT_TRUE(_Vector.begin() != _Vector.end());  \
+        EXPECT_NE(nullptr, _Vector.data());             \
+    } while (false)
 
  /**
   * Validate a vector for 0 number of elements. The above macro creates expressions that are always true for size == 0
   */
 #define AZ_TEST_VALIDATE_VECTOR_0(_Vector)          \
-    EXPECT_TRUE(_Vector.validate());                \
-    EXPECT_EQ(0, _Vector.size());        \
-    EXPECT_TRUE(_Vector.empty());                   \
-    EXPECT_TRUE(_Vector.begin() == _Vector.end());  \
-    EXPECT_NE(nullptr, _Vector.data())
+    do                                              \
+    {                                               \
+        EXPECT_TRUE(_Vector.validate());            \
+        EXPECT_EQ(0, _Vector.size());               \
+        EXPECT_TRUE(_Vector.empty());               \
+        EXPECT_TRUE(_Vector.begin() == _Vector.end()); \
+        EXPECT_NE(nullptr, _Vector.data());         \
+    } while (false)
 
 namespace UnitTest
 {

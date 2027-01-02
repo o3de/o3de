@@ -34,13 +34,13 @@
 
 // Conditionally disable timing at compile-time based on profile policy
 #if DX12_GPU_PROFILE_MODE == DX12_GPU_PROFILE_MODE_DETAIL
-#define DX12_COMMANDLIST_TIMER(id) ScopedTimer timer__(m_timerHeap, *this, TimerType::User, id);
+#define DX12_COMMANDLIST_TIMER(id) ScopedTimer timer__(m_timerHeap, *this, TimerType::User, id)
 #define DX12_COMMANDLIST_TIMER_DETAIL(id) DX12_COMMANDLIST_TIMER(name)
 #elif DX12_GPU_PROFILE_MODE == DX12_GPU_PROFILE_MODE_BASIC
-#define DX12_COMMANDLIST_TIMER(id) ScopedTimer timer__(m_timerHeap, *this, TimerType::User, id);
+#define DX12_COMMANDLIST_TIMER(id) ScopedTimer timer__(m_timerHeap, *this, TimerType::User, id)
 #define DX12_COMMANDLIST_TIMER_DETAIL(id)
 #else
-#define DX12_COMMANDLIST_TIMER(id)
+#define DX12_COMMANDLIST_TIMER(id) ((void)0)
 #define DX12_COMMANDLIST_TIMER_DETAIL(id)
 #endif
 

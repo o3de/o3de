@@ -950,7 +950,7 @@ namespace AZ
                 }
                 else
                 {
-                    AZ_Assert(false, "Invalid cullable type flags.")
+                    AZ_Assert(false, "Invalid cullable type flags.");
                 }
             };
 

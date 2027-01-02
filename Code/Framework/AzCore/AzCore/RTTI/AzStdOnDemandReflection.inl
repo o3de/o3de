@@ -181,7 +181,7 @@ namespace AZ
         void NoSpecializationFunction();
     };
 
-    AZ_HAS_MEMBER(Iterator_VM, NoSpecializationFunction, void, ())
+    AZ_HAS_MEMBER(Iterator_VM, NoSpecializationFunction, void, ());
 
     AZ_TYPE_INFO_TEMPLATE(Iterator_VM, "{55E371F4-4051-4E20-B205-8F11DBCE0907}", AZ_TYPE_INFO_CLASS);
 

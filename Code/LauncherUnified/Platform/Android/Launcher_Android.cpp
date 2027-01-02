@@ -52,23 +52,26 @@
 
     COutputPrintSink g_androidPrintSink;
 #else
-    #define LOGI(...)
-    #define LOGE(...)
+    #define LOGI(...) ((void)0)
+    #define LOGE(...) ((void)0)
 #endif // !defined(_RELEASE)
 
 
 #define MAIN_EXIT_FAILURE(_appState, ...) \
-    LOGE("****************************************************************"); \
-    LOGE("STARTUP FAILURE - EXITING"); \
-    LOGE("REASON:"); \
-    LOGE(__VA_ARGS__); \
-    LOGE("****************************************************************"); \
-    _appState->userData = nullptr; \
-    ANativeActivity_finish(_appState->activity); \
-    while (_appState->destroyRequested == 0) { \
-        g_eventDispatcher.PumpAllEvents(); \
-    } \
-    return;
+    do \
+    { \
+        LOGE("****************************************************************"); \
+        LOGE("STARTUP FAILURE - EXITING"); \
+        LOGE("REASON:"); \
+        LOGE(__VA_ARGS__); \
+        LOGE("****************************************************************"); \
+        _appState->userData = nullptr; \
+        ANativeActivity_finish(_appState->activity); \
+        while (_appState->destroyRequested == 0) { \
+            g_eventDispatcher.PumpAllEvents(); \
+        } \
+        return; \
+    } while (false)
 
 
 namespace

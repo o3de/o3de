@@ -22,9 +22,9 @@ namespace AZ
     namespace RPI
     {
 #if ENABLE_STREAMING_DEBUG_TRACE
-        #define StreamingDebugOutput(window, ...) AZ_TracePrintf(window, __VA_ARGS__);
+        #define StreamingDebugOutput(window, ...) AZ_TracePrintf(window, __VA_ARGS__)
 #else
-        #define StreamingDebugOutput(window, ...)
+        #define StreamingDebugOutput(window, ...) ((void)0)
 #endif
 
         AZStd::unique_ptr<StreamingImageController> StreamingImageController::Create(RHI::StreamingImagePool& pool)

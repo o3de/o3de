@@ -47,7 +47,7 @@ namespace ScriptCanvasEditor
 
                 if (-1 == rootElement.AddElementWithData(serializeContext, "m_assetHolder", assetHolder))
                 {
-                    AZ_Error("Script Canvas", false, "Unable to add ScriptCanvas Asset Holder element when converting from version %u", rootElement.GetVersion())
+                    AZ_Error("Script Canvas", false, "Unable to add ScriptCanvas Asset Holder element when converting from version %u", rootElement.GetVersion());
                 }
 
                 rootElement.RemoveElementByName(AZ_CRC_CE("m_asset"));

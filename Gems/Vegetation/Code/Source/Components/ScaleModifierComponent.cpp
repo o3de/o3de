@@ -163,7 +163,7 @@ namespace Vegetation
 
     void ScaleModifierComponent::Execute(InstanceData& instanceData) const
     {
-        VEGETATION_PROFILE_FUNCTION_VERBOSE
+        VEGETATION_PROFILE_FUNCTION_VERBOSE;
 
         const GradientSignal::GradientSampleParams sampleParams(instanceData.m_position);
         float factor = m_configuration.m_gradientSampler.GetValue(sampleParams);

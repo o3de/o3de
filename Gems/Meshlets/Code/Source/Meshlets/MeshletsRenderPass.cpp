@@ -259,7 +259,7 @@ namespace AZ
             m_pipelineState = nullptr;
             if (!AcquireFeatureProcessor() || !LoadShader() || !InitializePipelineState())
             {
-                AZ_Error( "Meshlets", false, "MeshletsRenderPass::BuildShaderAndRenderData failed")
+                AZ_Error( "Meshlets", false, "MeshletsRenderPass::BuildShaderAndRenderData failed");
             }
         }
 

@@ -48,7 +48,7 @@ namespace AzToolsFramework
         void ProcessManipulators(const ManipulatorVisitCallback&) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(ScaleManipulators)
+        AZ_DISABLE_COPY_MOVE(ScaleManipulators);
 
         AZStd::array<AZStd::shared_ptr<LinearManipulator>, 3> m_axisScaleManipulators;
         AZStd::shared_ptr<LinearManipulator> m_uniformScaleManipulator;

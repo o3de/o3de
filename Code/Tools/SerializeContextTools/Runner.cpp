@@ -40,7 +40,7 @@ namespace SerializeContextTools
         AZ_Printf("Help", "\n");
         AZ_Printf("Help", "  'dumptypes': Dump the list of reflected types to stdout or a file.\n");
         AZ_Printf("Help", "    [opt] --sort=<WORD> : Sorts the reflected type by <WORD> where word can be one of the following values.\n");
-        AZ_Printf("Help", R"(          "name", "typeid", "none")" "\n")
+        AZ_Printf("Help", R"(          "name", "typeid", "none")" "\n");
         AZ_Printf("Help", "          sorts by name if not specified .\n");
         AZ_Printf("Help", "    [opt] --output-file=<filepath>: Path to the file to output reflected types.\n");
         AZ_Printf("Help", "          If not specfied, output is written to stdout.\n");

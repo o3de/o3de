@@ -115,7 +115,7 @@ namespace AZ::RPI
         descriptor.m_byteCount = sizeof(SpdGlobalAtomicBuffer);
         descriptor.m_bufferData = reinterpret_cast<const void*>(&initialData);
         m_globalAtomicBuffer = RPI::BufferSystemInterface::Get()->CreateBufferFromCommonPool(descriptor);
-        AZ_Assert(m_globalAtomicBuffer, "DownsampleSinglePassMipChainPass Building Global Atomic Buffer failed.")
+        AZ_Assert(m_globalAtomicBuffer, "DownsampleSinglePassMipChainPass Building Global Atomic Buffer failed.");
     }
 
     void DownsampleSinglePassLuminancePass::InitializeIndices()

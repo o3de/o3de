@@ -409,7 +409,7 @@ namespace LmbrCentral
         {
             if (vertIndex + 1 == endVertex)
             {
-                AZ_Assert(vertIndex > 0, "vertexIndex is 0 and not safe to subtract from")
+                AZ_Assert(vertIndex > 0, "vertexIndex is 0 and not safe to subtract from");
                     splineAddresses.push_back({ AZ::SplineAddress(vertIndex - 1, 1.0f), vertIndex });
             }
             else

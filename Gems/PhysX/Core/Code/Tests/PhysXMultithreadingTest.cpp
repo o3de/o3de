@@ -21,9 +21,9 @@
 //enable this define to enable some logs for debugging
 //#define PHYSX_MT_DEBUG_LOGS
 #ifdef PHYSX_MT_DEBUG_LOGS
-#define Log_Help(window, message, ...) AZ_Printf(window, message, __VA_ARGS__);
+#define Log_Help(window, message, ...) AZ_Printf(window, message, __VA_ARGS__)
 #else
-#define Log_Help(window, message, ...) ((void)0);
+#define Log_Help(window, message, ...) ((void)0)
 #endif //PHYSX_MT_DEBUG_LOGS
 
 namespace PhysX

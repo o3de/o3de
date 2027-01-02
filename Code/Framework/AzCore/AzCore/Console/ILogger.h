@@ -125,69 +125,77 @@ namespace AZ
 }
 
 #define AZLOG_TRACE(MESSAGE, ...)                                                                            \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Trace >= logger->GetLogLevel())                                   \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Trace, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);  \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_DEBUG(MESSAGE, ...)                                                                            \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Debug >= logger->GetLogLevel())                                   \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Debug, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);  \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_INFO(MESSAGE, ...)                                                                             \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Info >= logger->GetLogLevel())                                    \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Info, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);   \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_NOTICE(MESSAGE, ...)                                                                           \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Notice >= logger->GetLogLevel())                                  \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Notice, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__); \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_WARN(MESSAGE, ...)                                                                             \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Warn >= logger->GetLogLevel())                                    \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Warn, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);   \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_ERROR(MESSAGE, ...)                                                                            \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Error >= logger->GetLogLevel())                                   \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Error, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);  \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG_FATAL(MESSAGE, ...)                                                                            \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr && AZ::LogLevel::Fatal >= logger->GetLogLevel())                                   \
     {                                                                                                        \
         logger->LogInternal(AZ::LogLevel::Fatal, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__);  \
     }                                                                                                        \
-}
+} while (false)
 
 #define AZLOG(TAG, MESSAGE, ...)                                                                                         \
+do                                                                                                                       \
 {                                                                                                                        \
     static const AZ::HashValue32 hashValue = AZ::ILogger::RegisterTagName(#TAG);                                         \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                             \
@@ -195,13 +203,14 @@ namespace AZ
     {                                                                                                                    \
         logger->LogTaggedInternal(#TAG, AZ::LogLevel::Notice, MESSAGE, __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__); \
     }                                                                                                                    \
-}
+} while (false)
 
 #define AZLOG_FLUSH()                                                                                        \
+do                                                                                                           \
 {                                                                                                            \
     AZ::ILogger* logger = AZ::Interface<AZ::ILogger>::Get();                                                 \
     if (logger != nullptr)                                                                                   \
     {                                                                                                        \
         logger->Flush();                                                                                     \
     }                                                                                                        \
-}
+} while (false)

@@ -31,7 +31,7 @@ namespace LmbrCentral
         EditorPolygonPrismShapeComponent() = default;
 
     private:
-        AZ_DISABLE_COPY_MOVE(EditorPolygonPrismShapeComponent)
+        AZ_DISABLE_COPY_MOVE(EditorPolygonPrismShapeComponent);
 
         static void GetProvidedServices(AZ::ComponentDescriptor::DependencyArrayType& provided);
         static void GetIncompatibleServices(AZ::ComponentDescriptor::DependencyArrayType& incompatible);

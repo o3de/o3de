@@ -1963,7 +1963,7 @@ namespace GraphCanvas
         {
             ScopedGraphUndoBlocker undoBlocker(graphId);
 
-            AZ_Warning("GraphCanvas", connectedEndpoints.size() == 2, "Not really sure what to do if you pass in 3 connections that you spliced.")
+            AZ_Warning("GraphCanvas", connectedEndpoints.size() == 2, "Not really sure what to do if you pass in 3 connections that you spliced.");
 
             Endpoint sourceEndpoint;
             Endpoint splicedTargetEndpoint;

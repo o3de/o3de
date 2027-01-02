@@ -67,7 +67,7 @@ namespace AZ
             static PngFile Create(const RHI::Size& size, RHI::Format format, AZStd::vector<uint8_t>&& data, ErrorHandler errorHandler = {});
 
             PngFile() = default;
-            AZ_DEFAULT_MOVE(PngFile)
+            AZ_DEFAULT_MOVE(PngFile);
 
                 //! @return true if the save operation was successful
                 bool Save(const char* path, SaveSettings saveSettings = {});
@@ -85,7 +85,7 @@ namespace AZ
             AZStd::vector<uint8_t>&& TakeBuffer();
 
         private:
-            AZ_DEFAULT_COPY(PngFile)
+            AZ_DEFAULT_COPY(PngFile);
 
             static const int HeaderSize = 8;
 

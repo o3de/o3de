@@ -429,7 +429,7 @@ namespace ScriptCanvasEditor::Nodes
         azEventDescAttributeReader.Read<decltype(behaviorAzEventDesc)>(behaviorAzEventDesc);
         if (behaviorAzEventDesc.m_eventName.empty())
         {
-            AZ_Error("NodeUtils", false, "Cannot create an AzEvent node with empty event name")
+            AZ_Error("NodeUtils", false, "Cannot create an AzEvent node with empty event name");
             return {};
         }
 

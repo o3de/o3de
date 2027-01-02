@@ -119,7 +119,7 @@ CTrackViewKeyHandle CTrackViewSequence::FindSingleSelectedKey() const
     CTrackViewSequence* pSequence = GetIEditor()->GetAnimation()->GetSequence();
     if (!pSequence)
     {
-        AZ_Assert(false, "No sequence exists.")
+        AZ_Assert(false, "No sequence exists.");
         return CTrackViewKeyHandle();
     }
 
@@ -838,7 +838,7 @@ bool CTrackViewSequence::SetName(const char* name)
 
     if (pSequenceManager->GetSequenceByName(name))
     {
-        AZ_Warning("TrackViewSequence", false, "SetName(%s): Sequence with this name exists, request aborted.", name)
+        AZ_Warning("TrackViewSequence", false, "SetName(%s): Sequence with this name exists, request aborted.", name);
         return false;
     }
 

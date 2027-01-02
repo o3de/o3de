@@ -69,7 +69,7 @@ static CCryEditDoc * theDocument;
 #include <ToolsCrashHandler.h>
 #endif
 #ifndef VERIFY
-#define VERIFY(EXPRESSION) { auto e = EXPRESSION; assert(e); }
+#define VERIFY(EXPRESSION) do { auto e = EXPRESSION; assert(e); } while (false)
 #endif
 
 const char* CEditorImpl::m_crashLogFileName = "SessionStatus/editor_statuses.json";
@@ -174,20 +174,20 @@ CEditorImpl::~CEditorImpl()
     gSettings.Save();
     m_bExiting = true; // Can't save level after this point (while Crash)
 
-    SAFE_DELETE(m_pViewManager)
+    SAFE_DELETE(m_pViewManager);
 
-    SAFE_DELETE(m_pAnimationContext) // relies on undo manager
-    SAFE_DELETE(m_pUndoManager)
+    SAFE_DELETE(m_pAnimationContext); // relies on undo manager
+    SAFE_DELETE(m_pUndoManager);
 
     if (m_pDisplaySettings)
     {
         m_pDisplaySettings->SaveRegistry();
     }
 
-    SAFE_DELETE(m_pDisplaySettings)
-    SAFE_DELETE(m_pToolBoxManager)
-    SAFE_DELETE(m_pCommandManager)
-    SAFE_DELETE(m_pLasLoadedLevelErrorReport)
+    SAFE_DELETE(m_pDisplaySettings);
+    SAFE_DELETE(m_pToolBoxManager);
+    SAFE_DELETE(m_pCommandManager);
+    SAFE_DELETE(m_pLasLoadedLevelErrorReport);
 
     SAFE_DELETE(m_pSettingsManager);
 

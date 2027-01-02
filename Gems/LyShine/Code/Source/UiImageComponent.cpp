@@ -693,7 +693,7 @@ AZStd::string UiImageComponent::GetImageIndexAlias(AZ::u32 index)
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 void UiImageComponent::SetImageIndexAlias(AZ::u32 index, const AZStd::string& alias)
 {
-    m_sprite ? m_sprite->SetCellAlias(index, alias) : AZ_UNUSED(0);
+    m_sprite ? m_sprite->SetCellAlias(index, alias) : (void)0;
     MarkRenderCacheDirty();
 }
 

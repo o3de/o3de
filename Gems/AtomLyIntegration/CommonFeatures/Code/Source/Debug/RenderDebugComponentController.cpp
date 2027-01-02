@@ -50,7 +50,7 @@ namespace AZ::Render
 
     void RenderDebugComponentController::GetRequiredServices(AZ::ComponentDescriptor::DependencyArrayType& required)
     {
-        AZ_UNUSED(required)
+        AZ_UNUSED(required);
     }
 
     RenderDebugComponentController::RenderDebugComponentController(const RenderDebugComponentConfig& config)

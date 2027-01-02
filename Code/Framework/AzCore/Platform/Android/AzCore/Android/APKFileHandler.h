@@ -29,8 +29,8 @@
     #define ANDROID_IO_PROFILE_SECTION           AZ_PROFILE_FUNCTION(AzCore)
     #define ANDROID_IO_PROFILE_SECTION_ARGS(...) AZ_PROFILE_SCOPE(AzCore, __VA_ARGS__)
 #else
-    #define ANDROID_IO_PROFILE_SECTION
-    #define ANDROID_IO_PROFILE_SECTION_ARGS(...)
+    #define ANDROID_IO_PROFILE_SECTION ((void)0)
+    #define ANDROID_IO_PROFILE_SECTION_ARGS(...) ((void)0)
 #endif
 
 

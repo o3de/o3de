@@ -90,8 +90,8 @@ namespace PhysX
 }
 
 #ifdef PHYSX_ENABLE_MULTI_THREADING
-    #define PHYSX_SCENE_READ_LOCK(scene)  PhysX::Internal::PhysXLock<true> scopedLock(scene, __FILE__, __LINE__);
-    #define PHYSX_SCENE_WRITE_LOCK(scene) PhysX::Internal::PhysXLock<false> scopedLock(scene, __FILE__, __LINE__);
+    #define PHYSX_SCENE_READ_LOCK(scene)  PhysX::Internal::PhysXLock<true> scopedLock(scene, __FILE__, __LINE__)
+    #define PHYSX_SCENE_WRITE_LOCK(scene) PhysX::Internal::PhysXLock<false> scopedLock(scene, __FILE__, __LINE__)
 #else
     #define PHYSX_SCENE_READ_LOCK(scene) ((void)0)
     #define PHYSX_SCENE_WRITE_LOCK(scene) ((void)0)

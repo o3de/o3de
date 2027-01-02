@@ -80,7 +80,7 @@ DeltaCatalogerResult DeltaCataloger(DeltaCatalogerParams& params)
     // Load the source catalog
     if (params.verbose)
     {
-        AZ_TracePrintf(appWindowName, "Loading source asset catalog \"%s\".\n", params.sourceCatalogPath.c_str())
+        AZ_TracePrintf(appWindowName, "Loading source asset catalog \"%s\".\n", params.sourceCatalogPath.c_str());
     }
 
     AssetCatalogRequestBus::Broadcast(&AssetCatalogRequestBus::Events::ClearCatalog);

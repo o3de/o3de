@@ -13,15 +13,18 @@
 #include <AzCore/std/containers/array.h>
 
 #define AZ_TEST_VALIDATE_EMPTY_LIST(_List)        \
-    EXPECT_TRUE(_List.empty());
+    EXPECT_TRUE(_List.empty())
 
-#define AZ_TEST_VALIDATE_LIST(_List, _NumElements)                                                    \
-    EXPECT_EQ(_NumElements, _List.size());                                                     \
-    AZ_PUSH_DISABLE_WARNING_MSVC(4127) \
-    if(_NumElements > 0) { EXPECT_FALSE(_List.empty()); } else { EXPECT_TRUE(_List.empty()); } \
-    if(_NumElements > 0) { EXPECT_NE(_List.end(),_List.begin()); } else { EXPECT_EQ(_List.end(),_List.begin()); } \
-    AZ_POP_DISABLE_WARNING_MSVC \
-    EXPECT_FALSE(_List.empty());
+#define AZ_TEST_VALIDATE_LIST(_List, _NumElements)                                                                \
+    do                                                                                                            \
+    {                                                                                                             \
+        EXPECT_EQ(_NumElements, _List.size());                                                                    \
+        AZ_PUSH_DISABLE_WARNING_MSVC(4127)                                                                        \
+        if(_NumElements > 0) { EXPECT_FALSE(_List.empty()); } else { EXPECT_TRUE(_List.empty()); }                \
+        if(_NumElements > 0) { EXPECT_NE(_List.end(),_List.begin()); } else { EXPECT_EQ(_List.end(),_List.begin()); } \
+        AZ_POP_DISABLE_WARNING_MSVC                                                                               \
+        EXPECT_FALSE(_List.empty());                                                                              \
+    } while (false)
 
 namespace UnitTest
 {

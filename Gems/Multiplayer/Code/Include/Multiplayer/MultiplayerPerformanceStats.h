@@ -43,42 +43,46 @@
 #include <Multiplayer/MultiplayerStatSystemInterface.h>
 
 #define DECLARE_PERFORMANCE_STAT_GROUP(GROUPID, NAME)                                                                                                  \
-    {                                                                                                                                      \
-        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                               \
-        {                                                                                                                                  \
-            statSystem->DeclareStatGroup(GROUPID, NAME);                                                                                   \
-        }                                                                                                                                  \
-        else                                                                                                                               \
-        {                                                                                                                                  \
+    do                                                                                                                                                 \
+    {                                                                                                                                                  \
+        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                                           \
+        {                                                                                                                                              \
+            statSystem->DeclareStatGroup(GROUPID, NAME);                                                                                               \
+        }                                                                                                                                              \
+        else                                                                                                                                           \
+        {                                                                                                                                              \
             AZLOG_WARN("DECLARE_PERFORMANCE_STAT_GROUP was called too early. IMultiplayerStatSystem isn't ready yet.");                                \
-        }                                                                                                                                  \
-    }
+        }                                                                                                                                              \
+    } while (false)
 
 #define DECLARE_PERFORMANCE_STAT(GROUPID, STATID, NAME)                                                                                                \
-    {                                                                                                                                      \
-        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                               \
-        {                                                                                                                                  \
-            statSystem->DeclareStat(GROUPID, STATID, NAME);                                                                                \
-        }                                                                                                                                  \
-        else                                                                                                                               \
-        {                                                                                                                                  \
-            AZLOG_WARN("DECLARE_PERFORMANCE_STAT was called too early. IMultiplayerStatSystem isn't ready yet.");                               \
-        }                                                                                                                                  \
-    }
+    do                                                                                                                                                 \
+    {                                                                                                                                                  \
+        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                                           \
+        {                                                                                                                                              \
+            statSystem->DeclareStat(GROUPID, STATID, NAME);                                                                                            \
+        }                                                                                                                                              \
+        else                                                                                                                                           \
+        {                                                                                                                                              \
+            AZLOG_WARN("DECLARE_PERFORMANCE_STAT was called too early. IMultiplayerStatSystem isn't ready yet.");                                      \
+        }                                                                                                                                              \
+    } while (false)
 
 #define SET_PERFORMANCE_STAT(STATID, VALUE)                                                                                                \
-    {                                                                                                                                      \
-        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                               \
-        {                                                                                                                                  \
-            statSystem->SetStat(STATID, aznumeric_cast<double>(VALUE));                                                                    \
-        }                                                                                                                                  \
-        else                                                                                                                               \
-        {                                                                                                                                  \
+    do                                                                                                                                          \
+    {                                                                                                                                           \
+        if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                                    \
+        {                                                                                                                                       \
+            statSystem->SetStat(STATID, aznumeric_cast<double>(VALUE));                                                                         \
+        }                                                                                                                                       \
+        else                                                                                                                                    \
+        {                                                                                                                                       \
             AZLOG_WARN("SET_PERFORMANCE_STAT was called too early. IMultiplayerStatSystem isn't ready yet.");                                   \
-        }                                                                                                                                  \
-    }
+        }                                                                                                                                       \
+    } while (false)
 
 #define INCREMENT_PERFORMANCE_STAT(STATID)                                                                                                 \
+    do                                                                                                                                     \
     {                                                                                                                                      \
         if (auto* statSystem = AZ::Interface<IMultiplayerStatSystem>::Get())                                                               \
         {                                                                                                                                  \
@@ -88,16 +92,16 @@
         {                                                                                                                                  \
             AZLOG_WARN("INCREMENT_PERFORMANCE_STAT was called too early. IMultiplayerStatSystem isn't ready yet.");                        \
         }                                                                                                                                  \
-    }
+    } while (false)
 
 #else
 
-#define DECLARE_PERFORMANCE_STAT_GROUP()
+#define DECLARE_PERFORMANCE_STAT_GROUP() ((void)0)
 
-#define DECLARE_PERFORMANCE_STAT()
+#define DECLARE_PERFORMANCE_STAT() ((void)0)
 
-#define SET_PERFORMANCE_STAT()
+#define SET_PERFORMANCE_STAT() ((void)0)
 
-#define INCREMENT_PERFORMANCE_STAT()
+#define INCREMENT_PERFORMANCE_STAT() ((void)0)
 
 #endif

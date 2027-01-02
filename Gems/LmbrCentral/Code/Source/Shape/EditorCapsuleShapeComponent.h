@@ -52,7 +52,7 @@ namespace LmbrCentral
         void OnTransformChanged(const AZ::Transform& local, const AZ::Transform& world) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(EditorCapsuleShapeComponent)
+        AZ_DISABLE_COPY_MOVE(EditorCapsuleShapeComponent);
 
         // AzFramework::EntityDebugDisplayEventBus overrides ...
         void DisplayEntityViewport(

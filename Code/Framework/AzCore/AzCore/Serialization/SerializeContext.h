@@ -38,7 +38,7 @@
 
 #define AZ_SERIALIZE_BINARY_STACK_BUFFER 4096
 
-#define AZ_SERIALIZE_SWAP_ENDIAN(_value, _isSwap)  if (_isSwap) AZStd::endian_swap(_value)
+#define AZ_SERIALIZE_SWAP_ENDIAN(_value, _isSwap)  do { if (_isSwap) AZStd::endian_swap(_value); } while (false)
 
 namespace AZ::Data
 {

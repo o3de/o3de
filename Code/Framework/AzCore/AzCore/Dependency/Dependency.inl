@@ -72,10 +72,13 @@ namespace AZ
         bool satisfies = false;
 
 #define CHECK_OPERATOR(comp, OP)                        \
-            if (!satisfies && (m_comparison& Comparison::comp) != Comparison::None) \
-            {                                                   \
-                satisfies = version OP m_version;               \
-            }
+            do \
+            { \
+                if (!satisfies && (m_comparison& Comparison::comp) != Comparison::None) \
+                { \
+                    satisfies = version OP m_version; \
+                } \
+            } while (false)
 
         CHECK_OPERATOR(EqualTo, == );
         CHECK_OPERATOR(GreaterThan, > );

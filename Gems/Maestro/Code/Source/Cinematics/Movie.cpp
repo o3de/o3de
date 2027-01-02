@@ -79,113 +79,119 @@ struct SMovieSequenceAutoComplete
 
 // Serialization for animation nodes & param types
 #define REGISTER_NODE_TYPE(name) \
-    AZ_Assert(!m_animNodeEnumToStringMap.contains(AnimNodeType::name), "m_animNodeEnumToStringMap contains AnimNodeType::" #name); \
-    m_animNodeEnumToStringMap[AnimNodeType::name] = AZ_STRINGIZE(name);                          \
-    m_animNodeStringToEnumMap[AnimParamSystemString(AZ_STRINGIZE(name))] = AnimNodeType::name;
+    do \
+    { \
+        AZ_Assert(!m_animNodeEnumToStringMap.contains(AnimNodeType::name), "m_animNodeEnumToStringMap contains AnimNodeType::" #name); \
+        m_animNodeEnumToStringMap[AnimNodeType::name] = AZ_STRINGIZE(name); \
+        m_animNodeStringToEnumMap[AnimParamSystemString(AZ_STRINGIZE(name))] = AnimNodeType::name; \
+    } while (false)
 
 #define REGISTER_PARAM_TYPE(name) \
-    AZ_Assert(!m_animParamEnumToStringMap.contains(AnimParamType::name), "m_animParamEnumToStringMap contains AnimNodeType::" #name); \
-    m_animParamEnumToStringMap[AnimParamType::name] = AZ_STRINGIZE(name);                           \
-    m_animParamStringToEnumMap[AnimParamSystemString(AZ_STRINGIZE(name))] = AnimParamType::name;
+    do \
+    { \
+        AZ_Assert(!m_animParamEnumToStringMap.contains(AnimParamType::name), "m_animParamEnumToStringMap contains AnimNodeType::" #name); \
+        m_animParamEnumToStringMap[AnimParamType::name] = AZ_STRINGIZE(name); \
+        m_animParamStringToEnumMap[AnimParamSystemString(AZ_STRINGIZE(name))] = AnimParamType::name; \
+    } while (false)
 
 // If you get an assert in this function, it means two node types have the same enum value.
 void CMovieSystem::RegisterNodeTypes()
 {
-    REGISTER_NODE_TYPE(Entity)
-    REGISTER_NODE_TYPE(Director)
-    REGISTER_NODE_TYPE(CVar)
-    REGISTER_NODE_TYPE(ScriptVar)
-    REGISTER_NODE_TYPE(Material)
-    REGISTER_NODE_TYPE(Event)
-    REGISTER_NODE_TYPE(Group)
-    REGISTER_NODE_TYPE(Layer)
-    REGISTER_NODE_TYPE(Comment)
-    REGISTER_NODE_TYPE(RadialBlur)
-    REGISTER_NODE_TYPE(ColorCorrection)
-    REGISTER_NODE_TYPE(DepthOfField)
-    REGISTER_NODE_TYPE(ScreenFader)
-    REGISTER_NODE_TYPE(Light)
-    REGISTER_NODE_TYPE(ShadowSetup)
-    REGISTER_NODE_TYPE(Alembic)
-    REGISTER_NODE_TYPE(GeomCache)
-    REGISTER_NODE_TYPE(AzEntity)
-    REGISTER_NODE_TYPE(Component)
+    REGISTER_NODE_TYPE(Entity);
+    REGISTER_NODE_TYPE(Director);
+    REGISTER_NODE_TYPE(CVar);
+    REGISTER_NODE_TYPE(ScriptVar);
+    REGISTER_NODE_TYPE(Material);
+    REGISTER_NODE_TYPE(Event);
+    REGISTER_NODE_TYPE(Group);
+    REGISTER_NODE_TYPE(Layer);
+    REGISTER_NODE_TYPE(Comment);
+    REGISTER_NODE_TYPE(RadialBlur);
+    REGISTER_NODE_TYPE(ColorCorrection);
+    REGISTER_NODE_TYPE(DepthOfField);
+    REGISTER_NODE_TYPE(ScreenFader);
+    REGISTER_NODE_TYPE(Light);
+    REGISTER_NODE_TYPE(ShadowSetup);
+    REGISTER_NODE_TYPE(Alembic);
+    REGISTER_NODE_TYPE(GeomCache);
+    REGISTER_NODE_TYPE(AzEntity);
+    REGISTER_NODE_TYPE(Component);
 }
 
 // If you get an assert in this function, it means two param types have the same enum value.
 void CMovieSystem::RegisterParamTypes()
 {
-    REGISTER_PARAM_TYPE(Position)
-    REGISTER_PARAM_TYPE(Rotation)
-    REGISTER_PARAM_TYPE(Scale)
-    REGISTER_PARAM_TYPE(Event)
-    REGISTER_PARAM_TYPE(Visibility)
-    REGISTER_PARAM_TYPE(Animation)
-    REGISTER_PARAM_TYPE(Sound)
-    REGISTER_PARAM_TYPE(Sequence)
-    REGISTER_PARAM_TYPE(Console)
-    REGISTER_PARAM_TYPE(Music)                      ///@deprecated in 1.11, left in for legacy serialization
-    REGISTER_PARAM_TYPE(Float)
-    REGISTER_PARAM_TYPE(LookAt)
-    REGISTER_PARAM_TYPE(TrackEvent)
-    REGISTER_PARAM_TYPE(ShakeAmplitudeA)
-    REGISTER_PARAM_TYPE(ShakeAmplitudeB)
-    REGISTER_PARAM_TYPE(ShakeFrequencyA)
-    REGISTER_PARAM_TYPE(ShakeFrequencyB)
-    REGISTER_PARAM_TYPE(ShakeMultiplier)
-    REGISTER_PARAM_TYPE(ShakeNoise)
-    REGISTER_PARAM_TYPE(ShakeWorking)
-    REGISTER_PARAM_TYPE(ShakeAmpAMult)
-    REGISTER_PARAM_TYPE(ShakeAmpBMult)
-    REGISTER_PARAM_TYPE(ShakeFreqAMult)
-    REGISTER_PARAM_TYPE(ShakeFreqBMult)
-    REGISTER_PARAM_TYPE(DepthOfField)
-    REGISTER_PARAM_TYPE(FocusDistance)
-    REGISTER_PARAM_TYPE(FocusRange)
-    REGISTER_PARAM_TYPE(BlurAmount)
-    REGISTER_PARAM_TYPE(Capture)
-    REGISTER_PARAM_TYPE(TransformNoise)
-    REGISTER_PARAM_TYPE(TimeWarp)
-    REGISTER_PARAM_TYPE(FixedTimeStep)
-    REGISTER_PARAM_TYPE(NearZ)
-    REGISTER_PARAM_TYPE(Goto)
-    REGISTER_PARAM_TYPE(PositionX)
-    REGISTER_PARAM_TYPE(PositionY)
-    REGISTER_PARAM_TYPE(PositionZ)
-    REGISTER_PARAM_TYPE(RotationX)
-    REGISTER_PARAM_TYPE(RotationY)
-    REGISTER_PARAM_TYPE(RotationZ)
-    REGISTER_PARAM_TYPE(ScaleX)
-    REGISTER_PARAM_TYPE(ScaleY)
-    REGISTER_PARAM_TYPE(ScaleZ)
-    REGISTER_PARAM_TYPE(ColorR)
-    REGISTER_PARAM_TYPE(ColorG)
-    REGISTER_PARAM_TYPE(ColorB)
-    REGISTER_PARAM_TYPE(CommentText)
-    REGISTER_PARAM_TYPE(ScreenFader)
-    REGISTER_PARAM_TYPE(LightDiffuse)
-    REGISTER_PARAM_TYPE(LightRadius)
-    REGISTER_PARAM_TYPE(LightDiffuseMult)
-    REGISTER_PARAM_TYPE(LightHDRDynamic)
-    REGISTER_PARAM_TYPE(LightSpecularMult)
-    REGISTER_PARAM_TYPE(LightSpecPercentage)
-    REGISTER_PARAM_TYPE(MaterialDiffuse)
-    REGISTER_PARAM_TYPE(MaterialSpecular)
-    REGISTER_PARAM_TYPE(MaterialEmissive)
-    REGISTER_PARAM_TYPE(MaterialEmissiveIntensity)
-    REGISTER_PARAM_TYPE(MaterialOpacity)
-    REGISTER_PARAM_TYPE(MaterialSmoothness)
-    REGISTER_PARAM_TYPE(TimeRanges)
-    REGISTER_PARAM_TYPE(Physics)
-    REGISTER_PARAM_TYPE(GSMCache)
-    REGISTER_PARAM_TYPE(ShutterSpeed)
-    REGISTER_PARAM_TYPE(Physicalize)
-    REGISTER_PARAM_TYPE(PhysicsDriven)
-    REGISTER_PARAM_TYPE(SunLongitude)
-    REGISTER_PARAM_TYPE(SunLatitude)
-    REGISTER_PARAM_TYPE(MoonLongitude)
-    REGISTER_PARAM_TYPE(MoonLatitude)
-    REGISTER_PARAM_TYPE(ProceduralEyes)
+    REGISTER_PARAM_TYPE(Position);
+    REGISTER_PARAM_TYPE(Rotation);
+    REGISTER_PARAM_TYPE(Scale);
+    REGISTER_PARAM_TYPE(Event);
+    REGISTER_PARAM_TYPE(Visibility);
+    REGISTER_PARAM_TYPE(Animation);
+    REGISTER_PARAM_TYPE(Sound);
+    REGISTER_PARAM_TYPE(Sequence);
+    REGISTER_PARAM_TYPE(Console);
+    REGISTER_PARAM_TYPE(Music);                      ///@deprecated in 1.11, left in for legacy serialization
+    REGISTER_PARAM_TYPE(Float);
+    REGISTER_PARAM_TYPE(LookAt);
+    REGISTER_PARAM_TYPE(TrackEvent);
+    REGISTER_PARAM_TYPE(ShakeAmplitudeA);
+    REGISTER_PARAM_TYPE(ShakeAmplitudeB);
+    REGISTER_PARAM_TYPE(ShakeFrequencyA);
+    REGISTER_PARAM_TYPE(ShakeFrequencyB);
+    REGISTER_PARAM_TYPE(ShakeMultiplier);
+    REGISTER_PARAM_TYPE(ShakeNoise);
+    REGISTER_PARAM_TYPE(ShakeWorking);
+    REGISTER_PARAM_TYPE(ShakeAmpAMult);
+    REGISTER_PARAM_TYPE(ShakeAmpBMult);
+    REGISTER_PARAM_TYPE(ShakeFreqAMult);
+    REGISTER_PARAM_TYPE(ShakeFreqBMult);
+    REGISTER_PARAM_TYPE(DepthOfField);
+    REGISTER_PARAM_TYPE(FocusDistance);
+    REGISTER_PARAM_TYPE(FocusRange);
+    REGISTER_PARAM_TYPE(BlurAmount);
+    REGISTER_PARAM_TYPE(Capture);
+    REGISTER_PARAM_TYPE(TransformNoise);
+    REGISTER_PARAM_TYPE(TimeWarp);
+    REGISTER_PARAM_TYPE(FixedTimeStep);
+    REGISTER_PARAM_TYPE(NearZ);
+    REGISTER_PARAM_TYPE(Goto);
+    REGISTER_PARAM_TYPE(PositionX);
+    REGISTER_PARAM_TYPE(PositionY);
+    REGISTER_PARAM_TYPE(PositionZ);
+    REGISTER_PARAM_TYPE(RotationX);
+    REGISTER_PARAM_TYPE(RotationY);
+    REGISTER_PARAM_TYPE(RotationZ);
+    REGISTER_PARAM_TYPE(ScaleX);
+    REGISTER_PARAM_TYPE(ScaleY);
+    REGISTER_PARAM_TYPE(ScaleZ);
+    REGISTER_PARAM_TYPE(ColorR);
+    REGISTER_PARAM_TYPE(ColorG);
+    REGISTER_PARAM_TYPE(ColorB);
+    REGISTER_PARAM_TYPE(CommentText);
+    REGISTER_PARAM_TYPE(ScreenFader);
+    REGISTER_PARAM_TYPE(LightDiffuse);
+    REGISTER_PARAM_TYPE(LightRadius);
+    REGISTER_PARAM_TYPE(LightDiffuseMult);
+    REGISTER_PARAM_TYPE(LightHDRDynamic);
+    REGISTER_PARAM_TYPE(LightSpecularMult);
+    REGISTER_PARAM_TYPE(LightSpecPercentage);
+    REGISTER_PARAM_TYPE(MaterialDiffuse);
+    REGISTER_PARAM_TYPE(MaterialSpecular);
+    REGISTER_PARAM_TYPE(MaterialEmissive);
+    REGISTER_PARAM_TYPE(MaterialEmissiveIntensity);
+    REGISTER_PARAM_TYPE(MaterialOpacity);
+    REGISTER_PARAM_TYPE(MaterialSmoothness);
+    REGISTER_PARAM_TYPE(TimeRanges);
+    REGISTER_PARAM_TYPE(Physics);
+    REGISTER_PARAM_TYPE(GSMCache);
+    REGISTER_PARAM_TYPE(ShutterSpeed);
+    REGISTER_PARAM_TYPE(Physicalize);
+    REGISTER_PARAM_TYPE(PhysicsDriven);
+    REGISTER_PARAM_TYPE(SunLongitude);
+    REGISTER_PARAM_TYPE(SunLatitude);
+    REGISTER_PARAM_TYPE(MoonLongitude);
+    REGISTER_PARAM_TYPE(MoonLatitude);
+    REGISTER_PARAM_TYPE(ProceduralEyes);
 }
 
 namespace Internal

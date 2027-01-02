@@ -219,7 +219,7 @@ namespace Maestro
     {
         SequenceComponentRequestBus::Handler::BusConnect(GetEntityId());
 
-        AZ_Trace("SequenceComponent::Activate", "SequenceComponentRequestBus connected to %s", GetEntityId().ToString().c_str())
+        AZ_Trace("SequenceComponent::Activate", "SequenceComponentRequestBus connected to %s", GetEntityId().ToString().c_str());
 
         if (m_movieSystem)
         {

@@ -171,6 +171,23 @@ namespace UnitTest
         run();
     }
 
+    TEST_F(TraceTest, VerifyWarningActsAsASingleStatement)
+    {
+        auto verify = [](bool enabled)
+        {
+            int count = 0;
+            // Leave the branches unbraced to test the macro expansion.
+            if (enabled)
+                AZ_VerifyWarning("Test", ++count == 1, "Expected a single evaluation");
+            else
+                count = -1;
+            return count;
+        };
+
+        EXPECT_EQ(verify(true), 1);
+        EXPECT_EQ(verify(false), -1);
+    }
+
     TEST(Time, Test)
     {
         AZStd::sys_time_t ticksPerSecond = AZStd::GetTimeTicksPerSecond();

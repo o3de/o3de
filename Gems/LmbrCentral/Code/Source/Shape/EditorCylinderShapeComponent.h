@@ -49,7 +49,7 @@ namespace LmbrCentral
         void BuildGameEntity(AZ::Entity* gameEntity) override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(EditorCylinderShapeComponent)
+        AZ_DISABLE_COPY_MOVE(EditorCylinderShapeComponent);
 
         // AzToolsFramework::CylinderManipulatorRequestBus overrides ...
         float GetHeight() const override;

@@ -193,7 +193,7 @@ namespace AZ
             TIFFSetField(out, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_IEEEFP);   // interpret each pixel as a float
 
             size_t pitch = width * numChannels * bytesPerChannel;
-            AZ_Assert((pitch * height) == buffer->size(), "Image buffer does not match allocated bytes for tiff saving.")
+            AZ_Assert((pitch * height) == buffer->size(), "Image buffer does not match allocated bytes for tiff saving.");
             unsigned char* raster = (unsigned char*)_TIFFmalloc((tsize_t)(pitch * height));
             memcpy(raster, buffer->data(), pitch * height);
             bool success = true;

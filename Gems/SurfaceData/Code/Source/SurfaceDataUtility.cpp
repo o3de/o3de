@@ -18,7 +18,7 @@ namespace SurfaceData
         const AZ::Vector3& rayStart, const AZ::Vector3& rayEnd, 
         AZ::Vector3& outPosition, AZ::Vector3& outNormal)
     {
-        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE
+        SURFACE_DATA_PROFILE_FUNCTION_VERBOSE;
 
         const AZ::Vector3 clampedScale = nonUniformScale.GetMax(AZ::Vector3(AZ::MinTransformScale));
 

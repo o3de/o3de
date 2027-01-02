@@ -15,7 +15,7 @@
         ->RangeMultiplier(10)                                                                                                              \
         ->Range(100, 10000)                                                                                                                \
         ->ArgNames({ "PatchesCount" })                                                                                                     \
-        ->Unit(benchmark::kMillisecond);
+        ->Unit(benchmark::kMillisecond)
 
 namespace Benchmark
 {

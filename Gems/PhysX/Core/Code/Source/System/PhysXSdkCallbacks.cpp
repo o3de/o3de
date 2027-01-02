@@ -31,7 +31,7 @@ namespace PhysX
         case physx::PxErrorCode::eINTERNAL_ERROR: [[fallthrough]];
         case physx::PxErrorCode::eOUT_OF_MEMORY: [[fallthrough]];
         case physx::PxErrorCode::eABORT:
-            AZ_Assert(false, "PhysX - PxErrorCode %i: %s (line %i in %s)", code, message, line, file)
+            AZ_Assert(false, "PhysX - PxErrorCode %i: %s (line %i in %s)", code, message, line, file);
                 break;
 
         case physx::PxErrorCode::eINVALID_PARAMETER: [[fallthrough]];

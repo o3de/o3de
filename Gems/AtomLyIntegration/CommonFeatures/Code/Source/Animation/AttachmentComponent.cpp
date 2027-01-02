@@ -124,7 +124,7 @@ namespace AZ
 
         void BoneFollower::Attach(AZ::EntityId targetId, const char* targetBoneName, const AZ::Transform& offset)
         {
-            AZ_Assert(m_ownerId.IsValid(), "BoneFollower must be Activated to use.")
+            AZ_Assert(m_ownerId.IsValid(), "BoneFollower must be Activated to use.");
 
                 // safe to try and detach, even if we weren't attached
                 Detach();

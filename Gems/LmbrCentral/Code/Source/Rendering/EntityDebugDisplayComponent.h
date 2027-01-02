@@ -51,7 +51,7 @@ namespace LmbrCentral
         const AZ::Transform& GetCurrentTransform() const { return m_currentEntityTransform; }
     
     private:
-        AZ_DISABLE_COPY_MOVE(EntityDebugDisplayComponent)
+        AZ_DISABLE_COPY_MOVE(EntityDebugDisplayComponent);
 
         // AzFramework::EntityDebugDisplayEventBus
         void DisplayEntityViewport(

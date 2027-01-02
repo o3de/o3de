@@ -72,7 +72,7 @@ namespace AzToolsFramework
             }
         }
 
-        AZ_DISABLE_COPY_MOVE(TemporaryDir)
+        AZ_DISABLE_COPY_MOVE(TemporaryDir);
 
         ~TemporaryDir()
         {

@@ -466,7 +466,7 @@ namespace ScriptCanvas
                             }
                             else
                             {
-                                AZ_Error("ScriptCanvas", false, "method check by name of %s not found in behavior context", info.m_safetyCheckName.data())
+                                AZ_Error("ScriptCanvas", false, "method check by name of %s not found in behavior context", info.m_safetyCheckName.data());
                             }
                         }
                         else

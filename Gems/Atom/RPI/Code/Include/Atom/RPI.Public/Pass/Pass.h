@@ -40,7 +40,7 @@
     friend class PassTree;                                                          \
     friend class ParentPass;                                                        \
     friend class RenderPipeline;                                                    \
-    friend class UnitTest::PassTests;                                               \
+    friend class UnitTest::PassTests
 
 namespace UnitTest
 {
@@ -721,34 +721,40 @@ namespace AZ
 #ifdef AZ_ENABLE_TRACING
 
 #define AZ_RPI_PASS_ASSERT(expression, ...)                             \
-    if (!(expression))                                                  \
+    do                                                                  \
     {                                                                   \
-        AZ_Assert(false, __VA_ARGS__);                                  \
-        AZStd::string message = AZStd::string::format(__VA_ARGS__);     \
-        LogError( AZStd::string::format(__VA_ARGS__) );                 \
-    }                                                                   \
-
+        if (!(expression))                                              \
+        {                                                               \
+            AZ_Assert(false, __VA_ARGS__);                              \
+            AZStd::string message = AZStd::string::format(__VA_ARGS__); \
+            LogError( AZStd::string::format(__VA_ARGS__) );             \
+        }                                                               \
+    } while (false)
 #define AZ_RPI_PASS_ERROR(expression, ...)                              \
-    if (!(expression))                                                  \
+    do                                                                  \
     {                                                                   \
-        AZ_Error("Pass System", false, __VA_ARGS__);                    \
-        AZStd::string message = AZStd::string::format(__VA_ARGS__);     \
-        LogError( AZStd::string::format(__VA_ARGS__) );                 \
-    }                                                                   \
-
+        if (!(expression))                                              \
+        {                                                               \
+            AZ_Error("Pass System", false, __VA_ARGS__);                \
+            AZStd::string message = AZStd::string::format(__VA_ARGS__); \
+            LogError( AZStd::string::format(__VA_ARGS__) );             \
+        }                                                               \
+    } while (false)
 #define AZ_RPI_PASS_WARNING(expression, ...)                            \
-    if (!(expression))                                                  \
+    do                                                                  \
     {                                                                   \
-        AZ_Warning("Pass System", false, __VA_ARGS__);                  \
-        AZStd::string message = AZStd::string::format(__VA_ARGS__);     \
-        LogWarning( AZStd::string::format(__VA_ARGS__) );               \
-    }                                                                   \
-
+        if (!(expression))                                              \
+        {                                                               \
+            AZ_Warning("Pass System", false, __VA_ARGS__);              \
+            AZStd::string message = AZStd::string::format(__VA_ARGS__); \
+            LogWarning( AZStd::string::format(__VA_ARGS__) );           \
+        }                                                               \
+    } while (false)
 #else
 
-#define AZ_RPI_PASS_ASSERT(expression, ...)   AZ_Assert(false, __VA_ARGS__);
-#define AZ_RPI_PASS_ERROR(expression, ...)    AZ_Error("Pass System", false, __VA_ARGS__);
-#define AZ_RPI_PASS_WARNING(expression, ...)  AZ_Warning("Pass System", false, __VA_ARGS__);
+#define AZ_RPI_PASS_ASSERT(expression, ...)   AZ_Assert(false, __VA_ARGS__)
+#define AZ_RPI_PASS_ERROR(expression, ...)    AZ_Error("Pass System", false, __VA_ARGS__)
+#define AZ_RPI_PASS_WARNING(expression, ...)  AZ_Warning("Pass System", false, __VA_ARGS__)
 
 #endif
 
@@ -758,10 +764,10 @@ namespace AZ
 // This macro will break in pass code (functions that belong to Pass or it's child classes)
 // if the name of the pass being executed is the same as the one specified for targeted debugging
 // in the pass system (see functions with "TargetedPassDebugging" above)
-#define AZ_RPI_BREAK_ON_TARGET_PASS  AZ::RPI::PassSystemInterface::Get()->DebugBreakOnPass(this);
+#define AZ_RPI_BREAK_ON_TARGET_PASS  AZ::RPI::PassSystemInterface::Get()->DebugBreakOnPass(this)
 
 #else
 
-#define AZ_RPI_BREAK_ON_TARGET_PASS
+#define AZ_RPI_BREAK_ON_TARGET_PASS ((void)0)
 
 #endif

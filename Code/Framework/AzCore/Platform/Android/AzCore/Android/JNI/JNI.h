@@ -14,8 +14,11 @@
 
 
 #define HANDLE_JNI_EXCEPTION(jniEnv) \
-    jniEnv->ExceptionDescribe(); \
-    jniEnv->ExceptionClear();
+    do \
+    { \
+        jniEnv->ExceptionDescribe(); \
+        jniEnv->ExceptionClear(); \
+    } while (false)
 
 
 #if defined(AZ_DEBUG_BUILD)

@@ -233,7 +233,7 @@ namespace EMotionFX::MotionMatching
             default:
                 {
                     m_featureTransformer.reset();
-                    AZ_Error("Motion Matching", false, "Unknown feature scaler type.")
+                    AZ_Error("Motion Matching", false, "Unknown feature scaler type.");
                 }
             }
 

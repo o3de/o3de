@@ -857,7 +857,7 @@ namespace PhysX
         }
         else
         {
-            AZ_Warning("PhysXScene", false, "Unable to enable Simulated body, failed to find body.")
+            AZ_Warning("PhysXScene", false, "Unable to enable Simulated body, failed to find body.");
         }
     }
 
@@ -881,7 +881,7 @@ namespace PhysX
         }
         else
         {
-            AZ_Warning("PhysXScene", false, "Unable to disable Simulated body, failed to find body.")
+            AZ_Warning("PhysXScene", false, "Unable to disable Simulated body, failed to find body.");
         }
     }
 

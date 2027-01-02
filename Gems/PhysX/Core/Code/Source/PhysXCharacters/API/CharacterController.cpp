@@ -265,7 +265,7 @@ namespace PhysX
         }
         if (numShapes != 1)
         {
-            AZ_Error("PhysX Character Controller", false, "Found %i shapes, expected exactly 1.", numShapes)
+            AZ_Error("PhysX Character Controller", false, "Found %i shapes, expected exactly 1.", numShapes);
         }
         else
         {

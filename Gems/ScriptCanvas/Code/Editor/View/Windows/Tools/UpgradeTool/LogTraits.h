@@ -10,7 +10,7 @@
 #include <AzCore/EBus/EBus.h>
 #include <AzCore/std/string/string.h>
 
-#define VE_LOG(...) LogBus::Broadcast(&LogTraits::Entry, __VA_ARGS__);
+#define VE_LOG(...) LogBus::Broadcast(&LogTraits::Entry, __VA_ARGS__)
 
 namespace ScriptCanvasEditor
 {

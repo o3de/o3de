@@ -245,7 +245,7 @@ namespace LyShine
         {
             if (primCount > numPrims)
             {
-                AZ_Error("UI", false, "There are more primitives in the m_primitives slist than m_primitives.size (%d)", numPrims)
+                AZ_Error("UI", false, "There are more primitives in the m_primitives slist than m_primitives.size (%d)", numPrims);
             }
             primCount++;
             lastPrim = &primitive;
@@ -258,12 +258,12 @@ namespace LyShine
 
         if (m_numTextures != highestTexUnit+1)
         {
-            AZ_Error("UI", false, "m_numTextures (%d) is not highestTexUnit+1 (%d)", m_numTextures, highestTexUnit+1)
+            AZ_Error("UI", false, "m_numTextures (%d) is not highestTexUnit+1 (%d)", m_numTextures, highestTexUnit+1);
         }
 
         if (numPrims > 0 && lastPrim != &*m_primitives.last())
         {
-            AZ_Error("UI", false, "lastPrim is not the same as last node")
+            AZ_Error("UI", false, "lastPrim is not the same as last node");
         }
     }
 #endif

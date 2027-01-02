@@ -24,49 +24,57 @@
 //////////////////////////////////////////////////////////////////////////
 
 // Serialization for anim nodes & param types
-#define REGISTER_NODE_TYPE(name) assert(!m_animNodeEnumToStringMap.contains(eUiAnimNodeType_ ## name)); \
-    m_animNodeEnumToStringMap[eUiAnimNodeType_ ## name] = AZ_STRINGIZE(name);                                                            \
-    m_animNodeStringToEnumMap[UiAnimParamSystemString(AZ_STRINGIZE(name))] = eUiAnimNodeType_ ## name;
+#define REGISTER_NODE_TYPE(name) \
+    do \
+    { \
+        assert(!m_animNodeEnumToStringMap.contains(eUiAnimNodeType_ ## name)); \
+        m_animNodeEnumToStringMap[eUiAnimNodeType_ ## name] = AZ_STRINGIZE(name); \
+        m_animNodeStringToEnumMap[UiAnimParamSystemString(AZ_STRINGIZE(name))] = eUiAnimNodeType_ ## name; \
+    } while (false)
 
-#define REGISTER_PARAM_TYPE(name) assert(!m_animParamEnumToStringMap.contains(eUiAnimParamType_ ## name)); \
-    m_animParamEnumToStringMap[eUiAnimParamType_ ## name] = AZ_STRINGIZE(name);                                                              \
-    m_animParamStringToEnumMap[UiAnimParamSystemString(AZ_STRINGIZE(name))] = eUiAnimParamType_ ## name;
+#define REGISTER_PARAM_TYPE(name) \
+    do \
+    { \
+        assert(!m_animParamEnumToStringMap.contains(eUiAnimParamType_ ## name)); \
+        m_animParamEnumToStringMap[eUiAnimParamType_ ## name] = AZ_STRINGIZE(name); \
+        m_animParamStringToEnumMap[UiAnimParamSystemString(AZ_STRINGIZE(name))] = eUiAnimParamType_ ## name; \
+    } while (false)
 
 
 // If you get an assert in this function, it means two node types have the same enum value.
 void UiAnimationSystem::RegisterNodeTypes()
 {
-    REGISTER_NODE_TYPE(Entity)
-    REGISTER_NODE_TYPE(Director)
-    REGISTER_NODE_TYPE(Camera)
-    REGISTER_NODE_TYPE(CVar)
-    REGISTER_NODE_TYPE(ScriptVar)
-    REGISTER_NODE_TYPE(Material)
-    REGISTER_NODE_TYPE(Event)
-    REGISTER_NODE_TYPE(Group)
-    REGISTER_NODE_TYPE(Layer)
-    REGISTER_NODE_TYPE(Comment)
-    REGISTER_NODE_TYPE(RadialBlur)
-    REGISTER_NODE_TYPE(ColorCorrection)
-    REGISTER_NODE_TYPE(DepthOfField)
-    REGISTER_NODE_TYPE(ScreenFader)
-    REGISTER_NODE_TYPE(Light)
-    REGISTER_NODE_TYPE(HDRSetup)
-    REGISTER_NODE_TYPE(ShadowSetup)
-    REGISTER_NODE_TYPE(Alembic)
-    REGISTER_NODE_TYPE(GeomCache)
-    REGISTER_NODE_TYPE(Environment)
-    REGISTER_NODE_TYPE(ScreenDropsSetup)
-    REGISTER_NODE_TYPE(AzEntity)
+    REGISTER_NODE_TYPE(Entity);
+    REGISTER_NODE_TYPE(Director);
+    REGISTER_NODE_TYPE(Camera);
+    REGISTER_NODE_TYPE(CVar);
+    REGISTER_NODE_TYPE(ScriptVar);
+    REGISTER_NODE_TYPE(Material);
+    REGISTER_NODE_TYPE(Event);
+    REGISTER_NODE_TYPE(Group);
+    REGISTER_NODE_TYPE(Layer);
+    REGISTER_NODE_TYPE(Comment);
+    REGISTER_NODE_TYPE(RadialBlur);
+    REGISTER_NODE_TYPE(ColorCorrection);
+    REGISTER_NODE_TYPE(DepthOfField);
+    REGISTER_NODE_TYPE(ScreenFader);
+    REGISTER_NODE_TYPE(Light);
+    REGISTER_NODE_TYPE(HDRSetup);
+    REGISTER_NODE_TYPE(ShadowSetup);
+    REGISTER_NODE_TYPE(Alembic);
+    REGISTER_NODE_TYPE(GeomCache);
+    REGISTER_NODE_TYPE(Environment);
+    REGISTER_NODE_TYPE(ScreenDropsSetup);
+    REGISTER_NODE_TYPE(AzEntity);
 }
 
 // If you get an assert in this function, it means two param types have the same enum value.
 void UiAnimationSystem::RegisterParamTypes()
 {
-    REGISTER_PARAM_TYPE(Event)
-    REGISTER_PARAM_TYPE(Float)
-    REGISTER_PARAM_TYPE(TrackEvent)
-    REGISTER_PARAM_TYPE(AzComponentField)
+    REGISTER_PARAM_TYPE(Event);
+    REGISTER_PARAM_TYPE(Float);
+    REGISTER_PARAM_TYPE(TrackEvent);
+    REGISTER_PARAM_TYPE(AzComponentField);
 }
 
 //////////////////////////////////////////////////////////////////////////

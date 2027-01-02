@@ -959,7 +959,7 @@ namespace AZStd
         //! @param node must be non-nullptr
         inline static node_ptr_type MinOrMax(const_node_ptr_type node, SideType side)
         {
-            AZSTD_CONTAINER_ASSERT(node != nullptr, "MinOrMax can only be called with a non-nullptr node")
+            AZSTD_CONTAINER_ASSERT(node != nullptr, "MinOrMax can only be called with a non-nullptr node");
             const_node_ptr_type cur = node;
             const_node_ptr_type minMax = cur;
             while (!iterator_impl::isNil(cur))

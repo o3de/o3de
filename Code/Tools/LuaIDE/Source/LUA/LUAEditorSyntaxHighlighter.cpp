@@ -447,7 +447,7 @@ namespace LUAEditor
         m_endNextChar = false;
         m_mightBeLong = false;
         auto currentString = machine.CurrentString();
-        AZ_Assert(!currentString.isEmpty(), "Sting literal string shouldn't be empty")
+        AZ_Assert(!currentString.isEmpty(), "Sting literal string shouldn't be empty");
         if (currentString.at(0) == '\'')
         {
             m_bracketLevel = 0;

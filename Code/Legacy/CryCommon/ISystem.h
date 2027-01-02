@@ -1027,8 +1027,11 @@ void* GetModuleInitISystemSymbol();
 void* GetModuleShutdownISystemSymbol();
 
 #define PREVENT_MODULE_AND_ENVIRONMENT_SYMBOL_STRIPPING \
-    AZ_UNUSED(GetModuleInitISystemSymbol()); \
-    AZ_UNUSED(GetModuleShutdownISystemSymbol());
+    do \
+    { \
+        AZ_UNUSED(GetModuleInitISystemSymbol()); \
+        AZ_UNUSED(GetModuleShutdownISystemSymbol()); \
+    } while (false)
 
 
 // Summary:

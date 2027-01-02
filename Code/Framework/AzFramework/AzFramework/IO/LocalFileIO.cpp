@@ -534,7 +534,7 @@ namespace AZ
                     {
                         AZ_Error("FileIO", false, "Prepending the %.*s alias to the input path results in a path longer than the"
                             " AZ::IO::MaxPathLength + the alias size of %zu. The size of the potential failed path is %zu",
-                            AZ_STRING_ARG(productAssetAlias), rootedPathBuffer.capacity(), requiredSize)
+                            AZ_STRING_ARG(productAssetAlias), rootedPathBuffer.capacity(), requiredSize);
                     }
                     else
                     {

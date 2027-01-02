@@ -300,7 +300,7 @@ void TerrainSystem::GenerateQueryPositions(const AZStd::span<const AZ::Vector3>&
     AZStd::vector<AZ::Vector3>& outPositions, float queryResolution,
     Sampler sampler) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
     const float minHeight = m_currentSettings.m_heightRange.m_min;
     for (auto& position : inPositions)
@@ -381,7 +381,7 @@ void TerrainSystem::MakeBulkQueries(
     AZStd::span<AzFramework::SurfaceData::SurfaceTagWeightList> outSurfaceWeights,
     BulkQueriesCallback queryCallback) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
     AZStd::shared_lock<AZStd::shared_mutex> lock(m_areaMutex);
 
@@ -429,7 +429,7 @@ void TerrainSystem::MakeBulkQueries(
 void TerrainSystem::GetHeightsSynchronous(const AZStd::span<const AZ::Vector3>& inPositions, Sampler sampler,
     AZStd::span<float> heights, AZStd::span<bool> terrainExists) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
     AZStd::shared_lock<AZStd::shared_mutex> lock(m_areaMutex);
 
@@ -653,7 +653,7 @@ bool TerrainSystem::GetIsHoleFromFloats(float x, float y, Sampler sampler) const
 void TerrainSystem::GetNormalsSynchronous(const AZStd::span<const AZ::Vector3>& inPositions, Sampler sampler,
     AZStd::span<AZ::Vector3> normals, AZStd::span<bool> terrainExists) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
     // We use different algorithms for calculating the normals depending on the input sampler type,
     // with no real shared logic, so they've been split out into separate methods.
     switch (sampler)
@@ -1267,7 +1267,7 @@ void TerrainSystem::GetOrderedSurfaceWeightsFromList(
     AZStd::span<AzFramework::SurfaceData::SurfaceTagWeightList> outSurfaceWeightsList,
     AZStd::span<bool> terrainExists) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
     if (terrainExists.size() == outSurfaceWeightsList.size())
     {
@@ -1410,7 +1410,7 @@ void TerrainSystem::QueryList(
     AzFramework::Terrain::SurfacePointListFillCallback perPositionCallback,
     Sampler sampler) const
 {
-    TERRAIN_PROFILE_FUNCTION_VERBOSE
+    TERRAIN_PROFILE_FUNCTION_VERBOSE;
 
     if (!perPositionCallback)
     {

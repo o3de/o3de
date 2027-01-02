@@ -106,7 +106,7 @@ namespace
     int PyTrackViewGetNumSequences()
     {
         const CTrackViewSequenceManager* pSequenceManager = GetIEditor()->GetSequenceManager();
-        AZ_TracePrintf("", "PyTrackViewGetNumSequences called")
+        AZ_TracePrintf("", "PyTrackViewGetNumSequences called");
         return pSequenceManager->GetCount();
     }
 

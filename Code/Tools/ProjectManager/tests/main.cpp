@@ -12,7 +12,7 @@ DECLARE_AZ_UNIT_TEST_MAIN();
 
 int runDefaultRunner(int argc, char* argv[])
 {
-    INVOKE_AZ_UNIT_TEST_MAIN(nullptr)
+    INVOKE_AZ_UNIT_TEST_MAIN(nullptr);
     return 0;
 }
 

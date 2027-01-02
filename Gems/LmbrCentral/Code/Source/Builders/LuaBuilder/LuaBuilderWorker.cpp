@@ -23,11 +23,14 @@
 
  // Ensures condition is true, otherwise returns (and presumably fails the build job).
 #define LB_VERIFY(condition, ...)\
-        if (!(condition))\
-        {\
-            AZ_Error(AssetBuilderSDK::ErrorWindow, false, __VA_ARGS__);\
-            return;\
-        }
+        do \
+        { \
+            if (!(condition)) \
+            { \
+                AZ_Error(AssetBuilderSDK::ErrorWindow, false, __VA_ARGS__); \
+                return; \
+            } \
+        } while (false)
 
 namespace LuaBuilder
 {

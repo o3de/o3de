@@ -19,16 +19,22 @@
 #include <AzCore/std/ranges/transform_view.h>
 
 #define AZ_TEST_VALIDATE_EMPTY_DEQUE(_Deque) \
-    AZ_TEST_ASSERT(_Deque.validate());       \
-    AZ_TEST_ASSERT(_Deque.size() == 0);      \
-    AZ_TEST_ASSERT(_Deque.empty());          \
-    AZ_TEST_ASSERT(_Deque.begin() == _Deque.end());
+    do                                       \
+    {                                        \
+        AZ_TEST_ASSERT(_Deque.validate());   \
+        AZ_TEST_ASSERT(_Deque.size() == 0);  \
+        AZ_TEST_ASSERT(_Deque.empty());      \
+        AZ_TEST_ASSERT(_Deque.begin() == _Deque.end()); \
+    } while (false)
 
 #define AZ_TEST_VALIDATE_DEQUE(_Deque, _NumElements)                       \
-    AZ_TEST_ASSERT(_Deque.validate());                                     \
-    AZ_TEST_ASSERT(_Deque.size() == _NumElements);                         \
-    AZ_TEST_ASSERT((_NumElements > 0) ? !_Deque.empty() : _Deque.empty()); \
-    AZ_TEST_ASSERT((_NumElements > 0) ? _Deque.begin() != _Deque.end() : _Deque.begin() == _Deque.end());
+    do                                                                     \
+    {                                                                      \
+        AZ_TEST_ASSERT(_Deque.validate());                                 \
+        AZ_TEST_ASSERT(_Deque.size() == _NumElements);                     \
+        AZ_TEST_ASSERT((_NumElements > 0) ? !_Deque.empty() : _Deque.empty()); \
+        AZ_TEST_ASSERT((_NumElements > 0) ? _Deque.begin() != _Deque.end() : _Deque.begin() == _Deque.end()); \
+    } while (false)
 
 namespace UnitTest
 {
@@ -439,21 +445,27 @@ namespace UnitTest
     * Empty ring_buffer as all AZStd containers should not have allocated any memory. Empty and clean containers are not the same.
     */
 #define AZ_TEST_VALIDATE_EMPTY_RINGBUFFER(_RingBuffer) \
-    AZ_TEST_ASSERT(_RingBuffer.validate());            \
-    AZ_TEST_ASSERT(_RingBuffer.size() == 0);           \
-    AZ_TEST_ASSERT(_RingBuffer.empty());               \
-    AZ_TEST_ASSERT(_RingBuffer.capacity() == 0);       \
-    AZ_TEST_ASSERT(_RingBuffer.begin() == _RingBuffer.end());
+    do                                                 \
+    {                                                  \
+        AZ_TEST_ASSERT(_RingBuffer.validate());        \
+        AZ_TEST_ASSERT(_RingBuffer.size() == 0);       \
+        AZ_TEST_ASSERT(_RingBuffer.empty());           \
+        AZ_TEST_ASSERT(_RingBuffer.capacity() == 0);   \
+        AZ_TEST_ASSERT(_RingBuffer.begin() == _RingBuffer.end()); \
+    } while (false)
 
     /**
     * Validate a ring_buffer for certain number of elements.
     */
 #define AZ_TEST_VALIDATE_RINGBUFFER(_RingBuffer, _NumElements)                          \
-    AZ_TEST_ASSERT(_RingBuffer.validate());                                             \
-    AZ_TEST_ASSERT(_RingBuffer.size() == _NumElements);                                 \
-    AZ_TEST_ASSERT((_NumElements > 0) ? !_RingBuffer.empty() : _RingBuffer.empty());    \
-    AZ_TEST_ASSERT((_NumElements > 0) ? _RingBuffer.capacity() >= _NumElements : true); \
-    AZ_TEST_ASSERT((_NumElements > 0) ? _RingBuffer.begin() != _RingBuffer.end() : _RingBuffer.begin() == _RingBuffer.end());
+    do                                                                                  \
+    {                                                                                   \
+        AZ_TEST_ASSERT(_RingBuffer.validate());                                         \
+        AZ_TEST_ASSERT(_RingBuffer.size() == _NumElements);                             \
+        AZ_TEST_ASSERT((_NumElements > 0) ? !_RingBuffer.empty() : _RingBuffer.empty()); \
+        AZ_TEST_ASSERT((_NumElements > 0) ? _RingBuffer.capacity() >= _NumElements : true); \
+        AZ_TEST_ASSERT((_NumElements > 0) ? _RingBuffer.begin() != _RingBuffer.end() : _RingBuffer.begin() == _RingBuffer.end()); \
+    } while (false)
 
     /**
      * ring_buffer container test.

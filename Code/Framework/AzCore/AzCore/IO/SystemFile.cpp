@@ -279,7 +279,7 @@ namespace AZ::IO
     namespace
     {
 #define HasPosixEnumOption(EnumValue) \
-    static_assert(std::is_enum_v<decltype(EnumValue)>, "PosixInternal enum option " #EnumValue " not defined for platform " AZ_TRAIT_OS_PLATFORM_NAME);
+    static_assert(std::is_enum_v<decltype(EnumValue)>, "PosixInternal enum option " #EnumValue " not defined for platform " AZ_TRAIT_OS_PLATFORM_NAME)
 
         using namespace AZ::IO::PosixInternal;
         // Verify all posix internal flags have been defined

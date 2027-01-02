@@ -282,7 +282,7 @@ namespace Vegetation
 
     void PositionModifierComponent::Execute(InstanceData& instanceData) const
     {
-        VEGETATION_PROFILE_FUNCTION_VERBOSE
+        VEGETATION_PROFILE_FUNCTION_VERBOSE;
 
         const GradientSignal::GradientSampleParams sampleParams(instanceData.m_position);
         float factorX = m_configuration.m_gradientSamplerX.GetValue(sampleParams);

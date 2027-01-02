@@ -319,12 +319,12 @@ namespace AZ
 // explicitly delete the copy and assignment operator without the use of this macro.
 #define AZ_DISABLE_COPY(_Class) \
     _Class(const _Class&) = delete; _Class& operator=(const _Class&) = delete; \
-    _Class(_Class&&) = default; _Class& operator=(_Class&&) = default;
+    _Class(_Class&&) = default; _Class& operator=(_Class&&) = default
 // Note: AZ_DISABLE_MOVE is DEPRECATED and will be removed.
 // The preferred approach to use if a type is to be copy only is to simply provide copy and
 // assignment operators (either `=default` or user provided), moves will be implicitly disabled.
 #define AZ_DISABLE_MOVE(_Class) \
-    _Class(_Class&&) = delete; _Class& operator=(_Class&&) = delete;
+    _Class(_Class&&) = delete; _Class& operator=(_Class&&) = delete
 // Note: Setting the move constructor and move assignment operator to `=delete` here is not
 // strictly necessary (as they will be implicitly disabled when the copy/assignment operators
 // are declared) but is done to be explicit that this is the intention.
@@ -332,9 +332,9 @@ namespace AZ
     _Class(const _Class&) = delete; _Class& operator=(const _Class&) = delete; AZ_DISABLE_MOVE(_Class)
 
 // Macros to default the auto-generated copy/move constructors and assignment operators for a class
-#define AZ_DEFAULT_COPY(_Class) _Class(const _Class&) = default; _Class& operator=(const _Class&) = default;
-#define AZ_DEFAULT_MOVE(_Class) _Class(_Class&&) = default; _Class& operator=(_Class&&) = default;
-#define AZ_DEFAULT_COPY_MOVE(_Class) AZ_DEFAULT_COPY(_Class) AZ_DEFAULT_MOVE(_Class)
+#define AZ_DEFAULT_COPY(_Class) _Class(const _Class&) = default; _Class& operator=(const _Class&) = default
+#define AZ_DEFAULT_MOVE(_Class) _Class(_Class&&) = default; _Class& operator=(_Class&&) = default
+#define AZ_DEFAULT_COPY_MOVE(_Class) AZ_DEFAULT_COPY(_Class); AZ_DEFAULT_MOVE(_Class)
 
 // Macro that can be used to avoid unreferenced variable warnings
 #define AZ_UNUSED_1(x)                                          (void)(x);
@@ -350,7 +350,7 @@ namespace AZ
 #define AZ_UNUSED_11(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11)   AZ_UNUSED_5(x1, x2, x3, x4, x5)     AZ_UNUSED_6(x6, x7, x8, x9, x10, x11)
 #define AZ_UNUSED_12(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12)   AZ_UNUSED_6(x1, x2, x3, x4, x5, x6)     AZ_UNUSED_6(x7, x8, x9, x10, x11, x12)
 
-#define AZ_UNUSED(...) AZ_MACRO_SPECIALIZE(AZ_UNUSED_, AZ_VA_NUM_ARGS(__VA_ARGS__), (__VA_ARGS__))
+#define AZ_UNUSED(...) do { AZ_MACRO_SPECIALIZE(AZ_UNUSED_, AZ_VA_NUM_ARGS(__VA_ARGS__), (__VA_ARGS__)) } while (false)
 
 // Overload bitwise operators(|, &, ^) for enum types
 #define AZ_DEFINE_ENUM_BITWISE_OPERATORS(EnumType) \
@@ -505,18 +505,15 @@ constexpr bool operator!=(EnumType lhs, EnumType rhs) \
 
 #ifndef SAFE_DELETE
 // Delete a raw pointer and set it to nullptr to prevent dangling pointers
-#define SAFE_DELETE(p) { if (p) { delete (p); (p) = nullptr; } \
-}
+#define SAFE_DELETE(p) do { if (p) { delete (p); (p) = nullptr; } } while (false)
 #endif
 
 #ifndef SAFE_DELETE_ARRAY
 // Delete a raw pointer to an array and set it to nullptr to prevent dangling pointers
-#define SAFE_DELETE_ARRAY(p) { if (p) { delete [] (p); (p) = nullptr; } \
-}
+#define SAFE_DELETE_ARRAY(p) do { if (p) { delete [] (p); (p) = nullptr; } } while (false)
 #endif
 
 #ifndef SAFE_RELEASE
 // For object pointers that releases itself using a `Release()` call, call the release on the pointer and set it to nullptr
-#define SAFE_RELEASE(p) { if (p) { (p)->Release(); (p) = nullptr; } \
-}
+#define SAFE_RELEASE(p) do { if (p) { (p)->Release(); (p) = nullptr; } } while (false)
 #endif

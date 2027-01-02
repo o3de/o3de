@@ -120,7 +120,7 @@ namespace Multiplayer
                 bool isDedicatedServer = false;
                 if (console->GetCvarValue("sv_isDedicated", isDedicatedServer) != AZ::GetValueResult::Success)
                 {
-                    AZLOG_WARN("MultiplayerConnectionViewport failed to access cvar  (sv_isDedicated).")
+                    AZLOG_WARN("MultiplayerConnectionViewport failed to access cvar  (sv_isDedicated).");
                     break;
                 }
 

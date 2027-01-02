@@ -336,13 +336,13 @@ namespace Multiplayer
                     bool dedicatedServerHostOnStartup = false;
                     if (console->GetCvarValue("sv_isDedicated", isDedicatedServer) != AZ::GetValueResult::Success)
                     {
-                        AZLOG_WARN("Multiplayer system failed to access cvar on startup (sv_isDedicated).")
+                        AZLOG_WARN("Multiplayer system failed to access cvar on startup (sv_isDedicated).");
                         return;
                     }
 
                     if (console->GetCvarValue("sv_dedicated_host_onstartup", dedicatedServerHostOnStartup) != AZ::GetValueResult::Success)
                     {
-                        AZLOG_WARN("Multiplayer system failed to access cvar on startup (sv_dedicated_host_onstartup).")
+                        AZLOG_WARN("Multiplayer system failed to access cvar on startup (sv_dedicated_host_onstartup).");
                         return;
                     }
 
@@ -1219,7 +1219,7 @@ namespace Multiplayer
         }
         else
         {
-            AZLOG_INFO("New incoming connection from remote address: %s", connection->GetRemoteAddress().GetString().c_str())
+            AZLOG_INFO("New incoming connection from remote address: %s", connection->GetRemoteAddress().GetString().c_str());
 
             MultiplayerAgentDatum datum;
             datum.m_id = connection->GetConnectionId();
@@ -1861,7 +1861,7 @@ namespace Multiplayer
 
             if (networkSpawnableAssetId.IsValid())
             {
-                AZLOG_WARN("MultiplayerSystemComponent blocked loading a network level. Your multiplayer agent is uninitialized; did you forget to host before loading a network level?")
+                AZLOG_WARN("MultiplayerSystemComponent blocked loading a network level. Your multiplayer agent is uninitialized; did you forget to host before loading a network level?");
                 blockLevelLoad = true;
             }
             break;
@@ -1869,21 +1869,21 @@ namespace Multiplayer
         case MultiplayerAgentType::Client:
             if (m_blockClientLoadLevel)
             {
-                AZLOG_WARN("MultiplayerSystemComponent blocked this client from loading a new level. Clients should only attempt to load level when instructed by their server. Disconnect from server before calling LoadLevel.")
+                AZLOG_WARN("MultiplayerSystemComponent blocked this client from loading a new level. Clients should only attempt to load level when instructed by their server. Disconnect from server before calling LoadLevel.");
                 blockLevelLoad = true;
             }
             break;
         case MultiplayerAgentType::ClientServer:
             if (m_playersWaitingToBeSpawned.empty())
             {
-                AZLOG_WARN("MultiplayerSystemComponent blocked this host from loading a new level because you already have a player. Loading a new level could destroy the existing network player entity. Disconnect from the multiplayer simulation before changing levels.")
+                AZLOG_WARN("MultiplayerSystemComponent blocked this host from loading a new level because you already have a player. Loading a new level could destroy the existing network player entity. Disconnect from the multiplayer simulation before changing levels.");
                 blockLevelLoad = true;
             }
             break;
         case MultiplayerAgentType::DedicatedServer:
             if (m_networkInterface->GetConnectionSet().GetConnectionCount() > 0)
             {
-                AZLOG_WARN("MultiplayerSystemComponent blocked this host from loading a new level because clients are connected. Loading a new level would destroy the existing clients' network player entity.")
+                AZLOG_WARN("MultiplayerSystemComponent blocked this host from loading a new level because clients are connected. Loading a new level would destroy the existing clients' network player entity.");
                 blockLevelLoad = true;
             }
             break;

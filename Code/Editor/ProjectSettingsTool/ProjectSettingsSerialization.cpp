@@ -675,7 +675,7 @@ namespace ProjectSettingsTool
                                 }
                                 else
                                 {
-                                    AZ_Assert(false, "Unsupported type \"%s\" found in array.", childMeta->m_editData->m_name)
+                                    AZ_Assert(false, "Unsupported type \"%s\" found in array.", childMeta->m_editData->m_name);
                                 }
                                 break;
                             }
@@ -901,7 +901,7 @@ namespace ProjectSettingsTool
                                     }
                                     else
                                     {
-                                        AZ_Assert(false, "Could not find default path for \"%s\". Cannot override image.", childMeta->m_name)
+                                        AZ_Assert(false, "Could not find default path for \"%s\". Cannot override image.", childMeta->m_name);
                                     }
                                 }
                             }

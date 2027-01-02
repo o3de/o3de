@@ -36,7 +36,7 @@
 #if ENABLE_ASSET_DEBUGGING == 1
 #define ASSET_DEBUG_OUTPUT(OUTPUT) AZ_Printf("AssetManager Debug", "%s\n", (OUTPUT).c_str())
 #else
-#define ASSET_DEBUG_OUTPUT(OUTPUT)
+#define ASSET_DEBUG_OUTPUT(OUTPUT) ((void)0)
 #endif
 
 AZ_INSTANTIATE_EBUS_MULTI_ADDRESS(AZCORE_API, AZ::Data::AssetLoadEvents);
@@ -2458,7 +2458,7 @@ namespace AZ::Data
         path /= "log";
 
         [[maybe_unused]] const bool dirCreated = AZ::IO::SystemFile::CreateDir(path.c_str());
-        AZ_Assert(dirCreated, "Failed to create destination folder for asset info dump '%s'", path.c_str())
+        AZ_Assert(dirCreated, "Failed to create destination folder for asset info dump '%s'", path.c_str());
 
         time_t ltime;
         time(&ltime);

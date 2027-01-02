@@ -5205,7 +5205,7 @@ namespace AssetProcessor
         using AssetBuilderPattern = AssetBuilderSDK::AssetBuilderPattern;
 
         const char* currentAnalysisVersionString = "0";
-        AZ_TracePrintf(DebugChannel, "Computing builder differences from last time...\n")
+        AZ_TracePrintf(DebugChannel, "Computing builder differences from last time...\n");
         m_builderDataCache.clear();
         // note that it counts as an addition or removal if the patterns that a builder uses have changed since it may now apply
         // to new files even if the files themselves have not changed.

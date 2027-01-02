@@ -62,7 +62,7 @@ namespace
     {
         if (userPath.empty())
         {
-            AZ_Warning("UI", false, "Given UI canvas path is empty.")
+            AZ_Warning("UI", false, "Given UI canvas path is empty.");
             return userPath;
         }
 

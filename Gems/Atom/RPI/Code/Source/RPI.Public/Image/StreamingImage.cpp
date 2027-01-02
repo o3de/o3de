@@ -361,7 +361,7 @@ namespace AZ
 
         RHI::ResultCode StreamingImage::ExpandMipChain()
         {
-            AZ_Assert(m_mipChainState.m_streamingTarget <= m_mipChainState.m_residencyTarget, "The target mip chain cannot be less detailed than the resident mip chain.")
+            AZ_Assert(m_mipChainState.m_streamingTarget <= m_mipChainState.m_residencyTarget, "The target mip chain cannot be less detailed than the resident mip chain.");
 
             RHI::ResultCode resultCode = RHI::ResultCode::Success;
 

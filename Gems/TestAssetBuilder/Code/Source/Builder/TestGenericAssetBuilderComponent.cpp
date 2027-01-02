@@ -140,7 +140,7 @@ namespace TestAssetBuilder
 
     void TestGenericAssetBuilderComponent::GetIncompatibleServices(AZ::ComponentDescriptor::DependencyArrayType& incompatible)
     {
-        AZ_UNUSED(incompatible)
+        AZ_UNUSED(incompatible);
     }
 
     void TestGenericAssetBuilderComponent::GetRequiredServices(AZ::ComponentDescriptor::DependencyArrayType& required)

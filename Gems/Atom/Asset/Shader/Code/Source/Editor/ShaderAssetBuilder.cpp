@@ -543,7 +543,7 @@ namespace AZ
                         {
                             AZ_Error(
                                 ShaderAssetBuilderName, false, "Supervariant %s has a different ShaderOptionGroupLayout",
-                                supervariantInfo.m_name.GetCStr())
+                                supervariantInfo.m_name.GetCStr());
                             response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                             return;
                         }
@@ -700,7 +700,7 @@ namespace AZ
                     auto rootShaderVariantAssetOutcome = ShaderVariantAssetBuilder::CreateShaderVariantAsset(rootVariantInfo, shaderVariantCreationContext, debugFiles);
                     if (!rootShaderVariantAssetOutcome.IsSuccess())
                     {
-                        AZ_Error(ShaderAssetBuilderName, false, "%s\n", rootShaderVariantAssetOutcome.GetError().c_str())
+                        AZ_Error(ShaderAssetBuilderName, false, "%s\n", rootShaderVariantAssetOutcome.GetError().c_str());
                         response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                         return;
                     }
@@ -711,7 +711,7 @@ namespace AZ
                     if (!shaderAssetCreator.EndSupervariant())
                     {
                         AZ_Error(
-                            ShaderAssetBuilderName, false, "Failed to create shader asset for supervariant [%s]", supervariantInfo.m_name.GetCStr())
+                            ShaderAssetBuilderName, false, "Failed to create shader asset for supervariant [%s]", supervariantInfo.m_name.GetCStr());
                             response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                         return;
                     }

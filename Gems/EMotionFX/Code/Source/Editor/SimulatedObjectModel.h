@@ -100,7 +100,7 @@ namespace EMotionFX
     private:                                                                                                                 \
         SimulatedObjectModel* m_simulatedObjectModel;                                                                        \
     };                                                                                                                       \
-    friend class CLASSNAME;
+    friend class CLASSNAME
         SIMULATEDOBJECTMODEL_CALLBACK(CommandAddSimulatedObjectPreCallback);
         SIMULATEDOBJECTMODEL_CALLBACK(CommandAddSimulatedObjectPostCallback);
         SIMULATEDOBJECTMODEL_CALLBACK(CommandRemoveSimulatedObjectPreCallback);

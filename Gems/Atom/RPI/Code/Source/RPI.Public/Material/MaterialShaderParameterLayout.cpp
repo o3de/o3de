@@ -177,7 +177,7 @@ namespace AZ::RPI
 
 #define INSTANTIATE_AddMaterialParameter(type)                                                                                             \
     template AZ_DLL_EXPORT MaterialShaderParameterLayout::Index MaterialShaderParameterLayout::AddMaterialParameter<type>(                 \
-        const AZStd::string_view&, const bool isPseudoParam, const size_t count);
+        const AZStd::string_view&, const bool isPseudoParam, const size_t count)
 
     INSTANTIATE_AddMaterialParameter(AZ::Matrix4x4);
     INSTANTIATE_AddMaterialParameter(AZ::Matrix3x3);

@@ -276,10 +276,10 @@ namespace UnitTest
 }
 
 
-#define AZ_TEST_ASSERT(exp) { \
+#define AZ_TEST_ASSERT(exp) do { \
     if (UnitTest::TestRunner::Instance().m_isAssertTest) \
         UnitTest::TestRunner::Instance().ProcessAssert(#exp, __FILE__, __LINE__, UnitTest::AssertionExpr(exp)); \
-    else GTEST_TEST_BOOLEAN_(exp, #exp, false, true, GTEST_NONFATAL_FAILURE_); }
+    else GTEST_TEST_BOOLEAN_(exp, #exp, false, true, GTEST_NONFATAL_FAILURE_); } while (false)
 
 #define AZ_TEST_ASSERT_CLOSE(_exp, _value, _eps) EXPECT_NEAR((double)_exp, (double)_value, (double)_eps)
 #define AZ_TEST_ASSERT_FLOAT_CLOSE(_exp, _value) EXPECT_NEAR(_exp, _value, 0.002f)
@@ -301,11 +301,11 @@ namespace UnitTest
 #   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages)  AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages)
 #else
 // we can't test asserts, since they are not enabled for non trace-enabled builds!
-#   define AZ_TEST_START_TRACE_SUPPRESSION
-#   define AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages)
-#   define AZ_TEST_STOP_TRACE_SUPPRESSION_NO_COUNT
-#   define AZ_TEST_START_ASSERTTEST
-#   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages)
+#   define AZ_TEST_START_TRACE_SUPPRESSION ((void)0)
+#   define AZ_TEST_STOP_TRACE_SUPPRESSION(_NumTriggeredTraceMessages) ((void)0)
+#   define AZ_TEST_STOP_TRACE_SUPPRESSION_NO_COUNT ((void)0)
+#   define AZ_TEST_START_ASSERTTEST ((void)0)
+#   define AZ_TEST_STOP_ASSERTTEST(_NumTriggeredTraceMessages) ((void)0)
 #endif
 
 #define AZ_TEST(...)

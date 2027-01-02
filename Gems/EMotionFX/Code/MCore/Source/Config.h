@@ -201,13 +201,13 @@ typedef uintptr_t uintPointer;
     #define MCORE_FROM_LITTLE_ENDIAN16(buffer, count)   MCore::Endian::ConvertEndian16(buffer, count)
     #define MCORE_FROM_LITTLE_ENDIAN32(buffer, count)   MCore::Endian::ConvertEndian32(buffer, count)
     #define MCORE_FROM_LITTLE_ENDIAN64(buffer, count)   MCore::Endian::ConvertEndian64(buffer, count)
-    #define MCORE_FROM_BIG_ENDIAN16(buffer, count)
-    #define MCORE_FROM_BIG_ENDIAN32(buffer, count)
-    #define MCORE_FROM_BIG_ENDIAN64(buffer, count)
+    #define MCORE_FROM_BIG_ENDIAN16(buffer, count) ((void)0)
+    #define MCORE_FROM_BIG_ENDIAN32(buffer, count) ((void)0)
+    #define MCORE_FROM_BIG_ENDIAN64(buffer, count) ((void)0)
 #else   // little endian
-    #define MCORE_FROM_LITTLE_ENDIAN16(buffer, count)
-    #define MCORE_FROM_LITTLE_ENDIAN32(buffer, count)
-    #define MCORE_FROM_LITTLE_ENDIAN64(buffer, count)
+    #define MCORE_FROM_LITTLE_ENDIAN16(buffer, count) ((void)0)
+    #define MCORE_FROM_LITTLE_ENDIAN32(buffer, count) ((void)0)
+    #define MCORE_FROM_LITTLE_ENDIAN64(buffer, count) ((void)0)
     #define MCORE_FROM_BIG_ENDIAN16(buffer, count)  MCore::Endian::ConvertEndian16(buffer, count)
     #define MCORE_FROM_BIG_ENDIAN32(buffer, count)  MCore::Endian::ConvertEndian32(buffer, count)
     #define MCORE_FROM_BIG_ENDIAN64(buffer, count)  MCore::Endian::ConvertEndian64(buffer, count)
@@ -242,7 +242,7 @@ typedef uintptr_t uintPointer;
 #ifndef MCORE_NO_ASSERT
     #define MCORE_ASSERT(x) AZ_Assert(x, "MCore Asserted")
 #else
-    #define MCORE_ASSERT(x)
+    #define MCORE_ASSERT(x) ((void)0)
 #endif
 
 

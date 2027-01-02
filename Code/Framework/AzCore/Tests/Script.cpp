@@ -2338,7 +2338,7 @@ namespace UnitTest
 
         script.Execute("scriptClass4Member = nil");
         script.GarbageCollect();
-        AZ_TEST_ASSERT(scriptClass4numInstances == 0)
+        AZ_TEST_ASSERT(scriptClass4numInstances == 0);
 
             // test assignments of nil to intrusive pointer
             s_globalVar = 0;
@@ -2362,7 +2362,7 @@ namespace UnitTest
         AZ_TEST_ASSERT(s_scriptMemberIntrusive->m_data == 12);
         script.Execute("scriptClass5Member = nil");
         script.GarbageCollect();
-        AZ_TEST_ASSERT(scriptClass5numInstances == 0)
+        AZ_TEST_ASSERT(scriptClass5numInstances == 0);
 
             // debug print
             AZ_TEST_ASSERT(script.GetDebugContext() == nullptr);
@@ -2596,9 +2596,9 @@ namespace UnitTest
         AZ_TEST_ASSERT(s_scriptClass3Instance == nullptr);
         script.Execute("sc3 = ScriptClass3(true,10,20.0,globalIncomplete)");
         AZ_TEST_ASSERT(s_scriptClass3Instance != nullptr);
-        AZ_TEST_ASSERT(s_scriptClass3Instance->m_bool == true)
-            AZ_TEST_ASSERT(s_scriptClass3Instance->m_intData == 10)
-            AZ_TEST_ASSERT(s_scriptClass3Instance->m_floatData == 20.0f)
+        AZ_TEST_ASSERT(s_scriptClass3Instance->m_bool == true);
+            AZ_TEST_ASSERT(s_scriptClass3Instance->m_intData == 10);
+            AZ_TEST_ASSERT(s_scriptClass3Instance->m_floatData == 20.0f);
             AZ_TEST_ASSERT(s_scriptClass3Instance->m_incompletePtr == s_globalIncompletePtr);
         AZ_TEST_ASSERT(s_scriptClass3Instance->m_scriptClass2 == nullptr);
 

@@ -50,7 +50,7 @@ namespace LmbrCentral
         AZ::Aabb GetLocalBounds() const override;
 
     private:
-        AZ_DISABLE_COPY_MOVE(EditorSplineComponent)
+        AZ_DISABLE_COPY_MOVE(EditorSplineComponent);
 
         static void GetRequiredServices(AZ::ComponentDescriptor::DependencyArrayType& required);
         static void GetProvidedServices(AZ::ComponentDescriptor::DependencyArrayType& provided);

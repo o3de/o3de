@@ -32,34 +32,43 @@
 
 // Because of the SSO (small string optimization) we always shoule have capacity != 0 and data != 0
 #define AZ_TEST_VALIDATE_EMPTY_STRING(_String)        \
-    EXPECT_TRUE(_String.validate());               \
-    EXPECT_EQ(0, _String.size());              \
-    EXPECT_TRUE(_String.empty());                  \
-    EXPECT_TRUE(_String.begin() == _String.end()); \
-    EXPECT_NE(0, _String.capacity());          \
-    EXPECT_NE(nullptr, _String.data());              \
-    EXPECT_EQ(0, strlen(_String.c_str()));     \
-    EXPECT_TRUE(_String.data() == _String.c_str())
+    do                                                \
+    {                                                 \
+        EXPECT_TRUE(_String.validate());              \
+        EXPECT_EQ(0, _String.size());                 \
+        EXPECT_TRUE(_String.empty());                 \
+        EXPECT_TRUE(_String.begin() == _String.end()); \
+        EXPECT_NE(0, _String.capacity());             \
+        EXPECT_NE(nullptr, _String.data());           \
+        EXPECT_EQ(0, strlen(_String.c_str()));        \
+        EXPECT_TRUE(_String.data() == _String.c_str()); \
+    } while (false)
 
 #define AZ_TEST_VALIDATE_STRING(_String, _NumElements)                                                        \
-    EXPECT_TRUE(_String.validate());                                                                       \
-    EXPECT_EQ(_NumElements, _String.size());                                                           \
-    EXPECT_TRUE((_String.size() > 0) ? !_String.empty() : _String.empty());                                \
-    EXPECT_TRUE((_NumElements > 0) ? _String.capacity() >= _NumElements : true);                           \
-    EXPECT_TRUE((_NumElements > 0) ? _String.begin() != _String.end() : _String.begin() == _String.end()); \
-    EXPECT_FALSE(_String.empty());                                                                         \
-    EXPECT_NE(nullptr, _String.data());                                                                      \
-    EXPECT_EQ(_NumElements, strlen(_String.c_str()));
+    do                                                                                                        \
+    {                                                                                                         \
+        EXPECT_TRUE(_String.validate());                                                                      \
+        EXPECT_EQ(_NumElements, _String.size());                                                              \
+        EXPECT_TRUE((_String.size() > 0) ? !_String.empty() : _String.empty());                               \
+        EXPECT_TRUE((_NumElements > 0) ? _String.capacity() >= _NumElements : true);                          \
+        EXPECT_TRUE((_NumElements > 0) ? _String.begin() != _String.end() : _String.begin() == _String.end()); \
+        EXPECT_FALSE(_String.empty());                                                                        \
+        EXPECT_NE(nullptr, _String.data());                                                                   \
+        EXPECT_EQ(_NumElements, strlen(_String.c_str()));                                                     \
+    } while (false)
 
 #define AZ_TEST_VALIDATE_WSTRING(_String, _NumElements)                                                       \
-    EXPECT_TRUE(_String.validate());                                                                       \
-    EXPECT_EQ(_NumElements, _String.size());                                                           \
-    EXPECT_TRUE((_String.size() > 0) ? !_String.empty() : _String.empty());                                \
-    EXPECT_TRUE((_NumElements > 0) ? _String.capacity() >= _NumElements : true);                           \
-    EXPECT_TRUE((_NumElements > 0) ? _String.begin() != _String.end() : _String.begin() == _String.end()); \
-    EXPECT_FALSE(_String.empty());                                                                         \
-    EXPECT_NE(nullptr, _String.data());                                                                      \
-    EXPECT_EQ(_NumElements, wcslen(_String.c_str()));
+    do                                                                                                        \
+    {                                                                                                         \
+        EXPECT_TRUE(_String.validate());                                                                      \
+        EXPECT_EQ(_NumElements, _String.size());                                                              \
+        EXPECT_TRUE((_String.size() > 0) ? !_String.empty() : _String.empty());                               \
+        EXPECT_TRUE((_NumElements > 0) ? _String.capacity() >= _NumElements : true);                          \
+        EXPECT_TRUE((_NumElements > 0) ? _String.begin() != _String.end() : _String.begin() == _String.end()); \
+        EXPECT_FALSE(_String.empty());                                                                        \
+        EXPECT_NE(nullptr, _String.data());                                                                   \
+        EXPECT_EQ(_NumElements, wcslen(_String.c_str()));                                                     \
+    } while (false)
 
 #if defined(AZ_COMPILER_MSVC) // just for a test purpose (we actully leak the memory)
 # define strdup _strdup
@@ -1057,7 +1066,7 @@ namespace UnitTest
         AZStd::string reStr("subject");
         AZStd::regex re("(sub)(.*)");
         AZ_TEST_ASSERT(AZStd::regex_match(reStr, re));
-        AZ_TEST_ASSERT(AZStd::regex_match(reStr.begin(), reStr.end(), re))
+        AZ_TEST_ASSERT(AZStd::regex_match(reStr.begin(), reStr.end(), re));
     }
 
     TEST_F(Regex, CMatch)
@@ -1122,7 +1131,7 @@ namespace UnitTest
             if (AZStd::regex_match(fnames[i], base_match, base_regex))
             {
                 AZ_TEST_ASSERT(base_match.size() == 2);
-                AZ_TEST_ASSERT(base_match[1] == "foo" || base_match[1] == "bar")
+                AZ_TEST_ASSERT(base_match[1] == "foo" || base_match[1] == "bar");
             }
         }
     }
@@ -1152,7 +1161,7 @@ namespace UnitTest
         AZStd::wstring reWStr(L"subject");
         AZStd::wregex reW(L"(sub)(.*)");
         AZ_TEST_ASSERT(AZStd::regex_match(reWStr, reW));
-        AZ_TEST_ASSERT(AZStd::regex_match(reWStr.begin(), reWStr.end(), reW))
+        AZ_TEST_ASSERT(AZStd::regex_match(reWStr.begin(), reWStr.end(), reW));
     }
 
     TEST_F(Regex, LongPatterns)

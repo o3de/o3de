@@ -45,7 +45,7 @@ namespace AZStd::HasMemberInternal
 * can be invoked with the specified function name and signature
 *
 * NOTE: This does not include base classes in the check
-* Ex. AZ_HAS_MEMBER(IsReadyMember,IsReady,void,())
+* Ex. AZ_HAS_MEMBER(IsReadyMember,IsReady,void,());
 *     struct A {};
 *     struct B
 *     {
@@ -74,7 +74,7 @@ namespace AZStd::HasMemberInternal
     {                                                                                              \
     };                                                                                             \
     template <class T>                                                                             \
-    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value;
+    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value
 
 #define AZ_HAS_MEMBER(_HasName, _FunctionName, _ResultType, _ParamsSignature) \
     AZ_HAS_MEMBER_QUAL(_HasName, _FunctionName, _ResultType, _ParamsSignature,)
@@ -83,7 +83,7 @@ namespace AZStd::HasMemberInternal
 /**
 * AZ_HAS_MEMBER_INCLUDE_BASE detects if the class or any of its base classes
 * can invoke the member function with the specified function name and signature
-* AZ_HAS_MEMBER_INCLUDE_BASE(IsReadyIncludeBase,IsReady,void,())
+* AZ_HAS_MEMBER_INCLUDE_BASE(IsReadyIncludeBase,IsReady,void,());
 *     struct A {};
 *     struct B
 *     {
@@ -111,7 +111,7 @@ namespace AZStd::HasMemberInternal
     {                                                                                            \
     };                                                                                           \
     template <class T>                                                                           \
-    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value;
+    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value
 
 #define AZ_HAS_MEMBER_INCLUDE_BASE(_HasName, _FunctionName, _ResultType, _ParamsSignature) \
     AZ_HAS_MEMBER_INCLUDE_BASE_QUAL(_HasName, _FunctionName, _ResultType, _ParamsSignature,)
@@ -122,7 +122,7 @@ namespace AZStd::HasMemberInternal
 * NOTE: There is no way to validate if the static member function was directly
 * declared on the supplied class. This is due to static member functions NOT containing
 * the class type as part of the function signature
-* Ex. AZ_HAS_STATIC_MEMBER(IsReadyStaticMember,IsReady,void,())
+* Ex. AZ_HAS_STATIC_MEMBER(IsReadyStaticMember,IsReady,void,());
 *     struct A {};
 *     struct B
 *     {
@@ -149,4 +149,4 @@ namespace AZStd::HasMemberInternal
     {                                                                                        \
     };                                                                                       \
     template<class T>                                                                        \
-    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value;
+    inline static constexpr bool Has##_HasName ## _v = Has##_HasName<T>::value

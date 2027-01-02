@@ -13,18 +13,24 @@
 #include <AzCore/std/containers/array.h>
 
 #define AZ_TEST_VALIDATE_EMPTY_LIST(_List)        \
-    EXPECT_TRUE(_List.validate());             \
-    EXPECT_EQ(0, _List.size());            \
-    EXPECT_TRUE(_List.begin() == _List.end()); \
-    EXPECT_TRUE(_List.empty());
+    do                                            \
+    {                                             \
+        EXPECT_TRUE(_List.validate());            \
+        EXPECT_EQ(0, _List.size());               \
+        EXPECT_TRUE(_List.begin() == _List.end()); \
+        EXPECT_TRUE(_List.empty());               \
+    } while (false)
 
 
 #define AZ_TEST_VALIDATE_LIST(_List, _NumElements)                                                    \
-    EXPECT_TRUE(_List.validate());                                                                 \
-    EXPECT_EQ(_NumElements, _List.size());                                                     \
-    EXPECT_TRUE((_NumElements > 0) ? !_List.empty() : _List.empty());                              \
-    EXPECT_TRUE((_NumElements > 0) ? _List.begin() != _List.end() : _List.begin() == _List.end()); \
-    EXPECT_FALSE(_List.empty());
+    do                                                                                                \
+    {                                                                                                 \
+        EXPECT_TRUE(_List.validate());                                                                \
+        EXPECT_EQ(_NumElements, _List.size());                                                        \
+        EXPECT_TRUE((_NumElements > 0) ? !_List.empty() : _List.empty());                             \
+        EXPECT_TRUE((_NumElements > 0) ? _List.begin() != _List.end() : _List.begin() == _List.end()); \
+        EXPECT_FALSE(_List.empty());                                                                  \
+    } while (false)
 
 namespace UnitTest
 {

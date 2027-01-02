@@ -57,7 +57,7 @@ namespace Audio
 #define AUDIO_REQUEST_TYPE(NAMESPACE, CLASS, GUID) \
         AZ_RTTI(Audio::NAMESPACE::CLASS, GUID, Audio::AudioRequestBase); \
         using CallbackType = AZStd::function<void(const CLASS&)>; \
-        CallbackType m_callback;
+        CallbackType m_callback
 
     class AudioRequestBase
     {

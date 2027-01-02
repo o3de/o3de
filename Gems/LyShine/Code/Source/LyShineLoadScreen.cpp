@@ -164,12 +164,12 @@ namespace LyShine
 
     void LyShineLoadScreenComponent::LoadThreadUpdate([[maybe_unused]] float deltaTimeInSeconds)
     {
-        AZ_Assert(false, "LyShine does not support running on the loading thread yet.")
+        AZ_Assert(false, "LyShine does not support running on the loading thread yet.");
     }
 
     void LyShineLoadScreenComponent::LoadThreadRender()
     {
-        AZ_Assert(false, "LyShine does not support running on the loading thread yet.")
+        AZ_Assert(false, "LyShine does not support running on the loading thread yet.");
     }
 
     void LyShineLoadScreenComponent::Reset()

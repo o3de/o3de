@@ -236,7 +236,7 @@ namespace AzToolsFramework
         if (resultCode.GetProcessing() == AZ::JsonSerializationResult::Processing::Halted)
         {
             AZ_Error("EntityUtilityComponent", false, "Failed to serialize component to json (%s): %s",
-                typeName.c_str(), resultCode.ToString(typeName).c_str())
+                typeName.c_str(), resultCode.ToString(typeName).c_str());
             return "";
         }
 

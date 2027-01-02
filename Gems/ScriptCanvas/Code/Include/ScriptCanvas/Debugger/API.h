@@ -20,13 +20,13 @@
  */ 
 #if defined(SCRIPT_CANVAS_DEBUG_DEBUGGER)
 
-#define SCRIPT_CANVAS_DEBUGGER_TRACE_SERVER(message, ...) AZ_TracePrintf("ScriptCanvas Debugger Server", message, __VA_ARGS__);
+#define SCRIPT_CANVAS_DEBUGGER_TRACE_SERVER(message, ...) AZ_TracePrintf("ScriptCanvas Debugger Server", message, __VA_ARGS__)
 #define SCRIPT_CANVAS_DEBUGGER_TRACE_CLIENT(message, ...) AZ_TracePrintf("ScriptCanvas Debugger Client", message, __VA_ARGS__)
 
 #else
 
-#define SCRIPT_CANVAS_DEBUGGER_TRACE_SERVER(message, ...)
-#define SCRIPT_CANVAS_DEBUGGER_TRACE_CLIENT(message, ...)
+#define SCRIPT_CANVAS_DEBUGGER_TRACE_SERVER(message, ...) ((void)0)
+#define SCRIPT_CANVAS_DEBUGGER_TRACE_CLIENT(message, ...) ((void)0)
 
 #endif//defined(SCRIPT_CANVAS_DEBUG_DEBUGGER)
 

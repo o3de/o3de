@@ -86,11 +86,14 @@ namespace AzFramework
 
     // Ensures condition is true, otherwise fails the compile job.
 #define COMPILE_VERIFY(condition, ...)                              \
-    if (!(condition))                                           \
-    {                                                           \
-        AZ_Error(request.m_errorWindow.data(), false, __VA_ARGS__);    \
-        return AZ::Failure(AZStd::string::format(__VA_ARGS__));  \
-    }
+    do \
+    { \
+        if (!(condition)) \
+        { \
+            AZ_Error(request.m_errorWindow.data(), false, __VA_ARGS__); \
+            return AZ::Failure(AZStd::string::format(__VA_ARGS__)); \
+        } \
+    } while (false)
 
     AZ::Outcome<void, AZStd::string> CompileScript(ScriptCompileRequest& request)
     {

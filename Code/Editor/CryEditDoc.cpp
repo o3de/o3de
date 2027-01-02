@@ -303,7 +303,7 @@ void CCryEditDoc::Load(TDocMultiArchive& /* arrXmlAr */, const QString& szFilena
 
     CAutoDocNotReady autoDocNotReady;
 
-    HEAP_CHECK
+    HEAP_CHECK;
 
     CLogFile::FormatLine("Loading from %s...", szFilename.toUtf8().data());
     QString szLevelPath = Path::GetPath(szFilename);

@@ -28,7 +28,7 @@ namespace AzToolsFramework
         , m_componentModeCollection(viewportEditorModeTracker)
     {
         AZ_Assert(
-            AZ::Interface<ComponentModeCollectionInterface>::Get() == nullptr, "Unexpected registration of component mode collection.")
+            AZ::Interface<ComponentModeCollectionInterface>::Get() == nullptr, "Unexpected registration of component mode collection.");
         AZ::Interface<ComponentModeCollectionInterface>::Register(&m_componentModeCollection);
 
         ActionOverrideRequestBus::Handler::BusConnect(GetEntityContextId());
@@ -47,7 +47,7 @@ namespace AzToolsFramework
 
         AZ_Assert(
             AZ::Interface<ComponentModeCollectionInterface>::Get() != nullptr,
-            "Unexpected unregistration of component mode collection.")
+            "Unexpected unregistration of component mode collection.");
         AZ::Interface<ComponentModeCollectionInterface>::Unregister(&m_componentModeCollection);
     }
 

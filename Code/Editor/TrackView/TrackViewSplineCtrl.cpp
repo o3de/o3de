@@ -467,7 +467,7 @@ void CTrackViewSplineCtrl::MoveSelectedTangentHandleTo(const QPoint& point)
 {
     AZ_Assert(m_pHitSpline, "m_pHitSpline is null");
     AZ_Assert(m_nHitKeyIndex >= 0, "m_nHitKeyIndex is negative");
-    AZ_Assert(m_bHitIncomingHandle >= 0, "m_bHitIncomingHandle is negative")
+    AZ_Assert(m_bHitIncomingHandle >= 0, "m_bHitIncomingHandle is negative");
 
     // Set the custom flag to the key.
     int nRemoveFlags, nAddFlags;

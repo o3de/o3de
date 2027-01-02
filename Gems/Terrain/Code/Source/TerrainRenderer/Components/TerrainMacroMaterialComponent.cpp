@@ -131,7 +131,7 @@ namespace Terrain
         if (auto config = azrtti_cast<const TerrainMacroMaterialConfig*>(baseConfig))
         {
             AZ_Assert(m_numImageModificationsActive == 0,
-                "Changing the configuration during an image modification session might result in a broken modification state.")
+                "Changing the configuration during an image modification session might result in a broken modification state.");
             m_configuration = *config;
             return true;
         }

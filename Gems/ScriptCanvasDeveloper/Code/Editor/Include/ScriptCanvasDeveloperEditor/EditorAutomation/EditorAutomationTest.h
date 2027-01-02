@@ -252,7 +252,7 @@ namespace ScriptCanvas::Developer
         {\
             return #className;\
         }\
-};
+}
 
     /**
         Generic test base class that will handle incrementing test steps, running the action runner, and interface with the test dialog to report back errors.

@@ -35,8 +35,11 @@
 #include <AzCore/std/functional.h>
 
 #define SCRIPT_CANVAS_CALL_ON_INDEX_SEQUENCE(lambdaInterior)\
-    int dummy[]{ 0, ( lambdaInterior , 0)... };\
-    static_cast<void>(dummy); /* avoid warning for unused variable */
+    do \
+    { \
+        int dummy[]{ 0, ( lambdaInterior , 0)... }; \
+        static_cast<void>(dummy); /* avoid warning for unused variable */ \
+    } while (false)
 
 namespace ScriptCanvas
 {

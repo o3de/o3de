@@ -65,7 +65,7 @@ QMessageBox::StandardButton TrackViewMessageBox::Critical(
 {
     if (!HasUserInteraction())
     {
-        AZ_Error("TrackViewMessageBox", false, "[%s] %s", title.toStdString().c_str(), text.toStdString().c_str())
+        AZ_Error("TrackViewMessageBox", false, "[%s] %s", title.toStdString().c_str(), text.toStdString().c_str());
         return defaultButton;
     }
     return QMessageBox::critical(parent, title, text, buttons, defaultButton);

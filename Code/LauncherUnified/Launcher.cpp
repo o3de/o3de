@@ -556,11 +556,11 @@ namespace O3DELauncher
 #endif
             if (mainInfo.m_additionalVfsResolution)
             {
-                AZ_TracePrintf("Launcher", "%s\n%s", message, mainInfo.m_additionalVfsResolution)
+                AZ_TracePrintf("Launcher", "%s\n%s", message, mainInfo.m_additionalVfsResolution);
             }
             else
             {
-                AZ_TracePrintf("Launcher", "%s", message)
+                AZ_TracePrintf("Launcher", "%s", message);
             }
         }
         else
