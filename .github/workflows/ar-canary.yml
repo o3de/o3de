@@ -308,7 +308,7 @@ jobs:
       last_artifact: false
       cmake_version: *cmake_version
 
-  #### Windows Canary - use latest installed v143 toolset on each runner image ####
+  #### Windows Canary - use the native toolset on Windows 2025 ####
   Windows-2025-Profile:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows_build }}
     uses: ./.github/workflows/windows-build.yml
@@ -319,7 +319,6 @@ jobs:
       platform: Windows
       type: profile
       last_artifact: false
-      msvc_platform_toolset: "v143"
       cmake_version: *cmake_version
 
   Windows-2025-Asset:
@@ -333,7 +332,6 @@ jobs:
       platform: Windows
       type: asset_profile
       last_artifact: false
-      msvc_platform_toolset: "v143"
       cmake_version: *cmake_version
 
   Windows-2025-Test:
@@ -347,7 +345,6 @@ jobs:
       platform: Windows
       type: test_cpu_profile
       last_artifact: false
-      msvc_platform_toolset: "v143"
       cmake_version: *cmake_version
 
   Windows-2025-Release:
@@ -360,9 +357,9 @@ jobs:
       platform: Windows
       type: release
       last_artifact: false
-      msvc_platform_toolset: "v143"
       cmake_version: *cmake_version
 
+  # Keep the v143 toolset on the Windows 2022 runner.
   Windows-2022-Profile:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows_build }}
     uses: ./.github/workflows/windows-build.yml
