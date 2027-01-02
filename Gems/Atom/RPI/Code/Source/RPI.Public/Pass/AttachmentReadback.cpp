@@ -32,7 +32,9 @@ namespace AZ
 {
     namespace RPI
     {
-        AttachmentReadback::AttachmentReadback(const RHI::ScopeId& scopeId) : m_dispatchItem(RHI::MultiDevice::AllDevices)
+        AttachmentReadback::AttachmentReadback(const RHI::ScopeId& scopeId)
+            : m_dispatchItem(RHI::MultiDevice::AllDevices)
+            , m_aliveFlag(AZStd::make_shared<AZStd::atomic<bool>>(true))
         {
             for(uint32_t i = 0; i < RHI::Limits::Device::FrameCountMax; i++)
             {
@@ -94,9 +96,22 @@ namespace AZ
 
         AttachmentReadback::~AttachmentReadback()
         {
+            {
+                AZStd::unique_lock<AZStd::mutex> lock(m_asyncWaitMutex);
+                if (m_asyncWaitActive && m_asyncWaitThreadId == AZStd::this_thread::get_id())
+                {
+                    // Destroyed from inside the readback callback on the fence-wait thread:
+                    // mark destroyed so the lambda skips post-callback state writes and avoid self-wait.
+                    m_aliveFlag->store(false, AZStd::memory_order_release);
+                }
+                else
+                {
+                    m_asyncWaitCv.wait(lock, [this]() { return !m_asyncWaitActive; });
+                    m_aliveFlag->store(false, AZStd::memory_order_release);
+                }
+            }
+            m_fence.reset();
             Reset();
-            m_fence = nullptr;
-                
         }
 
         bool AttachmentReadback::ReadPassAttachment(const PassAttachment* attachment, const AZ::Name& readbackName, const RHI::ImageSubresourceRange* mipsRange)
@@ -381,35 +396,75 @@ namespace AZ
 
             uint32_t readbackBufferCurrentIndex = m_readbackBufferCurrentIndex;
             auto deviceIndex = context.GetDeviceIndex();
-            m_fence->GetDeviceFence(deviceIndex)
+            auto aliveFlag = m_aliveFlag;
+            {
+                AZStd::lock_guard<AZStd::mutex> lock(m_asyncWaitMutex);
+                m_asyncWaitActive = true;
+            }
+            const RHI::ResultCode waitResult = m_fence->GetDeviceFence(deviceIndex)
                 ->WaitOnCpuAsync(
-                    [this, readbackBufferCurrentIndex, deviceIndex]()
+                    [this, aliveFlag, readbackBufferCurrentIndex, deviceIndex]()
                     {
-                        if (m_state == ReadbackState::Reading)
+                        {
+                            AZStd::lock_guard<AZStd::mutex> lock(m_asyncWaitMutex);
+                            m_asyncWaitThreadId = AZStd::this_thread::get_id();
+                        }
+
+                        if (m_state.load(AZStd::memory_order_acquire) == ReadbackState::Reading)
                         {
                             if (CopyBufferData(readbackBufferCurrentIndex, deviceIndex))
                             {
-                                m_state = ReadbackState::Success;
+                                m_state.store(ReadbackState::Success, AZStd::memory_order_release);
                             }
                             else
                             {
-                                m_state = ReadbackState::Failed;
+                                m_state.store(ReadbackState::Failed, AZStd::memory_order_release);
                             }
                         }
-                        if (m_callback)
+
+                        // Capture result and callback, then clean up all internal state before invoking
+                        // the callback so deleting AttachmentReadback inside the callback is safe and no
+                        // member mutations occur after m_state transitions to Idle.
+                        const ReadbackResult result = GetReadbackResult();
+                        CallbackFunction callback = m_callback;
+
+                        m_attachmentId = RHI::AttachmentId{};
+                        m_readbackItems.clear();
+                        m_readbackName = AZ::Name{};
+                        m_copyAttachmentId = RHI::AttachmentId{};
+                        m_decomposeScopeProducer = nullptr;
+                        if (m_decomposeSrg)
                         {
-                            m_callback(GetReadbackResult());
+                            m_decomposeSrg->SetImageView(m_decomposeInputImageIndex, nullptr);
+                            m_decomposeSrg->SetImageView(m_decomposeOutputImageIndex, nullptr);
                         }
 
-                        Reset();
+                        if (callback)
+                        {
+                            callback(result);
+                        }
+
+                        if (aliveFlag->load(AZStd::memory_order_acquire))
+                        {
+                            AZStd::lock_guard<AZStd::mutex> lock(m_asyncWaitMutex);
+                            m_state.store(ReadbackState::Idle, AZStd::memory_order_release);
+                            m_asyncWaitActive = false;
+                            m_asyncWaitThreadId = {};
+                            m_asyncWaitCv.notify_all();
+                        }
                     });
+            if (waitResult != RHI::ResultCode::Success)
+            {
+                AZStd::lock_guard<AZStd::mutex> lock(m_asyncWaitMutex);
+                m_asyncWaitActive = false;
+                m_asyncWaitCv.notify_all();
+            }
         }
 
         void AttachmentReadback::Reset()
         {
             m_attachmentId = RHI::AttachmentId{};
             m_readbackItems.clear();
-            m_state = ReadbackState::Idle;
             m_readbackName = AZ::Name{};
             m_copyAttachmentId = RHI::AttachmentId{};
             m_decomposeScopeProducer = nullptr;
@@ -422,11 +477,12 @@ namespace AZ
             {
                 m_fence->Reset();
             }
+            m_state.store(ReadbackState::Idle, AZStd::memory_order_release);
         }
 
         AttachmentReadback::ReadbackState AttachmentReadback::GetReadbackState()
         {
-            return m_state;
+            return m_state.load(AZStd::memory_order_acquire);
         }
 
         void AttachmentReadback::SetCallback(CallbackFunction callback)

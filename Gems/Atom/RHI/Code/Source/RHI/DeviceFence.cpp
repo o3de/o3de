@@ -84,7 +84,14 @@ namespace AZ::RHI
         {
             if (m_waitThread.joinable())
             {
-                m_waitThread.join();
+                if (m_waitThread.get_id() == AZStd::this_thread::get_id())
+                {
+                    m_waitThread.detach();
+                }
+                else
+                {
+                    m_waitThread.join();
+                }
             }
 
             ShutdownInternal();
