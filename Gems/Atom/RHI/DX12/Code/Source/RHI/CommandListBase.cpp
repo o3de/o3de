@@ -36,8 +36,28 @@ namespace AZ
             SetSamplePositions(state);
         }
 
-        void CommandListBase::SetSamplePositions(const RHI::MultisampleState& multisampleState)
+        void CommandListBase::SetSamplePositions(const RHI::MultisampleState& requestedState)
         {
+            RHI::MultisampleState multisampleState = requestedState;
+            // Explicitly program standard sample positions for implicit quality-zero 2x and 4x MSAA.
+            // Preserve caller-specified positions and all other multisample modes.
+            if (multisampleState.m_samples == 2 && multisampleState.m_quality == 0 &&
+                multisampleState.m_customPositionsCount == 0 && GetDevice().GetFeatures().m_customSamplePositions)
+            {
+                multisampleState.m_customPositionsCount = 2;
+                multisampleState.m_customPositions[0] = RHI::SamplePosition(12, 12);
+                multisampleState.m_customPositions[1] = RHI::SamplePosition(4, 4);
+            }
+            else if (multisampleState.m_samples == 4 && multisampleState.m_quality == 0 &&
+                multisampleState.m_customPositionsCount == 0 && GetDevice().GetFeatures().m_customSamplePositions)
+            {
+                multisampleState.m_customPositionsCount = 4;
+                multisampleState.m_customPositions[0] = RHI::SamplePosition(6, 2);
+                multisampleState.m_customPositions[1] = RHI::SamplePosition(14, 6);
+                multisampleState.m_customPositions[2] = RHI::SamplePosition(2, 10);
+                multisampleState.m_customPositions[3] = RHI::SamplePosition(10, 14);
+            }
+
             if (multisampleState.m_customPositionsCount == m_baseState.m_customSamplePositions.m_customPositionsCount &&
                 multisampleState.m_samples == m_baseState.m_customSamplePositions.m_samples &&
                 ::memcmp(
