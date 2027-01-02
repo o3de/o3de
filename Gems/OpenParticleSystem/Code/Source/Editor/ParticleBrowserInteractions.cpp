@@ -8,11 +8,10 @@
 
 #include "ParticleBrowserInteractions.h"
 
+#include <AzCore/StringFunc/StringFunc.h>
 #include <AzCore/std/string/wildcard.h>
 #include <Editor/EditorParticleSystemComponentRequestBus.h>
 #include <AzToolsFramework/AssetBrowser/AssetBrowserEntry.h>
-
-#include "AnimationContext.h"
 
 #include <QMenu>
 #include <QInputDialog>
