@@ -12,7 +12,6 @@
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Serialization/EditContext.h>
 #include <AzFramework/Translation/TranslationDef.h>
-#include <External/FastNoise/FastNoise.h>
 #include <LmbrCentral/Dependency/DependencyNotificationBus.h>
 #include <GradientSignal/Ebuses/GradientTransformRequestBus.h>
 
@@ -21,35 +20,8 @@ namespace FastNoiseGem
 
     AZ::u32 FastNoiseGradientConfig::GetCellularParameterVisibility() const
     {
-        return m_noiseType == FastNoise::NoiseType::Cellular ? AZ::Edit::PropertyVisibility::Show : AZ::Edit::PropertyVisibility::Hide;
-    }
-
-    AZ::u32 FastNoiseGradientConfig::GetFractalParameterVisbility() const
-    {
-        switch (m_noiseType)
+        if (m_noiseType == FastNoiseLite::NoiseType_Cellular)
         {
-        case FastNoise::NoiseType::CubicFractal:
-        case FastNoise::NoiseType::PerlinFractal:
-        case FastNoise::NoiseType::SimplexFractal:
-        case FastNoise::NoiseType::ValueFractal:
-            return AZ::Edit::PropertyVisibility::Show;
-        }
-        return AZ::Edit::PropertyVisibility::Hide;
-    }
-
-    AZ::u32 FastNoiseGradientConfig::GetFrequencyParameterVisbility() const
-    {
-        return m_noiseType != FastNoise::NoiseType::WhiteNoise ? AZ::Edit::PropertyVisibility::Show : AZ::Edit::PropertyVisibility::Hide;
-    }
-
-    AZ::u32 FastNoiseGradientConfig::GetInterpParameterVisibility() const
-    {
-        switch (m_noiseType)
-        {
-        case FastNoise::NoiseType::Value:
-        case FastNoise::NoiseType::ValueFractal:
-        case FastNoise::NoiseType::Perlin:
-        case FastNoise::NoiseType::PerlinFractal:
             return AZ::Edit::PropertyVisibility::Show;
         }
         return AZ::Edit::PropertyVisibility::Hide;
@@ -61,9 +33,10 @@ namespace FastNoiseGem
         && (m_cellularJitter == rhs.m_cellularJitter)
         && (m_cellularReturnType == rhs.m_cellularReturnType)
         && (m_fractalType == rhs.m_fractalType)
+        && (m_rotationType3D == rhs.m_rotationType3D)
+        && (m_domainWarpType == rhs.m_domainWarpType)
         && (m_frequency == rhs.m_frequency)
         && (m_gain == rhs.m_gain)
-        && (m_interp == rhs.m_interp)
         && (m_lacunarity == rhs.m_lacunarity)
         && (m_noiseType == rhs.m_noiseType)
         && (m_octaves == rhs.m_octaves)
@@ -75,18 +48,19 @@ namespace FastNoiseGem
         if (auto serializeContext = azrtti_cast<AZ::SerializeContext*>(context))
         {
             serializeContext->Class<FastNoiseGradientConfig, AZ::ComponentConfig>()
-                ->Version(0)
+                ->Version(1)
                 ->Field("NoiseType", &FastNoiseGradientConfig::m_noiseType)
                 ->Field("Seed", &FastNoiseGradientConfig::m_seed)
                 ->Field("Frequency", &FastNoiseGradientConfig::m_frequency)
                 ->Field("Octaves", &FastNoiseGradientConfig::m_octaves)
                 ->Field("Lacunarity", &FastNoiseGradientConfig::m_lacunarity)
                 ->Field("Gain", &FastNoiseGradientConfig::m_gain)
-                ->Field("Interp", &FastNoiseGradientConfig::m_interp)
                 ->Field("FractalType", &FastNoiseGradientConfig::m_fractalType)
+                ->Field("RotationType3D", &FastNoiseGradientConfig::m_rotationType3D)
                 ->Field("CellularDistanceFunction", &FastNoiseGradientConfig::m_cellularDistanceFunction)
                 ->Field("CellularReturnType", &FastNoiseGradientConfig::m_cellularReturnType)
                 ->Field("CellularJitter", &FastNoiseGradientConfig::m_cellularJitter)
+                ->Field("DomainWarpType", &FastNoiseGradientConfig::m_domainWarpType)
                 ;
 
             if (auto editContext = serializeContext->GetEditContext())
@@ -105,52 +79,45 @@ namespace FastNoiseGem
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_noiseType, QT_TRANSLATE_NOOP("FastNoiseGem", "Noise Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the type of noise generator used"))
                     ->Attribute(AZ::Edit::Attributes::Min, std::numeric_limits<int>::min())
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<int>::max())
-                    ->EnumAttribute(FastNoise::NoiseType::Value, QT_TRANSLATE_NOOP("FastNoiseGem", "Value"))
-                    ->EnumAttribute(FastNoise::NoiseType::ValueFractal, QT_TRANSLATE_NOOP("FastNoiseGem", "Value Fractal"))
-                    ->EnumAttribute(FastNoise::NoiseType::Perlin, QT_TRANSLATE_NOOP("FastNoiseGem", "Perlin"))
-                    ->EnumAttribute(FastNoise::NoiseType::PerlinFractal, QT_TRANSLATE_NOOP("FastNoiseGem", "Perlin Fractal"))
-                    ->EnumAttribute(FastNoise::NoiseType::Simplex, QT_TRANSLATE_NOOP("FastNoiseGem", "Simplex"))
-                    ->EnumAttribute(FastNoise::NoiseType::SimplexFractal, QT_TRANSLATE_NOOP("FastNoiseGem", "Simplex Fractal"))
-                    ->EnumAttribute(FastNoise::NoiseType::Cellular, QT_TRANSLATE_NOOP("FastNoiseGem", "Cellular"))
-                    ->EnumAttribute(FastNoise::NoiseType::WhiteNoise, QT_TRANSLATE_NOOP("FastNoiseGem", "White Noise"))
-                    ->EnumAttribute(FastNoise::NoiseType::Cubic, QT_TRANSLATE_NOOP("FastNoiseGem", "Cubic"))
-                    ->EnumAttribute(FastNoise::NoiseType::CubicFractal, QT_TRANSLATE_NOOP("FastNoiseGem", "Cubic Fractal"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_Value, QT_TRANSLATE_NOOP("FastNoiseGem", "Value"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_Perlin, QT_TRANSLATE_NOOP("FastNoiseGem", "Perlin"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_OpenSimplex2, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_OpenSimplex2S, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex 2S"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_Cellular, QT_TRANSLATE_NOOP("FastNoiseGem", "Cellular"))
+                    ->EnumAttribute(FastNoiseLite::NoiseType::NoiseType_ValueCubic, QT_TRANSLATE_NOOP("FastNoiseGem", "Cubic"))
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_frequency, QT_TRANSLATE_NOOP("FastNoiseGem", "Frequency"), QT_TRANSLATE_NOOP("FastNoiseGem", "Higher frequencies are more coarse"))
                     ->Attribute(AZ::Edit::Attributes::DisplayDecimals, 4)
                     ->Attribute(AZ::Edit::Attributes::Min, 0.0001f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 8.0f)
                     ->Attribute(AZ::Edit::Attributes::SliderCurveMidpoint, 0.25) // Give the frequency a non-linear scale slider with higher precision at the low end
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFrequencyParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_octaves, QT_TRANSLATE_NOOP("FastNoiseGem", "Octaves"), QT_TRANSLATE_NOOP("FastNoiseGem", "Number of recursions in the pattern generation, higher octaves refine the pattern"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0)
                     ->Attribute(AZ::Edit::Attributes::Max, 20)
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 8)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_lacunarity, QT_TRANSLATE_NOOP("FastNoiseGem", "Lacunarity"), QT_TRANSLATE_NOOP("FastNoiseGem", "The frequency multiplier between each octave"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 5.f)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_gain, QT_TRANSLATE_NOOP("FastNoiseGem", "Gain"), QT_TRANSLATE_NOOP("FastNoiseGem", "The relative strength of noise from each layer when compared to the last"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
                     ->Attribute(AZ::Edit::Attributes::SoftMax, 5.f)
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_cellularDistanceFunction, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance Function"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the distance function used to calculate the cell for a given point"))
                     ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetCellularParameterVisibility)
-                    ->EnumAttribute(FastNoise::CellularDistanceFunction::Euclidean, QT_TRANSLATE_NOOP("FastNoiseGem", "Euclidean"))
-                    ->EnumAttribute(FastNoise::CellularDistanceFunction::Manhattan, QT_TRANSLATE_NOOP("FastNoiseGem", "Manhattan"))
-                    ->EnumAttribute(FastNoise::CellularDistanceFunction::Natural, QT_TRANSLATE_NOOP("FastNoiseGem", "Natural"))
+                    ->EnumAttribute(FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_Euclidean, QT_TRANSLATE_NOOP("FastNoiseGem", "Euclidean"))
+                    ->EnumAttribute(FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_EuclideanSq, QT_TRANSLATE_NOOP("FastNoiseGem", "Euclidean Squared"))
+                    ->EnumAttribute(FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_Manhattan, QT_TRANSLATE_NOOP("FastNoiseGem", "Manhattan"))
+                    ->EnumAttribute(FastNoiseLite::CellularDistanceFunction::CellularDistanceFunction_Hybrid, QT_TRANSLATE_NOOP("FastNoiseGem", "Hybrid"))
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_cellularReturnType, QT_TRANSLATE_NOOP("FastNoiseGem", "Return Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Alters the value type the cellular function returns from its calculation"))
                     ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetCellularParameterVisibility)
-                    ->EnumAttribute(FastNoise::CellularReturnType::CellValue, QT_TRANSLATE_NOOP("FastNoiseGem", "CellValue"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance2, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance2Add, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Add"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance2Sub, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Sub"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance2Mul, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Mul"))
-                    ->EnumAttribute(FastNoise::CellularReturnType::Distance2Div, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Div"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_CellValue, QT_TRANSLATE_NOOP("FastNoiseGem", "CellValue"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance2, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance2Add, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Add"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance2Sub, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Sub"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance2Mul, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Mul"))
+                    ->EnumAttribute(FastNoiseLite::CellularReturnType::CellularReturnType_Distance2Div, QT_TRANSLATE_NOOP("FastNoiseGem", "Distance2Div"))
                     ->DataElement(AZ::Edit::UIHandlers::Slider, &FastNoiseGradientConfig::m_cellularJitter, QT_TRANSLATE_NOOP("FastNoiseGem", "Jitter"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the maximum distance a cellular point can move from its grid position"))
                     ->Attribute(AZ::Edit::Attributes::Min, 0.f)
                     ->Attribute(AZ::Edit::Attributes::Max, std::numeric_limits<float>::max())
@@ -158,16 +125,21 @@ namespace FastNoiseGem
                     ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetCellularParameterVisibility)
                     ->ClassElement(AZ::Edit::ClassElements::Group, QT_TRANSLATE_NOOP("FastNoiseGem", "FastNoise Advanced Settings"))
                     ->Attribute(AZ::Edit::Attributes::AutoExpand, false)
-                    ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_interp, QT_TRANSLATE_NOOP("FastNoiseGem", "Interpolation"), QT_TRANSLATE_NOOP("FastNoiseGem", "Changes the interpolation method used to smooth between noise values"))
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetInterpParameterVisibility)
-                    ->EnumAttribute(FastNoise::Interp::Linear, QT_TRANSLATE_NOOP("FastNoiseGem", "Linear"))
-                    ->EnumAttribute(FastNoise::Interp::Hermite, QT_TRANSLATE_NOOP("FastNoiseGem", "Hermite"))
-                    ->EnumAttribute(FastNoise::Interp::Quintic, QT_TRANSLATE_NOOP("FastNoiseGem", "Quintic"))
                     ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_fractalType, QT_TRANSLATE_NOOP("FastNoiseGem", "Fractal Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets how the fractal is combined"))
-                    ->Attribute(AZ::Edit::Attributes::Visibility, &FastNoiseGradientConfig::GetFractalParameterVisbility)
-                    ->EnumAttribute(FastNoise::FractalType::FBM, QT_TRANSLATE_NOOP("FastNoiseGem", "FBM"))
-                    ->EnumAttribute(FastNoise::FractalType::Billow, QT_TRANSLATE_NOOP("FastNoiseGem", "Billow"))
-                    ->EnumAttribute(FastNoise::FractalType::RigidMulti, QT_TRANSLATE_NOOP("FastNoiseGem", "Rigid Multi"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_None, QT_TRANSLATE_NOOP("FastNoiseGem", "None"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_FBm, QT_TRANSLATE_NOOP("FastNoiseGem", "FBM"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_Ridged, QT_TRANSLATE_NOOP("FastNoiseGem", "Ridged"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_PingPong, QT_TRANSLATE_NOOP("FastNoiseGem", "Ping Pong"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_DomainWarpProgressive, QT_TRANSLATE_NOOP("FastNoiseGem", "Domain Warp Progressive"))
+                    ->EnumAttribute(FastNoiseLite::FractalType::FractalType_DomainWarpIndependent, QT_TRANSLATE_NOOP("FastNoiseGem", "Domain Warp Independent"))
+                    ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_rotationType3D, QT_TRANSLATE_NOOP("FastNoiseGem", "Rotation Type 3D"), QT_TRANSLATE_NOOP("FastNoiseGem", "Sets the rotation type used for 3D noise and domain warping"))
+                    ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_None, QT_TRANSLATE_NOOP("FastNoiseGem", "None"))
+                    ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_ImproveXYPlanes, QT_TRANSLATE_NOOP("FastNoiseGem", "Improve XY Planes"))
+                    ->EnumAttribute(FastNoiseLite::RotationType3D::RotationType3D_ImproveXZPlanes, QT_TRANSLATE_NOOP("FastNoiseGem", "Improve XZ Planes"))
+                    ->DataElement(AZ::Edit::UIHandlers::ComboBox, &FastNoiseGradientConfig::m_domainWarpType, QT_TRANSLATE_NOOP("FastNoiseGem", "Domain Warp Type"), QT_TRANSLATE_NOOP("FastNoiseGem", "Applies when Fractal Type is Domain Warp Progressive or Domain Warp Independent"))
+                    ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_OpenSimplex2, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex2"))
+                    ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_OpenSimplex2Reduced, QT_TRANSLATE_NOOP("FastNoiseGem", "OpenSimplex2 Reduced"))
+                    ->EnumAttribute(FastNoiseLite::DomainWarpType::DomainWarpType_BasicGrid, QT_TRANSLATE_NOOP("FastNoiseGem", "Basic Grid"))
                     ;
             }
         }
@@ -184,13 +156,16 @@ namespace FastNoiseGem
                 ->Property("gain", BehaviorValueProperty(&FastNoiseGradientConfig::m_gain))
                 ->Property("noiseType",
                     [](FastNoiseGradientConfig* config) { return (int&)(config->m_noiseType); },
-                    [](FastNoiseGradientConfig* config, const int& i) { config->m_noiseType = (FastNoise::NoiseType)i; })
-                ->Property("interpolation",
-                    [](FastNoiseGradientConfig* config) { return (int&)(config->m_interp); },
-                    [](FastNoiseGradientConfig* config, const int& i) { config->m_interp = (FastNoise::Interp)i; })
+                    [](FastNoiseGradientConfig* config, const int& i) { config->m_noiseType = (FastNoiseLite::NoiseType)i; })
                 ->Property("fractalType",
                     [](FastNoiseGradientConfig* config) { return (int&)(config->m_fractalType); },
-                    [](FastNoiseGradientConfig* config, const int& i) { config->m_fractalType = (FastNoise::FractalType)i; })
+                    [](FastNoiseGradientConfig* config, const int& i) { config->m_fractalType = (FastNoiseLite::FractalType)i; })
+                ->Property("rotationType3D",
+                    [](FastNoiseGradientConfig* config) { return (int&)(config->m_rotationType3D); },
+                    [](FastNoiseGradientConfig* config, const int& i) { config->m_rotationType3D = (FastNoiseLite::RotationType3D)i; })
+                ->Property("domainWarpType",
+                    [](FastNoiseGradientConfig* config) { return (int&)(config->m_domainWarpType); },
+                    [](FastNoiseGradientConfig* config, const int& i) { config->m_domainWarpType = (FastNoiseLite::DomainWarpType)i; })
                 ;
         }
     }
@@ -237,9 +212,6 @@ namespace FastNoiseGem
                 ->Event("GetFrequency", &FastNoiseGradientRequestBus::Events::GetFrequency)
                 ->Event("SetFrequency", &FastNoiseGradientRequestBus::Events::SetFrequency)
                 ->VirtualProperty("Frequency", "GetFrequency", "SetFrequency")
-                ->Event("GetInterpolation", &FastNoiseGradientRequestBus::Events::GetInterpolation)
-                ->Event("SetInterpolation", &FastNoiseGradientRequestBus::Events::SetInterpolation)
-                ->VirtualProperty("Interpolation", "GetInterpolation", "SetInterpolation")
                 ->Event("GetNoiseType", &FastNoiseGradientRequestBus::Events::GetNoiseType)
                 ->Event("SetNoiseType", &FastNoiseGradientRequestBus::Events::SetNoiseType)
                 ->VirtualProperty("NoiseType", "GetNoiseType", "SetNoiseType")
@@ -255,6 +227,12 @@ namespace FastNoiseGem
                 ->Event("GetFractalType", &FastNoiseGradientRequestBus::Events::GetFractalType)
                 ->Event("SetFractalType", &FastNoiseGradientRequestBus::Events::SetFractalType)
                 ->VirtualProperty("FractalType", "GetFractalType", "SetFractalType")
+                ->Event("GetRotationType3D", &FastNoiseGradientRequestBus::Events::GetRotationType3D)
+                ->Event("SetRotationType3D", &FastNoiseGradientRequestBus::Events::SetRotationType3D)
+                ->VirtualProperty("RotationType3D", "GetRotationType3D", "SetRotationType3D")
+                ->Event("GetDomainWarpType", &FastNoiseGradientRequestBus::Events::GetDomainWarpType)
+                ->Event("SetDomainWarpType", &FastNoiseGradientRequestBus::Events::SetDomainWarpType)
+                ->VirtualProperty("DomainWarpType", "GetDomainWarpType", "SetDomainWarpType")
                 ;
         }
     }
@@ -272,7 +250,6 @@ namespace FastNoiseGem
         // Some platforms require random seeds to be > 0.  Clamp to a positive range to ensure we're always safe.
         m_generator.SetSeed(AZ::GetMax(m_configuration.m_seed, 1));
         m_generator.SetFrequency(m_configuration.m_frequency);
-        m_generator.SetInterp(m_configuration.m_interp);
         m_generator.SetNoiseType(m_configuration.m_noiseType);
 
         m_generator.SetFractalOctaves(m_configuration.m_octaves);
@@ -283,6 +260,9 @@ namespace FastNoiseGem
         m_generator.SetCellularDistanceFunction(m_configuration.m_cellularDistanceFunction);
         m_generator.SetCellularReturnType(m_configuration.m_cellularReturnType);
         m_generator.SetCellularJitter(m_configuration.m_cellularJitter);
+
+        m_generator.SetRotationType3D(m_configuration.m_rotationType3D);
+        m_generator.SetDomainWarpType(m_configuration.m_domainWarpType);
 
         FastNoiseGradientRequestBus::Handler::BusConnect(GetEntityId());
 
@@ -325,19 +305,32 @@ namespace FastNoiseGem
         m_gradientTransform = newTransform;
     }
 
-    float FastNoiseGradientComponent::GetValue(const GradientSignal::GradientSampleParams& sampleParams) const
+    float FastNoiseGradientComponent::GetValueLocked(const AZ::Vector3& position) const
     {
         AZ::Vector3 uvw;
         bool wasPointRejected = false;
+        m_gradientTransform.TransformPositionToUVW(position, uvw, wasPointRejected);
+        if (wasPointRejected)
+        {
+            return 0.0f;
+        }
 
+        float x = uvw.GetX();
+        float y = uvw.GetY();
+        float z = uvw.GetZ();
+        if (m_configuration.m_fractalType == FastNoiseLite::FractalType_DomainWarpProgressive
+            || m_configuration.m_fractalType == FastNoiseLite::FractalType_DomainWarpIndependent)
+        {
+            m_generator.DomainWarp(x, y, z);
+        }
+
+        return AZ::GetClamp((m_generator.GetNoise(x, y, z) + 1.0f) / 2.0f, 0.0f, 1.0f);
+    }
+
+    float FastNoiseGradientComponent::GetValue(const GradientSignal::GradientSampleParams& sampleParams) const
+    {
         AZStd::shared_lock lock(m_queryMutex);
-
-        m_gradientTransform.TransformPositionToUVW(sampleParams.m_position, uvw, wasPointRejected);
-
-        // Generator returns a range between [-1, 1], map that to [0, 1]
-        return wasPointRejected ?
-            0.0f :
-            AZ::GetClamp((m_generator.GetNoise(uvw.GetX(), uvw.GetY(), uvw.GetZ()) + 1.0f) / 2.0f, 0.0f, 1.0f);
+        return GetValueLocked(sampleParams.m_position);
     }
 
     void FastNoiseGradientComponent::GetValues(AZStd::span<const AZ::Vector3> positions, AZStd::span<float> outValues) const
@@ -349,22 +342,14 @@ namespace FastNoiseGem
         }
 
         AZStd::shared_lock lock(m_queryMutex);
-        AZ::Vector3 uvw;
 
         for (size_t index = 0; index < positions.size(); index++)
         {
-            bool wasPointRejected = false;
-
-            m_gradientTransform.TransformPositionToUVW(positions[index], uvw, wasPointRejected);
-
-            // Generator returns a range between [-1, 1], map that to [0, 1]
-            outValues[index] = wasPointRejected ?
-                0.0f :
-                AZ::GetClamp((m_generator.GetNoise(uvw.GetX(), uvw.GetY(), uvw.GetZ()) + 1.0f) / 2.0f, 0.0f, 1.0f);
+            outValues[index] = GetValueLocked(positions[index]);
         }
     }
 
-    template <typename TValueType, TValueType FastNoiseGradientConfig::*TConfigMember, void (FastNoise::*TMethod)(TValueType)>
+    template <typename TValueType, TValueType FastNoiseGradientConfig::*TConfigMember, void (FastNoiseLite::*TMethod)(TValueType)>
     void FastNoiseGradientComponent::SetConfigValue(TValueType value)
     {
         // Only hold the lock while we're changing the data. Don't hold onto it during the OnCompositionChanged call, because that can
@@ -387,7 +372,7 @@ namespace FastNoiseGem
     void FastNoiseGradientComponent::SetRandomSeed(int seed)
     {
         // Some platforms require random seeds to be > 0.  Clamp to a positive range to ensure we're always safe.
-        SetConfigValue<int, &FastNoiseGradientConfig::m_seed, &FastNoise::SetSeed>(AZ::GetMax(seed, 1));
+        SetConfigValue<int, &FastNoiseGradientConfig::m_seed, &FastNoiseLite::SetSeed>(AZ::GetMax(seed, 1));
     }
 
     float FastNoiseGradientComponent::GetFrequency() const
@@ -397,27 +382,17 @@ namespace FastNoiseGem
     
     void FastNoiseGradientComponent::SetFrequency(float freq)
     {
-        SetConfigValue<float, &FastNoiseGradientConfig::m_frequency, &FastNoise::SetFrequency>(freq);
+        SetConfigValue<float, &FastNoiseGradientConfig::m_frequency, &FastNoiseLite::SetFrequency>(freq);
     }
 
-    FastNoise::Interp FastNoiseGradientComponent::GetInterpolation() const
-    {
-        return m_configuration.m_interp;
-    }
-
-    void FastNoiseGradientComponent::SetInterpolation(FastNoise::Interp interp)
-    {
-        SetConfigValue<FastNoise::Interp, &FastNoiseGradientConfig::m_interp, &FastNoise::SetInterp>(interp);
-    }
-
-    FastNoise::NoiseType FastNoiseGradientComponent::GetNoiseType() const
+    FastNoiseLite::NoiseType FastNoiseGradientComponent::GetNoiseType() const
     {
         return m_configuration.m_noiseType;
     }
 
-    void FastNoiseGradientComponent::SetNoiseType(FastNoise::NoiseType type)
+    void FastNoiseGradientComponent::SetNoiseType(FastNoiseLite::NoiseType type)
     {
-        SetConfigValue<FastNoise::NoiseType, &FastNoiseGradientConfig::m_noiseType, &FastNoise::SetNoiseType>(type);
+        SetConfigValue<FastNoiseLite::NoiseType, &FastNoiseGradientConfig::m_noiseType, &FastNoiseLite::SetNoiseType>(type);
     }
 
     int FastNoiseGradientComponent::GetOctaves() const
@@ -427,7 +402,7 @@ namespace FastNoiseGem
 
     void FastNoiseGradientComponent::SetOctaves(int octaves)
     {
-        SetConfigValue<int, &FastNoiseGradientConfig::m_octaves, &FastNoise::SetFractalOctaves>(octaves);
+        SetConfigValue<int, &FastNoiseGradientConfig::m_octaves, &FastNoiseLite ::SetFractalOctaves>(octaves);
     }
 
     float FastNoiseGradientComponent::GetLacunarity() const
@@ -437,7 +412,7 @@ namespace FastNoiseGem
 
     void FastNoiseGradientComponent::SetLacunarity(float lacunarity)
     {
-        SetConfigValue<float, &FastNoiseGradientConfig::m_lacunarity, &FastNoise::SetFractalLacunarity>(lacunarity);
+        SetConfigValue<float, &FastNoiseGradientConfig::m_lacunarity, &FastNoiseLite::SetFractalLacunarity>(lacunarity);
     }
 
     float FastNoiseGradientComponent::GetGain() const
@@ -447,17 +422,37 @@ namespace FastNoiseGem
 
     void FastNoiseGradientComponent::SetGain(float gain)
     {
-        SetConfigValue<float, &FastNoiseGradientConfig::m_gain, &FastNoise::SetFractalGain>(gain);
+        SetConfigValue<float, &FastNoiseGradientConfig::m_gain, &FastNoiseLite::SetFractalGain>(gain);
     }
 
-    FastNoise::FractalType FastNoiseGradientComponent::GetFractalType() const
+    FastNoiseLite::FractalType FastNoiseGradientComponent::GetFractalType() const
     {
         return m_configuration.m_fractalType;
     }
 
-    void FastNoiseGradientComponent::SetFractalType(FastNoise::FractalType type)
+    void FastNoiseGradientComponent::SetFractalType(FastNoiseLite::FractalType type)
     {
-        SetConfigValue<FastNoise::FractalType, &FastNoiseGradientConfig::m_fractalType, &FastNoise::SetFractalType>(type);
+        SetConfigValue<FastNoiseLite::FractalType, &FastNoiseGradientConfig::m_fractalType, &FastNoiseLite::SetFractalType>(type);
+    }
+
+    FastNoiseLite::RotationType3D FastNoiseGradientComponent::GetRotationType3D() const
+    {
+        return m_configuration.m_rotationType3D;
+    }
+
+    void FastNoiseGradientComponent::SetRotationType3D(FastNoiseLite::RotationType3D type)
+    {
+        SetConfigValue<FastNoiseLite::RotationType3D, &FastNoiseGradientConfig::m_rotationType3D, &FastNoiseLite::SetRotationType3D>(type);
+    }
+
+    FastNoiseLite::DomainWarpType FastNoiseGradientComponent::GetDomainWarpType() const
+    {
+        return m_configuration.m_domainWarpType;
+    }
+
+    void FastNoiseGradientComponent::SetDomainWarpType(FastNoiseLite::DomainWarpType type)
+    {
+        SetConfigValue<FastNoiseLite::DomainWarpType, &FastNoiseGradientConfig::m_domainWarpType, &FastNoiseLite::SetDomainWarpType>(type);
     }
 
 } // namespace FastNoiseGem
