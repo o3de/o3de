@@ -10,30 +10,33 @@ cmake_minimum_required(VERSION 3.24)
 
 # The O3DE SDK will be shipped as an app bundle. So we create an O3DE_SDK.app directory
 # and install SDK into the app's Contents/Engine directory.
-set(LY_INSTALL_PATH_ORIGINAL ${CMAKE_INSTALL_PREFIX})
+set(LY_INSTALL_PATH_ORIGINAL "${CMAKE_INSTALL_PREFIX}")
+set(sdk_contents "${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents")
 
-file(INSTALL @LY_ROOT_FOLDER@/Code/Tools/BundleLauncher/info.plist
-    DESTINATION ${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents
+# Older installations used the source file's lowercase name, which codesign treats as a separate resource.
+if(EXISTS "$ENV{DESTDIR}${sdk_contents}/info.plist")
+    file(RENAME "$ENV{DESTDIR}${sdk_contents}/info.plist" "$ENV{DESTDIR}${sdk_contents}/Info.plist")
+endif()
+file(
+    INSTALL "@LY_ROOT_FOLDER@/Code/Tools/BundleLauncher/info.plist"
+    DESTINATION "${sdk_contents}"
+    RENAME Info.plist
 )
 
 # This SDK launcher will install python site-packages and then launch the ProjectManager
 # when a user double clicks on the SDK from Finder. We're only going to need one version
 # of the SDK launcher regardless of what configs of the engine are installed.
-if (EXISTS @CMAKE_BINARY_DIR@/bin/profile/O3DE_SDK)
-    set(sdk_launcher_config profile)
-elseif (EXISTS @CMAKE_BINARY_DIR@/bin/debug/O3DE_SDK)
-    set(sdk_launcher_config debug)
-elseif (EXISTS @CMAKE_BINARY_DIR@/bin/release/O3DE_SDK)
-    set(sdk_launcher_config release)
-endif()
-file(INSTALL @CMAKE_BINARY_DIR@/bin/${sdk_launcher_config}/O3DE_SDK
-    DESTINATION ${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents/MacOS
+string(TOLOWER "${CMAKE_INSTALL_CONFIG_NAME}" sdk_launcher_config)
+file(
+    INSTALL "@CMAKE_BINARY_DIR@/bin/${sdk_launcher_config}/O3DE_SDK"
+    DESTINATION "${sdk_contents}/MacOS"
     USE_SOURCE_PERMISSIONS
 )
-file(INSTALL @CMAKE_BINARY_DIR@/runtime_install/${sdk_launcher_config}/BinariesInstallPath.setreg
-    DESTINATION ${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents/MacOS/Registry
+file(
+    INSTALL "@CMAKE_BINARY_DIR@/runtime_install/${sdk_launcher_config}/BinariesInstallPath.setreg"
+    DESTINATION "${sdk_contents}/MacOS/Registry"
 )
 
 # We need to update the CMAKE_INSTALL_PREFIX so that the engine is installed inside the app bundle.
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents/Engine)
-set(CMAKE_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX}/O3DE_SDK.app/Contents/Engine)
+file(MAKE_DIRECTORY "$ENV{DESTDIR}${sdk_contents}/Engine")
+set(CMAKE_INSTALL_PREFIX "${sdk_contents}/Engine")

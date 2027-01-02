@@ -14,12 +14,10 @@ include(cmake/Platform/Common/Install_common.cmake)
 # absolute path to bundle which may contain dependent dylibs(eg. Gems) used by a project.
 set(installed_binaries_path_template [[
 {
-    "Amazon": {
-        "AzCore": {
-            "Runtime": {
-                "FilePaths": {
-                    "InstalledBinariesFolder": "@runtime_output_directory@"
-                }
+    "O3DE": {
+        "Runtime": {
+            "FilePaths": {
+                "InstalledBinariesFolder": "@runtime_output_directory@"
             }
         }
     }
@@ -50,6 +48,13 @@ function(ly_setup_target_install_targets_override)
     cmake_parse_arguments(ly_platform_install_target "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
     set(target_name "${ly_platform_install_target_TARGET}")
 
+    # The SDK launcher is also installed in Contents/MacOS, outside the flat engine bin directory.
+    if(target_name STREQUAL "O3DE_SDK")
+        set_property(TARGET ${target_name} APPEND PROPERTY INSTALL_RPATH
+            "@loader_path/../Engine/${runtime_output_directory}"
+        )
+    endif()
+
     # For bundles on Mac, we set the icons by passing in a path to the Images.xcassets directory.
     # However, the CMake install command expects paths to files for the RESOURCE property.
     # More details can be found in the CMake issue: https://gitlab.kitware.com/cmake/cmake/-/issues/22409
@@ -57,15 +62,8 @@ function(ly_setup_target_install_targets_override)
     if (is_bundle)
         get_target_property(cached_resources_dir ${target_name} RESOURCE)
         set_property(TARGET ${target_name} PROPERTY RESOURCE "")
-        # Set the target_bundle_dir and target_bundle_content_dir variables to CONFIGURE into
-        # the InstallUtils_mac.cmake.in template file
         set(target_bundle_dir "$<TARGET_BUNDLE_DIR:${target_name}>")
-        set(target_bundle_content_dir "$<TARGET_BUNDLE_CONTENT_DIR:${target_name}>")
     endif()
-
-    # Set the target_file_dir variables to CONFIGURE into
-    # the InstallUtils_mac.cmake.in template file
-    set(target_file_dir "$<TARGET_FILE_DIR:${target_name}>")
 
     foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
         string(TOUPPER ${conf} UCONF)
@@ -122,13 +120,16 @@ endfunction()
 function(ly_setup_runtime_dependencies_copy_function_override)
 
     configure_file(${LY_ROOT_FOLDER}/cmake/Platform/Mac/InstallUtils_mac.cmake.in ${CMAKE_BINARY_DIR}/runtime_install/InstallUtils_mac.cmake @ONLY)
-    foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
-        string(TOUPPER ${conf} UCONF)
-        ly_install(SCRIPT "${CMAKE_BINARY_DIR}/runtime_install/InstallUtils_mac.cmake"
-            COMPONENT  ${LY_INSTALL_PERMUTATION_COMPONENT}_${UCONF}
-        )
-    endforeach()
+    # CORE prepares and signs the SDK. Configuration components copy runtime dependencies.
+    ly_install(SCRIPT "${CMAKE_BINARY_DIR}/runtime_install/InstallUtils_mac.cmake" ALL_COMPONENTS)
 
+endfunction()
+
+function(o3de_register_sdk_python_package directory package_name)
+    cmake_path(RELATIVE_PATH directory BASE_DIRECTORY "${LY_ROOT_FOLDER}")
+    set_property(GLOBAL APPEND PROPERTY LY_SDK_PYTHON_PACKAGES
+        "o3de_prepare_sdk_python_package([[${directory}]] [[${package_name}]])"
+    )
 endfunction()
 
 #! ly_post_install_steps: Any additional platform specific post install steps
@@ -149,10 +150,15 @@ function(ly_post_install_steps)
         ly_install_run_script(${CMAKE_BINARY_DIR}/runtime_install/$<CONFIG>/${target}.cmake)
     endforeach()
 
+    get_property(sdk_packages GLOBAL PROPERTY LY_SDK_PYTHON_PACKAGES)
+    list(REMOVE_DUPLICATES sdk_packages)
+    foreach(package IN LISTS sdk_packages)
+        ly_install_run_code("${package}")
+    endforeach()
+
     ly_install_run_code("
-        ly_download_and_codesign_sdk_python()
         ly_codesign_sdk()
-        set(CMAKE_INSTALL_PREFIX ${LY_INSTALL_PATH_ORIGINAL})
+        set(CMAKE_INSTALL_PREFIX \"\${LY_INSTALL_PATH_ORIGINAL}\")
     ")
 
 endfunction()

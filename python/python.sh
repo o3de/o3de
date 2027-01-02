@@ -20,6 +20,7 @@ DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
 if [[ "$OSTYPE" = *"darwin"* ]];
 then
     PAL=Mac
+    export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
     ARCH=$( uname -m )
 elif [[ "$OSTYPE" = "msys" ]];
 then
@@ -34,7 +35,7 @@ if ! [ -x "$(command -v cmake)" ]; then
     export PATH=/Applications/CMake.app/Contents/bin:$PATH
     if ! [ -x "$(command -v cmake)" ]; then
 
-        if [ -z ${LY_CMAKE_PATH} ]; then
+        if [ -z "${LY_CMAKE_PATH}" ]; then
             echo "ERROR: Could not find cmake on the PATH (${PATH}) and LY_CMAKE_PATH is not defined, cannot continue."
             echo "Please add cmake to your PATH, or define LY_CMAKE_PATH"
             exit 1
@@ -72,7 +73,7 @@ fi
 # Calculate the engine ID
 CALC_PATH=$DIR/../cmake/CalculateEnginePathId.cmake
 LY_ROOT_FOLDER=$DIR/..
-ENGINE_ID=$(cmake -P $CALC_PATH $LY_ROOT_FOLDER)
+ENGINE_ID=$(cmake -P "$CALC_PATH" "$LY_ROOT_FOLDER")
 if [ $? -ne 0 ]
 then
     echo "Unable to calculate engine ID"
@@ -91,7 +92,7 @@ else
     PYTHON_VENV_PYTHON=$PYTHON_VENV/bin/python
 fi
 
-if [ ! -f $PYTHON_VENV_PYTHON ]
+if [ ! -f "$PYTHON_VENV_PYTHON" ]
 then
     echo "Python has not been downloaded/configured yet."
     echo "Try running $DIR/get_python.sh first."
@@ -100,16 +101,16 @@ fi
 
 # Determine the current package from where the current venv was initiated from
 PYTHON_VENV_HASH_FILE=$PYTHON_VENV/.hash
-if [ ! -f $PYTHON_VENV_HASH_FILE ]
+if [ ! -f "$PYTHON_VENV_HASH_FILE" ]
 then
     echo "Python has not been downloaded/configured yet."
     echo "Try running $DIR/get_python.sh first."
     exit 1
 fi
-PYTHON_VENV_HASH=$(cat $PYTHON_VENV_HASH_FILE)
+PYTHON_VENV_HASH=$(cat "$PYTHON_VENV_HASH_FILE")
 
 # Calculate the expected hash from the current python package
-CURRENT_PYTHON_PACKAGE_HASH=$(cmake -P $DIR/get_python_package_hash.cmake $DIR/.. $PAL $ARCH)
+CURRENT_PYTHON_PACKAGE_HASH=$(cmake -P "$DIR/get_python_package_hash.cmake" "$DIR/.." $PAL $ARCH)
 
 if [ "$PYTHON_VENV_HASH" != "$CURRENT_PYTHON_PACKAGE_HASH" ]
 then
@@ -121,9 +122,15 @@ fi
 # Activate the venv environment
 source "$PYTHON_VENV_ACTIVATE"
 
+# SDK tools locate engine resources relative to their module, outside pip's installed copy.
+export PYTHONPATH=
+if [[ "$PAL" == Mac && "$DIR" == *.app/Contents/Engine/python ]]; then
+    PYTHONPATH="$LY_ROOT_FOLDER/scripts/o3de:$LY_ROOT_FOLDER/Tools/LyTestTools"
+fi
+
 # Make sure that python shared library that is loaded by the python linked in the venv folder
 # is the one that is loaded by injecting the shared lib path before invoking python. Otherwise,
 # the shared library may not be found or it could load it from a different location.
 PYTHON_LIB_PATH=$PYTHON_VENV/lib
-PYTHONNOUSERSITE=1 LD_LIBRARY_PATH="$PYTHON_LIB_PATH:$LD_LIBRARY_PATH" PYTHONPATH= "$PYTHON_VENV_PYTHON" -B "$@"
+PYTHONNOUSERSITE=1 LD_LIBRARY_PATH="$PYTHON_LIB_PATH:$LD_LIBRARY_PATH" "$PYTHON_VENV_PYTHON" -B "$@"
 exit $?

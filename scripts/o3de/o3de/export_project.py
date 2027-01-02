@@ -68,7 +68,7 @@ elif CURRENT_PLATFORM == 'darwin':
     EXECUTABLE_EXTENSION = ""
     O3DE_SCRIPT_NAME = 'o3de.sh'
     CMAKE_GENERATOR_OPTIONS = ['-DLY_DISABLE_TEST_MODULES=ON']
-    ADDITIONAL_PLATFORM_IGNORE_FILES = ['*.dbg', '*.lock']
+    ADDITIONAL_PLATFORM_IGNORE_FILES = ['*.dbg', '*.lock', '*.app.fixup.stamp', '*.app.assets']
 
 elif CURRENT_PLATFORM == 'linux':
     # Test if Ninja is available from the command line to determine the generator and multi-config capability
@@ -787,7 +787,7 @@ def build_game_targets(ctx: O3DEScriptExportContext,
     if GENERATOR:
         cmake_configure_command.extend(["-G", GENERATOR])
     if not CMAKE_MULTI_CONFIGURATION_GENERATOR:
-        cmake_configure_command.extend([f'-DCMAKE_BUILD_TYPE={tool_config}'])
+        cmake_configure_command.extend([f'-DCMAKE_BUILD_TYPE={build_config}'])
     if CMAKE_GENERATOR_OPTIONS:
         cmake_configure_command.extend(CMAKE_GENERATOR_OPTIONS)
     if engine_centric:
@@ -955,6 +955,29 @@ def kill_existing_processes(project_name: str):
             quit()
 
 
+def _archive_mac_layout(directory: pathlib.Path, archive_format: str):
+    # The native tools preserve the framework links and extended attributes used by codesign.
+    if archive_format == 'zip':
+        command = ['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', directory, f'{directory}.zip']
+    else:
+        formats = {
+            'tar': ('-cf', '.tar'),
+            'gzip': ('-czf', '.tar.gz'),
+            'bz2': ('-cjf', '.tar.bz2'),
+            'xz': ('-cJf', '.tar.xz'),
+        }
+        archive_format = {
+            'gztar': 'gzip',
+            'bztar': 'bz2',
+            'xztar': 'xz',
+        }.get(archive_format, archive_format)
+        if archive_format not in formats:
+            raise ExportProjectError(f'Unsupported Mac archive format: {archive_format}')
+        flags, extension = formats[archive_format]
+        command = ['/usr/bin/tar', '--mac-metadata', flags, f'{directory}{extension}', '-C', directory, '.']
+    subprocess.run(command, check=True)
+
+
 def setup_launcher_layout_directory(project_path: pathlib.Path,
                                     project_name: str,
                                     asset_platform: str,
@@ -991,20 +1014,24 @@ def setup_launcher_layout_directory(project_path: pathlib.Path,
     for bundle in bundles_to_copy:
         shutil.copy(bundle, output_cache_path)
 
-    for file in glob.glob(str(launcher_build_path / f'bin/{build_config}/*')):
-        file_path = pathlib.Path(file)
+    has_mac_app = False
+    for file_path in (launcher_build_path / 'bin' / build_config).glob('*'):
+        if file_path.name.startswith('.'):
+            continue
+        is_app = CURRENT_PLATFORM == 'darwin' and file_path.suffix == '.app' and file_path.is_dir()
+        if any(fnmatch.fnmatch(file_path.name, pattern) or (is_app and fnmatch.fnmatch(file_path.stem, pattern))
+               for pattern in ignore_file_patterns):
+            continue
 
-        # Make sure the individual file path is not in any ignore patterns before copying
-        skip = False
-        for ignore_file_pattern in ignore_file_patterns:
-            if fnmatch.fnmatch(file_path.name, ignore_file_pattern):
-                skip = True
-                break
-        if not skip:
-            if file_path.is_dir():
-                shutil.copytree(file, export_layout.output_path / file_path.name, dirs_exist_ok=True)
-            else:
-                shutil.copy(file, export_layout.output_path)
+        destination = export_layout.output_path / file_path.name
+        if is_app:
+            has_mac_app = True
+            subprocess.run(['/usr/bin/ditto', file_path, destination], check=True)
+            subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', destination], check=True)
+        elif file_path.is_dir():
+            shutil.copytree(file_path, destination, dirs_exist_ok=True)
+        else:
+            shutil.copy(file_path, export_layout.output_path)
 
     for project_file_pattern in export_layout.project_file_patterns:
         for file in glob.glob(str(pathlib.PurePath(project_path / project_file_pattern))):
@@ -1027,7 +1054,10 @@ def setup_launcher_layout_directory(project_path: pathlib.Path,
     if archive_output_format != "none":
         if logger:
             logger.info(f"Archiving output directory {export_layout.output_path} (this may take a while)...")
-        shutil.make_archive(export_layout.output_path, archive_output_format, root_dir=export_layout.output_path)
+        if has_mac_app:
+            _archive_mac_layout(export_layout.output_path, archive_output_format)
+        else:
+            shutil.make_archive(export_layout.output_path, archive_output_format, root_dir=export_layout.output_path)
 
 
 def preprocess_seed_path_list(project_path: pathlib.Path,
@@ -1052,7 +1082,7 @@ def preprocess_seed_path_list(project_path: pathlib.Path,
                 absolute_input_path = project_path / input_path
                 glob_results = glob.glob(str(absolute_input_path))
 
-            for glob_result in glob_results:
+            for glob_result in sorted(glob_results):
                 glob_path_result = pathlib.Path(glob_result)
                 if glob_path_result not in preprocessed_path_list:
                     preprocessed_path_list.append(glob_path_result)
@@ -1241,7 +1271,7 @@ SETTINGS_OPTION_BUILD_GAME_LAUNCHER  = register_setting(key='option.build.game.l
 SETTINGS_OPTION_BUILD_SERVER_LAUNCHER = register_setting(key='option.build.server.launcher',
                                                          description='The option to build an exported server launcher.',
                                                          is_boolean=True,
-                                                         default='True')
+                                                         default='False' if CURRENT_PLATFORM == 'darwin' else 'True')
 
 SETTINGS_OPTION_BUILD_HEADLESS_SERVER_LAUNCHER = register_setting(key='option.build.headless.server.launcher',
                                                                   description='The option to build an exported headless server launcher.',
@@ -1251,7 +1281,7 @@ SETTINGS_OPTION_BUILD_HEADLESS_SERVER_LAUNCHER = register_setting(key='option.bu
 SETTINGS_OPTION_BUILD_UNIFIED_SERVER_LAUNCHER = register_setting(key='option.build.unified.launcher',
                                                                  description='The option to build an exported unified launcher.',
                                                                  is_boolean=True,
-                                                                 default='True')
+                                                                 default='False' if CURRENT_PLATFORM == 'darwin' else 'True')
 
 SETTINGS_OPTION_ENGINE_CENTRIC = register_setting(key='option.engine.centric',
                                                   description='Option use the engine-centric work flow to export the project.',

@@ -7,13 +7,15 @@
 #
 
 
-import hashlib
+import json
 import os
+from pathlib import Path
 import pytest
 import shutil
-import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 ROOT_DEV_PATH = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 if ROOT_DEV_PATH not in sys.path:
@@ -22,456 +24,440 @@ if ROOT_DEV_PATH not in sys.path:
 from cmake.Tools import common, layout_tool
 
 
-def test_copy_asset_files_to_layout_success():
-    
-    # Mock functions and preserve the originals to restore
-    old_os_listdir = os.listdir
-    old_os_path_isdir = os.path.isdir
-    old_os_path_isfile = os.path.isfile
-    old_common_filefingerprint = common.file_fingerprint
-    old_shutil_copy2 = shutil.copy2
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX layout links')
+@pytest.mark.parametrize('copy', [False, True])
+def test_loose_layout_preserves_gems_on_retry(tmp_path, copy, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'project.json').write_text('{"project_name":"Example"}')
+    cache = tmp_path / 'Cache' / 'mac'
+    marker = cache / 'gems' / 'asset'
+    marker.parent.mkdir(parents=True)
+    marker.write_text('keep')
+    layout = tmp_path / 'app' / 'assets'
+    layout.parent.mkdir()
+    layout.symlink_to(cache, target_is_directory=True)
 
-    try:
-        # Setup test vectors
-        
-        # Denied files, should not show up in the result
-        test_denylist_file = [
-            'assetprocessorplatformconfig.setreg'
-        ]
-        # System files that are not the same platform, so should skip
-        test_skip_system_files = [
-            'system_badplatform_pc',
-            'system_badplatform_badplatform'
-        ]
-        # Source 'folders' will be skipped
-        test_skip_source_folders = [
-            'src_folder'
-        ]
-        # Destination 'folders' will be skipped
-        test_skip_dest_is_folder = [
-            'fake_dst_folder'
-        ]
-        # Skip files that are the same in the destination
-        test_dest_same_as_src = [
-            'dst_same_as_src'
-        ]
-        # COPY files that are the same in the destination
-        test_dest_diff_as_src = [
-            'dst_diff_as_src'
-        ]
-        # COPY files that are not in the destination
-        test_src_not_in_dst = [
-            'system_goodplatform_pc',
-            'good_src_1',
-            'good_src_2'
-        ]
-        test_expected_copied_files = test_dest_diff_as_src + test_src_not_in_dst
-
-        test_game_asset_folder = 'game_cache'
-        test_layout_target = 'layout_target'
-        test_platform = 'goodplatform'
-
-        def _mock_os_listdir(path):
-            assert path == test_game_asset_folder
-            mock_files = test_denylist_file + \
-                         test_skip_system_files + \
-                         test_skip_source_folders + \
-                         test_skip_dest_is_folder + \
-                         test_dest_same_as_src + \
-                         test_dest_diff_as_src + \
-                         test_src_not_in_dst
-            return mock_files
-        os.listdir = _mock_os_listdir
-        
-        def _mock_os_path_isdir(path):
-            basename = os.path.basename(path)
-            if basename in test_skip_source_folders:
-                return True
-            if basename in test_skip_dest_is_folder:
-                return True
-            return False
-        os.path.isdir = _mock_os_path_isdir
-        
-        def _mock_os_path_isfile(path):
-            basename = os.path.basename(path)
-            if basename in test_dest_same_as_src:
-                return True
-            if basename in test_dest_diff_as_src:
-                return True
-            return False
-        os.path.isfile = _mock_os_path_isfile
-
-        def _mock_common_file_fingerprint(path):
-            basename = os.path.basename(path)
-            dirname = os.path.dirname(path)
-            if basename in test_dest_same_as_src:
-                return "SOURCE_FINGERPRINT"
-            elif basename in test_dest_diff_as_src:
-                if dirname == test_game_asset_folder:
-                    return "SOURCE_FINGERPRINT"
-                else:
-                    return "TARGET_FINGERPRINT"
-            else:
-                assert False
-        common.file_fingerprint = _mock_common_file_fingerprint
-        
-        result_copy_files = []
-
-        def _mock_shutil_copy2(src, dst):
-            assert os.path.basename(src) == os.path.basename(dst)
-            basename = os.path.basename(dst)
-            result_copy_files.append(basename)
-        shutil.copy2 = _mock_shutil_copy2
-
-        layout_tool.copy_asset_files_to_layout(project_asset_folder=test_game_asset_folder,
-                                               target_platform=test_platform,
-                                               layout_target=test_layout_target)
-        
-        assert len(test_expected_copied_files) == len(result_copy_files)
-        for expected_copied_file in test_expected_copied_files:
-            assert expected_copied_file in result_copy_files
-
-    finally:
-        os.listdir = old_os_listdir
-        os.path.isdir = old_os_path_isdir
-        os.path.isfile = old_os_path_isfile
-        common.file_fingerprint = old_common_filefingerprint
-        shutil.copy2 = old_shutil_copy2
+    for _ in range(2):
+        layout_tool.sync_layout_non_vfs('LOOSE', 'Mac', '.', 'mac', False, str(layout), '', copy)
+        assert marker.read_text() == 'keep'
+        assert (layout / 'gems' / 'asset').samefile(marker) == (not copy)
 
 
-def test_create_link_windows_success():
-    old_platform = layout_tool.PLATFORM_NAME
-    old_subprocess_check_call = subprocess.check_call
-    try:
-        layout_tool.PLATFORM_NAME = 'Windows'
-        
-        src = "test_src"
-        dst = "test_dst"
-        
-        expected = ['cmd', '/c', 'mklink', '/J', dst, src]
-        
-        def _mock_subprocess_check_call(args, stdout=None, stderr=None):
-            assert args == expected
-        subprocess.check_call = _mock_subprocess_check_call
+@pytest.mark.skipif(sys.platform != 'darwin', reason='Mac app bundle layout')
+def test_signed_mac_bundle_uses_live_cache(tmp_path):
+    (tmp_path / 'project.json').write_text('{"project_name":"Example"}')
+    cache = tmp_path / 'Cache' / 'mac'
+    marker = cache / 'gems' / 'asset'
+    marker.parent.mkdir(parents=True)
+    marker.write_text('keep')
+    layout = tmp_path / 'assets'
+    layout.symlink_to(cache, target_is_directory=True)
 
-        layout_tool.create_link(src, dst, False)
+    args = ['--project-path', str(tmp_path), '-p', 'Mac', '-a', 'mac', '-l', str(layout),
+            '--copy', '--mac-bundle-manifest', str(tmp_path / 'manifest'), '--create-layout-root']
+    layout_tool.main(args + ['-m', 'LOOSE'])
 
-    finally:
-        layout_tool.PLATFORM_NAME = old_platform
-        subprocess.check_call = old_subprocess_check_call
+    assert not layout.is_symlink() and not layout.exists()
+    assert marker.read_text() == 'keep'
 
+    paks = tmp_path / 'Pak' / 'example_mac_paks'
+    paks.mkdir(parents=True)
+    (paks / 'level.pak').write_bytes(b'level')
+    layout_tool.main(args + ['-m', 'PAK'])
+    assert (layout / 'level.pak').read_bytes() == b'level'
 
-def test_create_link_mac_success():
-    old_platform = layout_tool.PLATFORM_NAME
-    old_subprocess_check_call = subprocess.check_call
-    try:
-        layout_tool.PLATFORM_NAME = 'Darwin'
-        
-        src = "test_src"
-        dst = "test_dst"
-
-        expected = ['ln', '-s', src, dst]
-
-        def _mock_subprocess_check_call(args, stdout=None, stderr=None):
-            assert args == expected
-        subprocess.check_call = _mock_subprocess_check_call
-
-        layout_tool.create_link(src, dst, False)
-    finally:
-        layout_tool.PLATFORM_NAME = old_platform
-        subprocess.check_call = old_subprocess_check_call
+    (layout / 'external.txt').write_text('keep')
+    layout_tool.main(args + ['-m', 'LOOSE'])
+    assert not (layout / 'level.pak').exists()
+    assert (layout / 'external.txt').read_text() == 'keep'
+    assert (paks / 'level.pak').read_bytes() == b'level'
 
 
-def test_create_link_error():
-    old_platform = layout_tool.PLATFORM_NAME
-    old_subprocess_check_call = subprocess.check_call
-    try:
-        layout_tool.PLATFORM_NAME = 'Windows'
-        
-        src = "test_src"
-        dst = "test_dst"
-        
-        def _mock_subprocess_check_call(args, stdout=None, stderr=None):
-            raise subprocess.CalledProcessError(1, "Bad Call")
-        
-        subprocess.check_call = _mock_subprocess_check_call
-        
-        layout_tool.create_link(src, dst, False)
-    
-    except common.LmbrCmdError:
-        pass
+def test_copy_asset_files_to_layout_success(tmp_path, monkeypatch):
+    src = tmp_path / 'source'
+    dest = tmp_path / 'destination'
+    src.mkdir()
+    dest.mkdir()
+    for name in ['assetprocessorplatformconfig.setreg', 'system_other_pc', 'system_mac_pc', 'new', 'changed', 'same', 'folder']:
+        (src / name).write_text('source')
+    (src / 'subdirectory').mkdir()
+    (dest / 'folder').mkdir()
+    (dest / 'changed').write_text('old')
+    shutil.copy2(src / 'same', dest / 'same')
+    copy = shutil.copy2
+    copied = []
+
+    def record_copy(source, target):
+        copied.append(os.path.basename(source))
+        return copy(source, target)
+
+    monkeypatch.setattr(shutil, 'copy2', record_copy)
+    layout_tool.copy_asset_files_to_layout(src, 'Mac', dest)
+    assert sorted(copied) == ['changed', 'new', 'system_mac_pc']
+    assert (dest / 'changed').read_text() == 'source'
+    assert (dest / 'folder').is_dir()
+
+
+@pytest.mark.parametrize('fail', [False, True])
+def test_create_windows_junction(tmp_path, monkeypatch, fail):
+    src = tmp_path / 'src'
+    dst = tmp_path / 'dst'
+    junction = Mock()
+    monkeypatch.setitem(sys.modules, '_winapi', SimpleNamespace(CreateJunction=junction))
+    monkeypatch.setattr(layout_tool, 'PLATFORM_NAME', 'Windows')
+    if fail:
+        junction.side_effect = OSError(5, 'junction creation failed')
+        with pytest.raises(common.LmbrCmdError, match='junction creation failed'):
+            layout_tool.create_link(src, dst, False)
     else:
-        assert False, "subprocess.CalledProcessError exception expected"
-    
-    finally:
-        layout_tool.PLATFORM_NAME = old_platform
-        subprocess.check_call = old_subprocess_check_call
+        layout_tool.create_link(src, dst, False)
+    junction.assert_called_once_with(str(src), str(dst))
 
 
-@pytest.mark.parametrize(
-    "project_path, asset_type, warn_on_missing, expected_result", [
-        pytest.param('Foo', 'pc', False, 'Foo/Cache/pc'),
-        pytest.param('Foo', 'pc', True, None),
-        pytest.param('Foo', 'pc', True, None),
-        pytest.param('Foo', 'pc', False, common.LmbrCmdError),
-        pytest.param('Foo', 'pc', False, common.LmbrCmdError),
-    ]
-)
-def test_construct_and_validate_cache_game_asset_folder_success(tmpdir, project_path, asset_type, warn_on_missing, expected_result):
-    if isinstance(expected_result, str):
-        expected_path_realpath = str(tmpdir.join(expected_result).realpath())
-    elif expected_result == common.LmbrCmdError:
-        expected_path_realpath = common.LmbrCmdError
+@pytest.mark.parametrize('cache_exists', [False, True])
+@pytest.mark.parametrize('warn', [False, True])
+def test_cache_lookup(tmp_path, cache_exists, warn):
+    root = tmp_path / 'Cache'
+    if cache_exists:
+        root.mkdir()
+    lookup = layout_tool.construct_and_validate_cache_project_asset_folder
+    if warn:
+        assert lookup(tmp_path, 'pc', True) is None
     else:
-        expected_path_realpath = None
-
-    try:
-        result = layout_tool.construct_and_validate_cache_project_asset_folder(project_path=project_path,
-                                                                            asset_type=asset_type,
-                                                                            warn_on_missing_project_cache=warn_on_missing)
-
-        assert expected_result != common.LmbrCmdError, "Expecting an error result"
-        if result == None:
-            assert warn_on_missing, "Expecting a warn_on_missing==True if None is returned"
-        elif isinstance(expected_result, str):
-            assert os.path.normcase(result) == os.path.normcase(expected_path_realpath)
-            
-    except common.LmbrCmdError:
-        assert expected_result == common.LmbrCmdError
+        with pytest.raises(common.LmbrCmdError):
+            lookup(tmp_path, 'pc', False)
+    (root / 'pc').mkdir(parents=True)
+    assert lookup(tmp_path, 'pc', warn) == str(root / 'pc')
 
 
-@pytest.mark.parametrize(
-    "existing_temp_vfs_folder, existing_gems_link, existing_game_link", [
-        pytest.param(False, False, False),
-        pytest.param(True, False, False),
-        pytest.param(False, True, False),
-        pytest.param(True, True, False),
-        pytest.param(False, False, True),
-        pytest.param(True, False, True),
-        pytest.param(False, True, True),
-        pytest.param(True, True, True)
-    ]
-)
-def test_sync_layout_vfs_success(tmpdir, existing_temp_vfs_folder, existing_gems_link, existing_game_link):
-    
-    old_tempfile_gettempdir = tempfile.gettempdir
-    old_create_link = layout_tool.create_link
-    old_copy_asset_files_to_layout = layout_tool.copy_asset_files_to_layout
-    old_rmdir = os.rmdir
-    old_unlink = os.unlink
-    
-    try:
-        # Simple Test Parameters
-        test_engine_root = str(tmpdir.join('engine-root').realpath())
-        test_project_path = str(tmpdir.join('Foo').realpath())
-        test_project_name_lower = 'foo'
-        test_target_platform = 'bogus'
-        test_asset_type = 'pc'
-
-        # Setup a test dev and game cache folder structure inside the temp folder
-
-        # Capture relevant real paths in the temp folder so we can verify our assertions
-        cache_game_folder = os.path.join(test_project_path, 'Cache')
-
-        cache_game_folder_gems = os.path.join(cache_game_folder, test_asset_type, 'gems')
-
-        layout_target_root_realpath = str(tmpdir.join('layout').realpath())
-        layout_target_gems_realpath = os.path.join(layout_target_root_realpath, 'gems')
-        layout_target_game_realpath = os.path.join(layout_target_root_realpath)
-        
-        # If we are optionally testing existing links in a layout folder, track the expected and actual rmdirs
-        actual_rmdir_paths = set()
-        expected_rmdir_paths = set()
-        
-        # The rmdir will serve as a wrapper to track the paths that are actually deleted
-        def _mock_os_rmdir(path):
-            actual_rmdir_paths.add(os.path.normcase(path))
-            old_rmdir(path)
-        def _mock_os_unlink(link):
-            actual_rmdir_paths.add(os.path.normcase(link))
-
-        if existing_gems_link:
-            # Optionally make a dummy folder for the target layout for gems and add it to the expected folder to delete
-            os.makedirs(layout_target_gems_realpath, exist_ok=False)
-            expected_rmdir_paths.add(os.path.normcase(layout_target_gems_realpath))
-            os.rmdir = _mock_os_rmdir
-            os.unlink = _mock_os_unlink
-            
-        if existing_game_link:
-            # Optionally make a dummy folder for the target layout for the game folder and add it to the expected folder to delete
-            os.makedirs(layout_target_game_realpath, exist_ok=False)
-            expected_rmdir_paths.add(os.path.normcase(layout_target_game_realpath))
-            os.rmdir = _mock_os_rmdir
-            os.unlink = _mock_os_unlink
-
-        def _mock_gettempdir():
-            # mock tempfile.gettempdir() to use tmpdir from pytest
-            return str(tmpdir.realpath())
-        tempfile.gettempdir = _mock_gettempdir
-
-        # Predict the temp folder name
-        hasher = hashlib.md5()
-        hasher.update(test_project_path.encode('UTF-8'))
-        result = hasher.hexdigest()
-        tmp_folder_subfolder = 'ly-layout-{}'.format(result)
-        test_layout_folder = str(tmpdir.join('{}/vfs/foo'.format(tmp_folder_subfolder)).realpath())
-        test_layout_config_folder = str(tmpdir.join('{}/vfs/foo/config'.format(tmp_folder_subfolder)).realpath())
-        test_override_pak_folder = ''
-        
-        if existing_temp_vfs_folder:
-            # Optionally make a dummy folder for the temp vfs and add the test layout folder and its child config to the expected folders to delete
-            os.makedirs(test_layout_config_folder, exist_ok=False)
-            expected_rmdir_paths.add(os.path.normcase(test_layout_folder))
-            expected_rmdir_paths.add(os.path.normcase(test_layout_config_folder))
-            os.rmdir = _mock_os_rmdir
-            
-        mock_layout_tool_create_link_validation = {
-            os.path.normcase(cache_game_folder_gems): os.path.normcase(layout_target_gems_realpath),
-            os.path.normcase(test_layout_folder): os.path.normcase(layout_target_game_realpath)
-        }
-
-        def _mock_layout_tool_create_link(src, dst, copy):
-            check_src = os.path.normcase(src)
-            check_dst = os.path.normcase(dst)
-            assert check_src in mock_layout_tool_create_link_validation, "Unexpected create link call to {}->{}".format(src, dst)
-            assert mock_layout_tool_create_link_validation[check_src] == check_dst, "Assertion on create linked failed: {}->{}".format(src, dst)
-            
-        layout_tool.create_link = _mock_layout_tool_create_link
-
-        def _mock_copy_asset_files_to_layout(project_path, project_asset_folder, target_platform, layout_target):
-            # Validate the correct call to copy asset files
-            assert target_platform == target_platform
-            assert os.path.normcase(layout_target) == os.path.normcase(layout_target_root_realpath)
-        layout_tool.copy_asset_files_to_layout = _mock_copy_asset_files_to_layout
-
-        layout_tool.sync_layout_vfs(target_platform           = test_target_platform,
-                                    project_path              = test_project_path,
-                                    asset_type                = test_asset_type,
-                                    warning_on_missing_assets = False,
-                                    layout_target             = layout_target_root_realpath,
-                                    override_pak_folder       = test_override_pak_folder,
-                                    copy                      = False)
-
-        # Verify if any the rmdir calls based on the test parameters
-        assert actual_rmdir_paths == expected_rmdir_paths
-
-    finally:
-        tempfile.gettempdir = old_tempfile_gettempdir
-        layout_tool.create_link = old_create_link
-        layout_tool.copy_asset_files_to_layout = old_copy_asset_files_to_layout
-        os.rmdir = old_rmdir
-        os.unlink = old_unlink 
+# Keep the deployment contract independent of the tool's file list.
+VFS_BOOTSTRAP_FILES = {
+    f'bootstrap.{launcher}.{config}.setreg'
+    for launcher in ('client', 'server', 'unified')
+    for config in ('debug', 'profile', 'release')
+}
 
 
-@pytest.mark.parametrize(
-    "mode, existing_game_link, existing_gems_link, test_override_pak_folder", [
-        pytest.param("LOOSE", False, False, None),
-        pytest.param("LOOSE", False, True, None),
-        pytest.param("LOOSE", True, False, None),
-        pytest.param("LOOSE", True, True, None),
-        pytest.param("PAK", False, None, None),
-        pytest.param("PAK", True, None, None),
-        pytest.param("PAK", False, None, 'override_paks'),
-        pytest.param("PAK", True, None, 'override_paks')
-    ]
-)
-def test_sync_layout_non_vfs_success(tmpdir, mode, existing_game_link, existing_gems_link, test_override_pak_folder):
-    old_rmdir = os.rmdir
-    old_copy_asset_files_to_layout = layout_tool.copy_asset_files_to_layout
-    old_remove_link = layout_tool.remove_link
-    try:
-        # Simple Test Parameters
-        engine_root_realpath = str(tmpdir.join('engine-root').realpath())
-        test_project_path = str(tmpdir.join('Foo').realpath())
-        test_project_name_lower = 'foo'
-        test_target_platform = 'bogus'
-        test_asset_type = 'pc'
-        cache_game_folder_realpath = os.path.join(test_project_path, 'Cache')
-        
-        # Make sure a dummy layout folder is created
-        tmpdir.ensure('layout/dummy.txt')
-        test_layout_target_realpath = str(tmpdir.join('layout').realpath())
-        test_layout_target_gems_realpath = os.path.join(test_layout_target_realpath, 'gems')
-        test_layout_target_game_realpath = os.path.join(test_layout_target_realpath,)
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
+    root = tmp_path / 'Project'
+    cache = root / 'Cache' / 'mac'
+    (cache / 'config').mkdir(parents=True)
+    (cache / 'config' / 'settings').write_text('live')
+    for name in VFS_BOOTSTRAP_FILES | {'engine.json'}:
+        (cache / name).write_text('{}')
+    (root / 'project.json').write_text('{"project_name":"Example"}')
+    paks = root / 'Pak' / 'example_mac_paks'
+    paks.mkdir(parents=True)
+    (paks / 'level.pak').write_bytes(b'pak')
+    return root
 
-        # If we are optionally testing existing links in a layout folder, track the expected and actual rmdirs
-        actual_rmdir_paths = set()
-        expected_rmdir_paths = set()
-        
-        def _mock_remove_link(link):
-            actual_rmdir_paths.add(os.path.normcase(link))
-        layout_tool.remove_link = _mock_remove_link 
-        
-        # The rmdir will serve as a wrapper to track the paths that are actually deleted
-        def _mock_os_rmdir(path):
-            actual_rmdir_paths.add(os.path.normcase(path))
-            old_rmdir(path)
 
-        if existing_game_link:
-            # Optionally make a dummy folder for the target layout for the game folder and add it to the expected folder to delete
-            os.makedirs(test_layout_target_game_realpath, exist_ok=False)
-            expected_rmdir_paths.add(os.path.normcase(test_layout_target_game_realpath))
-            os.rmdir = _mock_os_rmdir
+@pytest.mark.parametrize('copy', [False, True])
+@pytest.mark.parametrize('gems', [False, True])
+@pytest.mark.parametrize('existing', [False, True])
+@pytest.mark.parametrize('platform', ['Mac', 'Android'])
+def test_sync_layout_vfs(project, tmp_path, copy, gems, existing, platform):
+    cache = project / 'Cache' / 'mac'
+    if gems:
+        (cache / 'gems').mkdir()
+        (cache / 'gems' / 'gem').write_text('data')
+    first = tmp_path / 'first'
+    if existing:
+        first.mkdir()
+        (first / 'retired').write_text('old')
+    for layout in [first, tmp_path / 'second', first]:
+        layout_tool.sync_layout_vfs(platform, str(project), 'mac', False, str(layout), '', copy)
+        assert (layout / 'config' / 'settings').read_text() == 'live'
+        assert (layout / 'gems' / 'gem').exists() == gems
+        assert not (layout / 'retired').exists()
+        assert (layout / 'engine.json').is_file()
+        assert {path.name for path in layout.glob('bootstrap.*.setreg')} == VFS_BOOTSTRAP_FILES
+        assert (layout / 'config').samefile(cache / 'config') == (not copy)
+    assert not first.samefile(tmp_path / 'second')
 
-        mock_layout_tool_create_link_validation = {}
+
+@pytest.mark.parametrize('mode,override', [('LOOSE', False), ('PAK', False), ('PAK', True)])
+@pytest.mark.parametrize('copy', [False, True])
+@pytest.mark.parametrize('existing', [False, True])
+def test_sync_layout_non_vfs(project, tmp_path, mode, override, copy, existing):
+    layout = tmp_path / 'assets'
+    if existing:
+        layout.mkdir()
+        (layout / 'retired').touch()
+    pak_override = ''
+    if override:
+        pak_override = tmp_path / 'other packages'
+        pak_override.mkdir()
+        (pak_override / 'level.pak').write_bytes(b'override')
+    for _ in range(2):
+        layout_tool.sync_layout_non_vfs(mode, 'Mac', str(project), 'mac', False, str(layout), pak_override, copy)
+        assert not (layout / 'retired').exists()
         if mode == 'PAK':
-            # In PAK Mode, the linking rules are slightly different. The 'game folder' link points to inside the pak folder, and there is no 'gems' link
-            if test_override_pak_folder:
-                test_game_asset_folder = os.path.join(engine_root_realpath, test_override_pak_folder,
-                                                      f'{test_project_name_lower}_{test_asset_type}_paks')
-                cache_game_folder_game_realpath = os.path.join(test_game_asset_folder)
-            else:
-                test_game_asset_folder = os.path.join(engine_root_realpath, 'Pak',
-                                                      f'{test_project_name_lower}_{test_asset_type}_paks')
-                cache_game_folder_game_realpath = os.path.join(test_game_asset_folder)
-
-            mock_layout_tool_create_link_validation[os.path.normcase(cache_game_folder_game_realpath)] = os.path.normcase(test_layout_target_game_realpath)
-
-        elif mode == "LOOSE":
-            # In LOOSE Mode, both game and gems will be linked
-    
-            if existing_gems_link:
-                # Optionally make a dummy folder for the target layout for gems and add it to the expected folder to delete
-                os.makedirs(test_layout_target_gems_realpath, exist_ok=False)
-                expected_rmdir_paths.add(os.path.normcase(test_layout_target_gems_realpath))
-                os.rmdir = _mock_os_rmdir
-    
-            test_game_asset_folder = os.path.join(cache_game_folder_realpath, test_asset_type)
-            cache_game_folder_gems_realpath = os.path.join(cache_game_folder_realpath, test_asset_type, 'gems')
-            cache_game_folder_game_realpath = os.path.join(cache_game_folder_realpath, test_asset_type)
-            mock_layout_tool_create_link_validation[os.path.normcase(cache_game_folder_gems_realpath)] = os.path.normcase(test_layout_target_gems_realpath)
-            mock_layout_tool_create_link_validation[os.path.normcase(cache_game_folder_game_realpath)] = os.path.normcase(test_layout_target_game_realpath)
-
+            assert (layout / 'level.pak').read_bytes() == (b'override' if override else b'pak')
         else:
-            assert False, "Invalid Mode {}".format(mode)
-        os.makedirs(test_game_asset_folder, exist_ok=True)
+            assert (layout / 'config' / 'settings').read_text() == 'live'
+            assert layout.samefile(project / 'Cache' / 'mac') == (not copy)
 
-        def _mock_copy_asset_files_to_layout(project_path, project_asset_folder, target_platform, layout_target):
-            assert os.path.normcase(project_asset_folder) == os.path.normcase(test_game_asset_folder)
-            assert target_platform == test_target_platform
-            assert layout_target == test_layout_target_realpath
-        layout_tool.copy_asset_files_to_layout = _mock_copy_asset_files_to_layout
-        
-        def _mock_layout_tool_create_link(src, dst, copy):
-            check_src = os.path.normcase(src)
-            check_dst = os.path.normcase(dst)
-            assert check_src in mock_layout_tool_create_link_validation, "Unexpected create link call to {}->{}".format(src, dst)
-            assert mock_layout_tool_create_link_validation[check_src] == check_dst, "Assertion on create linked failed: {}->{}".format(src, dst)
-        layout_tool.create_link = _mock_layout_tool_create_link
 
-        layout_tool.sync_layout_non_vfs(mode                        = mode,
-                                        target_platform             = test_target_platform,
-                                        project_path                = test_project_path,
-                                        asset_type                  = test_asset_type,
-                                        warning_on_missing_assets   = False,
-                                        layout_target               = test_layout_target_realpath,
-                                        override_pak_folder         = test_override_pak_folder,
-                                        copy                        = False)
-        
-        assert actual_rmdir_paths == expected_rmdir_paths
+@pytest.fixture
+def deploy(project, tmp_path):
+    def invoke(mode, *flags, copy=True):
+        if copy:
+            flags += ('--copy',)
+        layout_tool.main(['--project-path', str(project), '-p', 'Mac', '-a', 'mac', '-m', mode, *flags,
+                          '-l', str(tmp_path / 'assets'), '--mac-bundle-manifest', str(tmp_path / 'record')])
+        return tmp_path / 'assets'
+    return invoke
 
-        pass
-    finally:
-        os.rmdir = old_rmdir
-        layout_tool.copy_asset_files_to_layout = old_copy_asset_files_to_layout
-        layout_tool.remove_link = old_remove_link 
+
+@pytest.mark.parametrize('mode', ['PAK', 'VFS'])
+@pytest.mark.parametrize('damage', ['lost', 'invalid', 'empty'])
+def test_lost_deployment_record_does_not_silently_keep_old_assets(tmp_path, deploy, mode, damage):
+    layout = deploy(mode)
+    old = set(layout.rglob('*'))
+    record = tmp_path / 'record'
+    if damage == 'lost':
+        record.unlink()
+    else:
+        record.write_text('[' if damage == 'invalid' else '{}')
+    with pytest.raises(common.LmbrCmdError, match='fresh app output'):
+        deploy('LOOSE')
+    assert set(layout.rglob('*')) == old
+
+
+@pytest.mark.parametrize('mode', ['PAK', 'VFS'])
+def test_redeploy_checks_ownership_before_removal(tmp_path, deploy, mode):
+    layout = deploy('PAK')
+    (layout / 'extra').write_text('unrelated')
+    with pytest.raises(common.LmbrCmdError, match='Untracked asset'):
+        deploy(mode)
+    assert (layout / 'extra').read_text() == 'unrelated'
+    assert (layout / 'level.pak').read_bytes() == b'pak'
+    (layout / 'extra').unlink()
+    deploy(mode)
+    deploy('LOOSE')
+    assert not layout.exists()
+
+
+def test_missing_input_does_not_destroy_a_valid_layout(project, deploy, tmp_path):
+    layout = deploy('LOOSE', '--build-config', 'release')
+    previous = (tmp_path / 'record').read_bytes()
+    (project / 'Cache' / 'mac' / 'engine.json').unlink()
+    with pytest.raises(FileNotFoundError):
+        deploy('VFS')
+    (project / 'Cache').rename(project / 'offline')
+    with pytest.raises(common.LmbrCmdError):
+        deploy('VFS', '--warn-on-missing-assets')
+    (project / 'Pak').rename(project / 'absent')
+    with pytest.raises(common.LmbrCmdError):
+        deploy('LOOSE', '--build-config', 'release', '--warn-on-missing-assets', '--create-layout-root')
+    assert (layout / 'level.pak').read_bytes() == b'pak'
+    assert (tmp_path / 'record').read_bytes() == previous
+
+
+def test_release_without_embedded_assets_allows_external_cache(project, deploy):
+    (project / 'Pak').rename(project / 'absent')
+    flags = ['--build-config', 'release', '--warn-on-missing-assets', '--create-layout-root']
+    assert deploy('LOOSE', *flags).is_dir()
+    with pytest.raises(common.LmbrCmdError):
+        deploy('PAK', *flags)
+    with pytest.raises(common.LmbrCmdError):
+        deploy('LOOSE', *flags, '--override-pak-folder', str(project / 'missing'))
+    (project / 'Pak' / 'example_mac_paks').mkdir(parents=True)
+    with pytest.raises(common.LmbrCmdError):
+        deploy('PAK', *flags)
+
+
+@pytest.mark.parametrize('name', ['new.txt', 'level.pak'])
+def test_changes_during_staging_are_preserved(deploy, tmp_path, monkeypatch, name):
+    layout = deploy('PAK')
+    previous = (tmp_path / 'record').read_bytes()
+    sync = layout_tool.sync_layout
+
+    def edit_during_copy(*args):
+        sync(*args)
+        (layout / name).write_text('local edit')
+
+    monkeypatch.setattr(layout_tool, 'sync_layout', edit_during_copy)
+    with pytest.raises(common.LmbrCmdError, match='Untracked|Modified'):
+        deploy('PAK')
+    assert (layout / name).read_text() == 'local edit'
+    assert (tmp_path / 'record').read_bytes() == previous
+
+
+def test_incomplete_listing_preserves_existing_layout(project, deploy, monkeypatch):
+    (project / 'Pak' / 'example_mac_paks' / 'nested').mkdir()
+    layout = deploy('PAK')
+    extra = layout / 'nested' / 'extra'
+    extra.write_text('keep')
+    scan = os.scandir
+
+    def deny_scan(path):
+        if not isinstance(path, int) and Path(path).name == 'nested' and (Path(path) / 'extra').exists():
+            raise PermissionError('cannot list nested assets')
+        return scan(path)
+
+    monkeypatch.setattr(os, 'scandir', deny_scan)
+    with pytest.raises(PermissionError, match='cannot list nested assets'):
+        deploy('PAK')
+    assert extra.read_text() == 'keep'
+
+
+@pytest.mark.parametrize('mode,asset', [('PAK', 'level.pak'), ('VFS', 'config/settings')])
+def test_missing_output_triggers_one_redeployment(tmp_path, deploy, mode, asset):
+    stamp = tmp_path / 'stamp'
+    layout = deploy(mode)
+    deploy(mode, '--input-stamp', str(stamp))
+    os.utime(stamp, (100, 100))
+    (layout / asset).unlink()
+    deploy(mode, '--input-stamp', str(stamp))
+    assert not (layout / asset).exists()
+    assert stamp.stat().st_mtime > 100
+    deploy(mode)
+    assert (layout / asset).is_file()
+    os.utime(stamp, (100, 100))
+    deploy(mode, '--input-stamp', str(stamp))
+    assert stamp.stat().st_mtime == 100
+
+
+@pytest.mark.parametrize('mode', ['VFS', 'PAK'])
+def test_input_stamp_detects_preserved_time_changes(project, tmp_path, mode):
+    stamp = tmp_path / 'stamp'
+    args = ['-p', 'Mac', '-a', 'mac', '--project-path', str(project), '--input-stamp', str(stamp), '--copy', '-m', mode]
+    path = project / 'Pak' / 'example_mac_paks' / 'level.pak'
+    if mode == 'VFS':
+        path = project / 'Cache' / 'mac' / 'config' / 'settings'
+    layout_tool.main(args)
+    initial = stamp.read_bytes()
+    old_time = stamp.stat().st_mtime_ns
+    layout_tool.main(args)
+    assert stamp.stat().st_mtime_ns == old_time
+    replacement = tmp_path / 'replacement'
+    replacement.write_bytes(b'x' * path.stat().st_size)
+    os.utime(replacement, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns))
+    replacement.replace(path)
+    layout_tool.main(args)
+    assert stamp.read_bytes() != initial
+
+
+@pytest.mark.parametrize('mode', ['PAK', 'LOOSE'])
+def test_invalid_project_preserves_existing_layout(project, tmp_path, mode):
+    (project / 'project.json').write_text('{}')
+    dest = tmp_path / 'assets'
+    dest.mkdir()
+    (dest / 'old').touch()
+    with pytest.raises(common.LmbrCmdError, match='project.json'):
+        layout_tool.sync_layout_non_vfs(mode, 'Mac', str(project), 'mac', False, dest, project / 'Pak', True)
+    assert (dest / 'old').exists()
+
+
+def test_partial_vfs_record_preserves_layout(tmp_path, deploy):
+    layout = deploy('VFS')
+    record = tmp_path / 'record'
+    data = json.loads(record.read_text())
+    record.write_text(json.dumps({name: item for name, item in data.items() if not name.startswith('config')}))
+    with pytest.raises(common.LmbrCmdError, match='Untracked asset'):
+        deploy('LOOSE')
+    assert (layout / 'config' / 'settings').is_file()
+    assert (layout / 'engine.json').is_file()
+
+
+def test_layout_root_file_is_preserved(tmp_path, deploy):
+    target = tmp_path / 'assets'
+    target.write_text('unrelated')
+    with pytest.raises(common.LmbrCmdError, match='asset directory'):
+        deploy('PAK', copy=False)
+    assert target.read_text() == 'unrelated'
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX layout links')
+def test_switch_fixup_modes_preserves_cache(project, deploy):
+    layout = deploy('PAK')
+    marker = layout / 'foreign'
+    marker.touch()
+    with pytest.raises(common.LmbrCmdError, match='Untracked asset'):
+        deploy('LOOSE', copy=False)
+    assert marker.exists()
+    marker.unlink()
+    deploy('LOOSE', copy=False)
+    assert layout.samefile(project / 'Cache' / 'mac')
+    deploy('VFS', copy=False)
+    assert (layout / 'config').is_symlink()
+    (project / 'Cache' / 'mac' / 'engine.json').unlink()
+    with pytest.raises(FileNotFoundError):
+        deploy('VFS', copy=False)
+    assert (layout / 'engine.json').is_file()
+    deploy('PAK')
+    assert (layout / 'level.pak').is_file()
+    assert (project / 'Cache' / 'mac' / 'config' / 'settings').read_text() == 'live'
+
+
+def test_manifest_publish_failure_rolls_back_layout(deploy, tmp_path, monkeypatch):
+    layout = deploy('PAK')
+    previous = (tmp_path / 'record').read_bytes()
+    monkeypatch.setattr(Path, 'replace', Mock(side_effect=OSError('publish failed')))
+    with pytest.raises(OSError, match='publish failed'):
+        deploy('VFS')
+    assert (tmp_path / 'record').read_bytes() == previous
+    assert (layout / 'level.pak').read_bytes() == b'pak'
+    assert not (layout / 'config').exists()
+
+
+def test_blocked_rollback_keeps_previous_assets(deploy, tmp_path, monkeypatch):
+    layout = deploy('PAK')
+    rename = Path.rename
+
+    def block_restore(path, destination):
+        if destination == layout and (path / 'level.pak').exists():
+            raise PermissionError('restore blocked')
+        return rename(path, destination)
+
+    monkeypatch.setattr(Path, 'rename', block_restore)
+    monkeypatch.setattr(Path, 'replace', Mock(side_effect=OSError('publish failed')))
+    with pytest.raises(PermissionError, match='restore blocked'):
+        deploy('VFS')
+    assert [pak.read_bytes() for pak in tmp_path.glob('*.previous/level.pak')] == [b'pak']
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX layout links')
+def test_symlinked_resources_are_never_cleaned(project, tmp_path):
+    external = tmp_path / 'external'
+    external.mkdir()
+    (external / 'assets').mkdir()
+    marker = external / 'assets' / 'level.pak'
+    marker.write_text('keep')
+    record = tmp_path / 'record'
+    record.write_text(json.dumps({'level.pak': layout_tool.bundle_entry(marker)}))
+    link = tmp_path / 'Resources'
+    link.symlink_to(external, target_is_directory=True)
+    with pytest.raises(common.LmbrCmdError, match='symlink'):
+        layout_tool.main(['--project-path', str(project), '-p', 'Mac', '-a', 'mac', '-m', 'LOOSE', '--copy',
+                          '-l', str(link / 'assets'), '--mac-bundle-manifest', str(record)])
+    assert marker.read_text() == 'keep'
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX layout links')
+def test_input_stamp_follows_linked_assets_and_rejects_cycles(project, tmp_path):
+    stamp = tmp_path / 'stamp'
+    args = ['-p', 'Mac', '-a', 'mac', '--project-path', str(project), '--input-stamp', str(stamp), '--copy', '-m', 'VFS']
+    cache = project / 'Cache' / 'mac'
+    (cache / 'gems').symlink_to(cache / 'config', target_is_directory=True)
+    layout_tool.main(args)
+    assert any(entry[0] == str(cache / 'gems' / 'settings') for entry in json.loads(stamp.read_text())
+               if isinstance(entry, list))
+    (cache / 'config' / 'cycle').symlink_to(cache, target_is_directory=True)
+    with pytest.raises(common.LmbrCmdError, match='Circular'):
+        layout_tool.main(args)
+
+
+@pytest.mark.skipif(sys.platform != 'darwin', reason='Mac inode change times')
+def test_redeploy_rejects_same_time_local_edits(deploy):
+    asset = deploy('PAK') / 'level.pak'
+    original = asset.stat()
+    asset.write_bytes(b'new')
+    os.utime(asset, ns=(original.st_atime_ns, original.st_mtime_ns))
+    with pytest.raises(common.LmbrCmdError, match='Modified deployed asset'):
+        deploy('PAK')
+    assert asset.read_bytes() == b'new'

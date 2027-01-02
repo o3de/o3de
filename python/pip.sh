@@ -8,7 +8,7 @@
 #
 #
 #
-pushd $(dirname "$0")
+pushd "$(dirname "$0")" || exit 1
 ./python.sh -m pip "$@"
 PIP_EXIT=$?
 

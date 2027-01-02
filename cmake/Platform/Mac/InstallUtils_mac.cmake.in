@@ -6,98 +6,65 @@
 #
 #
 
-# Values configured for the output locations of the target
-# Gathered from the generator expression for TARGET_FILE_DIR, TARGET_BUNDLE_DIR
-# and TARGET_BUNDLE_CONTENT_DIR
-cmake_path(SET target_file_dir "@target_file_dir@")
-cmake_path(SET target_bundle_dir "@target_bundle_dir@")
-cmake_path(SET target_bundle_content_dir "@target_bundle_content_dir@")
-
-function(fixup_qt_framework lib_name framework_path)
-
-    file(REMOVE_RECURSE
-        ${framework_path}/Headers
-        ${framework_path}/Resources
-        ${framework_path}/${lib_name}
-        ${framework_path}/Versions/Current
-        ${framework_path}/Versions/5/Headers
-    )
-
-    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink 5 Current
-        WORKING_DIRECTORY ${framework_path}/Versions
-    )
-    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink Versions/Current/${lib_name} ${lib_name}
-        WORKING_DIRECTORY ${framework_path}
-    )
-    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink Versions/Current/Resources Resources
-        WORKING_DIRECTORY ${framework_path}
-    )
-
-endfunction()
-
-function(fixup_python_framework framework_path)
-
-    file(REMOVE_RECURSE
-        "${framework_path}/Versions/Current"
-        "${framework_path}/Versions/@LY_PYTHON_VERSION_MAJOR_MINOR@/Headers"
-        "${framework_path}/Versions/@LY_PYTHON_VERSION_MAJOR_MINOR@/lib/Python"
-        "${framework_path}/Versions/@LY_PYTHON_VERSION_MAJOR_MINOR@/lib/python@LY_PYTHON_VERSION_MAJOR_MINOR@/test"
-        "${framework_path}/Versions/@LY_PYTHON_VERSION_MAJOR_MINOR@/lib/python@LY_PYTHON_VERSION_MAJOR_MINOR@/site-packages/scipy/io/tests"
-        "${framework_path}/Python"
-        "${framework_path}/Resources"
-        "${framework_path}/Headers"
-    )
-
-    file(GLOB_RECURSE exe_file_list "${framework_path}/**/*.exe")
-    if(exe_file_list)
-        file(REMOVE_RECURSE ${exe_file_list})
-    endif()
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E create_symlink include/python@LY_PYTHON_VERSION_MAJOR_MINOR@m Headers
-        WORKING_DIRECTORY "${framework_path}/Versions/@LY_PYTHON_VERSION_MAJOR_MINOR@"
-    )
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E create_symlink @LY_PYTHON_VERSION_MAJOR_MINOR@ Current
-        WORKING_DIRECTORY "${framework_path}/Versions/"
-    )
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E create_symlink Versions/Current/Python Python
-        WORKING_DIRECTORY "${framework_path}"
-    )
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E create_symlink Versions/Current/Headers Headers
-        WORKING_DIRECTORY "${framework_path}"
-    )
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E create_symlink Versions/Current/Resources Resources
-        WORKING_DIRECTORY "${framework_path}"
-    )
-    file(CHMOD "${framework_path}/Versions/Current/Python"
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-    )
-
-endfunction()
-
 function(codesign_file file entitlement_file)
-
-    if (NOT @LY_ENABLE_HARDENED_RUNTIME@)
+    if(@LY_ENABLE_HARDENED_RUNTIME@)
+        set(identity "@LY_CODE_SIGN_IDENTITY@")
+        set(sign_args --deep -o runtime --timestamp)
+        if(EXISTS "${entitlement_file}")
+            list(APPEND sign_args --entitlements "${entitlement_file}")
+        endif()
+    elseif(@LY_BUILD_FIXUP_BUNDLE@ AND file MATCHES "[.]app$")
+        # The installer adds a registry entry under MacOS. Sign only that entry and its enclosing app.
+        execute_process(
+            COMMAND /usr/bin/codesign --display --verbose=2 "${file}"
+            ERROR_VARIABLE signature
+            RESULT_VARIABLE status
+        )
+        set(identity "@LY_CODE_SIGN_IDENTITY@")
+        if(file MATCHES "/O3DE_SDK[.]app$" AND signature MATCHES "code object is not signed at all")
+            # The SDK launcher is a standalone executable before installation.
+            set(identity "-")
+        elseif(NOT status EQUAL 0)
+            message(FATAL_ERROR "Could not determine signing identity for ${file}: ${signature}")
+        elseif(signature MATCHES "Signature=adhoc")
+            set(identity "-")
+        elseif(NOT identity OR identity STREQUAL "-")
+            message(FATAL_ERROR "Set LY_CODE_SIGN_IDENTITY to reinstall the signed application ${file}")
+        endif()
+        set(registry "${file}/Contents/MacOS/Registry/BinariesInstallPath.setreg")
+        execute_process(
+            COMMAND /usr/bin/codesign --force --sign "${identity}" --timestamp=none "${registry}"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+        if(NOT identity STREQUAL "-")
+            execute_process(
+                COMMAND /usr/bin/codesign --display --verbose=2 "${registry}"
+                ERROR_VARIABLE signed_registry
+                COMMAND_ERROR_IS_FATAL ANY
+            )
+            string(REGEX MATCH "Authority=[^\n]+" app_signer "${signature}")
+            string(REGEX MATCH "Authority=[^\n]+" registry_signer "${signed_registry}")
+            if(NOT app_signer OR NOT app_signer STREQUAL registry_signer)
+                message(FATAL_ERROR "LY_CODE_SIGN_IDENTITY must match the signing identity of ${file}")
+            endif()
+        endif()
+        set(sign_args --timestamp=none --preserve-metadata=entitlements,flags,runtime)
+    else()
         return()
     endif()
 
-    if(EXISTS "${entitlement_file}")
-
-        execute_process(COMMAND "/usr/bin/codesign" "--force" "--sign" "@LY_CODE_SIGN_IDENTITY@" "--deep" "-o" "runtime" "--timestamp" "--entitlements" "${entitlement_file}" "${file}"
+    execute_process(
+        COMMAND /usr/bin/codesign --force --sign "${identity}" ${sign_args} "${file}"
+        TIMEOUT 300
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    if(file MATCHES "[.]app$")
+        execute_process(
+            COMMAND /usr/bin/codesign --verify --deep --strict "${file}"
             TIMEOUT 300
-            OUTPUT_VARIABLE codesign_out
-            RESULT_VARIABLE codesign_ret
-        )
-    else()
-        execute_process(COMMAND "/usr/bin/codesign" "--force" "--sign" "@LY_CODE_SIGN_IDENTITY@" "--deep" "-o" "runtime" "--timestamp" "${file}"
-            TIMEOUT 300
-            OUTPUT_VARIABLE codesign_out
-            RESULT_VARIABLE codesign_ret
+            COMMAND_ERROR_IS_FATAL ANY
         )
     endif()
-
-    if(NOT ${codesign_ret} EQUAL "0")
-        message(FATAL_ERROR "Codesign operation for ${file_path} returned ${codesign_ret} with message ${codesign_out}")
-    endif()
-
 endfunction()
 
 function(codesign_python_framework_binaries framework_path)
@@ -154,24 +121,29 @@ function(ly_copy source_files relative_target_directory)
         endif()
 
         cmake_path(GET source_file FILENAME target_filename)
-        cmake_path(APPEND full_target_directory "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}" "${target_directory}")
-        cmake_path(APPEND target_file "${full_target_directory}" "${target_filename}")
+        set(full_target_directory "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/${target_directory}")
+        set(target_file "${full_target_directory}/${target_filename}")
 
-        if("${source_file}" IS_NEWER_THAN "${target_file}")
+        if(IS_DIRECTORY "${source_file}" OR "${source_file}" IS_NEWER_THAN "${target_file}")
             message(STATUS "Copying ${source_file} to ${full_target_directory}...")
             file(MAKE_DIRECTORY "${full_target_directory}")
-            file(COPY "${source_file}" DESTINATION "${full_target_directory}" FILE_PERMISSIONS @LY_COPY_PERMISSIONS@ FOLLOW_SYMLINK_CHAIN)
-            file(TOUCH_NOCREATE "${target_file}")
-
-            # Our Qt and Python frameworks aren't in the correct bundle format to be codesigned.
-            if("${target_filename}" MATCHES "(Qt[^.]+)\\.[Ff]ramework")
-                fixup_qt_framework(${CMAKE_MATCH_1} "${target_file}")
-                # For some Qt frameworks(QtCore), signing the bundle doesn't work because of bundle
-                # format issues(despite the fixes above). But once we've patched the framework above, there's
-                # only one executable that we need to sign so we can do it directly.
-                set(target_filename "${target_filename}/Versions/5/${CMAKE_MATCH_1}")
-            elseif("${target_filename}" MATCHES "Python.framework")
-                fixup_python_framework("${target_file}")
+            if(IS_DIRECTORY "${source_file}")
+                # Frameworks carry their own version and resource links. Following them duplicates the tree.
+                file(
+                    COPY "${source_file}"
+                    DESTINATION "${full_target_directory}"
+                    FILE_PERMISSIONS @LY_COPY_PERMISSIONS@
+                )
+            else()
+                file(
+                    COPY "${source_file}"
+                    DESTINATION "${full_target_directory}"
+                    FILE_PERMISSIONS @LY_COPY_PERMISSIONS@
+                    FOLLOW_SYMLINK_CHAIN
+                )
+                file(TOUCH_NOCREATE "${target_file}")
+            endif()
+            if(target_filename STREQUAL "Python.framework")
                 codesign_python_framework_binaries("${target_file}")
             endif()
             codesign_file("${target_file}" "none")
@@ -179,15 +151,44 @@ function(ly_copy source_files relative_target_directory)
     endforeach()
 endfunction()
 
-function(ly_download_and_codesign_sdk_python)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -DPAL_PLATFORM_NAME=Mac "-DLY_3RDPARTY_PATH=${CMAKE_INSTALL_PREFIX}/python" -P "${CMAKE_INSTALL_PREFIX}/python/get_python.cmake"
-        WORKING_DIRECTORY "${CMAKE_INSTALL_PREFIX}"
+function(o3de_prepare_sdk_python_package directory package_name)
+    # The install manifest omits DESTDIR and excludes files left behind by older SDKs.
+    set(package "${CMAKE_INSTALL_PREFIX}/${directory}")
+    set(package_files)
+    foreach(path IN LISTS CMAKE_INSTALL_MANIFEST_FILES)
+        cmake_path(NORMAL_PATH path)
+        cmake_path(IS_PREFIX package "${path}" in_package)
+        if(in_package)
+            cmake_path(RELATIVE_PATH path BASE_DIRECTORY "${package}")
+            if(NOT path MATCHES "^dist/")
+                list(APPEND package_files "./${path}")
+            endif()
+        endif()
+    endforeach()
+    # A development-only package has no install rule. A partial install is an error.
+    if(NOT package_files)
+        return()
+    endif()
+    if(NOT "./setup.py" IN_LIST package_files)
+        message(FATAL_ERROR "SDK Python package ${package_name} is missing ${package}/setup.py")
+    endif()
+
+    get_property(previous GLOBAL PROPERTY LY_SDK_PYTHON_PACKAGE_DIR_${package_name})
+    if(DEFINED previous AND NOT previous STREQUAL directory)
+        message(FATAL_ERROR "SDK Python package ${package_name} installed from both ${previous} and ${directory}")
+    endif()
+    set_property(GLOBAL PROPERTY LY_SDK_PYTHON_PACKAGE_DIR_${package_name} "${directory}")
+
+    # Installing from the archive keeps pip's build files outside the signed app.
+    list(REMOVE_DUPLICATES package_files)
+    file(MAKE_DIRECTORY "$ENV{DESTDIR}${package}/dist")
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E tar czf "dist/${package_name}.tar.gz" --format=gnutar ${package_files}
+        WORKING_DIRECTORY "$ENV{DESTDIR}${package}"
+        COMMAND_ERROR_IS_FATAL ANY
     )
-    fixup_python_framework("${CMAKE_INSTALL_PREFIX}/python/runtime/@LY_PYTHON_PACKAGE_NAME@/Python.framework")
-    codesign_python_framework_binaries("${CMAKE_INSTALL_PREFIX}/python/runtime/@LY_PYTHON_PACKAGE_NAME@/Python.framework")
-    codesign_file("${CMAKE_INSTALL_PREFIX}/python/runtime/@LY_PYTHON_PACKAGE_NAME@/Python.framework" "@LY_ROOT_FOLDER@/python/Platform/Mac/PythonEntitlements.plist")
 endfunction()
 
 function(ly_codesign_sdk)
-    codesign_file("${LY_INSTALL_PATH_ORIGINAL}/O3DE_SDK.app" "none")
+    codesign_file("$ENV{DESTDIR}${LY_INSTALL_PATH_ORIGINAL}/O3DE_SDK.app" "none")
 endfunction()

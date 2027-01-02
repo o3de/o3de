@@ -9,6 +9,10 @@
 import json
 import pytest
 import pathlib
+import plistlib
+import shutil
+import subprocess
+import sys
 import unittest.mock as mock
 from unittest.mock import patch, create_autospec
 from o3de.export_project import _export_script, process_command, setup_launcher_layout_directory, \
@@ -296,7 +300,8 @@ def test_platform_helpers_with_no_params(focal_platform, focal_asset_platform, m
     pytest.param("profile", True, True, True, True, True, []),
     pytest.param("profile", True, True, True, True, True, ['-j', '16'])
 ])
-def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_server_launcher, build_unified_launcher, allow_registry_overrides, engine_centric, additional_build_args):
+@pytest.mark.parametrize("multi_config", [True, False])
+def test_build_game_targets(tmp_path, multi_config, build_config, build_game_launcher, build_server_launcher, build_unified_launcher, allow_registry_overrides, engine_centric, additional_build_args):
 
     test_project_name = "TestProject"
     test_project_path = tmp_path / "project"
@@ -307,6 +312,7 @@ def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_s
     test_generator_options = ["-DTEST_OPTION1", "-DTEST_OPTION2"]
 
     with patch("o3de.export_project.process_command", return_value=0) as mock_process_command, \
+         patch("o3de.export_project.CMAKE_MULTI_CONFIGURATION_GENERATOR", multi_config), \
          patch("o3de.export_project.GENERATOR", test_generator), \
          patch("o3de.export_project.CMAKE_GENERATOR_OPTIONS", test_generator_options):
 
@@ -348,6 +354,8 @@ def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_s
                 '-S', expected_project_path,
                 '-G', test_generator
             ]
+            if not multi_config:
+                expected_generate_args.append(f'-DCMAKE_BUILD_TYPE={build_config}')
             expected_generate_args.extend(test_generator_options)
             if engine_centric:
                 expected_generate_args.extend([
@@ -366,9 +374,10 @@ def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_s
             expected_build_args = [
                 'cmake',
                 '--build', test_game_build_path,
-                '--config', build_config,
-                '--target'
             ]
+            if multi_config:
+                expected_build_args.extend(['--config', build_config])
+            expected_build_args.append('--target')
             if build_server_launcher:
                 expected_build_args.extend([f'{test_project_name}.ServerLauncher'])
             if build_game_launcher:
@@ -555,6 +564,51 @@ def test_setup_launcher_layout_directory(tmp_path, build_config, asset_platform,
             assert 'bg_ConnectToAssetProcessor' in pf.read()
     else:
         assert not setregpatch_file.is_file()
+
+
+@pytest.mark.skipif(sys.platform != 'darwin', reason='Mac app signatures require codesign and native archive tools')
+@pytest.mark.parametrize('archive,extension', [('zip', '.zip'), ('tar', '.tar'), ('gzip', '.tar.gz'), ('bz2', '.tar.bz2'), ('xz', '.tar.xz'), ('gztar', '.tar.gz'), ('bztar', '.tar.bz2'), ('xztar', '.tar.xz')])
+def test_mac_launcher_export_preserves_signature(tmp_path, archive, extension):
+    build = tmp_path / 'build [Mac]'
+    binaries = build / 'bin' / 'profile'
+    app = binaries / 'Example.GameLauncher.app'
+    macos = app / 'Contents' / 'MacOS'
+    (macos / 'Registry').mkdir(parents=True)
+    (macos / 'Registry' / 'test.setreg').write_text('{}')
+    shutil.copy(sys.executable, macos / 'Example')
+    (app / 'Contents' / 'Info.plist').write_bytes(plistlib.dumps({
+        'CFBundleExecutable': 'Example',
+        'CFBundleIdentifier': 'org.o3de.export.test',
+        'CFBundlePackageType': 'APPL',
+    }))
+    resources = app / 'Contents' / 'Resources'
+    resources.mkdir()
+    (resources / 'version').write_text('1')
+    (resources / 'current').symlink_to('version')
+    subprocess.run(['/usr/bin/codesign', '--force', '--deep', '--sign', '-', app], check=True)
+    (binaries / 'Example.ServerLauncher.app').mkdir()
+    (binaries / '.hidden').touch()
+    for suffix in ['.assets', '.fixup.stamp']:
+        (binaries / (app.name + suffix)).touch()
+
+    dest = tmp_path / 'Package \u6E2C\u8A66'
+    layout = ExportLayoutConfig(dest, [], ['*.ServerLauncher'])
+    setup_launcher_layout_directory(tmp_path, 'Example', 'mac', build, 'profile', [], layout, archive)
+    unpacked = tmp_path / 'unpacked'
+    unpacked.mkdir()
+    package = dest.with_suffix(extension)
+    if archive == 'zip':
+        subprocess.run(['/usr/bin/ditto', '-x', '-k', package, unpacked], check=True)
+    else:
+        subprocess.run(['/usr/bin/tar', '-xf', package, '-C', unpacked], check=True)
+
+    for folder in [dest, unpacked]:
+        assert not list(folder.glob('*.app.*'))
+        assert not (folder / '.hidden').exists()
+        assert not (folder / 'Example.ServerLauncher.app').exists()
+        assert (folder / app.name / 'Contents' / 'Resources' / 'current').is_symlink()
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', '--deep', folder / app.name], check=True)
+
 
 @pytest.mark.parametrize("project_path, create_files, check_abs_files, check_rel_files, expect_error",[
     pytest.param("project", ["project/SeedLists/seed1", "project/SeedLists/seed2"], ["project/SeedLists/seed1", "project/SeedLists/seed2"], [], False),

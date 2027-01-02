@@ -219,6 +219,13 @@ endfunction()
 # the pip_package_name should be the name given to the package in setup.py so that
 # any old versions may be uninstalled using setuptools before we install the new one.
 function(ly_pip_install_local_package_editable package_folder_path pip_package_name)
+    cmake_path(IS_PREFIX LY_ROOT_FOLDER "${package_folder_path}" NORMALIZE _pkg_in_engine_source)
+
+    # Register before checking the pip stamp so a warm configure keeps the same install rules.
+    if(_pkg_in_engine_source AND NOT INSTALLED_ENGINE AND COMMAND o3de_register_sdk_python_package)
+        o3de_register_sdk_python_package("${package_folder_path}" "${pip_package_name}")
+    endif()
+
     set(stamp_file ${LY_PYTHON_VENV_PATH}/packages/pip_installs/${pip_package_name}.stamp)
     get_filename_component(stamp_file_directory ${stamp_file} DIRECTORY)
     file(MAKE_DIRECTORY ${stamp_file_directory})
@@ -228,13 +235,15 @@ function(ly_pip_install_local_package_editable package_folder_path pip_package_n
         file(TOUCH ${stamp_file})
     endif()
    
-    # we only ever need to do this once per runtime install, since its a link
-    # not an actual install:
+    # Editable installs track setup.py. A signed Mac sdk must stay intact even when writable.
+    set(_package_input "${package_folder_path}/setup.py")
+    set(_sdk_archive "${package_folder_path}/dist/${pip_package_name}.tar.gz")
+    if(INSTALLED_ENGINE AND CMAKE_HOST_APPLE AND _pkg_in_engine_source AND EXISTS "${_sdk_archive}")
+        set(_package_input "${_sdk_archive}")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_package_input}")
 
-    # If setup.py changes we must reinstall the package in case its dependencies changed
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${package_folder_path}/setup.py)
-
-    if(EXISTS ${stamp_file} AND ${stamp_file} IS_NEWER_THAN ${package_folder_path}/setup.py)
+    if(EXISTS ${stamp_file} AND ${stamp_file} IS_NEWER_THAN "${_package_input}")
         ly_package_is_newer_than(${LY_PYTHON_PACKAGE_NAME} ${stamp_file} package_is_newer)
         if (NOT package_is_newer)
             # no need to run the command again, as the package is older than the stamp file
@@ -272,26 +281,22 @@ function(ly_pip_install_local_package_editable package_folder_path pip_package_n
     # not explicitly package (e.g. pyside6's native .pyd/.dll, which live beside
     # the source) stay importable.
     #
-    # The only reason to avoid -e is that it writes .egg-info next to setup.py,
-    # which fails when the package sits inside a READ-ONLY installed engine source
-    # tree. That concern applies ONLY to packages under the engine root (e.g.
-    # Tools/*, scripts/o3de) -- NOT to 3rdParty packages such as pyside6, which
-    # live in the writable 3rdParty cache. So gate the non-editable path on the
-    # package actually being inside the engine root; otherwise keep -e. A blanket
-    # non-editable install (previous behaviour) copied only the .py files of
-    # pyside6 and dropped its native modules, producing a broken venv import
-    # ("No module named 'shiboken6.Shiboken'").
+    # Writing .egg-info next to setup.py can invalidate a signature or fail on a readonly engine.
+    # Keep external packages editable so their native modules remain importable from the 3rdparty cache.
     set(_pip_install_target ${package_folder_path})
     set(_pip_install_mode_args "-e")
-    if (INSTALLED_ENGINE)
-        cmake_path(IS_PREFIX LY_ROOT_FOLDER "${package_folder_path}" NORMALIZE _pkg_in_engine_source)
-        if (_pkg_in_engine_source)
-            # Writable engines keep the editable install; only a read-only one needs the copy
-            execute_process(COMMAND ${CMAKE_COMMAND} -E touch "${package_folder_path}/.o3de_write_test"
-                RESULT_VARIABLE _pkg_read_only OUTPUT_QUIET ERROR_QUIET)
-            file(REMOVE "${package_folder_path}/.o3de_write_test")
-        endif()
-        if (_pkg_in_engine_source AND _pkg_read_only)
+    if(_package_input STREQUAL _sdk_archive)
+        set(_pip_install_target "${_sdk_archive}")
+        set(_pip_install_mode_args "")
+    elseif(INSTALLED_ENGINE AND _pkg_in_engine_source)
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -E touch "${package_folder_path}/.o3de_write_test"
+            RESULT_VARIABLE _pkg_read_only
+            OUTPUT_QUIET
+            ERROR_QUIET
+        )
+        file(REMOVE "${package_folder_path}/.o3de_write_test")
+        if(_pkg_read_only)
             # In the read-only engine source: prefer a pre-built sdist under
             # <package>/dist/ (pip runs entirely from the tarball, never touching
             # the source), else fall back to a plain non-editable install.

@@ -6,13 +6,32 @@
 #
 #
 
-cmake_path(SET file_path "${CMAKE_INSTALL_PREFIX}/@install_relative_binaries_path@/@runtime_output_filename@")
+cmake_path(SET install_path "${CMAKE_INSTALL_PREFIX}/@install_relative_binaries_path@/@runtime_output_filename@")
+set(file_path "$ENV{DESTDIR}${install_path}")
 cmake_path(GET file_path EXTENSION LAST_ONLY file_ext)
 
 if(file_ext STREQUAL .app)
 
-    file(INSTALL @CMAKE_BINARY_DIR@/runtime_install/$<CONFIG>/BinariesInstallPath.setreg
-        DESTINATION ${file_path}/Contents/MacOS/Registry
+    # CMake merges installed directories. Never seal retired resources into the new signature.
+    if(@LY_BUILD_FIXUP_BUNDLE@)
+        set(source_app "@target_bundle_dir@")
+        file(GLOB_RECURSE installed RELATIVE "${file_path}" "${file_path}/*")
+        foreach(item IN LISTS installed)
+            if(item STREQUAL "Contents/MacOS/Registry/BinariesInstallPath.setreg")
+                continue()
+            endif()
+            if(NOT EXISTS "${source_app}/${item}" AND NOT IS_SYMLINK "${source_app}/${item}")
+                message(FATAL_ERROR "Unexpected file ${file_path}/${item}. Install into a fresh prefix.")
+            endif()
+            if(item MATCHES "^Contents/Resources/assets/" AND NOT IS_SYMLINK "${file_path}/${item}")
+                file(COPY_FILE "${source_app}/${item}" "${file_path}/${item}" ONLY_IF_DIFFERENT)
+            endif()
+        endforeach()
+    endif()
+
+    file(
+        INSTALL "@CMAKE_BINARY_DIR@/runtime_install/$<CONFIG>/BinariesInstallPath.setreg"
+        DESTINATION "${install_path}/Contents/MacOS/Registry"
     )
 
     if(EXISTS "${file_path}/Contents/Frameworks/Python.framework")
@@ -26,8 +45,9 @@ else()
         message(FATAL_ERROR "Unable to locate 'install_name_tool'")
     endif()
 
-    execute_process(COMMAND
-        ${LY_INSTALL_NAME_TOOL} -add_rpath @loader_path ${file_path})
+    execute_process(
+        COMMAND "${LY_INSTALL_NAME_TOOL}" -add_rpath @loader_path "${file_path}"
+    )
 
 endif()
 
