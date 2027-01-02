@@ -342,6 +342,18 @@ ImDrawData* ImGui::ImGuiManager::GetImguiDrawData()
     // Trigger all listeners to run their updates
     ImGuiUpdateListenerBus::Broadcast(&ImGuiUpdateListenerBus::Events::OnImGuiUpdate);
 
+    // Draw ImGui's software cursor only when there is no system cursor to rely on, otherwise two cursors are shown.
+    // This is evaluated every frame because the system cursor state can change while ImGui is open, and because
+    // ImGui can also be shown through SetDisplayState (imgui_EnableImGui), which leaves the system cursor untouched.
+    // - Controller mouse mode moves a virtual cursor independently of the system cursor.
+    // - A hardware mouse only needs the software cursor while the system cursor is hidden.
+    AzFramework::SystemCursorState systemCursorState = AzFramework::SystemCursorState::Unknown;
+    InputSystemCursorRequestBus::EventResult(systemCursorState, InputDeviceMouse::Id, &InputSystemCursorRequests::GetSystemCursorState);
+    const bool systemCursorHidden = systemCursorState == AzFramework::SystemCursorState::ConstrainedAndHidden ||
+                                    systemCursorState == AzFramework::SystemCursorState::UnconstrainedAndHidden;
+    io.MouseDrawCursor = IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse) ||
+                         (m_hardwardeMouseConnected && systemCursorHidden);
+
     // Run imgui's internal render and retrieve resulting draw data
     ImGui::Render();
     ImDrawData* drawData = ImGui::GetDrawData();
@@ -559,7 +571,6 @@ void ImGuiManager::EnableControllerSupportMode(ImGuiControllerModeFlags::FlagTyp
 
     const bool controllerMouseEnabled = IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse);
     const bool controllerNavigationEnabled = !controllerMouseEnabled && IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Contextual);
-    io.MouseDrawCursor = m_hardwardeMouseConnected || controllerMouseEnabled;
     io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NavEnableKeyboard);
     io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
     if (!controllerMouseEnabled)
@@ -684,19 +695,13 @@ void ImGuiManager::ToggleThroughImGuiVisibleState()
             
             if (gEnv->IsEditor() && !gEnv->IsEditorGameMode())
             {
-                // The system cursor is visible so we don't need ImGui's cursor
-                ImGui::GetIO().MouseDrawCursor = false; 
-
                 // Disable discrete input in edit mode because the user has to click in the viewport to navigate,
                 // so there's no concern about ImGui mouse movements also navigating the camera.
                 m_enableDiscreteInputMode = false;
             }
             else
             {
-                // We're either in game launcher or in Editor game mode and the system cursor is hidden so we'll
-                // show ImGui's cursor instead, but only if a mouse is available.
-                ImGui::GetIO().MouseDrawCursor = m_hardwardeMouseConnected || IsControllerSupportModeEnabled(ImGuiControllerModeFlags::Mouse);
-
+                // We're either in game launcher or in Editor game mode.
                 // During gameplay, the mouse usually affects the camera, so we want the discrete mode to be available by default,
                 // so the user can easily turn off gameplay input while interacting with ImGui.
                 m_enableDiscreteInputMode = true;
@@ -706,7 +711,7 @@ void ImGuiManager::ToggleThroughImGuiVisibleState()
             AzFramework::InputSystemCursorRequestBus::EventResult(m_previousSystemCursorState,
                 AzFramework::InputDeviceMouse::Id,
                 &AzFramework::InputSystemCursorRequests::GetSystemCursorState);
-            // Set new cursor state
+            // Show and release the system cursor. The Editor relies on this state to pass input through to Qt in game mode.
             AzFramework::InputSystemCursorRequestBus::Event(AzFramework::InputDeviceMouse::Id,
                 &AzFramework::InputSystemCursorRequests::SetSystemCursorState,
                 AzFramework::SystemCursorState::UnconstrainedAndVisible);
