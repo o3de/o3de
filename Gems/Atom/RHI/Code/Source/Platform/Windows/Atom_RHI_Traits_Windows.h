@@ -9,3 +9,4 @@
 
 #define AZ_TRAIT_RENDERDOC_MODULE "renderdoc.dll"
 #define AZ_TRAIT_PIX_MODULE "WinPixGpuCapturer.dll"
+#define AZ_TRAIT_DXC_USE_NATIVE_COM 1

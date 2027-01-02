@@ -105,7 +105,7 @@ ly_add_target(
             Gem::${gem_name}.Static
             Gem::Atom_RPI.Edit
     RUNTIME_DEPENDENCIES
-        3rdParty::DirectXShaderCompilerDxc
+        3rdParty::DirectXShaderCompiler
         3rdParty::spirv-cross
         AZ::Azslc
 )

@@ -130,3 +130,7 @@ set(FILES
     Source/RHI/ShaderUtils.cpp
     Source/RHI/ShaderUtils.h
 )
+
+set(SKIP_UNITY_BUILD_INCLUSION_FILES
+    Source/RHI/ShaderUtils.cpp
+)

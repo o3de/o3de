@@ -98,7 +98,11 @@ namespace AZ
 
             // create the ray tracing pipeline state object
             m_rayTracingPipelineState = aznew RHI::RayTracingPipelineState;
-            m_rayTracingPipelineState->Init(RHI::RHISystemInterface::Get()->GetRayTracingSupport(), descriptor);
+            if (m_rayTracingPipelineState->Init(RHI::RHISystemInterface::Get()->GetRayTracingSupport(), descriptor) != RHI::ResultCode::Success)
+            {
+                AZ_Error("DiffuseProbeGrid", false, "Failed to create ray tracing pipeline for %s", GetPathName().GetCStr());
+                m_rayTracingPipelineState.reset();
+            }
 
             // Since the ray tracing pipeline state changed, we need to rebuilt the shader table
             m_rayTracingRevision = 0;
@@ -143,6 +147,11 @@ namespace AZ
 
         void DiffuseProbeGridRayTracingPass::FrameBeginInternal(FramePrepareParams params)
         {
+            if (!m_rayTracingPipelineState)
+            {
+                return;
+            }
+
             RPI::Scene* scene = m_pipeline->GetScene();
             auto* rayTracingFeatureProcessor = scene->GetFeatureProcessor<RayTracingFeatureProcessorInterface>();
 

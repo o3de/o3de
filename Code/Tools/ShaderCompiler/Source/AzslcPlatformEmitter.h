@@ -89,6 +89,8 @@ namespace AZ::ShaderCompiler
         //! @param size  The size of stride
         virtual uint32_t AlignRootConstants(uint32_t size) const;
 
+        virtual string_view GetPreciseAttribute() const { return {}; }
+
         virtual bool RequiresUniqueSpaceForUnboundedArrays() const {return false;}
 
         [[nodiscard]]

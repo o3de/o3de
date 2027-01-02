@@ -170,11 +170,15 @@ namespace AZ::RHI
 
     ShaderBuildArguments& ShaderBuildArguments::operator+=(const ShaderBuildArguments& rhs)
     {
+        if (this == &rhs)
+        {
+            return *this;
+        }
+
         m_generateDebugInfo |= rhs.m_generateDebugInfo;
         AppendArguments(m_preprocessorArguments, rhs.m_preprocessorArguments);
         AppendArguments(m_azslcArguments, rhs.m_azslcArguments);
-        AppendArguments(m_preprocessorArguments, rhs.m_preprocessorArguments);
-        AppendArguments(m_dxcArguments, rhs.m_dxcArguments);
+        m_dxcArguments.append_range(rhs.m_dxcArguments);
         AppendArguments(m_spirvCrossArguments, rhs.m_spirvCrossArguments);
         AppendArguments(m_metalAirArguments, rhs.m_metalAirArguments);
         AppendArguments(m_metalLibArguments, rhs.m_metalLibArguments);

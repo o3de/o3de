@@ -287,11 +287,12 @@ namespace AZ
             return shaderOptionGroupLayout;
         }
 
-        static void LoadShaderFunctionsFromShaderAssetBuilder(
+        static bool LoadShaderFunctionsFromShaderAssetBuilder(
             const RHI::ShaderPlatformInterface* shaderPlatformInterface, const AssetBuilderSDK::PlatformInfo& platformInfo,
             const AzslCompiler& azslCompiler, const AZStd::string& shaderSourceFileFullPath,
             const RPI::SupervariantIndex supervariantIndex,
-            AzslFunctions& functions)
+            const RPI::ShaderSourceData::ProgramSettings& program,
+            ShaderEntryPoints& shaderEntryPoints)
         {
             auto functionsJsonPathOutcome = ShaderBuilderUtility::ObtainBuildArtifactPathFromShaderAssetBuilder(
                 shaderPlatformInterface->GetAPIUniqueIndex(), platformInfo.m_identifier, shaderSourceFileFullPath, supervariantIndex.GetIndex(),
@@ -299,7 +300,7 @@ namespace AZ
             if (!functionsJsonPathOutcome.IsSuccess())
             {
                 AZ_Error(ShaderVariantAssetBuilderName, false, "%s", functionsJsonPathOutcome.GetError().c_str());
-                return;
+                return false;
             }
 
             auto functionsJsonPath = functionsJsonPathOutcome.TakeValue();
@@ -307,14 +308,9 @@ namespace AZ
             if (!jsonOutcome.IsSuccess())
             {
                 AZ_Error(ShaderVariantAssetBuilderName, false, "%s", jsonOutcome.GetError().c_str());
-                return;
+                return false;
             }
-            if (!azslCompiler.ParseIaPopulateFunctionData(jsonOutcome.GetValue(), functions))
-            {
-                functions.clear();
-                AZ_Error(ShaderVariantAssetBuilderName, false, "Failed to find shader functions.");
-                return;
-            }
+            return azslCompiler.ParseEntryPoints(jsonOutcome.GetValue(), program, shaderEntryPoints);
         }
 
 
@@ -623,12 +619,19 @@ namespace AZ
             AZStd::string shaderFileName;
             AZ::StringFunc::Path::GetFileName(shaderSourceFileFullPath.c_str(), shaderFileName);
 
-            RPI::ShaderSourceData shaderSourceDescriptor;
-            AZStd::shared_ptr<ShaderFiles> sources =
-                ShaderBuilderUtility::PrepareSourceInput(ShaderVariantAssetBuilderName, shaderSourceFileFullPath, shaderSourceDescriptor);
+            auto descriptorParseOutcome = ShaderBuilderUtility::LoadShaderDataJson(shaderSourceFileFullPath);
+            if (!descriptorParseOutcome.IsSuccess())
+            {
+                AZ_Error(ShaderVariantAssetBuilderName, false, "Failed to parse shader file [%s]. %s",
+                    shaderSourceFileFullPath.c_str(), descriptorParseOutcome.GetError().c_str());
+                response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
+                return;
+            }
 
-            // set the input file for eventual error messages, but the compiler won't be called on it.
-            AzslCompiler azslc(sources->m_azslSourceFullPath, request.m_tempDirPath);
+            RPI::ShaderSourceData shaderSourceDescriptor = descriptorParseOutcome.TakeValue();
+            AZStd::string azslFullPath;
+            ShaderBuilderUtility::GetAbsolutePathToAzslFile(shaderSourceFileFullPath, shaderSourceDescriptor.m_source, azslFullPath);
+            AzslCompiler azslc(azslFullPath, request.m_tempDirPath);
 
             // Request the list of valid shader platform interfaces for the target platform.
             AZStd::vector<RHI::ShaderPlatformInterface*> platformInterfaces =
@@ -730,26 +733,12 @@ namespace AZ
                         continue;
                     }
 
-                    // 2- entryFunctions.
-                    AzslFunctions azslFunctions;
-                    LoadShaderFunctionsFromShaderAssetBuilder(
-                        shaderPlatformInterface, request.m_platformInfo, azslc, shaderSourceFileFullPath, supervariantIndex, azslFunctions);
-                    if (azslFunctions.empty())
+                    ShaderEntryPoints shaderEntryPoints;
+                    if (!LoadShaderFunctionsFromShaderAssetBuilder(
+                            shaderPlatformInterface, request.m_platformInfo, azslc, shaderSourceFileFullPath, supervariantIndex, shaderSourceDescriptor.m_programSettings, shaderEntryPoints))
                     {
                         response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
                         return;
-                    }
-                    MapOfStringToStageType shaderEntryPoints;
-                    if (shaderSourceDescriptor.m_programSettings.m_entryPoints.empty())
-                    {
-                        AZ_Error(ShaderVariantAssetBuilderName, false, "ProgramSettings must specify entry points.");
-                        response.m_resultCode = AssetBuilderSDK::ProcessJobResult_Failed;
-                        return;
-                    }
-
-                    for (const auto& entryPoint : shaderSourceDescriptor.m_programSettings.m_entryPoints)
-                    {
-                        shaderEntryPoints[entryPoint.m_name] = entryPoint.m_type;
                     }
 
                     // 3- hlslCode
@@ -1034,6 +1023,8 @@ namespace AZ
                 compileContext.m_compilerInputPath = variantShaderSourcePath;
             }
 
+            const bool isVulkan = creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() == "vulkan";
+            const bool analyzeRegisters = shaderVariantInfo.m_enableRegisterAnalysis && isVulkan;
             AZStd::string fragmentBinaryPath;
             const uint32_t variantSubId = RPI::ShaderVariantAsset::MakeAssetProductSubId(
                 creationContext.m_shaderPlatformInterface.GetAPIUniqueIndex(),
@@ -1041,9 +1032,9 @@ namespace AZ
                 shaderVariantStableId);
             bool compiledRayTracingLibrary = false;
             size_t stageIndex = 0;
-            for (const auto& [shaderEntryName, shaderStageType] : creationContext.m_shaderEntryPoints)
+            for (const auto& [shaderEntryName, entry] : creationContext.m_shaderEntryPoints)
             {
-                auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(shaderStageType);
+                auto assetBuilderShaderType = ShaderBuilderUtility::ToAssetBuilderShaderType(entry.m_type);
 
                 if (assetBuilderShaderType == RHI::ShaderHardwareStage::RayTracing)
                 {
@@ -1079,9 +1070,14 @@ namespace AZ
                 {
                     return AZ::Failure(AZStd::string::format("Could not compile the shader function %s", shaderEntryName.c_str()));
                 }
-                if (assetBuilderShaderType == RHI::ShaderHardwareStage::Fragment)
+                if (analyzeRegisters && assetBuilderShaderType == RHI::ShaderHardwareStage::Fragment)
                 {
-                    fragmentBinaryPath = AZStd::move(descriptor.m_compiledBinaryPath);
+                    fragmentBinaryPath = (stageFolder / "shader.spv").Native();
+                    auto writeResult = Utils::WriteFile(AZStd::as_bytes(AZStd::span(descriptor.m_byteCode)), fragmentBinaryPath);
+                    if (!writeResult.IsSuccess())
+                    {
+                        return AZ::Failure(writeResult.GetError());
+                    }
                 }
 
                 RHI::Ptr<RHI::ShaderStageFunction> shaderStageFunction = creationContext.m_shaderPlatformInterface.CreateShaderStageFunction(descriptor);
@@ -1108,7 +1104,7 @@ namespace AZ
 
             if (shaderVariantInfo.m_enableRegisterAnalysis)
             {
-                if (creationContext.m_shaderPlatformInterface.GetAPIName().GetStringView() != "vulkan")
+                if (!isVulkan)
                 {
                     AZ_Warning(ShaderVariantAssetBuilderName, false, "Register analysis is only available on Vulkan.");
                 }

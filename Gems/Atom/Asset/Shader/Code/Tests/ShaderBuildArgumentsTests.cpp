@@ -182,7 +182,23 @@ namespace UnitTest
         EXPECT_EQ(metalLibArgumentsSize,   arguments.m_metalLibArguments.size());
     }
 
-    TEST_F(ShaderBuildArgumentsTests, InitializeShaderBuildArguments_AddSameArguments_RemainsUnchanged)
+    TEST_F(ShaderBuildArgumentsTests, InitializeShaderBuildArguments_AddSelf_RemainsUnchanged)
+    {
+        auto arguments = CreateInitializedShaderBuildArguments();
+        const auto original = arguments;
+
+        arguments += arguments;
+
+        EXPECT_EQ(arguments.m_generateDebugInfo, original.m_generateDebugInfo);
+        EXPECT_EQ(arguments.m_preprocessorArguments, original.m_preprocessorArguments);
+        EXPECT_EQ(arguments.m_azslcArguments, original.m_azslcArguments);
+        EXPECT_EQ(arguments.m_dxcArguments, original.m_dxcArguments);
+        EXPECT_EQ(arguments.m_spirvCrossArguments, original.m_spirvCrossArguments);
+        EXPECT_EQ(arguments.m_metalAirArguments, original.m_metalAirArguments);
+        EXPECT_EQ(arguments.m_metalLibArguments, original.m_metalLibArguments);
+    }
+
+    TEST_F(ShaderBuildArgumentsTests, InitializeShaderBuildArguments_AddSameArguments_OnlyDxcKeepsDuplicates)
     {
         AZ::RHI::ShaderBuildArguments arguments = CreateInitializedShaderBuildArguments();
         AZ::RHI::ShaderBuildArguments sameArguments = CreateInitializedShaderBuildArguments();
@@ -192,7 +208,7 @@ namespace UnitTest
         EXPECT_EQ(arguments.m_generateDebugInfo,   sameArguments.m_generateDebugInfo);
         EXPECT_EQ(arguments.m_preprocessorArguments,        sameArguments.m_preprocessorArguments);
         EXPECT_EQ(arguments.m_azslcArguments,      sameArguments.m_azslcArguments);
-        EXPECT_EQ(arguments.m_dxcArguments,        sameArguments.m_dxcArguments);
+        EXPECT_EQ(arguments.m_dxcArguments,        VSTR({ "--dxc1", "--dxc1" }));
         EXPECT_EQ(arguments.m_spirvCrossArguments, sameArguments.m_spirvCrossArguments);
         EXPECT_EQ(arguments.m_metalAirArguments,   sameArguments.m_metalAirArguments);
         EXPECT_EQ(arguments.m_metalLibArguments,   sameArguments.m_metalLibArguments);

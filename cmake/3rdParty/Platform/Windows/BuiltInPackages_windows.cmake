@@ -8,7 +8,7 @@
 
 ly_associate_package(PACKAGE_NAME Crashpad-0.8.0-rev1-windows                           TARGETS Crashpad                 PACKAGE_HASH d162aa3070147bc0130a44caab02c5fe58606910252caf7f90472bd48d4e31e2)
 ly_associate_package(PACKAGE_NAME d3dx12-headers-rev1-windows                           TARGETS d3dx12                   PACKAGE_HASH 088c637159fba4a3e4c0cf08fb4921906fd4cca498939bd239db7c54b5b2f804)
-ly_associate_package(PACKAGE_NAME DirectXShaderCompilerDxc-1.8.2505.1-o3de-rev3-windows TARGETS DirectXShaderCompilerDxc PACKAGE_HASH 224a34691a17234c2294202368d9756635f11d66ac9bc528f929d84cf4acac8e)
+ly_associate_package(PACKAGE_NAME DirectXShaderCompiler-1.8.2505.1-rev2-windows-x64     TARGETS DirectXShaderCompiler    PACKAGE_HASH b835da2254a58847f30f74b4bbbd200cf7d7dacd3f5247c614be5cedf0fddec3)
 ly_associate_package(PACKAGE_NAME Imath-3.2.3-rev2-windows-x64                          TARGETS Imath                    PACKAGE_HASH e3e84a6253934fdeb7a6b0cf571d1ca0306b1e69bd971cf92fd8bf73a86f461f)
 ly_associate_package(PACKAGE_NAME ispc-texture-compressor-2.0.0-rev2-windows-x64        TARGETS ispc-texture-compressor  PACKAGE_HASH bba05c21b54a4e09af0cc320c6b1bf1bb1fe42f6019f446f5f257141cbf2a6e6)
 ly_associate_package(PACKAGE_NAME oneTBB-2023.2.0-rev2-windows-x64                      TARGETS oneTBB TBB               PACKAGE_HASH c6c3259add56a3732e91d13f5f1d8ea1d4d6837bf1a91dc2f89ff031f4529c46)

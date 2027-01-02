@@ -7,6 +7,5 @@
 #
 
 set(FILES
-    ../External/md5/openssl/md5.c
-    ../External/md5/openssl/md5.h
+    Tests/SpecializationTests.cpp
 )

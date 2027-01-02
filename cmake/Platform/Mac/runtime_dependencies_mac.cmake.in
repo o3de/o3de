@@ -19,15 +19,8 @@ function(gp_resolve_item_override context item exepath dirs resolved_item_var re
         set(${resolved_item_var} ${new_resolved_item} PARENT_SCOPE)
     elseif(NOT ${resolved_var})
         cmake_path(GET item FILENAME source_filename)
-        cmake_path(COMPARE "${source_filename}" EQUAL "libdxcompiler.3.7.dylib" is_libdirectx_shader_compiler)
         cmake_path(COMPARE "${source_filename}" EQUAL "Python" is_python)
-        if(is_libdirectx_shader_compiler)
-            unset(resolved_filepath)
-            cmake_path(APPEND resolved_filepath "${target_file_dir}" "Builders/DirectXShaderCompiler/bin/dxc-3.7")
-            set(${resolved_item_var} "${resolved_filepath}" PARENT_SCOPE)
-            set(${resolved_var} TRUE PARENT_SCOPE)
-            message(STATUS "Custom resolving file ${item} -> ${resolved_filepath}")
-        elseif(is_python)
+        if(is_python)
             unset(resolved_filepath)
             cmake_path(APPEND resolved_filepath "${target_bundle_framework_dir}" "Python.framework/Versions/${python_version}/Python")
             set(${resolved_item_var} "${resolved_filepath}" PARENT_SCOPE)
@@ -44,7 +37,7 @@ cmake_policy(SET CMP0009 NEW) # do not traverse symlinks on GLOB_RECURSE
 
 # Stores a set of executable, dylib and frameworks to ignore for fixup bundle
 set_property(SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY BUNDLE_IGNORE_FILES
-    "Python;python${python_version}m;python${python_version};dxc-3.7;dxc;dxsc-3.7;dxsc;libdxcompiler.3.7.dylib;libdxcompiler.dylib;shiboken6")
+    "Python;python${python_version}m;python${python_version};dxc;libdxcompiler.dylib;libdxil.dylib;shiboken6")
 
 # Values configured for the output locations of the target
 # Gathered from the generator expression for TARGET_FILE_DIR, TARGET_BUNDLE_DIR
@@ -157,6 +150,8 @@ function(o3de_copy_file_to_bundle)
     # Option to indicate if a manual copy to the bundle should take place
     set(explicit_copy_to_bundle TRUE)
 
+    get_property(bundle_files_to_ignore SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY BUNDLE_IGNORE_FILES)
+
     ## Get the full target path based on the dependency type
     # Link time dylib dependencies should go into the Contents/Frameworks folder according to the
     # Apple Placing Content in a Bundle page
@@ -200,7 +195,8 @@ function(o3de_copy_file_to_bundle)
         # copy the file dependencies to the directory relative to the <bundle-app>/Content/MacOS directory
         # imported dependencies refer to the IMPORTED_LOCATION property of the TARGET, so those
         # should also be copied to the <bundle-dir>/Content/MacOS if they are not a dylib
-        if(is_dylib)
+        # Keep libraries excluded from bundle fixup beside their tools (e.g. dxc).
+        if(is_dylib AND NOT "${target_filename}" IN_LIST bundle_files_to_ignore)
             # fixup bundle expects raw .dylib files to be directly under the <bundle-app>/Content/Framework folder
             # So don't add relative_target_directory as part of the target file path
             cmake_path(APPEND target_file "${target_bundle_framework_dir}" "${target_filename}")
@@ -227,9 +223,6 @@ function(o3de_copy_file_to_bundle)
 
     # Set the target directory to be the parent of the target_file
     cmake_path(GET target_file PARENT_PATH target_directory)
-
-    # Any ignored files are skipped from the bundle
-    get_property(bundle_files_to_ignore SOURCE "${CMAKE_CURRENT_LIST_FILE}" PROPERTY BUNDLE_IGNORE_FILES)
 
     # dylibs and frameworks are passed to fixup bundle
     # Ignored files are based only on the filename path segment and not the full path
@@ -581,26 +574,15 @@ if(target_bundle_content_dir)
         list(APPEND plugin_dirs "${target_bundle_framework_dir}")
         list(APPEND plugin_dirs "${target_bundle_parent_dir}")
 
+        set(dxc_dir "${target_file_dir}/Builders/DXC")
+        if(EXISTS "${dxc_dir}/dxc")
+            list(APPEND plugin_dirs "${dxc_dir}")
+        endif()
         fixup_bundle("${target_bundle_dir}" "${plugin_libs}" "${plugin_dirs}" IGNORE_ITEM ${fixup_bundle_ignore})
 
-        # fix the rpath for the DirectXShaderCompiler `dxc-3.7` to point at
-        # <bundle-app>/Contents/Frameworks/libDirectXShaderCompiler.dylib
-        #
-        # The proper fix is to update the
-        # https://github.com/o3de/3p-package-source/blob/main/package-system/DirectXShaderCompiler/FindDirectXShaderCompilerDxc.cmake.Mac
-        # file to make an IMPORTED SHARED target for the library file and to add an IMPORTED executable for the application
-        # That way the dxc executable and library will be copied through the link dependencies correctly
-        # The [ly_add_target_files](https://github.com/o3de/3p-package-source/blob/main/package-system/DirectXShaderCompiler/FindDirectXShaderCompilerDxc.cmake.Mac#L24)
-        # calls in that file should be removed as part resolving issue https://github.com/o3de/3p-package-source/issues/201
-        # Furthermore the ly_add_target_files method would benefit from an rpath change argument
-        # to allow authors to correct the rpath after a copy
-        cmake_path(SET dxc_path "${target_file_dir}/Builders/DirectXShaderCompiler/bin/dxc-3.7")
-        if(EXISTS "${dxc_path}")
-            o3de_add_rpath_if_missing("${dxc_path}" "@executable_path/../../../../Frameworks")
-        endif()
-        cmake_path(SET dxsc_path "${target_file_dir}/Builders/DirectXShaderCompiler/bin/dxsc-3.7")
-        if(EXISTS "${dxsc_path}")
-            o3de_add_rpath_if_missing("${dxsc_path}" "@executable_path/../../../../Frameworks")
+        # BundleUtilities strips the executable's rpaths even when it is in IGNORE_ITEM.
+        if(EXISTS "${dxc_dir}/dxc")
+            o3de_add_rpath_if_missing("${dxc_dir}/dxc" "@loader_path")
         endif()
 
         # misplaced .DS_Store files can cause signing to fail

@@ -36,9 +36,19 @@ namespace AZ
             return m_pipelineStateData;
         }
 
-        D3D12_SHADER_BYTECODE D3D12BytecodeFromView(ShaderByteCodeView view)
+        static bool SetShaderByteCode(
+            D3D12_SHADER_BYTECODE& output,
+            const RHI::ShaderStageFunction& stage,
+            const RHI::PipelineStateDescriptor& descriptor,
+            AZStd::vector<ShaderByteCode>& cache)
         {
-            return D3D12_SHADER_BYTECODE{ view.data(), view.size() };
+            if (const auto* function = azrtti_cast<const ShaderStageFunction*>(&stage))
+            {
+                const ShaderByteCodeView code = ShaderUtils::PatchShaderFunction(*function, descriptor, cache);
+                output = { code.data(), code.size() };
+                return !code.empty();
+            }
+            return false;
         }
 
         RHI::ResultCode PipelineState::InitInternal(
@@ -46,6 +56,11 @@ namespace AZ
             const RHI::PipelineStateDescriptorForDraw& descriptor,
             RHI::DevicePipelineLibrary* pipelineLibraryBase)
         {
+            if (!descriptor.m_vertexFunction)
+            {
+                return RHI::ResultCode::Fail;
+            }
+
             Device& device = static_cast<Device&>(deviceBase);
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = {};
@@ -59,22 +74,25 @@ namespace AZ
             pipelineStateDesc.pRootSignature = pipelineLayout->Get();
             // Cache used for saving the patched version of the shader
             AZStd::vector<ShaderByteCode> shaderByteCodeCache;
-            if (const ShaderStageFunction* vertexFunction = azrtti_cast<const ShaderStageFunction*>(descriptor.m_vertexFunction.get()))
+            if (!SetShaderByteCode(pipelineStateDesc.VS, *descriptor.m_vertexFunction, descriptor, shaderByteCodeCache))
             {
-                pipelineStateDesc.VS =
-                    D3D12BytecodeFromView(ShaderUtils::PatchShaderFunction(*vertexFunction, descriptor, shaderByteCodeCache));
+                return RHI::ResultCode::Fail;
             }
 
-            if (const ShaderStageFunction* geometryFunction = azrtti_cast<const ShaderStageFunction*>(descriptor.m_geometryFunction.get()))
+            if (descriptor.m_geometryFunction)
             {
-                pipelineStateDesc.GS =
-                    D3D12BytecodeFromView(ShaderUtils::PatchShaderFunction(*geometryFunction, descriptor, shaderByteCodeCache));
+                if (!SetShaderByteCode(pipelineStateDesc.GS, *descriptor.m_geometryFunction, descriptor, shaderByteCodeCache))
+                {
+                    return RHI::ResultCode::Fail;
+                }
             }
 
-            if (const ShaderStageFunction* fragmentFunction = azrtti_cast<const ShaderStageFunction*>(descriptor.m_fragmentFunction.get()))
+            if (descriptor.m_fragmentFunction)
             {
-                pipelineStateDesc.PS =
-                    D3D12BytecodeFromView(ShaderUtils::PatchShaderFunction(*fragmentFunction, descriptor, shaderByteCodeCache));
+                if (!SetShaderByteCode(pipelineStateDesc.PS, *descriptor.m_fragmentFunction, descriptor, shaderByteCodeCache))
+                {
+                    return RHI::ResultCode::Fail;
+                }
             }
 
             const RHI::RenderAttachmentConfiguration& renderAttachmentConfiguration = descriptor.m_renderAttachmentConfiguration;
@@ -129,6 +147,11 @@ namespace AZ
             const RHI::PipelineStateDescriptorForDispatch& descriptor,
             RHI::DevicePipelineLibrary* pipelineLibraryBase)
         {
+            if (!descriptor.m_computeFunction)
+            {
+                return RHI::ResultCode::Fail;
+            }
+
             Device& device = static_cast<Device&>(deviceBase);
 
             D3D12_COMPUTE_PIPELINE_STATE_DESC pipelineStateDesc = {};
@@ -138,10 +161,9 @@ namespace AZ
             pipelineStateDesc.pRootSignature = pipelineLayout->Get();
             // Cache used for saving the patched version of the shader
             AZStd::vector<ShaderByteCode> shaderByteCodeCache;
-            if (const ShaderStageFunction* computeFunction = azrtti_cast<const ShaderStageFunction*>(descriptor.m_computeFunction.get()))
+            if (!SetShaderByteCode(pipelineStateDesc.CS, *descriptor.m_computeFunction, descriptor, shaderByteCodeCache))
             {
-                pipelineStateDesc.CS =
-                    D3D12BytecodeFromView(ShaderUtils::PatchShaderFunction(*computeFunction, descriptor, shaderByteCodeCache));
+                return RHI::ResultCode::Fail;
             }
 
             PipelineLibrary* pipelineLibrary = static_cast<PipelineLibrary*>(pipelineLibraryBase);

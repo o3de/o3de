@@ -9,14 +9,18 @@
 #include <AzCore/Component/TransformBus.h>
 #include <AzCore/Module/DynamicModuleHandle.h>
 #include <AzCore/Module/Module.h>
+#include <AzCore/Serialization/Locale.h>
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Module/Environment.h>
 #include <AzCore/Name/NameDictionary.h>
 #include <AzCore/Symbol/Symbol.h>
 #include <AzCore/UnitTest/TestTypes.h>
+#include <AzCore/Utils/Utils.h>
 #include <AzCore/std/containers/array.h>
+#include <AzCore/std/containers/vector.h>
 #include <AzCore/std/parallel/thread.h>
 #include <AzCore/std/string/string.h>
+#include <AzTest/Utils.h>
 #include <Tests/DLLTestVirtualClass.h>
 
 #include <barrier>
@@ -208,6 +212,22 @@ namespace UnitTest
 
         bool isUnloaded = handle->Unload();
         EXPECT_FALSE(isUnloaded);
+    }
+
+    TEST_F(DLL, LoadsUtf8ModulePathInCLocale)
+    {
+        const auto source = DynamicModuleHandle::Create("AzCoreTestDLL");
+        const auto bytes = AZ::Utils::ReadFile<AZStd::vector<AZStd::byte>>(source->GetFilename());
+        ASSERT_TRUE(bytes);
+        AZ::Test::ScopedAutoTempDirectory temp;
+        const auto path = AZ::Test::CreateTestFile(temp, "entr\xc3\xa9" "e \xe5\x85\xa5\xe5\x8f\xa3" AZ_DYNAMIC_LIBRARY_EXTENSION, bytes.GetValue());
+        ASSERT_TRUE(path);
+
+        AZ::Locale::ScopedSerializationLocale locale;
+        auto handle = DynamicModuleHandle::Create(path->c_str(), false);
+        ASSERT_TRUE(handle->Load(DynamicModuleHandle::LoadFlags::InitFuncRequired));
+        auto existing = DynamicModuleHandle::Create(path->c_str(), false);
+        EXPECT_TRUE(existing->Load(DynamicModuleHandle::LoadFlags::NoLoad));
     }
 
     using GetCrossModuleSymbols = void (*)(AZ::Symbol&, AZ::Symbol&);

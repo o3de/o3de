@@ -271,149 +271,132 @@ namespace AZ
             return CompileToFileAndPrepareJsonDocument(output, "--om", "om.json") == BuildResult::Success;
         }
 
-        bool AzslCompiler::ParseOmPopulateStructData(const rapidjson::Document& input, const AZStd::string& fragmentShaderName, StructData& outStructData) const
+        bool AzslCompiler::ParseOutputContract(const rapidjson::Document& input, const AZStd::string& fragmentShaderName, RPI::ShaderOutputContract& contract) const
         {
-            AZStd::vector<StructParameter> structMembers;
-            StructParameter outputStructParams;
-            bool matchEntry = false;
-            const rapidjson::Value& attributesLayout = input["outputLayouts"];
-            AZ_Assert(attributesLayout.IsArray(), "Attribute outputLayouts is not an array");
-
-            for (rapidjson::Value::ConstValueIterator itr = attributesLayout.Begin(); itr != attributesLayout.End(); ++itr)
-            {
-                const rapidjson::Value& attributeEntry = *itr;
-                AZ_Assert(attributeEntry.IsObject(), "Attribute is not an object");
-                if (attributeEntry.HasMember("entry") && (attributeEntry["entry"].GetString() == fragmentShaderName))
-                {
-                    matchEntry = true;
-                }
-                if (attributeEntry.HasMember("renderTargets") && matchEntry)
-                {
-                    const rapidjson::Value& streamArray = attributeEntry["renderTargets"];
-                    AZ_Assert(streamArray.IsArray(), "Attribute renderTargets is not an array");
-
-                    for (rapidjson::Value::ConstValueIterator itr3 = streamArray.Begin(); itr3 != streamArray.End(); ++itr3)
-                    {
-                        const rapidjson::Value& attributeMember = *itr3;
-                        AZ_Assert(attributeMember.IsObject(), "Attribute is not an object");
-                        for (rapidjson::Value::ConstMemberIterator itr2 = attributeMember.MemberBegin(); itr2 != attributeMember.MemberEnd(); ++itr2)
-                        {
-                            AZStd::string name = itr2->name.GetString();
-                            const rapidjson::Value& value = itr2->value;
-                            rapidjson::Type type = value.GetType();
-
-                            switch (type)
-                            {
-                            case rapidjson::kStringType:
-                                if (name == "baseType")
-                                {
-                                    outputStructParams.m_variable.m_type = StringToBaseType(itr2->value.GetString());
-                                }
-                                else if (name == "semanticName")
-                                {
-                                    outputStructParams.m_semanticText = itr2->value.GetString();
-                                }
-                                else if (name == "format")
-                                {
-                                    outputStructParams.m_format = StringToFormat(itr2->value.GetString());
-                                }
-                                break;
-
-                            case rapidjson::kNumberType:
-                                if (name == "cols")
-                                {
-                                    outputStructParams.m_variable.m_cols = static_cast<uint8_t>(itr2->value.GetInt());
-                                }
-                                else if (name == "semanticIndex")
-                                {
-                                    outputStructParams.m_semanticIndex = itr2->value.GetInt();
-                                    if (outputStructParams.m_semanticIndex > 0)
-                                    {
-                                        outputStructParams.m_semanticText = outputStructParams.m_semanticText + AZStd::to_string(outputStructParams.m_semanticIndex);
-                                    }
-                                }
-                                break;
-
-                            default:
-                                break;
-                            }
-                        }
-                        structMembers.push_back(outputStructParams);
-                    }
-                }
-                if (matchEntry)
-                {
-                    break;
-                }
-            }
-            if (!matchEntry)
+            if (!input.IsObject() || !input.HasMember("outputLayouts") || !input["outputLayouts"].IsArray())
             {
                 return false;
             }
-            outStructData.m_id = fragmentShaderName;
-            outStructData.m_members = structMembers;
-            return true;
-        }
 
-        bool AzslCompiler::ParseIaPopulateFunctionData(const rapidjson::Document& input, AzslFunctions& functionData) const
-        {
-            AZStd::vector<StructParameter> structMembers;
-            StructParameter inputStructParams;
-            const rapidjson::Value& attributesLayout = input["inputLayouts"];
-            AZ_Assert(attributesLayout.IsArray(), "Attribute inputLayouts renderTargets is not an array");
-
-            for (rapidjson::Value::ConstValueIterator itr = attributesLayout.Begin(); itr != attributesLayout.End(); ++itr)
+            for (const auto& layout : input["outputLayouts"].GetArray())
             {
-                const rapidjson::Value& attributeEntry = *itr;
-                AZ_Assert(attributeEntry.IsObject(), "Attribute is not an object");
-                
-                FunctionData functionEntry;
-
-                if (!attributeEntry.HasMember("entry"))
+                if (!layout.IsObject() || !layout.HasMember("entry") || !layout["entry"].IsString() || fragmentShaderName != layout["entry"].GetString())
                 {
                     continue;
                 }
-                functionEntry.m_name = attributeEntry["entry"].GetString();
-
-                if (attributeEntry.HasMember("streams"))
+                if (!layout.HasMember("renderTargets") || !layout["renderTargets"].IsArray())
                 {
-                    const rapidjson::Value& streamArray = attributeEntry["streams"];
-                    AZ_Assert(streamArray.IsArray(), "Attribute streams is not an array");
-                    if (streamArray.Size() > 0)
-                    {
-                        functionEntry.m_hasShaderStageVaryings = true;
-                    }                    
+                    return false;
                 }
 
-                // Note: switch to using range-based for loop in RapidJSON v1.1.0 - for (const auto& attr : attributeEntry)
-                for (auto attr = attributeEntry.MemberBegin(); attr != attributeEntry.MemberEnd(); ++attr)
+                bool depthFound = false;
+                for (const auto& target : layout["renderTargets"].GetArray())
                 {
-                    const auto& attrName = attr->name.GetString();
-                    if (std::strcmp(attrName, "entry") == 0 || std::strcmp(attrName, "streams") == 0)
+                    if (!target.IsObject() || !target.HasMember("semanticName") || !target["semanticName"].IsString())
+                    {
+                        return false;
+                    }
+                    const char* name = target["semanticName"].GetString();
+                    if (AZ::StringFunc::Equal(name, "SV_Target"))
+                    {
+                        if (!target.HasMember("semanticIndex") || !target["semanticIndex"].IsUint() || !target.HasMember("cols") || !target["cols"].IsUint())
+                        {
+                            return false;
+                        }
+                        const AZ::u32 index = target["semanticIndex"].GetUint();
+                        if (index >= RHI::Limits::Pipeline::AttachmentColorCountMax)
+                        {
+                            AZ_Error(ShaderCompilerName, false, "Invalid color attachment index %u", index);
+                            return false;
+                        }
+
+                        // SV_Target indices can be sparse or declared out of order.
+                        auto& colors = contract.m_requiredColorAttachments;
+                        if (colors.size() <= index)
+                        {
+                            colors.resize(index + 1);
+                        }
+                        // AZSLc reports zero columns for a scalar. Reserve zero components for missing targets.
+                        colors[index].m_componentCount = AZStd::max(1u, target["cols"].GetUint());
+                    }
+                    else if (AZ::StringFunc::Equal(name, "SV_Depth") || AZ::StringFunc::Equal(name, "SV_DepthGreaterEqual") || AZ::StringFunc::Equal(name, "SV_DepthLessEqual"))
+                    {
+                        if (depthFound)
+                        {
+                            AZ_Error(ShaderCompilerName, false, "SV_Depth specified more than once in the fragment shader output structure");
+                            return false;
+                        }
+                        depthFound = true;
+                    }
+                    else if (!AZ::StringFunc::Equal(name, "SV_Coverage") && !AZ::StringFunc::Equal(name, "SV_StencilRef"))
+                    {
+                        AZ_Error(ShaderCompilerName, false, "Unsupported shader output semantic '%s'.", name);
+                        return false;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        bool AzslCompiler::ParseEntryPoints(const rapidjson::Document& input, const RPI::ShaderSourceData::ProgramSettings& program, ShaderEntryPoints& entryPoints) const
+        {
+            if (program.m_entryPoints.empty())
+            {
+                AZ_Error(ShaderCompilerName, false, "ProgramSettings must specify entry points.");
+                return false;
+            }
+            if (!input.IsObject() || !input.HasMember("inputLayouts") || !input["inputLayouts"].IsArray())
+            {
+                AZ_Error(ShaderCompilerName, false, "Invalid input layouts in %s", m_inputFilePath.c_str());
+                return false;
+            }
+
+            // A ray library's declared stage name can differ from its exported function names.
+            entryPoints.clear();
+            for (const auto& entry : program.m_entryPoints)
+            {
+                entryPoints[entry.m_name].m_type = entry.m_type;
+            }
+
+            for (const auto& layout : input["inputLayouts"].GetArray())
+            {
+                if (!layout.IsObject() || (layout.HasMember("streams") && !layout["streams"].IsArray()) || (layout.HasMember("entry") && !layout["entry"].IsString()))
+                {
+                    AZ_Error(ShaderCompilerName, false, "Invalid function layout in %s", m_inputFilePath.c_str());
+                    return false;
+                }
+                if (!layout.HasMember("entry"))
+                {
+                    continue;
+                }
+
+                const auto entry = entryPoints.find(layout["entry"].GetString());
+                // Overloads share an entry name. Keep the first layout even when it has no attributes.
+                if (entry == entryPoints.end() || entry->second.m_attributes)
+                {
+                    continue;
+                }
+
+                auto& attributes = entry->second.m_attributes.emplace();
+                for (const auto& attribute : layout.GetObject())
+                {
+                    const AZStd::string_view name = attribute.name.GetString();
+                    if (name == "entry" || name == "streams")
                     {
                         continue;
                     }
 
-                    RHI::ShaderStageAttributeArguments argList;
-
-                    if (attr->value.IsArray())
+                    auto& arguments = attributes[Name{name}];
+                    arguments.clear();
+                    if (attribute.value.IsArray())
                     {
-                        for (rapidjson::Value::ConstValueIterator argItr = attr->value.Begin(); argItr != attr->value.End(); ++argItr)
+                        for (const auto& argument : attribute.value.GetArray())
                         {
-                            argList.push_back(AsAny(*argItr));
+                            arguments.push_back(AsAny(argument));
                         }
                     }
-
-                    functionEntry.attributesList[Name{attrName}] = argList;
                 }
-
-                functionData.push_back(functionEntry);
-            }
-
-            if (functionData.empty())
-            {
-                AZ_Error(ShaderCompilerName, false, "AzslCompiler::EmitFunctionData The number of valid shader entry functions in %s was 0!", m_inputFilePath.c_str());
-                return false;
             }
 
             return true;
@@ -936,10 +919,12 @@ namespace AZ
                 };
 
             outUseSpecializationConstants = false;
-            if (input.HasMember("specializationConstants"))
+            if (!input.IsObject() || !input.HasMember("specializationConstants") || !input["specializationConstants"].IsBool())
             {
-                outUseSpecializationConstants = input["specializationConstants"].GetBool();
+                AZ_Error(ShaderCompilerName, false, "Invalid specializationConstants in %s", m_inputFilePath.c_str());
+                return onFail();
             }
+            outUseSpecializationConstants = input["specializationConstants"].GetBool();
 
             const rapidjson::Value& shaderOptions = input["ShaderOptions"];
             AZ_Assert(shaderOptions.IsArray(), "Attribute ShaderOptions must be an array");

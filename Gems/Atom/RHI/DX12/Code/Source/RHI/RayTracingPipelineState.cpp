@@ -59,8 +59,17 @@ namespace AZ
             for (const RHI::RayTracingShaderLibrary& shaderLibrary : descriptor->m_shaderLibraries)
             {
                 const ShaderStageFunction* rayTracingFunction = azrtti_cast<const ShaderStageFunction*>(shaderLibrary.m_descriptor.m_rayTracingFunction.get());
-                ShaderByteCodeView byteCode =
+                if (!rayTracingFunction)
+                {
+                    return RHI::ResultCode::Fail;
+                }
+
+                const ShaderByteCodeView byteCode =
                     ShaderUtils::PatchShaderFunction(*rayTracingFunction, shaderLibrary.m_descriptor, patchedShaderCache);
+                if (byteCode.empty())
+                {
+                    return RHI::ResultCode::Fail;
+                }
 
                 D3D12_DXIL_LIBRARY_DESC libraryDesc = {};
                 libraryDesc.DXILLibrary = D3D12_SHADER_BYTECODE{ byteCode.data(), byteCode.size() };
@@ -159,8 +168,12 @@ namespace AZ
         
             // create the pipeline state object
             Microsoft::WRL::ComPtr<ID3D12StateObject> rayTracingPipelineStateComPtr;
-            device.AssertSuccess(device.GetDevice()->CreateStateObject(&pipelineDesc, IID_GRAPHICS_PPV_ARGS(rayTracingPipelineStateComPtr.GetAddressOf())));
-             m_rayTracingPipelineState = rayTracingPipelineStateComPtr.Get();
+            const HRESULT hr = device.GetDevice()->CreateStateObject(&pipelineDesc, IID_GRAPHICS_PPV_ARGS(rayTracingPipelineStateComPtr.GetAddressOf()));
+            if (!device.AssertSuccess(hr))
+            {
+                return RHI::ResultCode::Fail;
+            }
+            m_rayTracingPipelineState = rayTracingPipelineStateComPtr.Get();
 #endif  
             return RHI::ResultCode::Success;
         }
@@ -168,8 +181,10 @@ namespace AZ
         void RayTracingPipelineState::ShutdownInternal()
         {
 #ifdef AZ_DX12_DXR_SUPPORT
-            static_cast<Device&>(GetDevice()).QueueForRelease(AZStd::move(m_rayTracingPipelineState));
-            m_rayTracingPipelineState = nullptr;
+            if (m_rayTracingPipelineState)
+            {
+                static_cast<Device&>(GetDevice()).QueueForRelease(AZStd::move(m_rayTracingPipelineState));
+            }
 #endif
         }
     }

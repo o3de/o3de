@@ -1,15 +1,7 @@
 /*
     Cmdargs: ['--namespace', 'dx', '--sc-options']
 */
-":: QualityT GetSpecializationConstant_Quality ( ) "
-"volatile int sc_Quality = 0 ;"
-"return ( :: QualityT ) sc_Quality ;"
-"static const :: QualityT Quality = GetSpecializationConstant_Quality ( ) ;"
-"bool GetSpecializationConstant_UseGI ( )"
-"volatile int sc_UseGI = 1 ;"
-"return ( bool ) sc_UseGI ;"
-"static const bool UseGI = GetSpecializationConstant_UseGI ( ) ;"
-"int GetSpecializationConstant_IntOption ( )"
-"volatile int sc_IntOption = 2 ;"
-"return ( int ) sc_IntOption ;"
-"static const int IntOption = GetSpecializationConstant_IntOption ( ) ;"
+"[ noinline ] int __azsl $ option ( int value ) { return value ; }"
+"static const :: QualityT Quality = ( :: QualityT ) ( __azsl $ option ( 1 ) - __azsl $ option ( 0 ) ) ;"
+"static const bool UseGI = ( bool ) ( __azsl $ option ( 2 ) - __azsl $ option ( 0 ) ) ;"
+"static const int IntOption = ( int ) ( __azsl $ option ( 3 ) - __azsl $ option ( 0 ) ) ;"

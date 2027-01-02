@@ -23,23 +23,12 @@ namespace AZ
     namespace ShaderBuilder
     {
         class AzslCompiler;
-        struct ShaderFiles;
-        struct BindingDependencies;
-        struct RootConstantData;
-
-        using MapOfStringToStageType = AZStd::unordered_map<AZStd::string, RPI::ShaderStageType>;
 
         namespace ShaderBuilderUtility
         {
             Outcome<RPI::ShaderSourceData, AZStd::string> LoadShaderDataJson(const AZStd::string& fullPathToJsonFile, bool warningsAsErrors = true);
 
             void GetAbsolutePathToAzslFile(const AZStd::string& shaderSourceFileFullPath, AZStd::string specifiedShaderPathAndName, AZStd::string& absoluteShaderPath);
-
-            //! Opens and read the .shader, returns expanded file paths
-            AZStd::shared_ptr<ShaderFiles> PrepareSourceInput(
-                const char* builderName,
-                const AZStd::string& shaderSourceFileFullPath,
-                RPI::ShaderSourceData& sourceAsset);
 
             namespace AzslSubProducts
             {
@@ -60,45 +49,24 @@ namespace AZ
                 using Paths = AZStd::fixed_vector<AZStd::string, AZ_ARRAY_SIZE(SubList)>;
             };
 
-            //! Collects all the JSON files generated during AZSL compilation and loads the data as objects.
-            //! @azslData must have paths correctly set.
-            //! @azslData, @srgLayoutList, @shaderOptionGroupLayout, @bindingDependencies and @rootConstantData get the output data.
-            AssetBuilderSDK::ProcessJobResultCode PopulateAzslDataFromJsonFiles(
-                const char* builderName,
-                const AzslSubProducts::Paths& pathOfJsonFiles,
-                AzslData& azslData,
-                RPI::ShaderResourceGroupLayoutList& srgLayoutList,
-                RPI::Ptr<RPI::ShaderOptionGroupLayout> shaderOptionGroupLayout,
-                BindingDependencies& bindingDependencies,
-                RootConstantData& rootConstantData,
-                const AZStd::string& tempFolder,
-                bool& useSpecializationConstants);
-
+            [[nodiscard]]
+            bool LoadAzslReflection(
+                const AzslCompiler& azslc,
+                const RPI::ShaderSourceData::ProgramSettings& program,
+                const AzslSubProducts::Paths& paths,
+                AzslData& data);
 
             RHI::ShaderHardwareStage ToAssetBuilderShaderType(RPI::ShaderStageType stageType);
 
-            //! Must be called before shaderPlatformInterface->CompilePlatformInternal()
-            //! This function will prune non entry functions from BindingDependencies and use the
-            //! rest of input data to create a pipeline layout descriptor.
-            //! The pipeline layout descriptor is returned, but the same data will also be set into the @shaderPlatformInterface
-            //! object, which is why it is important to call this method before calling shaderPlatformInterface->CompilePlatformInternal().
+            //! Build the pipeline layout using only the declared entry points for resource visibility.
             RHI::Ptr<RHI::PipelineLayoutDescriptor> BuildPipelineLayoutDescriptorForApi(
                 const char* builderName,
                 const RPI::ShaderResourceGroupLayoutList& srgLayoutList,
-                const MapOfStringToStageType& shaderEntryPoints,
+                const ShaderEntryPoints& shaderEntryPoints,
                 const RHI::ShaderBuildArguments& shaderBuildArguments,
                 const RootConstantData& rootConstantData,
                 RHI::ShaderPlatformInterface* shaderPlatformInterface,
-                BindingDependencies& bindingDependencies /*inout*/);
-
-
-            bool CreateShaderInputAndOutputContracts(
-                const AzslData& azslData, const MapOfStringToStageType& shaderEntryPoints,
-                const RPI::ShaderOptionGroupLayout& shaderOptionGroupLayout, const AZStd::string& pathToOmJson,
-                const AZStd::string& pathToIaJson, RPI::ShaderInputContract& shaderInputContract,
-                RPI::ShaderOutputContract& shaderOutputContract, size_t& colorAttachmentCount,
-                const AZStd::string& tempFolder);
-
+                const BindingDependencies& bindingDependencies);
 
             //! Create a file from a string's content.
             //! That file will be named filename.api.azslin
