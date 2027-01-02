@@ -29,7 +29,7 @@ function MoveEntity:SetVelocity(vectorValue)
     if self.Properties.IsRelative then
         local localTM = TransformBus.Event.GetWorldTM(self.entityId)
         localTM:SetTranslation(Vector3(0,0,0))
-        localTM:ExtractScale()
+        localTM:ExtractUniformScale()
         PhysicsComponentRequestBus.Event.SetVelocity(self.entityId, localTM * (vectorValue*self.Properties.VelocityScale))
     else
         PhysicsComponentRequestBus.Event.SetVelocity(self.entityId, vectorValue*self.Properties.VelocityScale)
