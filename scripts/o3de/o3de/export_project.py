@@ -572,9 +572,10 @@ def add_args(subparsers) -> None:
                                              metavar='VALUE')
     export_configure_subparser.set_defaults(func=configure_project_export_options)
 
-    export_subparser = subparsers.add_parser('export-project')
+    ## Disable abbreviations for this subparser, since it has conflicting
+    ## abbreviated commands (--config, and --configure)
+    export_subparser = subparsers.add_parser('export-project', allow_abbrev=False)
     add_parser_args(export_subparser)
-
 
 def get_asset_processor_batch_path(tools_build_path: pathlib.Path,
                                    using_installer_sdk: bool = False,
@@ -784,7 +785,12 @@ def build_game_targets(ctx: O3DEScriptExportContext,
     else:
         cmake_configure_command.extend(["-S", ctx.project_path])
 
-    if GENERATOR:
+    # only windows needs to force Ninja Multi-Config with script only projects.
+    # because only msbuild ignores our request to use a dummy compiler/linker and forces
+    # the use of MSVC's tools.
+    if CURRENT_PLATFORM == 'windows' and manifest.is_script_only_project(ctx.project_path):
+        cmake_configure_command.extend(["-G", "Ninja Multi-Config"])
+    elif GENERATOR:
         cmake_configure_command.extend(["-G", GENERATOR])
     if not CMAKE_MULTI_CONFIGURATION_GENERATOR:
         cmake_configure_command.extend([f'-DCMAKE_BUILD_TYPE={tool_config}'])

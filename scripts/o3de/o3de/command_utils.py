@@ -502,33 +502,25 @@ class O3DEConfig(object):
 
         logger.info(f"Password set for {key}.")
 
-    def add_boolean_argument(self, parser: argparse.ArgumentParser, key: str, enable_override_arg: str or List, enable_override_desc: str, disable_override_arg: str or List, disable_override_desc: str) -> None:
+    def add_boolean_argument(self, parser: argparse.ArgumentParser, key: str, enable_override_arg: str or List[str], enable_override_desc: str, disable_override_arg: str or List[str], disable_override_desc: str) -> None:
         """
-        Add a boolean argument to a parser to present options to negate the default value represented by a command settings key
+        Add a pair of mutually exclusive arguments to a parser to override the boolean value represented by a command settings key
         :param parser:                  The arg parser to add the argument to
-        :param key:                     The command settings key to get the default boolean value from
-        :param enable_override_arg:     The argument parameter name(s) to set if the default value represented by the key defaults to false
+        :param key:                     The command settings key that the arguments override (see get_parsed_boolean_option)
+        :param enable_override_arg:     The argument parameter name(s) to set the option to true
         :param enable_override_desc:    The help description to show for the enable arg
-        :param disable_override_arg:    The argument parameter name(s) to set if the default value represented by the key defaults to true
+        :param disable_override_arg:    The argument parameter name(s) to set the option to false
         :param disable_override_desc:   The help description to show for the disable arg
         """
-        default_option = self.get_boolean_value(key)
-        if default_option:
-            # The default is true, add the argument to enable the option to set to override to false
-            if isinstance(enable_override_arg, str):
-                parser.add_argument(disable_override_arg, action='store_true', help=disable_override_desc)
-            elif isinstance(enable_override_arg, List):
-                parser.add_argument(*disable_override_arg, action='store_true', help=disable_override_desc)
-            else:
-                raise O3DEConfigError("parameter 'disable_override_arg' must be either a string or list of string")
-        else:
-            # The default is false, add the argument to enable the option to set to override to true
-            if isinstance(enable_override_arg, str):
-                parser.add_argument(enable_override_arg, action='store_true', help=enable_override_desc)
-            elif isinstance(enable_override_arg, List):
-                parser.add_argument(*enable_override_arg, action='store_true', help=enable_override_desc)
-            else:
-                raise O3DEConfigError("parameter 'enable_override_arg' must be either a string or list of string")
+        # Allow users to pass strings as args
+        if isinstance(enable_override_arg, str):
+            enable_override_arg = [enable_override_arg]
+        if isinstance(disable_override_arg, str):
+            disable_override_arg = [disable_override_arg]
+
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument(*enable_override_arg, action='store_true', help=enable_override_desc)
+        group.add_argument(*disable_override_arg, action='store_true', help=disable_override_desc)
 
     def get_parsed_boolean_option(self, parsed_args, key: str, enable_attribute: str, disable_attribute: str) -> bool:
         """

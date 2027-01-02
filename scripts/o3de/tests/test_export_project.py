@@ -6,6 +6,7 @@
 #
 #
 
+import argparse
 import json
 import pytest
 import pathlib
@@ -16,7 +17,7 @@ from o3de.export_project import _export_script, process_command, setup_launcher_
                                  bundle_assets, build_export_toolchain, build_game_targets, \
                                  validate_project_artifact_paths, LauncherType, extract_cmake_custom_args, \
                                  get_default_asset_platform, get_platform_installer_folder_name, \
-                                 preprocess_seed_path_list
+                                 preprocess_seed_path_list, add_args
 
 TEST_PROJECT_JSON_PAYLOAD = '''
 {
@@ -64,6 +65,21 @@ def test_process_command(args, expected_result):
         result = process_command(args)
         assert result == expected_result
 
+
+
+@pytest.mark.parametrize("args, expect_configure, expected_passthru", [
+    pytest.param(['--config', 'profile', '-assets'], False, ['--config', 'profile', '-assets']),
+    pytest.param(['--configure'], True, []),
+])
+def test_export_script_arguments_are_passed_through(tmp_path, args, expect_configure, expected_passthru):
+    parser = argparse.ArgumentParser()
+    # don't let it touch the real user folder!
+    with patch('o3de.manifest.get_o3de_folder', return_value=tmp_path):
+        add_args(parser.add_subparsers())
+
+    parsed_args, passthru_args = parser.parse_known_args(['export-project', '-es', 'export.py', *args])
+    assert parsed_args.configure == expect_configure
+    assert passthru_args == expected_passthru
 
 
 # The following functions will do integration tests of _export_script and execute_python_script, thereby testing all of script execution
@@ -379,6 +395,30 @@ def test_build_game_targets(tmp_path, build_config, build_game_launcher, build_s
                 expected_build_args.extend(test_additional_args)
 
             assert mock_build_process_input == expected_build_args
+
+
+@pytest.mark.parametrize("current_platform, default_generator, script_only, expected_args", [
+    pytest.param("windows", None, True, ["-G", "Ninja Multi-Config"]),
+    pytest.param("windows", None, False, []),
+    pytest.param("linux", "Unix Makefiles", True, ["-G", "Unix Makefiles"]),
+])
+def test_build_game_targets_generator(tmp_path, current_platform, default_generator, script_only, expected_args):
+    mock_ctx = create_autospec(O3DEScriptExportContext)
+    mock_ctx.project_path = tmp_path
+    mock_ctx.project_name = "TestProject"
+
+    with patch("o3de.export_project.process_command", return_value=0) as mock_process_command, \
+         patch("o3de.manifest.is_script_only_project", return_value=script_only), \
+         patch("o3de.export_project.CURRENT_PLATFORM", current_platform), \
+         patch("o3de.export_project.GENERATOR", default_generator), \
+         patch("o3de.export_project.CMAKE_MULTI_CONFIGURATION_GENERATOR", True), \
+         patch("o3de.export_project.CMAKE_GENERATOR_OPTIONS", []):
+        build_game_targets(ctx=mock_ctx, build_config="profile", game_build_path=tmp_path / "build", engine_centric=False,
+                           launcher_types=LauncherType.GAME, allow_registry_overrides=False, monolithic_build=False)
+
+    assert mock_process_command.call_args_list[0][0][0] == [
+        "cmake", "-B", tmp_path / "build", "-S", tmp_path, *expected_args,
+        "-DLY_MONOLITHIC_GAME=0", "-DALLOW_SETTINGS_REGISTRY_DEVELOPMENT_OVERRIDES=0"]
 
 
 @pytest.mark.parametrize("asset_platform", [
