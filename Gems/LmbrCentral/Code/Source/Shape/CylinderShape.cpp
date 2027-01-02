@@ -165,12 +165,12 @@ namespace LmbrCentral
     AZ::Vector3 CylinderShape::GenerateRandomPointInside(AZ::RandomDistributionType randomDistribution) const
     {
         AZStd::shared_lock lock(m_mutex);
-        m_intersectionDataCache.UpdateIntersectionParams(m_currentTransform, m_cylinderShapeConfig, &m_mutex);
 
         const float minAngle = 0.0f;
         const float maxAngle = AZ::Constants::TwoPi;
-        float halfHeight = m_intersectionDataCache.m_height * 0.5f;
-        float maxRadius = m_intersectionDataCache.m_radius;
+        // Use the unscaled dimensions, because m_currentTransform applies the entity scale to the point at the end
+        float halfHeight = m_cylinderShapeConfig.m_height * 0.5f;
+        float maxRadius = m_cylinderShapeConfig.m_radius;
 
         // As std:normal_distribution requires a std:random_engine to be passed in, create one using a random seed that is guaranteed to be properly
         // random each time it is called
