@@ -10,7 +10,10 @@
 
 #include <AzCore/Serialization/EditContext.h>
 #include <AzCore/Serialization/SerializeContext.h>
-#include <EMotionFX/Source/Parameter/Vector3Parameter.h>
+#include <EMotionFX/Source/ActorInstance.h>
+#include <EMotionFX/Source/AnimGraph.h>
+#include <EMotionFX/Source/AnimGraphInstance.h>
+#include <EMotionFX/Source/Parameter/Vector3GizmoParameter.h>
 #include <EMotionStudio/EMStudioSDK/Source/Allocators.h>
 #include <EMotionStudio/EMStudioSDK/Source/EMStudioManager.h>
 #include <MCore/Source/AttributeVector3.h>
@@ -83,7 +86,32 @@ namespace EMStudio
             const EMotionFX::Vector3Parameter* parameter = static_cast<const EMotionFX::Vector3Parameter*>(m_valueParameter);
             m_currentValue = parameter->GetDefaultValue();
         }
+        UpdateManipulatorSpace();
         m_translationManipulators.SetLocalPosition(m_currentValue);
+    }
+
+    void Vector3GizmoParameterEditor::UpdateManipulatorSpace()
+    {
+        // An Actor gizmo is drawn relative to the actor, so its drags come back in the actor's space. This only
+        // places the gizmo: the value is never converted, the solver that reads it does that (its Goal Space).
+        AZ::Transform space = AZ::Transform::CreateIdentity();
+        const auto* parameter = azrtti_cast<const EMotionFX::Vector3GizmoParameter*>(m_valueParameter);
+        if (m_animGraph && !m_attributes.empty() && parameter
+            && parameter->GetGizmoSpace() == EMotionFX::Vector3GizmoParameter::GizmoSpace::Actor)
+        {
+            const AZ::Outcome<size_t> parameterIndex = m_animGraph->FindValueParameterIndex(m_valueParameter);
+            for (size_t i = 0; parameterIndex.IsSuccess() && i < m_animGraph->GetNumAnimGraphInstances(); ++i)
+            {
+                // Use the actor instance whose value this editor shows.
+                const EMotionFX::AnimGraphInstance* animGraphInstance = m_animGraph->GetAnimGraphInstance(i);
+                if (animGraphInstance->GetParameterValue(parameterIndex.GetValue()) == m_attributes[0])
+                {
+                    space = animGraphInstance->GetActorInstance()->GetWorldSpaceTransform().ToAZTransform();
+                    break;
+                }
+            }
+        }
+        m_translationManipulators.SetSpace(space);
     }
 
     void Vector3GizmoParameterEditor::setIsReadOnly(bool isReadOnly)
@@ -167,6 +195,7 @@ namespace EMStudio
         }
         else
         {
+            UpdateManipulatorSpace();
             m_translationManipulators.Register(g_animManipulatorManagerId);
         }
 

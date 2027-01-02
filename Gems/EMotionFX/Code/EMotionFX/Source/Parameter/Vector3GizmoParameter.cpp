@@ -28,6 +28,7 @@ namespace EMotionFX
 
         serializeContext->Class<Vector3GizmoParameter, Vector3Parameter>()
             ->Version(1)
+            ->Field("gizmoSpace", &Vector3GizmoParameter::m_gizmoSpace)
         ;
 
         AZ::EditContext* editContext = serializeContext->GetEditContext();
@@ -36,10 +37,19 @@ namespace EMotionFX
             return;
         }
 
+        editContext->Enum<GizmoSpace>("Gizmo space", "")
+            ->Value("World", GizmoSpace::World)
+            ->Value("Actor", GizmoSpace::Actor)
+        ;
+
         editContext->Class<Vector3GizmoParameter>("Vector3 gizmo parameter", "")
             ->ClassElement(AZ::Edit::ClassElements::EditorData, "")
                 ->Attribute(AZ::Edit::Attributes::AutoExpand, true)
                 ->Attribute(AZ::Edit::Attributes::Visibility, AZ::Edit::PropertyVisibility::ShowChildrenOnly)
+            ->DataElement(AZ::Edit::UIHandlers::ComboBox, &Vector3GizmoParameter::m_gizmoSpace, "Gizmo space",
+                "Where the Animation Editor draws the translation gizmo. World: at the value as a world position. "
+                "Actor: relative to the actor, so dragging it stores a position in the actor's space. "
+                "This only affects the gizmo; set the Goal Space of the IK or Look At node that reads the value to match.")
             ;
     }
 
