@@ -415,6 +415,84 @@ namespace UnitTest
         EXPECT_TRUE(RandomPointsAreInCylinder(AZ::RandomDistributionType::UniformReal));
     }
 
+    TEST_F(CylinderShapeTest, UniformRealDistributionRandomPointsAreSpreadEvenly)
+    {
+        const float radius = 10.0f;
+        AZ::Entity entity;
+        CreateCylinder(AZ::Transform::CreateIdentity(), radius, 10.0f, entity);
+
+        const AZ::u32 testPoints = 10000;
+        AZ::u32 innerPoints = 0;
+        for (AZ::u32 i = 0; i < testPoints; ++i)
+        {
+            AZ::Vector3 testPoint = AZ::Vector3::CreateZero();
+            LmbrCentral::ShapeComponentRequestsBus::EventResult(
+                testPoint,
+                entity.GetId(),
+                &LmbrCentral::ShapeComponentRequestsBus::Events::GenerateRandomPointInside,
+                AZ::RandomDistributionType::UniformReal);
+
+            if (AZ::Vector2(testPoint.GetX(), testPoint.GetY()).GetLength() < 0.5f * radius)
+            {
+                ++innerPoints;
+            }
+        }
+
+        // The inner half of the radius holds a quarter of the volume
+        EXPECT_NEAR(aznumeric_cast<float>(innerPoints) / testPoints, 0.25f, 0.03f);
+    }
+
+    TEST_F(CylinderShapeTest, RandomPointsFollowTheEntityScale)
+    {
+        const float radius = 10.0f;
+        const float height = 10.0f;
+        const AZ::u32 testPoints = 10000;
+
+        for (const float scale : { 0.5f, 1.0f, 2.0f })
+        {
+            AZ::Transform transform =
+                AZ::Transform::CreateTranslation(AZ::Vector3(5.0f, -3.0f, 2.0f)) * AZ::Transform::CreateRotationX(AZ::Constants::QuarterPi);
+            transform.MultiplyByUniformScale(scale);
+            const AZ::Transform inverse = transform.GetInverse();
+
+            AZ::Entity entity;
+            CreateCylinder(transform, radius, height, entity);
+
+            for (const auto distributionType : { AZ::RandomDistributionType::Normal, AZ::RandomDistributionType::UniformReal })
+            {
+                AZ::u32 pointsInVolume = 0;
+                AZ::u32 innerRadiusPoints = 0;
+                AZ::u32 innerHeightPoints = 0;
+                for (AZ::u32 i = 0; i < testPoints; ++i)
+                {
+                    AZ::Vector3 testPoint = AZ::Vector3::CreateZero();
+                    LmbrCentral::ShapeComponentRequestsBus::EventResult(
+                        testPoint,
+                        entity.GetId(),
+                        &LmbrCentral::ShapeComponentRequestsBus::Events::GenerateRandomPointInside,
+                        distributionType);
+
+                    bool inVolume = false;
+                    LmbrCentral::ShapeComponentRequestsBus::EventResult(
+                        inVolume, entity.GetId(), &LmbrCentral::ShapeComponentRequestsBus::Events::IsPointInside, testPoint);
+                    pointsInVolume += inVolume ? 1 : 0;
+
+                    const AZ::Vector3 localPoint = inverse.TransformPoint(testPoint);
+                    innerRadiusPoints += AZ::Vector2(localPoint.GetX(), localPoint.GetY()).GetLength() < 0.5f * radius ? 1 : 0;
+                    innerHeightPoints += AZ::Abs(localPoint.GetZ()) < 0.25f * height ? 1 : 0;
+                }
+
+                EXPECT_EQ(pointsInVolume, testPoints) << "scale " << scale;
+                if (distributionType == AZ::RandomDistributionType::UniformReal)
+                {
+                    // The inner half of the radius holds a quarter of the volume, the middle half of the height holds half of it
+                    EXPECT_NEAR(aznumeric_cast<float>(innerRadiusPoints) / testPoints, 0.25f, 0.03f) << "scale " << scale;
+                    EXPECT_NEAR(aznumeric_cast<float>(innerHeightPoints) / testPoints, 0.5f, 0.03f) << "scale " << scale;
+                }
+            }
+        }
+    }
+
     TEST_P(CylinderShapeRayIntersectTest, GetRayIntersectCylinder)
     {      
         const auto& [ray, cylinder, result] = GetParam();
