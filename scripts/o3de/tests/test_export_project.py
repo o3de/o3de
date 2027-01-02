@@ -71,9 +71,11 @@ def test_process_command(args, expected_result):
     pytest.param(['--config', 'profile', '-assets'], False, ['--config', 'profile', '-assets']),
     pytest.param(['--configure'], True, []),
 ])
-def test_export_script_arguments_are_passed_through(args, expect_configure, expected_passthru):
+def test_export_script_arguments_are_passed_through(tmp_path, args, expect_configure, expected_passthru):
     parser = argparse.ArgumentParser()
-    add_args(parser.add_subparsers())
+    # don't let it touch the real user folder!
+    with patch('o3de.manifest.get_o3de_folder', return_value=tmp_path):
+        add_args(parser.add_subparsers())
 
     parsed_args, passthru_args = parser.parse_known_args(['export-project', '-es', 'export.py', *args])
     assert parsed_args.configure == expect_configure

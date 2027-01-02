@@ -690,3 +690,11 @@ def test_boolean_argument_accepted_for_any_setting(tmp_path, setting_value, args
 
         with pytest.raises(SystemExit):
             parser.parse_args(['-assets', '-noassets'])
+
+
+def test_boolean_argument_accepts_single_strings():
+    parser = argparse.ArgumentParser()
+    command_utils.O3DEConfig.add_boolean_argument(None, parser, 'build.assets', '--build-assets', 'on', '--skip-build-assets', 'off')
+
+    assert parser.parse_args(['--build-assets']).build_assets
+    assert parser.parse_args(['--skip-build-assets']).skip_build_assets

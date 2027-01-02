@@ -502,7 +502,7 @@ class O3DEConfig(object):
 
         logger.info(f"Password set for {key}.")
 
-    def add_boolean_argument(self, parser: argparse.ArgumentParser, key: str, enable_override_arg: List[str], enable_override_desc: str, disable_override_arg: List[str], disable_override_desc: str) -> None:
+    def add_boolean_argument(self, parser: argparse.ArgumentParser, key: str, enable_override_arg: str or List[str], enable_override_desc: str, disable_override_arg: str or List[str], disable_override_desc: str) -> None:
         """
         Add a pair of mutually exclusive arguments to a parser to override the boolean value represented by a command settings key
         :param parser:                  The arg parser to add the argument to
@@ -512,6 +512,12 @@ class O3DEConfig(object):
         :param disable_override_arg:    The argument parameter name(s) to set the option to false
         :param disable_override_desc:   The help description to show for the disable arg
         """
+        # Allow users to pass strings as args
+        if isinstance(enable_override_arg, str):
+            enable_override_arg = [enable_override_arg]
+        if isinstance(disable_override_arg, str):
+            disable_override_arg = [disable_override_arg]
+
         group = parser.add_mutually_exclusive_group()
         group.add_argument(*enable_override_arg, action='store_true', help=enable_override_desc)
         group.add_argument(*disable_override_arg, action='store_true', help=disable_override_desc)
