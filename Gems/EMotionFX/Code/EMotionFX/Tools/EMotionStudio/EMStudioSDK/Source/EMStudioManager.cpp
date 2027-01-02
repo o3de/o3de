@@ -95,7 +95,7 @@ namespace EMStudio
         m_pluginManager              = new PluginManager();
         m_layoutManager              = new LayoutManager();
         m_notificationWindowManager  = new NotificationWindowManager();
-        m_compileDate = AZStd::string::format("%s", MCORE_DATE);
+        m_compileDate = AZStd::string::format("%s", __DATE__);
 
         EMotionFX::SkeletonOutlinerNotificationBus::Handler::BusConnect();
         EMotionFX::JointSelectionRequestBus::Handler::BusConnect();

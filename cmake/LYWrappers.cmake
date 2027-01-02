@@ -307,6 +307,15 @@ function(ly_add_target)
                 UNITY_BUILD ON
                 UNITY_BUILD_MODE BATCH
             )
+            # UNITY_BUILD_RELOCATABLE
+            # see https://cmake.org/cmake/help/latest/prop_tgt/UNITY_BUILD_RELOCATABLE.html
+            # This can help when using compiler caches like ccache, because fewer full absolute paths
+            # are written into the unity files.
+            # We don't apply this to targets with generated sources that could the filespaths in the unity file
+            # to exceed the maximum path length limit due to repeated ../../.. usage
+            if(NOT ly_add_target_AUTOMOC AND NOT ly_add_target_AUTOGEN_RULES AND NOT ly_add_target_GENERATED_FILES)
+                set_target_properties(${ly_add_target_NAME} PROPERTIES UNITY_BUILD_RELOCATABLE ON)
+            endif()
         endif()
     endif()
 
@@ -325,6 +334,13 @@ function(ly_add_target)
     ly_configure_target_platform_properties()
 
     get_target_property(all_sources ${ly_add_target_NAME} SOURCES)
+    if(CMAKE_INTERMEDIATE_DIR_STRATEGY STREQUAL "SHORT")
+        # The ly_qt_*_target functions write to AUTOGEN_BUILD_DIR when it is set, instead of <target>_autogen/include.
+        # Keep two folder levels, because sources from a parent directory are written to AUTOGEN_BUILD_DIR/..
+        string(SHA256 qt_autogen_hash "${ly_add_target_NAME}")
+        string(SUBSTRING ${qt_autogen_hash} 0 8 qt_autogen_hash)
+        set(AUTOGEN_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/qt_${qt_autogen_hash}/i")
+    endif()
     if(${ly_add_target_AUTOMOC})
         ly_qt_moc_target(${ly_add_target_NAME} "${all_sources}")
     endif()

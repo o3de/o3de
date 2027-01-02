@@ -161,17 +161,9 @@ typedef uintptr_t uintPointer;
     #define MCORE_DEBUG
 #endif
 
-// date define
+// wide string define
 #define MCORE_WIDEN2(x) L ## x
 #define MCORE_WIDEN(x) MCORE_WIDEN2(x)
-#define __WDATE__ MCORE_WIDEN(__DATE__)
-#define MCORE_WDATE __WDATE__
-#define MCORE_DATE __DATE__
-
-// time define
-#define __WTIME__ MCORE_WIDEN(__TIME__)
-#define MCORE_WTIME __WTIME__
-#define MCORE_TIME __TIME__
 
 
 #ifdef _DEBUG

@@ -1025,7 +1025,7 @@ namespace EMStudio
         // set the window title
         // only set the EMotion FX version if the filename is empty
         AZStd::string windowTitle;
-        windowTitle = AZStd::string::format("EMotion Studio %s (BUILD %s)", emfxVersionString.c_str(), MCORE_DATE);
+        windowTitle = AZStd::string::format("EMotion Studio %s (BUILD %s)", emfxVersionString.c_str(), __DATE__);
         if (fileName.empty() == false)
         {
             windowTitle += AZStd::string::format(" - %s", fileName.c_str());

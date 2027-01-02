@@ -516,7 +516,14 @@ function(add_subdirectory_on_external_subdirs)
         # This is to deal with potential situations where multiple external directories has the same last directory name
         # For example if D:/Company1/RayTracingGem and F:/Company2/Path/RayTracingGem were both added as a subdirectory
         cmake_path(ABSOLUTE_PATH external_directory OUTPUT_VARIABLE full_directory_path NORMALIZE)
-        string(SHA256 full_directory_hash ${full_directory_path})
+        # For the sake of compiler caches like CCACHE, don't include the full absolute path in the directory hash
+        # for directories that are inside the engine itself, as this would cause cache misses.  Instead, use the
+        # relative path to the directory inside the engine.
+        cmake_path(IS_PREFIX LY_ROOT_FOLDER "${full_directory_path}" NORMALIZE is_in_engine)
+        if(is_in_engine)
+            cmake_path(RELATIVE_PATH full_directory_path BASE_DIRECTORY "${LY_ROOT_FOLDER}")
+        endif()
+        string(SHA256 full_directory_hash "${full_directory_path}")
         # Truncate the full_directory_hash down to 8 characters to avoid hitting the Windows 260 character path limit
         # when the external subdirectory contains relative paths of significant length
         string(SUBSTRING ${full_directory_hash} 0 8 full_directory_hash)

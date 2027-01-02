@@ -71,7 +71,7 @@ namespace ExporterLib
 
     const char* GetCompilationDate()
     {
-        return MCORE_DATE;
+        return __DATE__;
     }
 
 } // namespace ExporterLib
